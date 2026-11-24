@@ -1,0 +1,43 @@
+# Stage 1 Code Walkthrough and Handover
+
+This file is the repository copy of the kit document "08 Stage 1 Code Walkthrough and Handover", the file the kit cites as `docs/stages/stage1/HANDOVER.md`. It explains the Stage 1 code so that any member can run it, change it and defend it.
+
+The code map lists the planned file and function names from the SPEC. After each increment merges, its driver replaces "planned" with "merged in `s1.n`" and corrects any name that changed, citing the decision that changed it. The S1.1 rows below arrive on `main` with the S1.1 pull request. The other sections of the kit document (worked example, how to run, what the tests prove, panel questions, deviations, handover record and explain-it-back check) are added here by the increments that build those parts. Until then the kit PDF is the reference for them.
+
+## 2. Code map
+
+Paths are relative to `src/clvpipe/`. "S1.1 rule tests" means `tests/test_s1_1_core_rules.py`. In the Status column, "added" means a name beyond the planned names of the kit's code map.
+
+| File | Job | Basis | Key functions | Tests | Increment | Status |
+|---|---|---|---|---|---|---|
+| `core/config.py` | Reads and validates dataset configs, column maps and status maps; builds the resolved configuration that the run row hashes | Build specification 4.1, 4.2; SD-19 to SD-23 | `load_dataset_config(dataset_id, config_dir=None)`, `load_column_map(name, config_dir=None)`, `load_status_map(name, config_dir=None)`, `resolved_config(cfg, column_map, status_map, cli)` | T1.03; S1.1 rule tests | S1.1 | merged in `s1.1`; new file (SD-13) |
+| `core/paths.py` | Locates data, secrets and dataset folders; refuses data paths inside the repository; names the dataset whose guard covers a path | 3.2.12, 3.3.3 | `repo_root()`, `data_dir()`, `secrets_dir()`, `dataset_dir(cfg)`, `main_path(cfg)`, `sealed_path(cfg)`, `key_path(cfg)`, `raw_paths(cfg)`, `reports_dir(cfg)`, `assert_outside_repo(path)`, `guarded_dataset(path)` | T1.05; S1.1 rule tests | S1.1 | merged in `s1.1`; `key_path` keeps the file name unresolved (SD-43); `guarded_dataset` added (SD-41) |
+| `core/guard.py` | Refuses local datasets outside the custodian's interactive terminal | 3.3.3 | `require_custodian(cfg, *, environ=None, stdin=None, stdout=None, read_line=None, blocked_env_file=None)`, `ensure_custodian(cfg)`, `is_confirmed(dataset_id)` | T1.04; S1.1 rule tests | S1.1 | merged in `s1.1`; keyword arguments for tests (SD-18, K-7); `ensure_custodian` and `is_confirmed` added (SD-14, SD-41) |
+| `core/keys.py` | Creates and loads one 32-byte HMAC key per dataset | 3.2.12, 3.3.1 | `create_key(cfg)`, `load_key(cfg)`, `ensure_key(cfg)` | T1.05; S1.1 rule tests | S1.1 | merged in `s1.1`; `ensure_key` added (SD-28) |
+| `core/db.py` | Main-file connections, migrations, the dataset row and transactions | 3.2.12, Table 3.13 | `open_main(dataset, *, readonly=False, create=False)`, `connect(path, *, readonly)`, `migrate(conn, stages)`, `register_dataset(conn, cfg, file_kind)`, `has_freeze(conn)`, `transaction(conn)`, `utc_now()` | T1.01, T1.02, T1.06; S1.1 rule tests | S1.1 | merged in `s1.1`; planned `open_main(id, readonly)` takes a config or an ID and `create` (SD-18, SD-30); `connect` checks the guard (SD-41); `migrate` refuses transaction statements (SD-42); `utc_now` added (SD-44) |
+| `core/sealed.py` | Sealed-file connections; the only code that touches `<id>_holdout.sqlite` | 3.2.5, 3.2.12, Table 3.13 | `open_sealed_writer(cfg, main_conn)`, `open_sealed_reader(cfg, main_conn)` | T1.01, T1.21; S1.1 rule tests | S1.1 | merged in `s1.1`; planned `(id)` forms take the config and the main connection (SD-18, K-7); planned `sha256_of(path)` is `hashing.sha256_file(path)` |
+| `core/hashing.py` | SHA-256 of files, configurations and table contents; canonical JSON | 3.2.11 | `sha256_file(path)`, `canonical_json(obj)`, `config_sha256(resolved)`, `table_content_sha256(conn, table, exclude)` | T1.01, T1.03; S1.1 rule tests | S1.1 | merged in `s1.1`; new file (SD-13) |
+| `core/registry.py` | Writes the run ledger and the artifact rows | 3.2.11, Table 3.12 | `run_context(cfg, *, stage, step, increment, resolved_config, seed, allow_dirty=False)`, `record_artifact(conn, run_id, path, kind, base)`, `git_state()`, `lib_versions()` | T1.03; S1.1 rule tests | S1.1 | merged in `s1.1`; `run_context` takes a config (SD-18, K-7) |
+| `core/errors.py` | Named refusals with the exact messages of build specification 4.5 and their exit codes | Table 3.3, Table 3.4, Table 3.13 | `ClvError` and its 18 subclasses | T1.03 to T1.06; S1.1 rule tests | S1.1 | merged in `s1.1`; `MainFileMissing` and a second `DirtyTreeError` text added (SD-30, SD-31) |
+| `core/logs.py` | Logging with a redacting filter on every handler | 3.3.1 | `setup(level)`, `redact(text)`, `RedactingFilter` | S1.1 rule tests | S1.1 | merged in `s1.1`; new file (SD-13, SD-33) |
+| `core/cli.py` | `python -m clvpipe <stage> <step> --dataset <id>` | 3.2.11 | `main(argv, registry)`, `CommandSpec(help, run, needs_dataset=True)` | T1.26; S1.1 rule tests | S1.1, S1.9 | merged in `s1.1`; planned `main(argv)` takes the command registry, so `core` imports no stage (SD-35) |
+| `core/schema/stage1.sql` | The Stage 1 schema; a byte copy of `docs/stages/stage1/schema.sql` | 3.2.12, Table 3.12, Table 3.13 | (SQL script) | T1.02 | S1.1 | merged in `s1.1`; coverage columns nullable (SD-37) |
+| `__main__.py` | Passes the Stage 1 command registry to `cli.main` | 3.2.11 | (module) | `python -m clvpipe --help` in the acceptance run | S1.1 | merged in `s1.1`; new file (SD-13) |
+| `stage1/commands.py` | The Stage 1 steps on the command line; each prints `not yet implemented` until its increment replaces it | 3.2.11 | `COMMANDS` | S1.1 rule tests | S1.1, S1.3, S1.9b | merged in `s1.1`; new file (SD-13, SD-35) |
+| `stage1/formats.py` | Table 3.3: accepts `.xlsx` and `.csv`, refuses the rest with the exact messages | Table 3.3 | `read_export(path, cfg) -> DataFrame` | T1.09, T1.10 | S1.3 | planned |
+| `stage1/canonical.py` | Table 3.4: maps headers through the column map, validates fields, applies the status map | Table 3.4, D1.1, D1.2, D1.13 | `to_canonical(raw, column_map, status_map)` | T1.11, T1.12 | S1.3 | planned |
+| `stage1/pseudonymize.py` | Replaces usernames with HMAC-SHA256 keys in memory; drops personal columns | 3.2.12, 3.3.1, D1.3 | `hash_usernames(df, key)`, `case_fold_collisions(df)` | T1.13, T1.14 | S1.3 | planned |
+| `stage1/clean.py` | Rules R1 to R5 with a ledger row each | 3.2.3, Table 3.1 | `apply_rules(df, ledger) -> DataFrame` | T1.15 | S1.4 | planned |
+| `stage1/occasions.py` | Line items to orders to customer-day occasions | Table 3.1, 3.2.5, D1.5 | `build_order_header(li, level_map)`, `build_occasions(oh)` | T1.16 | S1.5 | planned |
+| `stage1/months.py` | Complete months, L and tier | 3.2.5, D1.4, D1.14 | `complete_months(coverage, tz)`, `tier(L)` | T1.17 | S1.5 | planned |
+| `stage1/features.py` | RFM-T and conventional RFM, with the library and without it | Equations 2, 3, 11 to 14; Table 3.5 | `rfm_t(occ, calib_end, holdout_end=None)`, `rfm_t_reference(...)` | T1.18 | S1.6 | planned |
+| `stage1/splits.py` | Split rows, peak window P, Rule S, sealed file, holdout counts, `customer_full` | 3.2.5, Table 3.7, D1.6, D1.8 | `build_splits(cfg, occ, oh)`, `peak_window(oh, calib)` | T1.19 to T1.22 | S1.7 | planned |
+| `stage1/loaders/shopee.py` | Seller exports (Ato, Joenel) through the generic path | 3.2.2.1 | `load(cfg)` | T1.09 to T1.16 on synthetic | S1.3 | planned |
+| `stage1/loaders/online_retail_ii.py` | Two sheets, cancellation by invoice prefix | 3.2.2.2 | `load(cfg)` | T1.23 | S1.8 | planned |
+| `stage1/loaders/pakistan.py` | Status listing and mapping, observed coverage | 3.2.2.2 | `load(cfg)`, `list_statuses(path)` | T1.24 | S1.8 | planned |
+| `stage1/loaders/cdnow.py` | Published 39-week calibration and 39-week holdout; bypasses intake and cleaning | 3.2.2.2 | `load(cfg)` | T1.25 | S1.8 | planned |
+| `stage1/report.py` | Aggregate-only JSON and Markdown report | 3.3.5 | `write_report(conn, cfg)` | T1.26 | S1.9 | planned |
+| `stage1/pipeline.py` | Runs S1.3 to S1.7 in order inside one run context | 3.2.1 | `run(cfg, seed)` | T1.26, T1.27 | S1.9 | planned |
+| `tests/synthetic/shopee_like.py` | Deterministic synthetic export with every edge case | none (test support) | `build(seed, path)` | T1.08 | S1.2 | planned |
+
+SD-13 also adds `stage1/derive.py` (S1.3) and `stage1/integrity.py` (S1.9b). Their drivers add rows when they build them. `CORE_INTERFACE.md` gives the full signatures, guarantees and refusals of every `core` function above, and `DECISIONS.md` gives the text of each SD cited here.
