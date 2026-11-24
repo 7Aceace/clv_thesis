@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group 3 Member Paths</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one tall methodology map, a day-by-day lane chart, then the chosen member's path. */
+:root {
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --band: #f7f9fb;
+  --ink: #17202b;
+  --muted: #586473;
+  --line: #c2cbd5;
+  --faint: #e3e8ee;
+  --ayes: #2a5ca3;
+  --andre: #ad5320;
+  --ecie: #127d67;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --tint: 11%;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1318; --surface: #171e26; --band: #131a21; --ink: #e3e8ee; --muted: #98a4b2;
+    --line: #34404e; --faint: #1f2832; --ayes: #7aa7ee; --andre: #ee9a64; --ecie: #46c6a5;
+    --tint: 17%; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1318; --surface: #171e26; --band: #131a21; --ink: #e3e8ee; --muted: #98a4b2;
+  --line: #34404e; --faint: #1f2832; --ayes: #7aa7ee; --andre: #ee9a64; --ecie: #46c6a5;
+  --tint: 17%; color-scheme: dark;
+}
+:root {
+  --ayes-t: color-mix(in srgb, var(--ayes) var(--tint), var(--surface));
+  --andre-t: color-mix(in srgb, var(--andre) var(--tint), var(--surface));
+  --ecie-t: color-mix(in srgb, var(--ecie) var(--tint), var(--surface));
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.top, main, footer { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+.top { padding-top: 28px; }
+.eyebrow { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: .02em; }
+h1 { margin: 0; font-size: clamp(26px, 3.2vw, 36px); line-height: 1.15; font-weight: 700; text-wrap: balance; letter-spacing: -.01em; }
+.lede { max-width: 72ch; margin: 10px 0 0; color: var(--muted); }
+
+.switch { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin-top: 18px; }
+.switch-in { max-width: 1320px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.switch button {
+  font: inherit; font-weight: 600; font-size: 14px; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 14px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+}
+.switch button small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.switch button:hover { border-color: var(--ink); }
+.switch button:focus-visible, .link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.switch button[aria-pressed="true"] small { color: color-mix(in srgb, var(--surface) 75%, var(--ink)); }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.ayes { background: var(--ayes); } .dot.andre { background: var(--andre); } .dot.ecie { background: var(--ecie); }
+.dot.all { background: conic-gradient(var(--ayes) 0 33%, var(--andre) 0 66%, var(--ecie) 0); }
+.status { color: var(--muted); font-size: 13px; margin-left: 4px; }
+
+.legend { list-style: none; padding: 0; margin: 18px 0 6px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 18px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid var(--line); }
+.sw-ayes { background: var(--ayes-t); border-left: 4px solid var(--ayes); }
+.sw-andre { background: var(--andre-t); border-left: 4px solid var(--andre); }
+.sw-ecie { background: var(--ecie-t); border-left: 4px solid var(--ecie); }
+.sw-gate { background: var(--surface); border: 1.5px solid var(--ink); }
+.sw-opt { background: var(--surface); border: 1.5px dashed var(--muted); }
+.sw-ring { background: transparent; border: 1.5px dashed var(--ink); border-radius: 5px; }
+.sw-num { width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; border: 0; }
+
+.fig { margin: 10px 0 26px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.scroll { overflow-x: auto; }
+.fig svg { display: block; width: 100%; min-width: 980px; height: auto; }
+figcaption { font-size: 13.5px; color: var(--muted); max-width: 110ch; padding: 10px 4px 2px; }
+figcaption b { color: var(--ink); }
+
+/* ---------- map ---------- */
+.map text { font-family: var(--font-body); fill: var(--ink); }
+.band { fill: var(--band); stroke: var(--faint); }
+.band-t { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; }
+.band-s { font-weight: 400; letter-spacing: 0; fill: var(--muted); }
+.band-r { font-size: 12px; text-anchor: end; fill: var(--muted); font-weight: 500; }
+.defense { fill: var(--ink); }
+.map .defense-t { fill: var(--surface); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-anchor: middle; }
+.map .row-l { font-size: 11.5px; font-weight: 600; fill: var(--muted); }
+.map .note { font-size: 11.5px; fill: var(--muted); }
+
+.box { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+.stripe { fill: var(--muted); }
+.map .nid { font-family: var(--font-mono); font-size: 10px; font-weight: 500; fill: var(--muted); }
+.map .nt { font-size: 12px; font-weight: 600; }
+.map .nb { font-size: 10.5px; fill: var(--muted); }
+.map .no { font-family: var(--font-mono); font-size: 10px; fill: var(--muted); }
+.own-ayes .box { fill: var(--ayes-t); stroke: color-mix(in srgb, var(--ayes) 45%, var(--surface)); }
+.own-andre .box { fill: var(--andre-t); stroke: color-mix(in srgb, var(--andre) 45%, var(--surface)); }
+.own-ecie .box { fill: var(--ecie-t); stroke: color-mix(in srgb, var(--ecie) 45%, var(--surface)); }
+.own-ayes .stripe { fill: var(--ayes); } .own-andre .stripe { fill: var(--andre); } .own-ecie .stripe { fill: var(--ecie); }
+.map .own-ayes .nid { fill: var(--ayes); } .map .own-andre .nid { fill: var(--andre); } .map .own-ecie .nid { fill: var(--ecie); }
+.kind-gate .box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; }
+.map .kind-gate .nid { fill: var(--ink); font-weight: 600; }
+.gem { fill: var(--ink); }
+.kind-meet .box { fill: var(--faint); stroke: var(--line); }
+.kind-input .box { fill: transparent; stroke: var(--muted); stroke-dasharray: 3 3; }
+.opt .box { stroke-dasharray: 5 3; stroke-width: 1.4; }
+.lock path, .lock rect { fill: none; stroke: var(--ayes); stroke-width: 1.5; }
+.ring { fill: none; stroke: none; }
+.tag, .badge { display: none; }
+.tag rect { fill: var(--surface); stroke-width: 1; }
+.map .tag text { font-size: 9.5px; font-weight: 600; text-anchor: middle; }
+.badge circle { stroke: var(--surface); stroke-width: 2; }
+.map .badge text { fill: #fff; font-size: 11px; font-weight: 700; text-anchor: middle; }
+.b-ayes circle { fill: var(--ayes); } .b-andre circle { fill: var(--andre); } .b-ecie circle { fill: var(--ecie); }
+:root[data-theme="dark"] .map .badge text { fill: #0f1318; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map .badge text { fill: #0f1318; } }
+
+.edge .ln { fill: none; stroke: var(--muted); stroke-width: 1.4; marker-end: url(#arr-ink); }
+.edge.dash .ln { stroke-dasharray: 4 3; }
+.mk-ink { fill: var(--muted); } .mk-ayes { fill: var(--ayes); } .mk-andre { fill: var(--andre); } .mk-ecie { fill: var(--ecie); }
+.map .elab { font-size: 10.5px; fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--band); stroke-width: 4px; stroke-linejoin: round; }
+
+.node, .edge, .tl-bar, .ho, .lane { transition: opacity .2s ease; }
+
+/* member views on the map */
+body[data-view="ayes"] .node:not(.own-ayes):not(.rev-ayes):not(.neutral),
+body[data-view="andre"] .node:not(.own-andre):not(.rev-andre):not(.neutral),
+body[data-view="ecie"] .node:not(.own-ecie):not(.rev-ecie):not(.neutral) { opacity: .2; }
+body[data-view="ayes"] .node.neutral, body[data-view="andre"] .node.neutral, body[data-view="ecie"] .node.neutral { opacity: .8; }
+body[data-view="ayes"] .own-ayes .box { stroke: var(--ayes); stroke-width: 2; }
+body[data-view="andre"] .own-andre .box { stroke: var(--andre); stroke-width: 2; }
+body[data-view="ecie"] .own-ecie .box { stroke: var(--ecie); stroke-width: 2; }
+body[data-view="ayes"] .b-ayes, body[data-view="andre"] .b-andre, body[data-view="ecie"] .b-ecie { display: inline; }
+body[data-view="ayes"] .r-ayes, body[data-view="andre"] .r-andre, body[data-view="ecie"] .r-ecie { display: inline; }
+body[data-view="ayes"] .rev-ayes .ring { stroke: var(--ayes); stroke-width: 1.6; stroke-dasharray: 5 4; }
+body[data-view="andre"] .rev-andre .ring { stroke: var(--andre); stroke-width: 1.6; stroke-dasharray: 5 4; }
+body[data-view="ecie"] .rev-ecie .ring { stroke: var(--ecie); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.r-ayes rect { stroke: var(--ayes); } .map .r-ayes text { fill: var(--ayes); }
+.r-andre rect { stroke: var(--andre); } .map .r-andre text { fill: var(--andre); }
+.r-ecie rect { stroke: var(--ecie); } .map .r-ecie text { fill: var(--ecie); }
+
+body[data-view="ayes"] .edge:not(.t-ayes),
+body[data-view="andre"] .edge:not(.t-andre),
+body[data-view="ecie"] .edge:not(.t-ecie) { opacity: .15; }
+body[data-view="ayes"] .edge.t-ayes .ln { stroke: var(--ayes); stroke-width: 2; marker-end: url(#arr-ayes); }
+body[data-view="andre"] .edge.t-andre .ln { stroke: var(--andre); stroke-width: 2; marker-end: url(#arr-andre); }
+body[data-view="ecie"] .edge.t-ecie .ln { stroke: var(--ecie); stroke-width: 2; marker-end: url(#arr-ecie); }
+body[data-view="ayes"] .edge.t-ayes:not(.both-ayes) .ln,
+body[data-view="andre"] .edge.t-andre:not(.both-andre) .ln,
+body[data-view="ecie"] .edge.t-ecie:not(.both-ecie) .ln { stroke-dasharray: 6 4; }
+
+/* ---------- timeline ---------- */
+.tl text { font-family: var(--font-body); fill: var(--ink); }
+.tl .mon { font-size: 11px; font-weight: 700; letter-spacing: .08em; fill: var(--muted); }
+.tl .wd { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+.tl .dt { font-size: 13px; font-weight: 600; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.grid { stroke: var(--faint); stroke-width: 1; }
+.holiday { fill: color-mix(in srgb, var(--ink) 5%, transparent); }
+.quiet { fill: color-mix(in srgb, var(--ink) 3%, transparent); }
+.dday { fill: var(--ink); }
+.tl .dday-t { fill: var(--surface); font-size: 12px; font-weight: 700; letter-spacing: .2em; text-anchor: middle; }
+.lane-bg { fill: var(--band); stroke: var(--faint); }
+.lane-ayes .lane-stripe { fill: var(--ayes); } .lane-andre .lane-stripe { fill: var(--andre); } .lane-ecie .lane-stripe { fill: var(--ecie); }
+.tl .lane-n { font-size: 15px; font-weight: 700; }
+.tl .lane-s { font-size: 11px; fill: var(--muted); }
+.tl-bar rect { stroke-width: 1; }
+.tl .tl-bar text { font-size: 10.5px; font-weight: 600; }
+.m-ayes rect { fill: var(--ayes-t); stroke: var(--ayes); }
+.m-andre rect { fill: var(--andre-t); stroke: var(--andre); }
+.m-ecie rect { fill: var(--ecie-t); stroke: var(--ecie); }
+.tl-bar.opt rect { stroke-dasharray: 4 3; fill: var(--surface); }
+.tl-bar.cust rect { stroke-width: 2.2; }
+.tl-bar.common rect { fill: var(--faint); stroke: var(--line); }
+.tl .tl-bar.common text { fill: var(--muted); font-weight: 500; }
+.ms { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.tl .ms-t { font-size: 11px; fill: var(--muted); text-anchor: middle; font-weight: 500; }
+.ho-l { stroke-width: 1.8; }
+.ho-l.c-ayes { stroke: var(--ayes); marker-end: url(#tarr-ayes); }
+.ho-l.c-andre { stroke: var(--andre); marker-end: url(#tarr-andre); }
+.ho-l.c-ecie { stroke: var(--ecie); marker-end: url(#tarr-ecie); }
+.ho-c { stroke: var(--surface); stroke-width: 2; }
+.ho-c.c-ayes { fill: var(--ayes); } .ho-c.c-andre { fill: var(--andre); } .ho-c.c-ecie { fill: var(--ecie); }
+.crit .ho-c { stroke: var(--ink); stroke-width: 2.2; }
+.tl .ho-n { fill: #fff; font-size: 10px; font-weight: 700; text-anchor: middle; }
+:root[data-theme="dark"] .tl .ho-n { fill: #0f1318; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tl .ho-n { fill: #0f1318; } }
+
+body[data-view="ayes"] .tl-bar:not(.m-ayes):not(.common),
+body[data-view="andre"] .tl-bar:not(.m-andre):not(.common),
+body[data-view="ecie"] .tl-bar:not(.m-ecie):not(.common) { opacity: .22; }
+body[data-view="ayes"] .lane:not(.lane-ayes),
+body[data-view="andre"] .lane:not(.lane-andre),
+body[data-view="ecie"] .lane:not(.lane-ecie) { opacity: .5; }
+body[data-view="ayes"] .ho:not(.ho-ayes),
+body[data-view="andre"] .ho:not(.ho-andre),
+body[data-view="ecie"] .ho:not(.ho-ecie) { opacity: .12; }
+
+/* ---------- panels ---------- */
+.panel { display: none; margin: 0 0 30px; }
+body[data-view="everyone"] .panel[data-for="everyone"] { display: block; }
+body[data-view="ayes"] .panel[data-for="ayes"],
+body[data-view="andre"] .panel[data-for="andre"],
+body[data-view="ecie"] .panel[data-for="ecie"] { display: block; }
+.who { border-left: 6px solid var(--muted); padding: 2px 0 2px 16px; margin-bottom: 18px; }
+.who.who-ayes { border-color: var(--ayes); } .who.who-andre { border-color: var(--andre); } .who.who-ecie { border-color: var(--ecie); }
+.who h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+.who h2 span { font-size: 15px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.track { margin: 2px 0 6px; font-weight: 600; color: var(--muted); }
+.role { margin: 0; max-width: 75ch; }
+h3 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 8px; color: var(--muted); }
+.hint, .small { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+aside { display: grid; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.card p { margin: 0 0 6px; font-size: 14px; }
+.card p:last-child { margin-bottom: 0; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.steps .step { display: grid; grid-template-columns: 30px 1fr; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.sn { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; color: var(--surface); background: var(--muted); font-variant-numeric: tabular-nums; }
+.s-ayes .sn { background: var(--ayes); } .s-andre .sn { background: var(--andre); } .s-ecie .sn { background: var(--ecie); }
+.sh { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.sid { font-family: var(--font-mono); font-weight: 500; font-size: 13px; }
+.sd { color: var(--muted); font-size: 13px; }
+.swhat { font-weight: 600; margin: 2px 0; }
+.sm { font-size: 12.5px; color: var(--muted); }
+.sm span { white-space: normal; }
+.sdone { font-size: 13px; margin-top: 3px; }
+.opt-tag, .crit-tag { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 600; border: 1px dashed var(--muted); color: var(--muted); border-radius: 999px; padding: 0 7px; }
+.crit-tag { border-style: solid; border-color: var(--ink); color: var(--ink); }
+.divider { list-style: none; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 0 2px; border-top: 1px solid var(--line); margin-top: 6px; }
+
+.hl { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 14px; }
+.hl li { display: grid; grid-template-columns: 24px 1fr; column-gap: 8px; align-items: start; }
+.hn { width: 22px; height: 22px; border-radius: 50%; color: var(--surface); font-size: 11px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+.hn.c-ayes { background: var(--ayes); } .hn.c-andre { background: var(--andre); } .hn.c-ecie { background: var(--ecie); }
+.hw { font-size: 12.5px; color: var(--muted); }
+.dl { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.dl li { display: grid; grid-template-columns: 52px 48px 1fr; gap: 6px; }
+.part { font-weight: 600; } .mins { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.mcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.mcard { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--muted); border-radius: 10px; padding: 14px 16px; }
+.mcard.who-ayes { border-top-color: var(--ayes); } .mcard.who-andre { border-top-color: var(--andre); } .mcard.who-ecie { border-top-color: var(--ecie); }
+.mcard h3 { text-transform: none; letter-spacing: 0; font-size: 18px; color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.mcard h3 span { font-size: 13px; font-weight: 500; color: var(--muted); }
+.mcard p { font-size: 14px; margin: 0 0 10px; }
+.link { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.loadbar { position: relative; height: 10px; border-radius: 5px; background: var(--faint); overflow: hidden; display: flex; margin-bottom: 6px; }
+.loadbar::after { content: ""; position: absolute; left: calc(10.5 / 12 * 100%); top: 0; bottom: 0; width: 2px; background: var(--ink); }
+.loadbar .must { background: var(--muted); }
+.who-ayes .must { background: var(--ayes); } .who-andre .must { background: var(--andre); } .who-ecie .must { background: var(--ecie); }
+.loadbar .cut { background: repeating-linear-gradient(45deg, var(--line) 0 3px, transparent 3px 6px); }
+.note-card p { font-size: 13.5px; }
+
+footer { color: var(--muted); font-size: 12.5px; padding-bottom: 40px; }
+footer p { max-width: 110ch; }
+
+@media (max-width: 900px) {
+  .cols, .cols2, .mcards { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node, .edge, .tl-bar, .ho, .lane { transition: none; }
+}
+
+</style>
+</head>
+<body data-view="everyone">
+<header class="top">
+  <p class="eyebrow">Group 3 · BS Computer Science · Silliman University · plan as of Mon 23 Nov 2026</p>
+  <h1>Member paths through the CLV pipeline</h1>
+  <p class="lede">Every increment of the customer segmentation and lifetime value pipeline, placed on the methodology of Thesis50percent.docx. Pick a member to light up their own path, the boxes they review and the handoffs they depend on.</p>
+</header>
+<nav class="switch" aria-label="Choose a view">
+  <div class="switch-in">
+    <button type="button" data-go="everyone" aria-pressed="true"><span class="dot all"></span>Everyone</button>
+    <button type="button" data-go="ayes" aria-pressed="false"><span class="dot ayes"></span>Ayes <small>Track A</small></button>
+    <button type="button" data-go="andre" aria-pressed="false"><span class="dot andre"></span>Andre <small>Track C</small></button>
+    <button type="button" data-go="ecie" aria-pressed="false"><span class="dot ecie"></span>Ecie <small>Track B</small></button>
+    <span class="status" aria-live="polite"></span>
+  </div>
+</nav>
+<main>
+  <ul class="legend" aria-label="Legend">
+    <li><span class="sw sw-ayes"></span>Ayes drives</li>
+    <li><span class="sw sw-andre"></span>Andre drives</li>
+    <li><span class="sw sw-ecie"></span>Ecie drives</li>
+    <li><span class="sw sw-gate"></span>Gate or shared step</li>
+    <li><span class="sw sw-opt"></span>Should or Could, cut first</li>
+    <li><span class="sw sw-ring"></span>Ring: the chosen member reviews or pairs</li>
+    <li><span class="sw sw-num">3</span>Order on the chosen member's path</li>
+  </ul>
+  <figure class="fig">
+    <div class="scroll"><svg class="map" viewBox="0 0 1256 1496" role="img" aria-label="Methodology map of Stages 1 to 4 with every increment, coloured by the member who drives it: Ayes, Andre or Ecie." xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="arr-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-ink" d="M0 0 L10 5 L0 10 z"/></marker>
+<marker id="arr-ayes" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-ayes" d="M0 0 L10 5 L0 10 z"/></marker>
+<marker id="arr-andre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-andre" d="M0 0 L10 5 L0 10 z"/></marker>
+<marker id="arr-ecie" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-ecie" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs>
+<rect class="band" x="8" y="16" width="1240" height="144" rx="10"/>
+<text class="band-t" x="24" y="38">GROUNDWORK AND FOUNDATION<tspan class="band-s" dx="10">3.2.11, 3.2.12, 3.3</tspan></text>
+<text class="band-r" x="1232" y="38">Mon 23 to Tue 24 Nov</text>
+<rect class="band" x="8" y="176" width="1240" height="408" rx="10"/>
+<text class="band-t" x="24" y="198">STAGE 1 · DATA PREPARATION<tspan class="band-s" dx="10">3.2.1 to 3.2.3, 3.2.5, 3.2.12</tspan></text>
+<text class="band-r" x="1232" y="198">Gate G1 · Mon 30 Nov</text>
+<rect class="band" x="8" y="600" width="1240" height="408" rx="10"/>
+<text class="band-t" x="24" y="622">STAGE 2 · VALUE AND VALIDATION<tspan class="band-s" dx="10">3.1.4, 3.1.5, 3.2.4 to 3.2.6</tspan></text>
+<text class="band-r" x="1232" y="622">Gate G2-D · Fri 4 Dec</text>
+<rect class="band" x="8" y="1068" width="1240" height="414" rx="10"/>
+<text class="band-t" x="24" y="1090">AFTER THE DEFENSE<tspan class="band-s" dx="10">the other 50 percent</tspan></text>
+<text class="band-r" x="1232" y="1090">G2 20 Dec · G3 24 Jan · G4 14 Mar 2027</text>
+<rect class="defense" x="8" y="1020" width="1240" height="34" rx="8"/>
+<text class="defense-t" x="628" y="1042">DEFENSE · TUE 8 DEC 2026 · STAGES 1 AND 2, THE FIRST HALF OF THE METHODOLOGY</text>
+<text class="row-l" x="28" y="1112">Stage 2, remaining · 3.2.4 · Andre drives, Ayes reviews</text>
+<text class="row-l" x="28" y="1238">Stage 3 · Segmentation · 3.1.6, 3.1.7, 3.2.7 · Ayes drives, Andre reviews</text>
+<text class="row-l" x="28" y="1364">Stage 4 · Interpretation and delivery · 3.2.8 to 3.2.13 · Ecie drives, Ayes reviews</text>
+<text class="note"><tspan x="1052" y="72">Every increment is merged</tspan><tspan x="1052" y="87">by a member who is not</tspan><tspan x="1052" y="102">its driver.</tspan></text>
+<text class="note"><tspan x="1052" y="232">CDNOW skips intake and</tspan><tspan x="1052" y="247">cleaning (3.2.1). Its loader</tspan><tspan x="1052" y="262">sits on the gate track</tspan><tspan x="1052" y="277">in Stage 2.</tspan></text>
+<text class="note"><tspan x="32" y="498">Usernames become HMAC keys in memory,</tspan><tspan x="32" y="513">before any write (3.3.1). Seller files stay</tspan><tspan x="32" y="528">on the custodian laptop; only aggregates</tspan><tspan x="32" y="543">leave it (3.2.12).</tspan></text>
+<text class="note"><tspan x="32" y="922">Cut order if a day slips:</tspan><tspan x="32" y="937">S1.8b Pakistan, then S2.5,</tspan><tspan x="32" y="952">then S2.6.</tspan></text>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M208 98 L232 98"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M322 144 L322 176"/><text class="elab" x="420" y="171">every increment builds on S1.1</text></g>
+<g class="edge t-ayes t-ecie"><path class="ln" d="M118 304 L118 344"/></g>
+<g class="edge t-ayes dash"><path class="ln" d="M322 304 L322 324 L170 324 L170 344"/><text class="elab" x="246" y="319">custodian only</text></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M526 304 L526 324 L372 324 L372 344"/></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M730 304 L730 324 L372 324 L372 344"/><text class="elab" x="628" y="319">public datasets</text></g>
+<g class="edge t-andre t-ayes"><path class="ln" d="M930 304 L930 324 L790 324 L790 344"/><text class="elab" x="860" y="319">rfm_t()</text></g>
+<g class="edge t-ayes t-ecie"><path class="ln" d="M208 390 L232 390"/></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M412 390 L436 390"/></g>
+<g class="edge t-ayes t-ecie"><path class="ln" d="M616 390 L640 390"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M820 390 L844 390"/></g>
+<g class="edge t-ayes"><path class="ln" d="M1024 390 L1048 390"/></g>
+<g class="edge t-ayes t-ecie"><path class="ln" d="M900 476 L900 436"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M980 436 L980 456 L1138 456 L1138 476"/></g>
+<g class="edge t-ayes t-andre"><path class="ln" d="M730 436 L730 590 L1100 590 L1100 636"/><text class="elab" x="915" y="606">customer_calib per split, 28 Nov</text></g>
+<g class="edge t-andre both-andre"><path class="ln" d="M118 728 L118 748 L480 748 L480 728"/><text class="elab" x="322" y="744">likelihood code</text></g>
+<g class="edge t-andre both-andre"><path class="ln" d="M412 682 L436 682"/></g>
+<g class="edge t-andre t-ayes"><path class="ln" d="M616 682 L640 682"/></g>
+<g class="edge t-ayes"><path class="ln" d="M820 682 L844 682"/></g>
+<g class="edge t-andre"><path class="ln" d="M1024 682 L1048 682"/></g>
+<g class="edge t-andre both-andre"><path class="ln" d="M1138 728 L1138 768"/></g>
+<g class="edge t-andre t-ayes"><path class="ln" d="M1048 814 L1024 814"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M844 814 L820 814"/></g>
+<g class="edge t-ayes t-andre"><path class="ln" d="M640 814 L616 814"/></g>
+<g class="edge t-andre t-ecie"><path class="ln" d="M436 814 L412 814"/></g>
+<g class="edge t-ecie"><path class="ln" d="M232 814 L208 814"/></g>
+<g class="edge t-ayes t-andre"><path class="ln" d="M934 860 L934 900"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M730 860 L730 900"/></g>
+<g class="edge t-ayes t-ecie dash"><path class="ln" d="M436 946 L322 946 L322 860"/><text class="elab" x="379" y="941">aggregates only</text></g>
+<g class="edge t-andre"><path class="ln" d="M168 1168 L180 1168"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M168 1294 L180 1294"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M320 1294 L332 1294"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M472 1294 L484 1294"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M624 1294 L636 1294"/></g>
+<g class="edge t-ayes both-ayes"><path class="ln" d="M776 1294 L788 1294"/></g>
+<g class="edge t-ayes"><path class="ln" d="M928 1294 L940 1294"/></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M168 1420 L180 1420"/></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M320 1420 L332 1420"/></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M472 1420 L484 1420"/></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M624 1420 L636 1420"/></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M776 1420 L788 1420"/></g>
+<g class="edge t-ecie both-ecie"><path class="ln" d="M928 1420 L940 1420"/></g>
+<g class="edge t-ecie"><path class="ln" d="M1080 1420 L1092 1420"/></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s10a"><title>S1.0 · Mon 23 Nov. Repository, hooks, environment, canaries. Repository, branch protection, hooks, environment, canary probes. Checklist A. Basis: 3.2.11.</title><rect class="ring" x="23" y="47" width="190" height="102" rx="10"/><rect class="box" x="28" y="52" width="180" height="92" rx="6"/><rect class="stripe" x="28" y="52" width="5" height="92" rx="2"/><text class="nid" x="42" y="70">S1.0 · Mon 23 Nov</text><text class="nt" x="42" y="89">Repository, hooks,</text><text class="nt" x="42" y="104">environment, canaries</text><text class="nb" x="42" y="120">3.2.11</text><text class="no" x="42" y="135">→ repo, lock file, hooks</text><g class="tag r-andre"><rect x="154" y="44" width="46" height="15" rx="7.5"/><text x="177" y="55">reviews</text></g><g class="badge b-ayes"><circle cx="29" cy="53" r="11"/><text x="29" y="57">1</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s11"><title>S1.1 · Tue 24 Nov. Core library: guard, keys, database, ledger. Paths, custodian guard, key handling, database layer, run ledger, command line, import contracts. T1.01 to T1.07. Basis: 3.2.11, 3.2.12, 3.3.1.</title><rect class="ring" x="227" y="47" width="190" height="102" rx="10"/><rect class="box" x="232" y="52" width="180" height="92" rx="6"/><rect class="stripe" x="232" y="52" width="5" height="92" rx="2"/><text class="nid" x="246" y="70">S1.1 · Tue 24 Nov</text><text class="nt" x="246" y="89">Core library: guard,</text><text class="nt" x="246" y="104">keys, database, ledger</text><text class="nb" x="246" y="120">3.2.11, 3.2.12, 3.3.1</text><text class="no" x="246" y="135">→ dataset, run, artifact</text><g class="tag r-andre"><rect x="358" y="44" width="46" height="15" rx="7.5"/><text x="381" y="55">reviews</text></g><g class="badge b-ayes"><circle cx="233" cy="53" r="11"/><text x="233" y="57">2</text></g></g>
+<g class="node kind-task own-ecie" id="n-s10e"><title>S1.0 · Mon 23 Nov. NDA, consent, header row, public downloads. NDA and consent status, the header-row request to Ato, Online Retail II and Pakistan downloads with recorded hashes. Basis: 3.3, 3.2.12 lifecycle.</title><rect class="ring" x="431" y="47" width="190" height="102" rx="10"/><rect class="box" x="436" y="52" width="180" height="92" rx="6"/><rect class="stripe" x="436" y="52" width="5" height="92" rx="2"/><text class="nid" x="450" y="70">S1.0 · Mon 23 Nov</text><text class="nt" x="450" y="89">NDA, consent, header</text><text class="nt" x="450" y="104">row, public downloads</text><text class="nb" x="450" y="120">3.3, 3.2.12 lifecycle</text><text class="no" x="450" y="135">→ signed papers, hashes</text><g class="badge b-ecie"><circle cx="437" cy="53" r="11"/><text x="437" y="57">1</text></g></g>
+<g class="node kind-task own-andre" id="n-s10n"><title>S1.0 · Mon 23 Nov. Environment, published constants, settle C-01. Re-read the published constants from the source PDFs with page numbers. C-01: the BG/NBD log-likelihood is printed as -9682.4; the source reports -9582.4. Basis: 3.2.1.3 (CDNOW values).</title><rect class="ring" x="635" y="47" width="190" height="102" rx="10"/><rect class="box" x="640" y="52" width="180" height="92" rx="6"/><rect class="stripe" x="640" y="52" width="5" height="92" rx="2"/><text class="nid" x="654" y="70">S1.0 · Mon 23 Nov</text><text class="nt" x="654" y="89">Environment, published</text><text class="nt" x="654" y="104">constants, settle C-01</text><text class="nb" x="654" y="120">3.2.1.3 (CDNOW values)</text><text class="no" x="654" y="135">→ published.yaml</text><g class="badge b-andre"><circle cx="641" cy="53" r="11"/><text x="641" y="57">1</text></g></g>
+<g class="node kind-meet neutral" id="n-dm1"><title>Mon 23 Nov · all three. Decision meeting: D1.1 to D1.16 closed. Each decision closes with a recorded choice, a date and three sets of initials. Basis: blocks Stage 1 work.</title><rect class="ring" x="839" y="47" width="190" height="102" rx="10"/><rect class="box" x="844" y="52" width="180" height="92" rx="6"/><text class="nid" x="858" y="70">Mon 23 Nov · all three</text><text class="nt" x="858" y="89">Decision meeting:</text><text class="nt" x="858" y="104">D1.1 to D1.16 closed</text><text class="nb" x="858" y="120">blocks Stage 1 work</text><text class="no" x="858" y="135">→ decision log</text></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s12"><title>S1.2 · 24 to 25 Nov. Synthetic Shopee-like export, every edge case. Built from a fixed seed: refunded line, same-day repeat, order spanning midnight, missing recommended column, duplicate row. T1.08. Basis: 3.2.2; Tables 3.3, 3.4.</title><rect class="ring" x="23" y="207" width="190" height="102" rx="10"/><rect class="box" x="28" y="212" width="180" height="92" rx="6"/><rect class="stripe" x="28" y="212" width="5" height="92" rx="2"/><text class="nid" x="42" y="230">S1.2 · 24 to 25 Nov</text><text class="nt" x="42" y="249">Synthetic Shopee-like</text><text class="nt" x="42" y="264">export, every edge case</text><text class="nb" x="42" y="280">3.2.2; Tables 3.3, 3.4</text><text class="no" x="42" y="295">→ .xlsx and .csv fixture</text><g class="tag r-ayes"><rect x="154" y="204" width="46" height="15" rx="7.5"/><text x="177" y="215">reviews</text></g><g class="badge b-ecie"><circle cx="29" cy="213" r="11"/><text x="29" y="217">2</text></g></g>
+<g class="node kind-input neutral" id="n-sellers"><title>Custodian laptop only. Seller exports: Ato, Joenel. Shopee Seller Centre exports under a signed NDA. Encrypted folder on one laptop. Basis: 3.2.1.2, 3.3.3.</title><rect class="ring" x="227" y="207" width="190" height="102" rx="10"/><rect class="box" x="232" y="212" width="180" height="92" rx="6"/><text class="nid" x="246" y="230">Custodian laptop only</text><text class="nt" x="246" y="249">Seller exports:</text><text class="nt" x="246" y="264">Ato, Joenel</text><text class="nb" x="246" y="280">3.2.1.2, 3.3.3</text><text class="no" x="246" y="295">→ .xlsx (never in repo)</text></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s18a"><title>S1.8a · Fri 27 Nov. Online Retail II loader, 1,067,371 raw rows. T1.23: 1,067,371 raw rows, L = 24, short tier. Basis: 3.2.1.3; Table 3.2.</title><rect class="ring" x="431" y="207" width="190" height="102" rx="10"/><rect class="box" x="436" y="212" width="180" height="92" rx="6"/><rect class="stripe" x="436" y="212" width="5" height="92" rx="2"/><text class="nid" x="450" y="230">S1.8a · Fri 27 Nov</text><text class="nt" x="450" y="249">Online Retail II loader,</text><text class="nt" x="450" y="264">1,067,371 raw rows</text><text class="nb" x="450" y="280">3.2.1.3; Table 3.2</text><text class="no" x="450" y="295">→ canonical rows</text><g class="tag r-ayes"><rect x="562" y="204" width="46" height="15" rx="7.5"/><text x="585" y="215">reviews</text></g><g class="badge b-ecie"><circle cx="437" cy="213" r="11"/><text x="437" y="217">5</text></g></g>
+<g class="node kind-task own-ecie opt rev-ayes" id="n-s18b"><title>S1.8b · 28 Nov · Should. Pakistan e-commerce loader. T1.24. First item cut if a must-have is late. Basis: 3.2.2; Table 3.2.</title><rect class="ring" x="635" y="207" width="190" height="102" rx="10"/><rect class="box" x="640" y="212" width="180" height="92" rx="6"/><rect class="stripe" x="640" y="212" width="5" height="92" rx="2"/><text class="nid" x="654" y="230">S1.8b · 28 Nov · Should</text><text class="nt" x="654" y="249">Pakistan e-commerce</text><text class="nt" x="654" y="264">loader</text><text class="nb" x="654" y="280">3.2.2; Table 3.2</text><text class="no" x="654" y="295">→ canonical rows</text><g class="tag r-ayes"><rect x="766" y="204" width="46" height="15" rx="7.5"/><text x="789" y="215">reviews</text></g><g class="badge b-ecie"><circle cx="641" cy="213" r="11"/><text x="641" y="217">6</text></g></g>
+<g class="node kind-task own-andre rev-ayes" id="n-s16"><title>S1.6 · Wed 25 Nov. RFM-T x, tx, T, mx; two implementations. The library call and an independent implementation must agree. T1.18. Unblocks the CDNOW gate and the splits. Basis: (24) to (27); Table 3.5.</title><rect class="ring" x="839" y="207" width="190" height="102" rx="10"/><rect class="box" x="844" y="212" width="180" height="92" rx="6"/><rect class="stripe" x="844" y="212" width="5" height="92" rx="2"/><text class="nid" x="858" y="230">S1.6 · Wed 25 Nov</text><text class="nt" x="858" y="249">RFM-T x, tx, T, mx;</text><text class="nt" x="858" y="264">two implementations</text><text class="nb" x="858" y="280">(24) to (27); Table 3.5</text><text class="no" x="858" y="295">→ rfm_t()</text><g class="tag r-ayes"><rect x="970" y="204" width="46" height="15" rx="7.5"/><text x="993" y="215">reviews</text></g><g class="badge b-andre"><circle cx="845" cy="213" r="11"/><text x="845" y="217">3</text></g></g>
+<g class="node kind-task own-ayes rev-ecie" id="n-s13"><title>S1.3 · Wed 25 Nov. Intake, canonical fields, HMAC pseudonyms. Formats and refusals (Table 3.3), required and recommended fields (Table 3.4), HMAC-SHA256 customer_key before any write. T1.09 to T1.14. Basis: Tables 3.3, 3.4; 3.3.1.</title><rect class="ring" x="23" y="339" width="190" height="102" rx="10"/><rect class="box" x="28" y="344" width="180" height="92" rx="6"/><rect class="stripe" x="28" y="344" width="5" height="92" rx="2"/><text class="nid" x="42" y="362">S1.3 · Wed 25 Nov</text><text class="nt" x="42" y="381">Intake, canonical</text><text class="nt" x="42" y="396">fields, HMAC pseudonyms</text><text class="nb" x="42" y="412">Tables 3.3, 3.4; 3.3.1</text><text class="no" x="42" y="427">→ canonical rows</text><g class="tag r-ecie"><rect x="154" y="336" width="46" height="15" rx="7.5"/><text x="177" y="347">reviews</text></g><g class="badge b-ayes"><circle cx="29" cy="345" r="11"/><text x="29" y="349">3</text></g></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s14"><title>S1.4 · 25 to 26 Nov. Cleaning rules R1 to R5 and cleaning ledger. Kept rows plus removed rows equal the raw count. T1.15. Basis: 3.2.3; Table 3.1.</title><rect class="ring" x="227" y="339" width="190" height="102" rx="10"/><rect class="box" x="232" y="344" width="180" height="92" rx="6"/><rect class="stripe" x="232" y="344" width="5" height="92" rx="2"/><text class="nid" x="246" y="362">S1.4 · 25 to 26 Nov</text><text class="nt" x="246" y="381">Cleaning rules R1 to R5</text><text class="nt" x="246" y="396">and cleaning ledger</text><text class="nb" x="246" y="412">3.2.3; Table 3.1</text><text class="no" x="246" y="427">→ line_item, ledger</text><g class="tag r-ayes"><rect x="358" y="336" width="46" height="15" rx="7.5"/><text x="381" y="347">reviews</text></g><g class="badge b-ecie"><circle cx="233" cy="345" r="11"/><text x="233" y="349">3</text></g></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s15"><title>S1.5 · 26 to 27 Nov. Orders, customer-day occasions, L and tier. Collapse by order_id, then by customer-day (C-03). Complete months decide L and the tier. T1.16, T1.17. Basis: 3.2.5 units; Table 3.1.</title><rect class="ring" x="431" y="339" width="190" height="102" rx="10"/><rect class="box" x="436" y="344" width="180" height="92" rx="6"/><rect class="stripe" x="436" y="344" width="5" height="92" rx="2"/><text class="nid" x="450" y="362">S1.5 · 26 to 27 Nov</text><text class="nt" x="450" y="381">Orders, customer-day</text><text class="nt" x="450" y="396">occasions, L and tier</text><text class="nb" x="450" y="412">3.2.5 units; Table 3.1</text><text class="no" x="450" y="427">→ order_header, orders</text><g class="tag r-ayes"><rect x="562" y="336" width="46" height="15" rx="7.5"/><text x="585" y="347">reviews</text></g><g class="badge b-ecie"><circle cx="437" cy="345" r="11"/><text x="437" y="349">4</text></g></g>
+<g class="node kind-task own-ayes rev-ecie rev-andre" id="n-s17"><title>S1.7 · 26 to 28 Nov. Splits, peak window P, Rule S, sealed file. Selection and reporting origins, P by order count, everything after the reporting cutoff written to a sealed file whose SHA-256 sits on the split row. T1.19 to T1.22. Basis: 3.2.5; Table 3.7; 3.2.12.</title><rect class="ring" x="635" y="339" width="190" height="102" rx="10"/><rect class="box" x="640" y="344" width="180" height="92" rx="6"/><rect class="stripe" x="640" y="344" width="5" height="92" rx="2"/><text class="nid" x="654" y="362">S1.7 · 26 to 28 Nov</text><text class="nt" x="654" y="381">Splits, peak window P,</text><text class="nt" x="654" y="396">Rule S, sealed file</text><text class="nb" x="654" y="412">3.2.5; Table 3.7; 3.2.12</text><text class="no" x="654" y="427">→ split, customer_calib</text><g class="tag r-ecie"><rect x="766" y="336" width="46" height="15" rx="7.5"/><text x="789" y="347">reviews</text></g><g class="tag r-andre"><rect x="776" y="336" width="36" height="15" rx="7.5"/><text x="794" y="347">pairs</text></g><g class="badge b-ayes"><circle cx="641" cy="345" r="11"/><text x="641" y="349">5</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s19b"><title>S1.9b · Sun 29 Nov. Stage 1 runner and integrity suite. Runs the Table 3.13 checks with every research run. T1.26 to T1.28. Basis: 3.2.12; Table 3.13.</title><rect class="ring" x="839" y="339" width="190" height="102" rx="10"/><rect class="box" x="844" y="344" width="180" height="92" rx="6"/><rect class="stripe" x="844" y="344" width="5" height="92" rx="2"/><text class="nid" x="858" y="362">S1.9b · Sun 29 Nov</text><text class="nt" x="858" y="381">Stage 1 runner and</text><text class="nt" x="858" y="396">integrity suite</text><text class="nb" x="858" y="412">3.2.12; Table 3.13</text><text class="no" x="858" y="427">→ python -m clvpipe stage1</text><g class="tag r-andre"><rect x="970" y="336" width="46" height="15" rx="7.5"/><text x="993" y="347">reviews</text></g><g class="badge b-ayes"><circle cx="845" cy="345" r="11"/><text x="845" y="349">6</text></g></g>
+<g class="node kind-gate neutral" id="n-g1"><title>Gate G1 · Mon 30 Nov. Stage 1 green on synthetic, ORII, CDNOW. Andre reviews on a fresh clone. 30 November is Bonifacio Day. Basis: fresh clone, all sign.</title><rect class="ring" x="1043" y="339" width="190" height="102" rx="10"/><rect class="box" x="1048" y="344" width="180" height="92" rx="6"/><text class="nid" x="1062" y="362">Gate G1 · Mon 30 Nov</text><text class="nt" x="1062" y="381">Stage 1 green on</text><text class="nt" x="1062" y="396">synthetic, ORII, CDNOW</text><text class="nb" x="1062" y="412">fresh clone, all sign</text><text class="no" x="1062" y="427">tag stage1-g1</text><rect class="gem" x="1207" y="354" width="9" height="9" transform="rotate(45 1212 359)"/></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s19a"><title>S1.9a · Sun 29 Nov. Report writer: counts, no customer rows. Every stage writes counts, dates, parameters and metrics, never a customer-level row. Basis: 3.2.12; Table 3.13.</title><rect class="ring" x="839" y="471" width="190" height="102" rx="10"/><rect class="box" x="844" y="476" width="180" height="92" rx="6"/><rect class="stripe" x="844" y="476" width="5" height="92" rx="2"/><text class="nid" x="858" y="494">S1.9a · Sun 29 Nov</text><text class="nt" x="858" y="513">Report writer:</text><text class="nt" x="858" y="528">counts, no customer rows</text><text class="nb" x="858" y="544">3.2.12; Table 3.13</text><text class="no" x="858" y="559">→ reports/ per dataset</text><g class="tag r-ayes"><rect x="970" y="468" width="46" height="15" rx="7.5"/><text x="993" y="479">reviews</text></g><g class="badge b-ecie"><circle cx="845" cy="477" r="11"/><text x="845" y="481">7</text></g></g>
+<g class="node kind-cust own-ayes" id="n-c1"><title>C1 · 30 Nov · custodian. Ato Stage 1 run on the encrypted laptop. REAL_DATA_PROTOCOL. Only aggregates leave the laptop. No development session opens the data folder. Basis: 3.2.12 lifecycle; 3.3.</title><rect class="ring" x="1043" y="471" width="190" height="102" rx="10"/><rect class="box" x="1048" y="476" width="180" height="92" rx="6"/><rect class="stripe" x="1048" y="476" width="5" height="92" rx="2"/><text class="nid" x="1062" y="494">C1 · 30 Nov · custodian</text><text class="nt" x="1062" y="513">Ato Stage 1 run on</text><text class="nt" x="1062" y="528">the encrypted laptop</text><text class="nb" x="1062" y="544">3.2.12 lifecycle; 3.3</text><text class="no" x="1062" y="559">→ Ato report, aggregates</text><g class="lock"><path d="M1209 492 v-3 a3.5 3.5 0 0 1 7 0 v3"/><rect x="1208" y="492" width="10" height="8" rx="1.5"/></g><g class="badge b-ayes"><circle cx="1049" cy="477" r="11"/><text x="1049" y="481">7</text></g></g>
+<g class="node kind-task own-andre rev-ayes" id="n-s21a"><title>S2.1a · 24 to 25 Nov. Likelihoods, P(alive), E[Y(t)], E[M] by hand. Plain NumPy and SciPy, no database. A_0 in both forms. T2.01 to T2.03. The Pareto/NBD E[Y(t)] is printed as a second (11) (C-29). Basis: 3.1.4, 3.1.5; (5) to (10).</title><rect class="ring" x="23" y="631" width="190" height="102" rx="10"/><rect class="box" x="28" y="636" width="180" height="92" rx="6"/><rect class="stripe" x="28" y="636" width="5" height="92" rx="2"/><text class="nid" x="42" y="654">S2.1a · 24 to 25 Nov</text><text class="nt" x="42" y="673">Likelihoods, P(alive),</text><text class="nt" x="42" y="688">E[Y(t)], E[M] by hand</text><text class="nb" x="42" y="704">3.1.4, 3.1.5; (5) to (10)</text><text class="no" x="42" y="719">→ likelihoods.py</text><g class="tag r-ayes"><rect x="154" y="628" width="46" height="15" rx="7.5"/><text x="177" y="639">reviews</text></g><g class="badge b-andre"><circle cx="29" cy="637" r="11"/><text x="29" y="641">2</text></g></g>
+<g class="node kind-task own-andre rev-ayes" id="n-s18c"><title>S1.8c · 25 to 27 Nov. CDNOW loader: 2,357 customers. T1.25: 2,357 customers, 1,411 with x = 0. CDNOW skips intake and cleaning (3.2.1). Basis: 3.2.1.3.</title><rect class="ring" x="227" y="631" width="190" height="102" rx="10"/><rect class="box" x="232" y="636" width="180" height="92" rx="6"/><rect class="stripe" x="232" y="636" width="5" height="92" rx="2"/><text class="nid" x="246" y="654">S1.8c · 25 to 27 Nov</text><text class="nt" x="246" y="673">CDNOW loader:</text><text class="nt" x="246" y="688">2,357 customers</text><text class="nb" x="246" y="704">3.2.1.3</text><text class="no" x="246" y="719">→ CDNOW occasions</text><g class="tag r-ayes"><rect x="358" y="628" width="46" height="15" rx="7.5"/><text x="381" y="639">reviews</text></g><g class="badge b-andre"><circle cx="233" cy="637" r="11"/><text x="233" y="641">4</text></g></g>
+<g class="node kind-task own-andre rev-ayes" id="n-s21b"><title>S2.1b · 26 to 27 Nov. CDNOW fits under explicit flat priors. MAP under HalfFlat priors equals MLE. Both a and b in the BG/NBD config. T2.04. Basis: 3.2.1.3; uses S1.6 RFM-T.</title><rect class="ring" x="431" y="631" width="190" height="102" rx="10"/><rect class="box" x="436" y="636" width="180" height="92" rx="6"/><rect class="stripe" x="436" y="636" width="5" height="92" rx="2"/><text class="nid" x="450" y="654">S2.1b · 26 to 27 Nov</text><text class="nt" x="450" y="673">CDNOW fits under</text><text class="nt" x="450" y="688">explicit flat priors</text><text class="nb" x="450" y="704">3.2.1.3; uses S1.6 RFM-T</text><text class="no" x="450" y="719">→ model_fit, model_param</text><g class="tag r-ayes"><rect x="562" y="628" width="46" height="15" rx="7.5"/><text x="585" y="639">reviews</text></g><g class="badge b-andre"><circle cx="437" cy="637" r="11"/><text x="437" y="641">5</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s21c"><title>S2.1c · 26 to 27 Nov. Gate harness and require_gate. Compares every fitted value with published.yaml, stores a hash of the likelihood code, refuses any other fit until a matching pass exists. T2.05, T2.06. Basis: 3.2.1.3 (1 percent rule).</title><rect class="ring" x="635" y="631" width="190" height="102" rx="10"/><rect class="box" x="640" y="636" width="180" height="92" rx="6"/><rect class="stripe" x="640" y="636" width="5" height="92" rx="2"/><text class="nid" x="654" y="654">S2.1c · 26 to 27 Nov</text><text class="nt" x="654" y="673">Gate harness and</text><text class="nt" x="654" y="688">require_gate</text><text class="nb" x="654" y="704">3.2.1.3 (1 percent rule)</text><text class="no" x="654" y="719">→ gate_check, gate_pass</text><g class="tag r-andre"><rect x="766" y="628" width="46" height="15" rx="7.5"/><text x="789" y="639">reviews</text></g><g class="badge b-ayes"><circle cx="641" cy="637" r="11"/><text x="641" y="641">4</text></g></g>
+<g class="node kind-gate neutral" id="n-gC"><title>CDNOW gate · Fri 27 Nov. Every parameter within 1 percent of published. Pareto/NBD r, alpha, s, beta and BG/NBD r, alpha, a, b. If it has not passed by Saturday, Ayes and Andre debug it together. Basis: 3.2.1.3.</title><rect class="ring" x="839" y="631" width="190" height="102" rx="10"/><rect class="box" x="844" y="636" width="180" height="92" rx="6"/><text class="nid" x="858" y="654">CDNOW gate · Fri 27 Nov</text><text class="nt" x="858" y="673">Every parameter within</text><text class="nt" x="858" y="688">1 percent of published</text><text class="nb" x="858" y="704">3.2.1.3</text><text class="no" x="858" y="719">no other fit before it</text><rect class="gem" x="1003" y="646" width="9" height="9" transform="rotate(45 1008 651)"/></g>
+<g class="node kind-task own-andre rev-ayes" id="n-s22"><title>S2.2 · 27 Nov to 1 Dec. Research fits on every calibration window. Optimizer status recorded for every fit, MBG/NBD trigger on the x = 0 share, Gamma-Gamma independence check. T2.07 to T2.11. Basis: 3.2.4, 3.2.5; Table 3.6.</title><rect class="ring" x="1043" y="631" width="190" height="102" rx="10"/><rect class="box" x="1048" y="636" width="180" height="92" rx="6"/><rect class="stripe" x="1048" y="636" width="5" height="92" rx="2"/><text class="nid" x="1062" y="654">S2.2 · 27 Nov to 1 Dec</text><text class="nt" x="1062" y="673">Research fits on every</text><text class="nt" x="1062" y="688">calibration window</text><text class="nb" x="1062" y="704">3.2.4, 3.2.5; Table 3.6</text><text class="no" x="1062" y="719">→ model_fit per split</text><g class="tag r-ayes"><rect x="1174" y="628" width="46" height="15" rx="7.5"/><text x="1197" y="639">reviews</text></g><g class="badge b-andre"><circle cx="1049" cy="637" r="11"/><text x="1049" y="641">6</text></g></g>
+<g class="node kind-task own-andre rev-ayes" id="n-s23a"><title>S2.3a · Wed 2 Dec. Forecasts, MAE, RMSE, two naive baselines. Over every customer in the calibration table. Persistence and hiatus baselines. T2.12 to T2.15. Basis: 3.2.6; (28), (29).</title><rect class="ring" x="1043" y="763" width="190" height="102" rx="10"/><rect class="box" x="1048" y="768" width="180" height="92" rx="6"/><rect class="stripe" x="1048" y="768" width="5" height="92" rx="2"/><text class="nid" x="1062" y="786">S2.3a · Wed 2 Dec</text><text class="nt" x="1062" y="805">Forecasts, MAE, RMSE,</text><text class="nt" x="1062" y="820">two naive baselines</text><text class="nb" x="1062" y="836">3.2.6; (28), (29)</text><text class="no" x="1062" y="851">→ forecast, metrics</text><g class="tag r-ayes"><rect x="1174" y="760" width="46" height="15" rx="7.5"/><text x="1197" y="771">reviews</text></g><g class="badge b-andre"><circle cx="1049" cy="769" r="11"/><text x="1049" y="773">7</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s23b"><title>S2.3b · 1 to 2 Dec. Selection rule and the freeze row. Lowest MAE at the selection origin. Triggers block any update or delete. Tests written first. T2.16, T2.17. Basis: 3.2.6 selection rule.</title><rect class="ring" x="839" y="763" width="190" height="102" rx="10"/><rect class="box" x="844" y="768" width="180" height="92" rx="6"/><rect class="stripe" x="844" y="768" width="5" height="92" rx="2"/><text class="nid" x="858" y="786">S2.3b · 1 to 2 Dec</text><text class="nt" x="858" y="805">Selection rule and</text><text class="nt" x="858" y="820">the freeze row</text><text class="nb" x="858" y="836">3.2.6 selection rule</text><text class="no" x="858" y="851">→ freeze (one row)</text><g class="tag r-andre"><rect x="970" y="760" width="46" height="15" rx="7.5"/><text x="993" y="771">reviews</text></g><g class="badge b-ayes"><circle cx="845" cy="769" r="11"/><text x="845" y="773">8</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s24a"><title>S2.4a · Thu 3 Dec. Sealed reader: opens only after the freeze. Reads the sealed file written by S1.7, checks its SHA-256, refuses without a freeze row. T2.18. Basis: 3.2.5; Table 3.13 row 1.</title><rect class="ring" x="635" y="763" width="190" height="102" rx="10"/><rect class="box" x="640" y="768" width="180" height="92" rx="6"/><rect class="stripe" x="640" y="768" width="5" height="92" rx="2"/><text class="nid" x="654" y="786">S2.4a · Thu 3 Dec</text><text class="nt" x="654" y="805">Sealed reader: opens</text><text class="nt" x="654" y="820">only after the freeze</text><text class="nb" x="654" y="836">3.2.5; Table 3.13 row 1</text><text class="no" x="654" y="851">→ holdout reader API</text><g class="tag r-andre"><rect x="766" y="760" width="46" height="15" rx="7.5"/><text x="789" y="771">reviews</text></g><g class="badge b-ayes"><circle cx="641" cy="769" r="11"/><text x="641" y="773">9</text></g></g>
+<g class="node kind-task own-andre rev-ayes" id="n-s24b"><title>S2.4b · Thu 3 Dec. Reporting metrics, Spearman, report. Written after the freeze, never before. T2.19 to T2.21. Basis: 3.2.6.</title><rect class="ring" x="431" y="763" width="190" height="102" rx="10"/><rect class="box" x="436" y="768" width="180" height="92" rx="6"/><rect class="stripe" x="436" y="768" width="5" height="92" rx="2"/><text class="nid" x="450" y="786">S2.4b · Thu 3 Dec</text><text class="nt" x="450" y="805">Reporting metrics,</text><text class="nt" x="450" y="820">Spearman, report</text><text class="nb" x="450" y="836">3.2.6</text><text class="no" x="450" y="851">→ Stage 2 report</text><g class="tag r-ayes"><rect x="562" y="760" width="46" height="15" rx="7.5"/><text x="585" y="771">reviews</text></g><g class="badge b-andre"><circle cx="437" cy="769" r="11"/><text x="437" y="773">8</text></g></g>
+<g class="node kind-task own-ecie" id="n-reports"><title>30 Nov to 4 Dec. Reports, Table 3.7 rows, defense deck. G1 evidence pack, Table 3.7 rows from the Stage 1 reports, Stage 2 tables, deck draft 1. No figure typed from memory. Basis: Tables 3.7, 3.13.</title><rect class="ring" x="227" y="763" width="190" height="102" rx="10"/><rect class="box" x="232" y="768" width="180" height="92" rx="6"/><rect class="stripe" x="232" y="768" width="5" height="92" rx="2"/><text class="nid" x="246" y="786">30 Nov to 4 Dec</text><text class="nt" x="246" y="805">Reports, Table 3.7</text><text class="nt" x="246" y="820">rows, defense deck</text><text class="nb" x="246" y="836">Tables 3.7, 3.13</text><text class="no" x="246" y="851">→ deck traced to reports</text><g class="badge b-ecie"><circle cx="233" cy="769" r="11"/><text x="233" y="773">8</text></g></g>
+<g class="node kind-gate neutral" id="n-g2d"><title>G2-D · Fri 4 Dec, 18:00. Code freeze, tag defense-50. pytest, lint-imports and ruff pass on a second laptop. Basis: fresh clone, all sign.</title><rect class="ring" x="23" y="763" width="190" height="102" rx="10"/><rect class="box" x="28" y="768" width="180" height="92" rx="6"/><text class="nid" x="42" y="786">G2-D · Fri 4 Dec, 18:00</text><text class="nt" x="42" y="805">Code freeze,</text><text class="nt" x="42" y="820">tag defense-50</text><text class="nb" x="42" y="836">fresh clone, all sign</text><text class="no" x="42" y="851">no increment after 14:00</text><rect class="gem" x="187" y="778" width="9" height="9" transform="rotate(45 192 783)"/></g>
+<g class="node kind-task own-ayes opt rev-andre" id="n-s25"><title>S2.5 · 3 to 4 Dec · Should. Adversarial split, seasonality gap. Checked first on synthetic data with a planted peak. T2.22, T2.23. Cut first among Stage 2 items. Basis: 3.2.5 adversarial; 3.2.9.</title><rect class="ring" x="635" y="895" width="190" height="102" rx="10"/><rect class="box" x="640" y="900" width="180" height="92" rx="6"/><rect class="stripe" x="640" y="900" width="5" height="92" rx="2"/><text class="nid" x="654" y="918">S2.5 · 3 to 4 Dec · Should</text><text class="nt" x="654" y="937">Adversarial split,</text><text class="nt" x="654" y="952">seasonality gap</text><text class="nb" x="654" y="968">3.2.5 adversarial; 3.2.9</text><text class="no" x="654" y="983">→ seasonality_gap</text><g class="tag r-andre"><rect x="766" y="892" width="46" height="15" rx="7.5"/><text x="789" y="903">reviews</text></g><g class="badge b-ayes"><circle cx="641" cy="901" r="11"/><text x="641" y="905">11</text></g></g>
+<g class="node kind-task own-andre opt rev-ayes" id="n-s26"><title>S2.6 · Could · by 13 Dec. Deployment refit, 12-month CLV. Refit on the full window. Every figure labelled deployment_unvalidated. T2.24 to T2.26. Basis: 3.2.6; (11).</title><rect class="ring" x="839" y="895" width="190" height="102" rx="10"/><rect class="box" x="844" y="900" width="180" height="92" rx="6"/><rect class="stripe" x="844" y="900" width="5" height="92" rx="2"/><text class="nid" x="858" y="918">S2.6 · Could · by 13 Dec</text><text class="nt" x="858" y="937">Deployment refit,</text><text class="nt" x="858" y="952">12-month CLV</text><text class="nb" x="858" y="968">3.2.6; (11)</text><text class="no" x="858" y="983">→ deployment_unvalidated</text><g class="tag r-ayes"><rect x="970" y="892" width="46" height="15" rx="7.5"/><text x="993" y="903">reviews</text></g><g class="badge b-andre"><circle cx="845" cy="901" r="11"/><text x="845" y="905">9</text></g></g>
+<g class="node kind-cust own-ayes" id="n-c2"><title>C2 · 3 Dec · custodian. Ato Stage 2 run on the encrypted laptop. Rerun on Friday if needed. Only the numbers the NDA allows reach the deck. Basis: 3.2.12; 3.3.</title><rect class="ring" x="431" y="895" width="190" height="102" rx="10"/><rect class="box" x="436" y="900" width="180" height="92" rx="6"/><rect class="stripe" x="436" y="900" width="5" height="92" rx="2"/><text class="nid" x="450" y="918">C2 · 3 Dec · custodian</text><text class="nt" x="450" y="937">Ato Stage 2 run on</text><text class="nt" x="450" y="952">the encrypted laptop</text><text class="nb" x="450" y="968">3.2.12; 3.3</text><text class="no" x="450" y="983">→ Ato Stage 2 report</text><g class="lock"><path d="M597 916 v-3 a3.5 3.5 0 0 1 7 0 v3"/><rect x="596" y="916" width="10" height="8" rx="1.5"/></g><g class="badge b-ayes"><circle cx="437" cy="901" r="11"/><text x="437" y="905">10</text></g></g>
+<g class="node kind-meet neutral" id="n-dm2"><title>Thu 26 Nov · all three. Stage 2 decisions D2.1 to D2.12 close. D2.1 and D2.2 block the gate; D2.3, D2.4, D2.12 the fits; D2.5 to D2.10 the forecasts; D2.11 the reporting metrics. Basis: block gate, fits, baselines.</title><rect class="ring" x="1043" y="895" width="190" height="102" rx="10"/><rect class="box" x="1048" y="900" width="180" height="92" rx="6"/><text class="nid" x="1062" y="918">Thu 26 Nov · all three</text><text class="nt" x="1062" y="937">Stage 2 decisions</text><text class="nt" x="1062" y="952">D2.1 to D2.12 close</text><text class="nb" x="1062" y="968">block gate, fits, baselines</text><text class="no" x="1062" y="983">→ decision log</text></g>
+<g class="node kind-task own-andre rev-ayes" id="n-s27"><title>S2.7 · by 18 Dec. MCMC intervals, R cross-check. Intervals for the frozen model; BTYDplus point estimates as a second check. T2.27, T2.28. Basis: 3.2.4.</title><rect class="ring" x="23" y="1117" width="150" height="102" rx="10"/><rect class="box" x="28" y="1122" width="140" height="92" rx="6"/><rect class="stripe" x="28" y="1122" width="5" height="92" rx="2"/><text class="nid" x="42" y="1140">S2.7 · by 18 Dec</text><text class="nt" x="42" y="1159">MCMC intervals,</text><text class="nt" x="42" y="1174">R cross-check</text><text class="nb" x="42" y="1190">3.2.4</text><text class="no" x="42" y="1205">→ NUTS fit, R-hat</text><g class="tag r-ayes"><rect x="114" y="1114" width="46" height="15" rx="7.5"/><text x="137" y="1125">reviews</text></g><g class="badge b-andre"><circle cx="29" cy="1123" r="11"/><text x="29" y="1127">10</text></g></g>
+<g class="node kind-gate neutral" id="n-g2"><title>Gate G2 · 20 Dec. Stage 2 complete. Basis: 3.2.4 to 3.2.6.</title><rect class="ring" x="175" y="1117" width="150" height="102" rx="10"/><rect class="box" x="180" y="1122" width="140" height="92" rx="6"/><text class="nid" x="194" y="1140">Gate G2 · 20 Dec</text><text class="nt" x="194" y="1159">Stage 2</text><text class="nt" x="194" y="1174">complete</text><text class="nb" x="194" y="1190">3.2.4 to 3.2.6</text><rect class="gem" x="299" y="1132" width="9" height="9" transform="rotate(45 304 1137)"/></g>
+<g class="node kind-cust own-ayes" id="n-ato25"><title>Ato · 9 to 13 Dec. S2.5 rerun on Ato. With panel feedback triage into the conflict register. Basis: 3.2.5, 3.2.9.</title><rect class="ring" x="327" y="1117" width="150" height="102" rx="10"/><rect class="box" x="332" y="1122" width="140" height="92" rx="6"/><rect class="stripe" x="332" y="1122" width="5" height="92" rx="2"/><text class="nid" x="346" y="1140">Ato · 9 to 13 Dec</text><text class="nt" x="346" y="1159">S2.5 rerun</text><text class="nt" x="346" y="1174">on Ato</text><text class="nb" x="346" y="1190">3.2.5, 3.2.9</text><text class="no" x="346" y="1205">→ Ato gap table</text><g class="lock"><path d="M453 1138 v-3 a3.5 3.5 0 0 1 7 0 v3"/><rect x="452" y="1138" width="10" height="8" rx="1.5"/></g><g class="badge b-ayes"><circle cx="333" cy="1123" r="11"/><text x="333" y="1127">12</text></g></g>
+<g class="node kind-cust own-ayes" id="n-joenel"><title>Joenel · by 20 Dec. Joenel Stages 1, 2 if export arrives. Basis: 3.2.1.2.</title><rect class="ring" x="479" y="1117" width="150" height="102" rx="10"/><rect class="box" x="484" y="1122" width="140" height="92" rx="6"/><rect class="stripe" x="484" y="1122" width="5" height="92" rx="2"/><text class="nid" x="498" y="1140">Joenel · by 20 Dec</text><text class="nt" x="498" y="1159">Joenel Stages 1, 2</text><text class="nt" x="498" y="1174">if export arrives</text><text class="nb" x="498" y="1190">3.2.1.2</text><text class="no" x="498" y="1205">→ Joenel reports</text><g class="lock"><path d="M605 1138 v-3 a3.5 3.5 0 0 1 7 0 v3"/><rect x="604" y="1138" width="10" height="8" rx="1.5"/></g><g class="badge b-ayes"><circle cx="485" cy="1123" r="11"/><text x="485" y="1127">13</text></g></g>
+<g class="node kind-meet neutral" id="n-fixes"><title>All · by 3 Jan. Manuscript fixes in own words. Conflicts fixed by the group in its own words. Basis: C-01 to C-36.</title><rect class="ring" x="631" y="1117" width="150" height="102" rx="10"/><rect class="box" x="636" y="1122" width="140" height="92" rx="6"/><text class="nid" x="650" y="1140">All · by 3 Jan</text><text class="nt" x="650" y="1159">Manuscript fixes</text><text class="nt" x="650" y="1174">in own words</text><text class="nb" x="650" y="1190">C-01 to C-36</text><text class="no" x="650" y="1205">→ revised Chapter 3</text></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s31"><title>S3.1 · by 10 Jan. Feature spaces: RFM vs RFM + CLV. Basis: Table 3.8; Yeo-Johnson.</title><rect class="ring" x="23" y="1243" width="150" height="102" rx="10"/><rect class="box" x="28" y="1248" width="140" height="92" rx="6"/><rect class="stripe" x="28" y="1248" width="5" height="92" rx="2"/><text class="nid" x="42" y="1266">S3.1 · by 10 Jan</text><text class="nt" x="42" y="1285">Feature spaces:</text><text class="nt" x="42" y="1300">RFM vs RFM + CLV</text><text class="nb" x="42" y="1316">Table 3.8; Yeo-Johnson</text><text class="no" x="42" y="1331">→ 3-D and 6-D spaces</text><g class="tag r-andre"><rect x="114" y="1240" width="46" height="15" rx="7.5"/><text x="137" y="1251">reviews</text></g><g class="badge b-ayes"><circle cx="29" cy="1249" r="11"/><text x="29" y="1253">14</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s32"><title>S3.2 · by 10 Jan. K-Means++ and Ward linkage. Basis: (12) to (15).</title><rect class="ring" x="175" y="1243" width="150" height="102" rx="10"/><rect class="box" x="180" y="1248" width="140" height="92" rx="6"/><rect class="stripe" x="180" y="1248" width="5" height="92" rx="2"/><text class="nid" x="194" y="1266">S3.2 · by 10 Jan</text><text class="nt" x="194" y="1285">K-Means++ and</text><text class="nt" x="194" y="1300">Ward linkage</text><text class="nb" x="194" y="1316">(12) to (15)</text><text class="no" x="194" y="1331">→ configs A, B, E, F</text><g class="tag r-andre"><rect x="266" y="1240" width="46" height="15" rx="7.5"/><text x="289" y="1251">reviews</text></g><g class="badge b-ayes"><circle cx="181" cy="1249" r="11"/><text x="181" y="1253">15</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s33"><title>S3.3 · by 17 Jan. Gaussian mixture and DBSCAN. Basis: (16) to (20).</title><rect class="ring" x="327" y="1243" width="150" height="102" rx="10"/><rect class="box" x="332" y="1248" width="140" height="92" rx="6"/><rect class="stripe" x="332" y="1248" width="5" height="92" rx="2"/><text class="nid" x="346" y="1266">S3.3 · by 17 Jan</text><text class="nt" x="346" y="1285">Gaussian mixture</text><text class="nt" x="346" y="1300">and DBSCAN</text><text class="nb" x="346" y="1316">(16) to (20)</text><text class="no" x="346" y="1331">→ configs C, D, G, H</text><g class="tag r-andre"><rect x="418" y="1240" width="46" height="15" rx="7.5"/><text x="441" y="1251">reviews</text></g><g class="badge b-ayes"><circle cx="333" cy="1249" r="11"/><text x="333" y="1253">16</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s34"><title>S3.4 · by 17 Jan. Three indices, ablation, vote. Basis: (21), (22); Table 3.9.</title><rect class="ring" x="479" y="1243" width="150" height="102" rx="10"/><rect class="box" x="484" y="1248" width="140" height="92" rx="6"/><rect class="stripe" x="484" y="1248" width="5" height="92" rx="2"/><text class="nid" x="498" y="1266">S3.4 · by 17 Jan</text><text class="nt" x="498" y="1285">Three indices,</text><text class="nt" x="498" y="1300">ablation, vote</text><text class="nb" x="498" y="1316">(21), (22); Table 3.9</text><text class="no" x="498" y="1331">→ cluster_config</text><g class="tag r-andre"><rect x="570" y="1240" width="46" height="15" rx="7.5"/><text x="593" y="1251">reviews</text></g><g class="badge b-ayes"><circle cx="485" cy="1249" r="11"/><text x="485" y="1253">17</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s35"><title>S3.5 · by 24 Jan. Bootstrap Jaccard, 100 resamples. Basis: (23); 0.60 threshold.</title><rect class="ring" x="631" y="1243" width="150" height="102" rx="10"/><rect class="box" x="636" y="1248" width="140" height="92" rx="6"/><rect class="stripe" x="636" y="1248" width="5" height="92" rx="2"/><text class="nid" x="650" y="1266">S3.5 · by 24 Jan</text><text class="nt" x="650" y="1285">Bootstrap Jaccard,</text><text class="nt" x="650" y="1300">100 resamples</text><text class="nb" x="650" y="1316">(23); 0.60 threshold</text><text class="no" x="650" y="1331">→ cluster_stability</text><g class="tag r-andre"><rect x="722" y="1240" width="46" height="15" rx="7.5"/><text x="745" y="1251">reviews</text></g><g class="badge b-ayes"><circle cx="637" cy="1249" r="11"/><text x="637" y="1253">18</text></g></g>
+<g class="node kind-task own-ayes rev-andre" id="n-s36"><title>S3.6 · by 24 Jan. Benchmarks and Stage 3 report. Basis: 3.2.7 (0.80 check).</title><rect class="ring" x="783" y="1243" width="150" height="102" rx="10"/><rect class="box" x="788" y="1248" width="140" height="92" rx="6"/><rect class="stripe" x="788" y="1248" width="5" height="92" rx="2"/><text class="nid" x="802" y="1266">S3.6 · by 24 Jan</text><text class="nt" x="802" y="1285">Benchmarks and</text><text class="nt" x="802" y="1300">Stage 3 report</text><text class="nb" x="802" y="1316">3.2.7 (0.80 check)</text><text class="no" x="802" y="1331">→ assignment, report</text><g class="tag r-andre"><rect x="874" y="1240" width="46" height="15" rx="7.5"/><text x="897" y="1251">reviews</text></g><g class="badge b-ayes"><circle cx="789" cy="1249" r="11"/><text x="789" y="1253">19</text></g></g>
+<g class="node kind-gate neutral" id="n-g3"><title>Gate G3 · 24 Jan. Segmentation complete. Basis: 3.1.6, 3.1.7, 3.2.7.</title><rect class="ring" x="935" y="1243" width="150" height="102" rx="10"/><rect class="box" x="940" y="1248" width="140" height="92" rx="6"/><text class="nid" x="954" y="1266">Gate G3 · 24 Jan</text><text class="nt" x="954" y="1285">Segmentation</text><text class="nt" x="954" y="1300">complete</text><text class="nb" x="954" y="1316">3.1.6, 3.1.7, 3.2.7</text><rect class="gem" x="1059" y="1258" width="9" height="9" transform="rotate(45 1064 1263)"/></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s41"><title>S4.1 · by 7 Feb. Segment profiles and names. Basis: (30), (31); Table 3.10.</title><rect class="ring" x="23" y="1369" width="150" height="102" rx="10"/><rect class="box" x="28" y="1374" width="140" height="92" rx="6"/><rect class="stripe" x="28" y="1374" width="5" height="92" rx="2"/><text class="nid" x="42" y="1392">S4.1 · by 7 Feb</text><text class="nt" x="42" y="1411">Segment profiles</text><text class="nt" x="42" y="1426">and names</text><text class="nb" x="42" y="1442">(30), (31); Table 3.10</text><text class="no" x="42" y="1457">→ segment</text><g class="tag r-ayes"><rect x="114" y="1366" width="46" height="15" rx="7.5"/><text x="137" y="1377">reviews</text></g><g class="badge b-ecie"><circle cx="29" cy="1375" r="11"/><text x="29" y="1379">9</text></g></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s42"><title>S4.2 · by 7 Feb. Calendar layer, seasonality lift. Basis: 3.2.9; reads S2.5 gap.</title><rect class="ring" x="175" y="1369" width="150" height="102" rx="10"/><rect class="box" x="180" y="1374" width="140" height="92" rx="6"/><rect class="stripe" x="180" y="1374" width="5" height="92" rx="2"/><text class="nid" x="194" y="1392">S4.2 · by 7 Feb</text><text class="nt" x="194" y="1411">Calendar layer,</text><text class="nt" x="194" y="1426">seasonality lift</text><text class="nb" x="194" y="1442">3.2.9; reads S2.5 gap</text><text class="no" x="194" y="1457">→ seasonality_lift</text><g class="tag r-ayes"><rect x="266" y="1366" width="46" height="15" rx="7.5"/><text x="289" y="1377">reviews</text></g><g class="badge b-ecie"><circle cx="181" cy="1375" r="11"/><text x="181" y="1379">10</text></g></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s43"><title>S4.3 · by 21 Feb. Rule engine: intent and ceiling. Basis: 3.2.10, 3.2.10.1.</title><rect class="ring" x="327" y="1369" width="150" height="102" rx="10"/><rect class="box" x="332" y="1374" width="140" height="92" rx="6"/><rect class="stripe" x="332" y="1374" width="5" height="92" rx="2"/><text class="nid" x="346" y="1392">S4.3 · by 21 Feb</text><text class="nt" x="346" y="1411">Rule engine:</text><text class="nt" x="346" y="1426">intent and ceiling</text><text class="nb" x="346" y="1442">3.2.10, 3.2.10.1</text><text class="no" x="346" y="1457">→ action</text><g class="tag r-ayes"><rect x="418" y="1366" width="46" height="15" rx="7.5"/><text x="441" y="1377">reviews</text></g><g class="badge b-ecie"><circle cx="333" cy="1375" r="11"/><text x="333" y="1379">11</text></g></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s44"><title>S4.4 · by 21 Feb. Shopee filter translation. Basis: 3.2.10.2; Table 3.11.</title><rect class="ring" x="479" y="1369" width="150" height="102" rx="10"/><rect class="box" x="484" y="1374" width="140" height="92" rx="6"/><rect class="stripe" x="484" y="1374" width="5" height="92" rx="2"/><text class="nid" x="498" y="1392">S4.4 · by 21 Feb</text><text class="nt" x="498" y="1411">Shopee filter</text><text class="nt" x="498" y="1426">translation</text><text class="nb" x="498" y="1442">3.2.10.2; Table 3.11</text><text class="no" x="498" y="1457">→ broadcast filters</text><g class="tag r-ayes"><rect x="570" y="1366" width="46" height="15" rx="7.5"/><text x="593" y="1377">reviews</text></g><g class="badge b-ecie"><circle cx="485" cy="1375" r="11"/><text x="485" y="1379">12</text></g></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s45"><title>S4.5 · by 7 Mar. Locked config, production track. Basis: 3.2.11; 3.2.12.</title><rect class="ring" x="631" y="1369" width="150" height="102" rx="10"/><rect class="box" x="636" y="1374" width="140" height="92" rx="6"/><rect class="stripe" x="636" y="1374" width="5" height="92" rx="2"/><text class="nid" x="650" y="1392">S4.5 · by 7 Mar</text><text class="nt" x="650" y="1411">Locked config,</text><text class="nt" x="650" y="1426">production track</text><text class="nb" x="650" y="1442">3.2.11; 3.2.12</text><text class="no" x="650" y="1457">→ locked_config</text><g class="tag r-ayes"><rect x="722" y="1366" width="46" height="15" rx="7.5"/><text x="745" y="1377">reviews</text></g><g class="badge b-ecie"><circle cx="637" cy="1375" r="11"/><text x="637" y="1379">13</text></g></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s46"><title>S4.6 · by 7 Mar. Dashboard, four tabs. Basis: 3.2.13.</title><rect class="ring" x="783" y="1369" width="150" height="102" rx="10"/><rect class="box" x="788" y="1374" width="140" height="92" rx="6"/><rect class="stripe" x="788" y="1374" width="5" height="92" rx="2"/><text class="nid" x="802" y="1392">S4.6 · by 7 Mar</text><text class="nt" x="802" y="1411">Dashboard,</text><text class="nt" x="802" y="1426">four tabs</text><text class="nb" x="802" y="1442">3.2.13</text><text class="no" x="802" y="1457">→ Streamlit app</text><g class="tag r-ayes"><rect x="874" y="1366" width="46" height="15" rx="7.5"/><text x="897" y="1377">reviews</text></g><g class="badge b-ecie"><circle cx="789" cy="1375" r="11"/><text x="789" y="1379">14</text></g></g>
+<g class="node kind-task own-ecie rev-ayes" id="n-s47"><title>S4.7 · by 14 Mar. Integration and performance tests. Basis: 3.2.12 tests.</title><rect class="ring" x="935" y="1369" width="150" height="102" rx="10"/><rect class="box" x="940" y="1374" width="140" height="92" rx="6"/><rect class="stripe" x="940" y="1374" width="5" height="92" rx="2"/><text class="nid" x="954" y="1392">S4.7 · by 14 Mar</text><text class="nt" x="954" y="1411">Integration and</text><text class="nt" x="954" y="1426">performance tests</text><text class="nb" x="954" y="1442">3.2.12 tests</text><text class="no" x="954" y="1457">→ screen = database</text><g class="tag r-ayes"><rect x="1026" y="1366" width="46" height="15" rx="7.5"/><text x="1049" y="1377">reviews</text></g><g class="badge b-ecie"><circle cx="941" cy="1375" r="11"/><text x="941" y="1379">15</text></g></g>
+<g class="node kind-gate neutral" id="n-g4"><title>Gate G4 · 14 Mar. Pipeline complete. Basis: 3.2.8 to 3.2.13.</title><rect class="ring" x="1087" y="1369" width="150" height="102" rx="10"/><rect class="box" x="1092" y="1374" width="140" height="92" rx="6"/><text class="nid" x="1106" y="1392">Gate G4 · 14 Mar</text><text class="nt" x="1106" y="1411">Pipeline</text><text class="nt" x="1106" y="1426">complete</text><text class="nb" x="1106" y="1442">3.2.8 to 3.2.13</text><rect class="gem" x="1211" y="1384" width="9" height="9" transform="rotate(45 1216 1389)"/></g>
+</svg></div>
+    <figcaption><b>Figure 1. Where each increment sits in the methodology.</b> Bands follow the stages of Figure 3.3. Each box gives the increment, its due date, its basis in Thesis50percent.docx and the table or file it writes. Arrows show data moving from one increment to the next; in a member view, an arrow in that member's colour touches their work, and a dashed one crosses to another member.</figcaption>
+  </figure>
+  <figure class="fig">
+    <div class="scroll"><svg class="tl" viewBox="0 0 1256 452" role="img" aria-label="Day-by-day path for each member from 23 November to the 8 December defense, with fourteen numbered handoffs between members." xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="tarr-ayes" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-ayes" d="M0 0 L10 5 L0 10 z"/></marker>
+<marker id="tarr-andre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-andre" d="M0 0 L10 5 L0 10 z"/></marker>
+<marker id="tarr-ecie" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-ecie" d="M0 0 L10 5 L0 10 z"/></marker>
+</defs>
+<rect class="holiday" x="615" y="56" width="69" height="360"/>
+<rect class="quiet" x="960" y="56" width="207" height="360"/>
+<rect class="dday" x="1169" y="56" width="65" height="360" rx="4"/>
+<text class="dday-t" transform="translate(1206 236) rotate(-90)">DEFENSE</text>
+<text class="mon" x="136" y="16">NOVEMBER</text>
+<text class="mon" x="688" y="16">DECEMBER</text>
+<text class="wd" x="166" y="32">Mon</text>
+<text class="dt" x="166" y="49">23</text>
+<line class="grid" x1="132" y1="56" x2="132" y2="416"/>
+<text class="wd" x="235" y="32">Tue</text>
+<text class="dt" x="235" y="49">24</text>
+<line class="grid" x1="201" y1="56" x2="201" y2="416"/>
+<text class="wd" x="304" y="32">Wed</text>
+<text class="dt" x="304" y="49">25</text>
+<line class="grid" x1="270" y1="56" x2="270" y2="416"/>
+<text class="wd" x="373" y="32">Thu</text>
+<text class="dt" x="373" y="49">26</text>
+<line class="grid" x1="339" y1="56" x2="339" y2="416"/>
+<text class="wd" x="442" y="32">Fri</text>
+<text class="dt" x="442" y="49">27</text>
+<line class="grid" x1="408" y1="56" x2="408" y2="416"/>
+<text class="wd" x="511" y="32">Sat</text>
+<text class="dt" x="511" y="49">28</text>
+<line class="grid" x1="477" y1="56" x2="477" y2="416"/>
+<text class="wd" x="580" y="32">Sun</text>
+<text class="dt" x="580" y="49">29</text>
+<line class="grid" x1="546" y1="56" x2="546" y2="416"/>
+<text class="wd" x="649" y="32">Mon</text>
+<text class="dt" x="649" y="49">30</text>
+<line class="grid" x1="615" y1="56" x2="615" y2="416"/>
+<text class="wd" x="718" y="32">Tue</text>
+<text class="dt" x="718" y="49">1</text>
+<line class="grid" x1="684" y1="56" x2="684" y2="416"/>
+<text class="wd" x="787" y="32">Wed</text>
+<text class="dt" x="787" y="49">2</text>
+<line class="grid" x1="753" y1="56" x2="753" y2="416"/>
+<text class="wd" x="856" y="32">Thu</text>
+<text class="dt" x="856" y="49">3</text>
+<line class="grid" x1="822" y1="56" x2="822" y2="416"/>
+<text class="wd" x="925" y="32">Fri</text>
+<text class="dt" x="925" y="49">4</text>
+<line class="grid" x1="891" y1="56" x2="891" y2="416"/>
+<text class="wd" x="994" y="32">Sat</text>
+<text class="dt" x="994" y="49">5</text>
+<line class="grid" x1="960" y1="56" x2="960" y2="416"/>
+<text class="wd" x="1063" y="32">Sun</text>
+<text class="dt" x="1063" y="49">6</text>
+<line class="grid" x1="1029" y1="56" x2="1029" y2="416"/>
+<text class="wd" x="1132" y="32">Mon</text>
+<text class="dt" x="1132" y="49">7</text>
+<line class="grid" x1="1098" y1="56" x2="1098" y2="416"/>
+<text class="wd" x="1201" y="32">Tue</text>
+<text class="dt" x="1201" y="49">8</text>
+<line class="grid" x1="1167" y1="56" x2="1167" y2="416"/>
+<line class="grid" x1="1236" y1="56" x2="1236" y2="416"/>
+<g class="lane lane-ecie"><rect class="lane-bg" x="8" y="64" width="1155" height="90" rx="8"/><rect class="lane-stripe" x="8" y="64" width="5" height="90" rx="2"/><text class="lane-n" x="22" y="104">Ecie</text><text class="lane-s" x="22" y="122">Track B</text></g>
+<g class="lane lane-ayes"><rect class="lane-bg" x="8" y="190" width="1155" height="90" rx="8"/><rect class="lane-stripe" x="8" y="190" width="5" height="90" rx="2"/><text class="lane-n" x="22" y="230">Ayes</text><text class="lane-s" x="22" y="248">Track A</text></g>
+<g class="lane lane-andre"><rect class="lane-bg" x="8" y="316" width="1155" height="90" rx="8"/><rect class="lane-stripe" x="8" y="316" width="5" height="90" rx="2"/><text class="lane-n" x="22" y="356">Andre</text><text class="lane-s" x="22" y="374">Track C</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: NDA, consent, header row, downloads</title><rect x="134.0" y="72" width="65.0" height="22" rx="4"/><text x="140.0" y="87">S1.0</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Synthetic export builder</title><rect x="203.0" y="72" width="65.0" height="22" rx="4"/><text x="209.0" y="87">S1.2</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Cleaning ledger, merged Thursday morning</title><rect x="272.0" y="72" width="96.0" height="22" rx="4"/><text x="278.0" y="87">S1.4</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Orders, occasions, months</title><rect x="375.5" y="100" width="99.5" height="22" rx="4"/><text x="381.5" y="115">S1.5</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Online Retail II loader</title><rect x="410.0" y="72" width="65.0" height="22" rx="4"/><text x="416.0" y="87">S1.8a</text></g>
+<g class="tl-bar m-ecie opt"><title>Ecie: Pakistan loader (Should)</title><rect x="479.0" y="72" width="65.0" height="22" rx="4"/><text x="485.0" y="87">S1.8b</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Fixture against S1.7 edge cases</title><rect x="479.0" y="100" width="65.0" height="22" rx="4"/><text x="485.0" y="115">review</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Report writer</title><rect x="548.0" y="72" width="65.0" height="22" rx="4"/><text x="554.0" y="87">S1.9a</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Reports: synthetic, ORII, Pakistan</title><rect x="548.0" y="100" width="65.0" height="22" rx="4"/><text x="554.0" y="115">reports</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Gate G1 evidence pack</title><rect x="617.0" y="72" width="65.0" height="22" rx="4"/><text x="623.0" y="87">G1 pack</text></g>
+<g class="tl-bar m-ecie "><title>Ecie: Reports into the deck</title><rect x="686.0" y="72" width="272.0" height="22" rx="4"/><text x="692.0" y="87">Table 3.7 rows, Stage 2 tables, deck draft 1</text></g>
+<g class="tl-bar m-ecie common"><title>Ecie: Explain-the-code drill</title><rect x="962.0" y="72" width="65.0" height="22" rx="4"/><text x="968.0" y="87">drill</text></g>
+<g class="tl-bar m-ecie common"><title>Ecie: Dress rehearsal, 18:00 hard stop</title><rect x="1031.0" y="72" width="65.0" height="22" rx="4"/><text x="1037.0" y="87">rehearsal</text></g>
+<g class="tl-bar m-ecie common"><title>Ecie: No changes; offline demo check</title><rect x="1100.0" y="72" width="65.0" height="22" rx="4"/><text x="1106.0" y="87">rest</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Repository, hooks, canaries</title><rect x="134.0" y="198" width="65.0" height="22" rx="4"/><text x="140.0" y="213">S1.0</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Foundation</title><rect x="203.0" y="198" width="65.0" height="22" rx="4"/><text x="209.0" y="213">S1.1</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Intake, fields, pseudonyms</title><rect x="272.0" y="198" width="65.0" height="22" rx="4"/><text x="278.0" y="213">S1.3</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Gate harness; run the gate with Andre on Friday</title><rect x="341.0" y="198" width="134.0" height="22" rx="4"/><text x="347.0" y="213">S2.1c gate harness</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Splits, peak window, sealing</title><rect x="341.0" y="226" width="203.0" height="22" rx="4"/><text x="347.0" y="241">S1.7 splits, paired with Andre</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Runner and integrity suite</title><rect x="548.0" y="198" width="65.0" height="22" rx="4"/><text x="554.0" y="213">S1.9b</text></g>
+<g class="tl-bar m-ayes cust"><title>Ayes: Ato Stage 1 as custodian</title><rect x="617.0" y="198" width="65.0" height="22" rx="4"/><text x="623.0" y="213">C1 Ato</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Tests first</title><rect x="686.0" y="198" width="134.0" height="22" rx="4"/><text x="692.0" y="213">S2.3b selection, freeze</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Sealed reader</title><rect x="824.0" y="198" width="65.0" height="22" rx="4"/><text x="830.0" y="213">S2.4a</text></g>
+<g class="tl-bar m-ayes cust"><title>Ayes: Ato Stage 2 as custodian, evening</title><rect x="824.0" y="226" width="65.0" height="22" rx="4"/><text x="830.0" y="241">C2 Ato</text></g>
+<g class="tl-bar m-ayes opt"><title>Ayes: Adversarial split (Should)</title><rect x="824.0" y="254" width="134.0" height="22" rx="4"/><text x="830.0" y="269">S2.5 if all green</text></g>
+<g class="tl-bar m-ayes "><title>Ayes: Fix only; Ato Stage 2 rerun if needed</title><rect x="893.0" y="198" width="65.0" height="22" rx="4"/><text x="899.0" y="213">fixes</text></g>
+<g class="tl-bar m-ayes common"><title>Ayes: Explain-the-code drill</title><rect x="962.0" y="198" width="65.0" height="22" rx="4"/><text x="968.0" y="213">drill</text></g>
+<g class="tl-bar m-ayes common"><title>Ayes: Dress rehearsal, 18:00 hard stop</title><rect x="1031.0" y="198" width="65.0" height="22" rx="4"/><text x="1037.0" y="213">rehearsal</text></g>
+<g class="tl-bar m-ayes common"><title>Ayes: No changes; offline demo check</title><rect x="1100.0" y="198" width="65.0" height="22" rx="4"/><text x="1106.0" y="213">rest</text></g>
+<g class="tl-bar m-andre "><title>Andre: Environment, constants, C-01</title><rect x="134.0" y="324" width="65.0" height="22" rx="4"/><text x="140.0" y="339">S1.0</text></g>
+<g class="tl-bar m-andre "><title>Andre: Pure NumPy and SciPy</title><rect x="203.0" y="324" width="134.0" height="22" rx="4"/><text x="209.0" y="339">S2.1a likelihoods</text></g>
+<g class="tl-bar m-andre "><title>Andre: RFM-T function</title><rect x="272.0" y="352" width="65.0" height="22" rx="4"/><text x="278.0" y="367">S1.6</text></g>
+<g class="tl-bar m-andre "><title>Andre: 2,357 customers</title><rect x="272.0" y="380" width="203.0" height="22" rx="4"/><text x="278.0" y="395">S1.8c CDNOW loader</text></g>
+<g class="tl-bar m-andre "><title>Andre: Flat priors; gate passes Friday</title><rect x="341.0" y="324" width="134.0" height="22" rx="4"/><text x="347.0" y="339">S2.1b CDNOW fits</text></g>
+<g class="tl-bar m-andre "><title>Andre: Fixture, synthetic, then ORII and Pakistan</title><rect x="479.0" y="324" width="272.0" height="22" rx="4"/><text x="485.0" y="339">S2.2 research fits</text></g>
+<g class="tl-bar m-andre "><title>Andre: Pair with Ayes on the splits</title><rect x="479.0" y="352" width="65.0" height="22" rx="4"/><text x="485.0" y="367">pair S1.7</text></g>
+<g class="tl-bar m-andre "><title>Andre: Fresh-clone review</title><rect x="617.0" y="352" width="65.0" height="22" rx="4"/><text x="623.0" y="367">G1 review</text></g>
+<g class="tl-bar m-andre "><title>Andre: Forecasts, MAE, RMSE, baselines</title><rect x="755.0" y="324" width="65.0" height="22" rx="4"/><text x="761.0" y="339">S2.3a</text></g>
+<g class="tl-bar m-andre "><title>Andre: Reporting metrics, Stage 2 report</title><rect x="824.0" y="324" width="65.0" height="22" rx="4"/><text x="830.0" y="339">S2.4b</text></g>
+<g class="tl-bar m-andre "><title>Andre: Fix only; fresh-clone test run</title><rect x="893.0" y="324" width="65.0" height="22" rx="4"/><text x="899.0" y="339">fresh clone</text></g>
+<g class="tl-bar m-andre opt"><title>Andre: Only if every must-have is green</title><rect x="962.0" y="352" width="65.0" height="22" rx="4"/><text x="968.0" y="367">S2.6 Could</text></g>
+<g class="tl-bar m-andre common"><title>Andre: Explain-the-code drill</title><rect x="962.0" y="324" width="65.0" height="22" rx="4"/><text x="968.0" y="339">drill</text></g>
+<g class="tl-bar m-andre common"><title>Andre: Dress rehearsal, 18:00 hard stop</title><rect x="1031.0" y="324" width="65.0" height="22" rx="4"/><text x="1037.0" y="339">rehearsal</text></g>
+<g class="tl-bar m-andre common"><title>Andre: No changes; offline demo check</title><rect x="1100.0" y="324" width="65.0" height="22" rx="4"/><text x="1106.0" y="339">rest</text></g>
+<line class="ms" x1="477.0" y1="56" x2="477.0" y2="416"/>
+<text class="ms-t" x="477.0" y="436">CDNOW gate</text>
+<line class="ms" x1="942.8" y1="56" x2="942.8" y2="416"/>
+<text class="ms-t" x="942.8" y="436">Code freeze 18:00</text>
+<line class="ms" x1="1080.8" y1="56" x2="1080.8" y2="416"/>
+<text class="ms-t" x="1080.8" y="436">Hard stop 18:00</text>
+<text class="ms-t" x="649.5" y="436">G1 · Bonifacio Day</text>
+<g class="ho ho-ecie ho-ayes ho-andre crit"><title>1. Ecie to Ayes and Andre: S1.2 synthetic export: every test runs on it</title><line class="ho-l c-ecie" x1="216.7" y1="154" x2="216.7" y2="189"/><line class="ho-l c-ecie" x1="226.7" y1="154" x2="226.7" y2="315"/><circle class="ho-c c-ecie" cx="221.7" cy="172" r="9"/><text class="ho-n" x="221.7" y="175">1</text></g>
+<g class="ho ho-ayes ho-ecie ho-andre"><title>2. Ayes to Ecie and Andre: S1.1 core library and database layer</title><line class="ho-l c-ayes" x1="245.7" y1="190" x2="245.7" y2="153"/><line class="ho-l c-ayes" x1="255.7" y1="280" x2="255.7" y2="315"/><circle class="ho-c c-ayes" cx="250.7" cy="172" r="9"/><text class="ho-n" x="250.7" y="175">2</text></g>
+<g class="ho ho-ayes ho-ecie"><title>3. Ayes to Ecie: S1.3 canonical rows to clean</title><line class="ho-l c-ayes" x1="290.7" y1="190" x2="290.7" y2="153"/><circle class="ho-c c-ayes" cx="290.7" cy="172" r="9"/><text class="ho-n" x="290.7" y="175">3</text></g>
+<g class="ho ho-andre ho-ayes crit"><title>4. Andre to Ayes: S1.6 RFM-T function: unblocks the gate and the splits</title><line class="ho-l c-andre" x1="321.8" y1="316" x2="321.8" y2="279"/><circle class="ho-c c-andre" cx="321.8" cy="298" r="9"/><text class="ho-n" x="321.8" y="301">4</text></g>
+<g class="ho ho-ecie ho-ayes"><title>5. Ecie to Ayes: S1.4 cleaned line items</title><line class="ho-l c-ecie" x1="370.1" y1="154" x2="370.1" y2="189"/><circle class="ho-c c-ecie" cx="370.1" cy="172" r="9"/><text class="ho-n" x="370.1" y="175">5</text></g>
+<g class="ho ho-andre ho-ayes"><title>6. Andre to Ayes: CDNOW fits into the gate harness; the gate runs together</title><line class="ho-l c-andre" x1="428.7" y1="316" x2="428.7" y2="279"/><circle class="ho-c c-andre" cx="428.7" cy="298" r="9"/><text class="ho-n" x="428.7" y="301">6</text></g>
+<g class="ho ho-ecie ho-ayes ho-andre"><title>7. Ecie to Ayes and Andre: S1.5 purchase occasions, L and tier</title><line class="ho-l c-ecie" x1="454.8" y1="154" x2="454.8" y2="189"/><line class="ho-l c-ecie" x1="464.8" y1="154" x2="464.8" y2="315"/><circle class="ho-c c-ecie" cx="459.8" cy="172" r="9"/><text class="ho-n" x="459.8" y="175">7</text></g>
+<g class="ho ho-ayes ho-andre"><title>8. Ayes to Andre: S1.7 split windows and calibration statistics</title><line class="ho-l c-ayes" x1="528.8" y1="280" x2="528.8" y2="315"/><circle class="ho-c c-ayes" cx="528.8" cy="298" r="9"/><text class="ho-n" x="528.8" y="301">8</text></g>
+<g class="ho ho-ecie ho-ayes"><title>9. Ecie to Ayes: S1.9a report writer for the Stage 1 runner</title><line class="ho-l c-ecie" x1="580.5" y1="154" x2="580.5" y2="189"/><circle class="ho-c c-ecie" cx="580.5" cy="172" r="9"/><text class="ho-n" x="580.5" y="175">9</text></g>
+<g class="ho ho-andre ho-ayes"><title>10. Andre to Ayes: Selection-origin metrics for every model</title><line class="ho-l c-andre" x1="773.7" y1="316" x2="773.7" y2="279"/><circle class="ho-c c-andre" cx="773.7" cy="298" r="9"/><text class="ho-n" x="773.7" y="301">10</text></g>
+<g class="ho ho-ayes ho-andre crit"><title>11. Ayes to Andre: Freeze row, before any reporting figure</title><line class="ho-l c-ayes" x1="804.8" y1="280" x2="804.8" y2="315"/><circle class="ho-c c-ayes" cx="804.8" cy="298" r="9"/><text class="ho-n" x="804.8" y="301">11</text></g>
+<g class="ho ho-ayes ho-andre"><title>12. Ayes to Andre: Sealed reader API</title><line class="ho-l c-ayes" x1="839.2" y1="280" x2="839.2" y2="315"/><circle class="ho-c c-ayes" cx="839.2" cy="298" r="9"/><text class="ho-n" x="839.2" y="301">12</text></g>
+<g class="ho ho-andre ho-ecie"><title>13. Andre to Ecie: Stage 2 metrics for the report tables</title><line class="ho-l c-andre" x1="860.0" y1="316" x2="860.0" y2="153"/><circle class="ho-c c-andre" cx="860.0" cy="298" r="9"/><text class="ho-n" x="860.0" y="301">13</text></g>
+<g class="ho ho-ayes ho-ecie"><title>14. Ayes to Ecie: Ato aggregate figures within the NDA</title><line class="ho-l c-ayes" x1="880.6" y1="190" x2="880.6" y2="153"/><circle class="ho-c c-ayes" cx="880.6" cy="172" r="9"/><text class="ho-n" x="880.6" y="175">14</text></g>
+</svg></div>
+    <figcaption><b>Figure 2. The same paths over time, 23 November to the defense.</b> Numbered arrows are handoffs between members, drawn in the giver's colour. Ringed numbers 1, 4 and 11 are the three that decide whether the defense happens on time. Hover a bar or a number for its detail.</figcaption>
+  </figure>
+  
+<section class="panel" data-for="everyone" aria-label="All three members">
+  <div class="mcards">
+<div class="mcard who-ayes">
+  <h3><button type="button" class="link" data-go="ayes">Ayes</button> <span>Track A · the pipeline spine and the sealed boundary</span></h3>
+  <p>Builds the path a row of data travels from the moment it enters the program to the moment a model may see it, and is the only person whose code writes or reads the sealed holdout. Also the data custodian: every run on seller data happens on his laptop.</p>
+  <div class="loadbar" aria-label="10.0 of about 10.5 person-days, plus 1.5 for S2.5">
+    <span class="must" style="width:83.3%"></span><span class="cut" style="width:12.5%"></span>
+  </div>
+  <p class="small">10.0 person-days must-have, plus S2.5 (1.5) as the first cut · capacity about 10.5 · 13 of 25 defense minutes · 19 boxes on the map</p>
+</div>
+<div class="mcard who-andre">
+  <h3><button type="button" class="link" data-go="andre">Andre</button> <span>Track C · the models</span></h3>
+  <p>Owns the mathematics. Writes the likelihoods by hand, proves them against the published CDNOW estimates, fits the models, and produces the forecasts and the error figures. Signs every gate and leads the technical answers.</p>
+  <div class="loadbar" aria-label="9.75 of about 10.5 person-days, plus 1.5 for S2.6">
+    <span class="must" style="width:81.2%"></span><span class="cut" style="width:12.5%"></span>
+  </div>
+  <p class="small">9.75 person-days must-have, plus S2.6 (1.5) as the first cut · capacity about 10.5 · 7 of 25 defense minutes · 10 boxes on the map</p>
+</div>
+<div class="mcard who-ecie">
+  <h3><button type="button" class="link" data-go="ecie">Ecie</button> <span>Track B · data meaning and evidence</span></h3>
+  <p>Decides, in code, which rows survive cleaning and what counts as a purchase occasion. Holds the consent form, the NDA and the retention terms, and writes the reports and the deck the panel sees.</p>
+  <div class="loadbar" aria-label="8.75 of about 10.5 person-days, plus 0.75 for S1.8b">
+    <span class="must" style="width:72.9%"></span><span class="cut" style="width:6.2%"></span>
+  </div>
+  <p class="small">8.75 person-days must-have, plus S1.8b (0.75) as the first cut · capacity about 10.5 · 5 of 25 defense minutes · 15 boxes on the map</p>
+</div></div>
+  <div class="cols2">
+    <div class="card">
+      <h3>The three handoffs that decide the date</h3>
+      <ul class="hl">
+        <li><span class="hn c-ecie">1</span><div><span class="hw">24 Nov · from Ecie</span><br>S1.2 synthetic export: every test runs on it <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-andre">4</span><div><span class="hw">25 Nov · from Andre</span><br>S1.6 RFM-T function: unblocks the gate and the splits <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-ayes">11</span><div><span class="hw">2 Dec · from Ayes</span><br>Freeze row, before any reporting figure <span class="crit-tag">decides the date</span></div></li>
+      </ul>
+      <p class="small">Nothing reads the sealed holdout file before handoff 11 exists.</p>
+    </div>
+    <div class="card note-card">
+      <h3>Numbering</h3>
+      <p>Section, equation and table numbers follow <b>Thesis50percent.docx</b>. The member plans still cite the earlier numbering in places: the CDNOW gate is now 3.2.1.3 (was 3.2.2.2); the likelihoods are (5) to (10) (were 4 to 8); MAE and RMSE are (28) and (29) (were 15 and 16); 12-month CLV is (11) (was 9); the validity indices are (21) to (23) (were 8 to 10); voucher share and calendar concentration are (30) and (31) (were 17 and 18).</p>
+      <p>Tables 3.1 to 3.13 appear in both 3.1 and 3.2 (C-28), and equation (11) appears twice (C-29), so this page names a table by its subject where it could be misread.</p>
+    </div>
+  </div>
+</section>
+  
+<section class="panel" data-for="ayes" aria-label="Ayes's path">
+  <div class="who who-ayes">
+    <h2>Ayes <span>Klint Ace J. Monte</span></h2>
+    <p class="track">Track A · the pipeline spine and the sealed boundary</p>
+    <p class="role">Builds the path a row of data travels from the moment it enters the program to the moment a model may see it, and is the only person whose code writes or reads the sealed holdout. Also the data custodian: every run on seller data happens on his laptop.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>The path, in order</h3>
+      <p class="hint">Numbers match the badges on Figure 1.</p>
+      <ol class="steps s-ayes"><li class="step"><span class="sn">1</span><div class="sb"><div class="sh"><span class="sid">S1.0</span><span class="sd">Mon 23 Nov</span></div><div class="swhat">Repository, branch protection, hooks, environment, canary probes</div><div class="sm"><span>Basis 3.2.11</span> · <span>Checklist A</span></div><div class="sdone">Done when: The decision meeting closes D1.1 to D1.16.</div></div></li>
+<li class="step"><span class="sn">2</span><div class="sb"><div class="sh"><span class="sid">S1.1</span><span class="sd">Tue 24 Nov</span></div><div class="swhat">Paths, custodian guard, keys, database layer, run ledger, command line, import contracts</div><div class="sm"><span>Basis 3.2.11, 3.2.12, 3.3.1</span> · <span>T1.01 to T1.07</span></div><div class="sdone">Done when: Tests pass on main and S1.1 is merged.</div></div></li>
+<li class="step"><span class="sn">3</span><div class="sb"><div class="sh"><span class="sid">S1.3</span><span class="sd">Wed 25 Nov</span></div><div class="swhat">File intake, canonical fields, HMAC-SHA256 pseudonyms</div><div class="sm"><span>Basis 3.2.1.1 Tables 3.3, 3.4; 3.3.1</span> · <span>T1.09 to T1.14</span></div><div class="sdone">Done when: Merged, so Ecie can build cleaning on it.</div></div></li>
+<li class="step"><span class="sn">4</span><div class="sb"><div class="sh"><span class="sid">S2.1c</span><span class="sd">Thu 26 to Fri 27 Nov</span></div><div class="swhat">Gate harness: comparison table, gate_check rows, gate_pass code hash, require_gate</div><div class="sm"><span>Basis 3.2.1.3</span> · <span>T2.05, T2.06</span></div><div class="sdone">Done when: The gate passes with Andre, or a written debugging plan exists for Saturday.</div></div></li>
+<li class="step"><span class="sn">5</span><div class="sb"><div class="sh"><span class="sid">S1.7</span><span class="sd">Thu 26 to Sat 28 Nov</span></div><div class="swhat">Windows, peak window P, Rule S, sealed file and its SHA-256 (paired with Andre)</div><div class="sm"><span>Basis 3.2.5; Table 3.7 (windows); 3.2.12</span> · <span>T1.19 to T1.22</span></div><div class="sdone">Done when: Merged with T1.19 to T1.22 green.</div></div></li>
+<li class="step"><span class="sn">6</span><div class="sb"><div class="sh"><span class="sid">S1.9b</span><span class="sd">Sun 29 Nov</span></div><div class="swhat">Stage 1 runner and integrity suite</div><div class="sm"><span>Basis 3.2.12; Table 3.13 (integrity)</span> · <span>T1.26 to T1.28</span></div><div class="sdone">Done when: stage1 run works end to end on Online Retail II.</div></div></li>
+<li class="step"><span class="sn">7</span><div class="sb"><div class="sh"><span class="sid">C1</span><span class="sd">Mon 30 Nov</span></div><div class="swhat">Ato Stage 1 as custodian, following the real-data protocol</div><div class="sm"><span>Basis 3.2.12 lifecycle; 3.3</span> · <span>aggregates only</span></div><div class="sdone">Done when: The Ato report exists and only aggregates have left the laptop.</div></div></li>
+<li class="step"><span class="sn">8</span><div class="sb"><div class="sh"><span class="sid">S2.3b</span><span class="sd">Tue 1 to Wed 2 Dec</span></div><div class="swhat">Selection rule and the freeze record, tests first</div><div class="sm"><span>Basis 3.2.6 selection rule</span> · <span>T2.16, T2.17</span></div><div class="sdone">Done when: A freeze row exists for every dataset run so far; the triggers reject an update.</div></div></li>
+<li class="step"><span class="sn">9</span><div class="sb"><div class="sh"><span class="sid">S2.4a</span><span class="sd">Thu 3 Dec</span></div><div class="swhat">Sealed reader API</div><div class="sm"><span>Basis 3.2.5; Table 3.13 row 1</span> · <span>T2.18</span></div><div class="sdone">Done when: Opening the sealed file without a freeze row raises the named refusal.</div></div></li>
+<li class="step"><span class="sn">10</span><div class="sb"><div class="sh"><span class="sid">C2</span><span class="sd">Thu 3 Dec, evening</span></div><div class="swhat">Ato Stage 2 as custodian</div><div class="sm"><span>Basis 3.2.12; 3.3</span> · <span>aggregates only</span></div><div class="sdone">Done when: Rerun on Friday if needed.</div></div></li>
+<li class="step"><span class="sn">11</span><div class="sb"><div class="sh"><span class="sid">S2.5</span><span class="sd">Thu 3 to Fri 4 Dec</span> <span class="opt-tag">Should</span></div><div class="swhat">Adversarial split and seasonality gap</div><div class="sm"><span>Basis 3.2.5 adversarial split; 3.2.9</span> · <span>T2.22, T2.23</span></div><div class="sdone">Done when: Only if every must-have is green.</div></div></li>
+<li class="divider">After the defense</li>
+<li class="step"><span class="sn">12</span><div class="sb"><div class="sh"><span class="sid">Custodian</span><span class="sd">9 to 13 Dec</span></div><div class="swhat">S2.5 on Ato as custodian</div><div class="sm"><span>Basis 3.2.5; 3.2.9</span></div><div class="sdone">Done when: Gap table for the calendar layer.</div></div></li>
+<li class="step"><span class="sn">13</span><div class="sb"><div class="sh"><span class="sid">Custodian</span><span class="sd">14 to 20 Dec</span></div><div class="swhat">Joenel Stages 1 and 2, if the export has arrived</div><div class="sm"><span>Basis 3.2.1.2</span></div><div class="sdone">Done when: Joenel reports on the laptop.</div></div></li>
+<li class="step"><span class="sn">14</span><div class="sb"><div class="sh"><span class="sid">S3.1</span><span class="sd">4 to 10 Jan</span></div><div class="swhat">Feature spaces: RFM and RFM plus CLV, Yeo-Johnson, standardized</div><div class="sm"><span>Basis 3.2.7 Table 3.8 (features); 3.1.7</span></div></div></li>
+<li class="step"><span class="sn">15</span><div class="sb"><div class="sh"><span class="sid">S3.2</span><span class="sd">4 to 10 Jan</span></div><div class="swhat">K-Means with k-means++ and Ward linkage</div><div class="sm"><span>Basis 3.1.6.1, 3.1.6.2; (12) to (15)</span></div></div></li>
+<li class="step"><span class="sn">16</span><div class="sb"><div class="sh"><span class="sid">S3.3</span><span class="sd">11 to 17 Jan</span></div><div class="swhat">Gaussian mixture by BIC and DBSCAN by k-distance knee</div><div class="sm"><span>Basis 3.1.6.3, 3.1.6.4; (16) to (20)</span></div></div></li>
+<li class="step"><span class="sn">17</span><div class="sb"><div class="sh"><span class="sid">S3.4</span><span class="sd">11 to 17 Jan</span></div><div class="swhat">Silhouette, Davies-Bouldin, Calinski-Harabasz; 4 x 2 ablation; majority vote</div><div class="sm"><span>Basis 3.1.7 (21), (22); 3.2.7 Table 3.9 (ablation)</span></div></div></li>
+<li class="step"><span class="sn">18</span><div class="sb"><div class="sh"><span class="sid">S3.5</span><span class="sd">18 to 24 Jan</span></div><div class="swhat">Bootstrap Jaccard per cluster, 100 resamples, 0.60 threshold</div><div class="sm"><span>Basis 3.1.7 (23)</span></div></div></li>
+<li class="step"><span class="sn">19</span><div class="sb"><div class="sh"><span class="sid">S3.6</span><span class="sd">18 to 24 Jan</span></div><div class="swhat">Benchmarks against published results and the Stage 3 report</div><div class="sm"><span>Basis 3.2.7</span></div><div class="sdone">Done when: Gate G3 on 24 Jan 2027.</div></div></li></ol>
+    </div>
+    <aside>
+      <div class="card"><h3>You receive</h3><ul class="hl"><li><span class="hn c-ecie">1</span><div><span class="hw">24 Nov · from Ecie</span><br>S1.2 synthetic export: every test runs on it <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-andre">4</span><div><span class="hw">25 Nov · from Andre</span><br>S1.6 RFM-T function: unblocks the gate and the splits <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-ecie">5</span><div><span class="hw">26 Nov · from Ecie</span><br>S1.4 cleaned line items</div></li><li><span class="hn c-andre">6</span><div><span class="hw">27 Nov · from Andre</span><br>CDNOW fits into the gate harness; the gate runs together</div></li><li><span class="hn c-ecie">7</span><div><span class="hw">27 Nov · from Ecie</span><br>S1.5 purchase occasions, L and tier</div></li><li><span class="hn c-ecie">9</span><div><span class="hw">29 Nov · from Ecie</span><br>S1.9a report writer for the Stage 1 runner</div></li><li><span class="hn c-andre">10</span><div><span class="hw">2 Dec · from Andre</span><br>Selection-origin metrics for every model</div></li></ul></div>
+      <div class="card"><h3>You hand over</h3><ul class="hl"><li><span class="hn c-ayes">2</span><div><span class="hw">24 Nov · to Ecie and Andre</span><br>S1.1 core library and database layer</div></li><li><span class="hn c-ayes">3</span><div><span class="hw">25 Nov · to Ecie</span><br>S1.3 canonical rows to clean</div></li><li><span class="hn c-ayes">8</span><div><span class="hw">28 Nov · to Andre</span><br>S1.7 split windows and calibration statistics</div></li><li><span class="hn c-ayes">11</span><div><span class="hw">2 Dec · to Andre</span><br>Freeze row, before any reporting figure <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-ayes">12</span><div><span class="hw">3 Dec · to Andre</span><br>Sealed reader API</div></li><li><span class="hn c-ayes">14</span><div><span class="hw">3 Dec · to Ecie</span><br>Ato aggregate figures within the NDA</div></li></ul></div>
+      <div class="card"><h3>You review</h3><p>Reviews S1.2, S1.4 to S1.6, S1.8a to S1.8c and S1.9a (Ecie&#x27;s and Andre&#x27;s Stage 1 work), and Andre&#x27;s Stage 2 increments.</p></div>
+      <div class="card"><h3>At the defense</h3><ul class="dl"><li><span class="part">Part 1</span><span class="mins">3 min</span>The problem, the gap and the four-stage pipeline</li><li><span class="part">Part 3</span><span class="mins">5 min</span>Stage 1 from a raw row to RFM-T, with a live run</li><li><span class="part">Part 6</span><span class="mins">3 min</span>Selection, the freeze, the sealed holdout and reporting accuracy</li><li><span class="part">Part 8</span><span class="mins">2 min</span>What the remaining 50 percent contains, and when</li></ul><p class="small">Answers first on the pipeline, leakage and reproducibility.</p></div>
+      <div class="card"><h3>After the defense</h3><p>Drives Stage 3 (S3.1 to S3.6) to Gate G3 on 24 January 2027, reviewed by Andre. Reviews Stage 4 and the rest of Stage 2.</p></div>
+      <div class="card"><h3>Load to 4 December</h3><p>10.0 person-days must-have, plus S2.5 (1.5) as the first cut; about 95 percent of capacity.</p></div>
+    </aside>
+  </div>
+</section>
+
+<section class="panel" data-for="andre" aria-label="Andre's path">
+  <div class="who who-andre">
+    <h2>Andre <span>Andre Nichol M. Rapon</span></h2>
+    <p class="track">Track C · the models</p>
+    <p class="role">Owns the mathematics. Writes the likelihoods by hand, proves them against the published CDNOW estimates, fits the models, and produces the forecasts and the error figures. Signs every gate and leads the technical answers.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>The path, in order</h3>
+      <p class="hint">Numbers match the badges on Figure 1.</p>
+      <ol class="steps s-andre"><li class="step"><span class="sn">1</span><div class="sb"><div class="sh"><span class="sid">S1.0</span><span class="sd">Mon 23 Nov</span></div><div class="swhat">Environment, CDNOW files, published constants with page numbers; settle C-01 (BG/NBD log-likelihood printed as -9682.4, source -9582.4)</div><div class="sm"><span>Basis 3.2.1.3</span> · <span>Checklist A</span></div><div class="sdone">Done when: published.yaml holds every value with a page number, and C-01 is settled.</div></div></li>
+<li class="step"><span class="sn">2</span><div class="sb"><div class="sh"><span class="sid">S2.1a</span><span class="sd">Tue 24 to Wed 25 Nov</span></div><div class="swhat">Pareto/NBD and BG/NBD likelihoods, P(alive), E[Y(t)] and the Gamma-Gamma E[M] in plain NumPy and SciPy</div><div class="sm"><span>Basis 3.1.4, 3.1.5; (5) to (10)</span> · <span>T2.01 to T2.03</span></div><div class="sdone">Done when: Hand-computed values match to the stated tolerance.</div></div></li>
+<li class="step"><span class="sn">3</span><div class="sb"><div class="sh"><span class="sid">S1.6</span><span class="sd">Wed 25 Nov</span></div><div class="swhat">RFM-T function: the library call and an independent implementation that agree</div><div class="sm"><span>Basis 3.2.3 (24) to (27); Table 3.5 (RFM vs BTYD)</span> · <span>T1.18</span></div><div class="sdone">Done when: Merged; it unblocks the gate and the splits.</div></div></li>
+<li class="step"><span class="sn">4</span><div class="sb"><div class="sh"><span class="sid">S1.8c</span><span class="sd">Wed 25 to Fri 27 Nov</span></div><div class="swhat">CDNOW loader</div><div class="sm"><span>Basis 3.2.1.3</span> · <span>T1.25</span></div><div class="sdone">Done when: 2,357 customers load, 1,411 with x = 0.</div></div></li>
+<li class="step"><span class="sn">5</span><div class="sb"><div class="sh"><span class="sid">S2.1b</span><span class="sd">Thu 26 to Fri 27 Nov</span></div><div class="swhat">CDNOW fits under explicit flat priors, so MAP equals MLE</div><div class="sm"><span>Basis 3.2.1.3</span> · <span>T2.04</span></div><div class="sdone">Done when: Every parameter within 1 percent; gate_check rows exist.</div></div></li>
+<li class="step"><span class="sn">6</span><div class="sb"><div class="sh"><span class="sid">S2.2</span><span class="sd">Fri 27 Nov to Tue 1 Dec</span></div><div class="swhat">Research fits of every model on each calibration window; MBG/NBD trigger; Gamma-Gamma check</div><div class="sm"><span>Basis 3.2.4, 3.2.5; Table 3.6 (models)</span> · <span>T2.07 to T2.11</span></div><div class="sdone">Done when: Optimizer status recorded for every fit, or the fallback recorded.</div></div></li>
+<li class="step"><span class="sn">7</span><div class="sb"><div class="sh"><span class="sid">S2.3a</span><span class="sd">Wed 2 Dec</span></div><div class="swhat">Forecasts, MAE, RMSE, persistence and hiatus baselines</div><div class="sm"><span>Basis 3.2.6; (28), (29)</span> · <span>T2.12 to T2.15</span></div><div class="sdone">Done when: Metrics exist for every model and both baselines.</div></div></li>
+<li class="step"><span class="sn">8</span><div class="sb"><div class="sh"><span class="sid">S2.4b</span><span class="sd">Thu 3 Dec</span></div><div class="swhat">Reporting-origin metrics, Spearman correlation, Stage 2 report</div><div class="sm"><span>Basis 3.2.6</span> · <span>T2.19 to T2.21</span></div><div class="sdone">Done when: The report is written after the freeze, never before.</div></div></li>
+<li class="step"><span class="sn">9</span><div class="sb"><div class="sh"><span class="sid">S2.6</span><span class="sd">Sat 5 Dec if green, else 9 to 13 Dec</span> <span class="opt-tag">Could</span></div><div class="swhat">Deployment refit and 12-month CLV, labelled deployment_unvalidated</div><div class="sm"><span>Basis 3.2.6; (11)</span> · <span>T2.24 to T2.26</span></div><div class="sdone">Done when: Must for G2.</div></div></li>
+<li class="divider">After the defense</li>
+<li class="step"><span class="sn">10</span><div class="sb"><div class="sh"><span class="sid">S2.7</span><span class="sd">14 to 18 Dec</span></div><div class="swhat">MCMC intervals for the frozen model and the BTYDplus cross-check</div><div class="sm"><span>Basis 3.2.4</span> · <span>T2.27, T2.28</span></div><div class="sdone">Done when: Gate G2 on 20 Dec 2026.</div></div></li></ol>
+    </div>
+    <aside>
+      <div class="card"><h3>You receive</h3><ul class="hl"><li><span class="hn c-ecie">1</span><div><span class="hw">24 Nov · from Ecie</span><br>S1.2 synthetic export: every test runs on it <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-ayes">2</span><div><span class="hw">24 Nov · from Ayes</span><br>S1.1 core library and database layer</div></li><li><span class="hn c-ecie">7</span><div><span class="hw">27 Nov · from Ecie</span><br>S1.5 purchase occasions, L and tier</div></li><li><span class="hn c-ayes">8</span><div><span class="hw">28 Nov · from Ayes</span><br>S1.7 split windows and calibration statistics</div></li><li><span class="hn c-ayes">11</span><div><span class="hw">2 Dec · from Ayes</span><br>Freeze row, before any reporting figure <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-ayes">12</span><div><span class="hw">3 Dec · from Ayes</span><br>Sealed reader API</div></li></ul></div>
+      <div class="card"><h3>You hand over</h3><ul class="hl"><li><span class="hn c-andre">4</span><div><span class="hw">25 Nov · to Ayes</span><br>S1.6 RFM-T function: unblocks the gate and the splits <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-andre">6</span><div><span class="hw">27 Nov · to Ayes</span><br>CDNOW fits into the gate harness; the gate runs together</div></li><li><span class="hn c-andre">10</span><div><span class="hw">2 Dec · to Ayes</span><br>Selection-origin metrics for every model</div></li><li><span class="hn c-andre">13</span><div><span class="hw">3 Dec · to Ecie</span><br>Stage 2 metrics for the report tables</div></li></ul></div>
+      <div class="card"><h3>You review</h3><p>Reviews Ayes&#x27;s S1.0, S1.1 and S1.9b, pairs on S1.7 (28 Nov), reviews S2.1c, S2.3b, S2.4a and S2.5, and runs the G1 review on a fresh clone.</p></div>
+      <div class="card"><h3>At the defense</h3><ul class="dl"><li><span class="part">Part 4</span><span class="mins">4 min</span>The CDNOW gate and why it proves the code is correct</li><li><span class="part">Part 5</span><span class="mins">3 min</span>Fits, forecasts and the two baselines</li></ul><p class="small">Answers first on any question about the mathematics.</p></div>
+      <div class="card"><h3>After the defense</h3><p>Finishes Stage 2 to Gate G2 on 20 December 2026 (S2.6 if not done, S2.7), reviewed by Ayes. Reviews Stage 3.</p></div>
+      <div class="card"><h3>Load to 4 December</h3><p>9.75 person-days must-have, plus S2.6 (1.5) as a Could; about 93 percent of capacity.</p></div>
+    </aside>
+  </div>
+</section>
+
+<section class="panel" data-for="ecie" aria-label="Ecie's path">
+  <div class="who who-ecie">
+    <h2>Ecie <span>Ecie Jean T. Porol</span></h2>
+    <p class="track">Track B · data meaning and evidence</p>
+    <p class="role">Decides, in code, which rows survive cleaning and what counts as a purchase occasion. Holds the consent form, the NDA and the retention terms, and writes the reports and the deck the panel sees.</p>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>The path, in order</h3>
+      <p class="hint">Numbers match the badges on Figure 1.</p>
+      <ol class="steps s-ecie"><li class="step"><span class="sn">1</span><div class="sb"><div class="sh"><span class="sid">S1.0</span><span class="sd">Mon 23 Nov</span></div><div class="swhat">NDA and consent status, header-row request to Ato, Online Retail II and Pakistan downloads</div><div class="sm"><span>Basis 3.3; 3.2.12 lifecycle</span> · <span>Checklist A</span></div><div class="sdone">Done when: Hashes recorded; D1.1 to D1.16 closed.</div></div></li>
+<li class="step"><span class="sn">2</span><div class="sb"><div class="sh"><span class="sid">S1.2</span><span class="sd">Tue 24 to Wed 25 Nov</span></div><div class="swhat">Synthetic Shopee-like export from a fixed seed, every edge case on purpose</div><div class="sm"><span>Basis 3.2.2; Tables 3.3, 3.4</span> · <span>T1.08</span></div><div class="sdone">Done when: The fixture regenerates identically from the same seed.</div></div></li>
+<li class="step"><span class="sn">3</span><div class="sb"><div class="sh"><span class="sid">S1.4</span><span class="sd">Wed 25 to Thu 26 Nov</span></div><div class="swhat">Cleaning rules R1 to R5 in a fixed order, and the cleaning ledger</div><div class="sm"><span>Basis 3.2.3; Table 3.1 (boundaries)</span> · <span>T1.15</span></div><div class="sdone">Done when: Every edge case in the fixture is accounted for by a rule.</div></div></li>
+<li class="step"><span class="sn">4</span><div class="sb"><div class="sh"><span class="sid">S1.5</span><span class="sd">Thu 26 to Fri 27 Nov</span></div><div class="swhat">Order headers, customer-day occasions, complete months, L and the tier</div><div class="sm"><span>Basis 3.2.5 units; Table 3.1</span> · <span>T1.16, T1.17</span></div><div class="sdone">Done when: Merged; occasions, L and tier handed to Ayes and Andre.</div></div></li>
+<li class="step"><span class="sn">5</span><div class="sb"><div class="sh"><span class="sid">S1.8a</span><span class="sd">Fri 27 Nov</span></div><div class="swhat">Online Retail II loader</div><div class="sm"><span>Basis 3.2.1.3; Table 3.2</span> · <span>T1.23</span></div><div class="sdone">Done when: 1,067,371 raw rows, L = 24, short tier.</div></div></li>
+<li class="step"><span class="sn">6</span><div class="sb"><div class="sh"><span class="sid">S1.8b</span><span class="sd">Sat 28 Nov</span> <span class="opt-tag">Should</span></div><div class="swhat">Pakistan loader; then check the fixture against the S1.7 edge cases</div><div class="sm"><span>Basis 3.2.2; Table 3.2</span> · <span>T1.24</span></div><div class="sdone">Done when: The split tests have the cases they need.</div></div></li>
+<li class="step"><span class="sn">7</span><div class="sb"><div class="sh"><span class="sid">S1.9a</span><span class="sd">Sun 29 Nov</span></div><div class="swhat">Report writer, then reports for synthetic, Online Retail II and Pakistan</div><div class="sm"><span>Basis 3.2.12; Table 3.13</span> · <span>part of T1.26 to T1.28</span></div><div class="sdone">Done when: Three reports exist and hold no customer rows.</div></div></li>
+<li class="step"><span class="sn">8</span><div class="sb"><div class="sh"><span class="sid">Reports</span><span class="sd">Mon 30 Nov to Fri 4 Dec</span></div><div class="swhat">G1 evidence pack; Table 3.7 rows from the reports; Stage 2 tables; deck draft 1</div><div class="sm"><span>Basis Table 3.7 (windows); Table 3.13</span> · <span>evidence pack</span></div><div class="sdone">Done when: Every figure in the deck traces to a line in a report file.</div></div></li>
+<li class="divider">After the defense</li>
+<li class="step"><span class="sn">9</span><div class="sb"><div class="sh"><span class="sid">S4.1</span><span class="sd">25 Jan to 7 Feb</span></div><div class="swhat">Segment profiles by medians, voucher share and calendar concentration, names by tercile rule</div><div class="sm"><span>Basis 3.2.8 (30), (31); Table 3.10 (names)</span></div></div></li>
+<li class="step"><span class="sn">10</span><div class="sb"><div class="sh"><span class="sid">S4.2</span><span class="sd">25 Jan to 7 Feb</span></div><div class="swhat">Calendar layer and seasonality-lift table, using the S2.5 gap</div><div class="sm"><span>Basis 3.2.9</span></div></div></li>
+<li class="step"><span class="sn">11</span><div class="sb"><div class="sh"><span class="sid">S4.3</span><span class="sd">8 to 21 Feb</span></div><div class="swhat">Rule engine: intent, budget ceiling, time window, channel</div><div class="sm"><span>Basis 3.2.10, 3.2.10.1</span></div></div></li>
+<li class="step"><span class="sn">12</span><div class="sb"><div class="sh"><span class="sid">S4.4</span><span class="sd">8 to 21 Feb</span></div><div class="swhat">Translation into Shopee Chat Broadcast filters</div><div class="sm"><span>Basis 3.2.10.2; Table 3.11 (translation)</span></div></div></li>
+<li class="step"><span class="sn">13</span><div class="sb"><div class="sh"><span class="sid">S4.5</span><span class="sd">22 Feb to 7 Mar</span></div><div class="swhat">Locked configuration and the production track</div><div class="sm"><span>Basis 3.2.11; 3.2.12 locked_config</span></div></div></li>
+<li class="step"><span class="sn">14</span><div class="sb"><div class="sh"><span class="sid">S4.6</span><span class="sd">22 Feb to 7 Mar</span></div><div class="swhat">Streamlit dashboard: upload screen and four tabs</div><div class="sm"><span>Basis 3.2.13</span></div></div></li>
+<li class="step"><span class="sn">15</span><div class="sb"><div class="sh"><span class="sid">S4.7</span><span class="sd">8 to 14 Mar</span></div><div class="swhat">Integration and performance tests: every figure on screen equals the database</div><div class="sm"><span>Basis 3.2.12 tests</span></div><div class="sdone">Done when: Gate G4 on 14 Mar 2027.</div></div></li></ol>
+    </div>
+    <aside>
+      <div class="card"><h3>You receive</h3><ul class="hl"><li><span class="hn c-ayes">2</span><div><span class="hw">24 Nov · from Ayes</span><br>S1.1 core library and database layer</div></li><li><span class="hn c-ayes">3</span><div><span class="hw">25 Nov · from Ayes</span><br>S1.3 canonical rows to clean</div></li><li><span class="hn c-andre">13</span><div><span class="hw">3 Dec · from Andre</span><br>Stage 2 metrics for the report tables</div></li><li><span class="hn c-ayes">14</span><div><span class="hw">3 Dec · from Ayes</span><br>Ato aggregate figures within the NDA</div></li></ul></div>
+      <div class="card"><h3>You hand over</h3><ul class="hl"><li><span class="hn c-ecie">1</span><div><span class="hw">24 Nov · to Ayes and Andre</span><br>S1.2 synthetic export: every test runs on it <span class="crit-tag">decides the date</span></div></li><li><span class="hn c-ecie">5</span><div><span class="hw">26 Nov · to Ayes</span><br>S1.4 cleaned line items</div></li><li><span class="hn c-ecie">7</span><div><span class="hw">27 Nov · to Ayes and Andre</span><br>S1.5 purchase occasions, L and tier</div></li><li><span class="hn c-ecie">9</span><div><span class="hw">29 Nov · to Ayes</span><br>S1.9a report writer for the Stage 1 runner</div></li></ul></div>
+      <div class="card"><h3>You review</h3><p>Reviews Ayes&#x27;s S1.3 intake and S1.7 splits, checks the fixture against the S1.7 edge cases (28 Nov), and is second reviewer on Track A and C merges.</p></div>
+      <div class="card"><h3>At the defense</h3><ul class="dl"><li><span class="part">Part 2</span><span class="mins">3 min</span>Data sources, consent, the NDA and the privacy boundary</li><li><span class="part">Part 7</span><span class="mins">2 min</span>Ato results within the NDA, and the seasonality gap</li></ul><p class="small">Answers first on data provenance, ethics and what the numbers in the deck mean.</p></div>
+      <div class="card"><h3>After the defense</h3><p>Drives Stage 4 (S4.1 to S4.7) to Gate G4 on 14 March 2027, reviewed by Ayes.</p></div>
+      <div class="card"><h3>Load to 4 December</h3><p>8.75 person-days must-have, plus S1.8b Pakistan (0.75) as the first cut; about 83 percent of capacity, so she is second reviewer on Track A and C merges.</p></div>
+    </aside>
+  </div>
+</section>
+</main>
+<footer>
+  <p>Sources: Member_Plan_Ayes, Member_Plan_Andre and Member_Plan_Ecie; Who_Does_What_Members_and_Methodology; Timeline_to_Dec8_Defense; Master_Spec_Stage_Pipeline_Nov22; Ayes_Stage1_Build_Spec; Thesis50percent.docx (November 2026). Dates after the defense are targets to align with the department's schedule.</p>
+</footer>
+<script>
+(function () {
+  var views = ["everyone", "ayes", "andre", "ecie"];
+  var labels = { everyone: "All three paths", ayes: "Ayes's path", andre: "Andre's path", ecie: "Ecie's path" };
+  var status = document.querySelector(".status");
+
+  function show(v) {
+    if (views.indexOf(v) < 0) v = "everyone";
+    document.body.setAttribute("data-view", v);
+    var buttons = document.querySelectorAll(".switch button[data-go]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-go") === v ? "true" : "false");
+    }
+    if (status) status.textContent = labels[v];
+  }
+
+  function go(v) {
+    show(v);
+    try {
+      if (location.hash.slice(1) !== v) location.hash = v;
+    } catch (e) { /* hash not available in this frame */ }
+  }
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target.closest ? ev.target.closest("[data-go]") : null;
+    if (!t) return;
+    go(t.getAttribute("data-go"));
+    if (t.classList.contains("link")) {
+      var fig = document.querySelector(".fig");
+      if (fig && fig.scrollIntoView) fig.scrollIntoView({ block: "start" });
+    }
+  });
+
+  window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });
+  show(location.hash.slice(1));
+})();
+
+</script>
+</body>
+</html>
