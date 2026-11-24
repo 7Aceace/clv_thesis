@@ -7,12 +7,6 @@ name = "clvpipe"
 version = "0.1.0"
 requires-python = ">=3.12"
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.package-data]
-"clvpipe.core" = ["schema/*.sql"]
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
