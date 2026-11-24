@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Removes attribution trailers and credit lines (WORKFLOW Section 3; CONTRIBUTING Section 6).
+set -euo pipefail
+msg="$1"
+tmp="$(mktemp)"
+grep -viE '^co-authored-by:|generated with|^[A-Za-z]+-Session: https?://' "$msg" > "$tmp" || true
+if ! grep -q '[^[:space:]]' "$tmp"; then
+  echo "commit-msg: the message is empty after removing attribution lines" >&2
+  rm -f "$tmp"; exit 1
+fi
+mv "$tmp" "$msg"

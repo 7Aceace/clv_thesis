@@ -1,0 +1,46 @@
+# Data, key and database files never enter the repository (CONTRIBUTING rule 1).
+*.sqlite
+*.sqlite3
+*.db
+*.partial
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.tsv
+*.zip
+*.gz
+*.parquet
+*.feather
+*.nc
+*.joblib
+*.pkl
+*.pickle
+*.key
+*.pem
+
+# SQLite side files written next to a database.
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Data and secrets folders, wherever they appear.
+thesis-data/
+thesis-secrets/
+
+# Local workstation setup.
+.claude/
+CLAUDE.md
+
+# Python caches and build output.
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/

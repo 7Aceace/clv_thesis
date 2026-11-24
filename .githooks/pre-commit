@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Refuses commits that add data, keys or database files (CONTRIBUTING rule 1).
+set -euo pipefail
+blocked='\.(sqlite|sqlite3|db|partial|xlsx|xlsm|xls|csv|tsv|zip|gz|parquet|feather|nc|joblib|pkl|pickle|key|pem)$'
+max_bytes=$((5 * 1024 * 1024))
+fail=0
+while IFS= read -r -d '' path; do
+  lower=$(printf '%s' "$path" | tr '[:upper:]' '[:lower:]')
+  if [[ "$lower" =~ $blocked ]]; then
+    echo "pre-commit: data, key or database file refused: $path" >&2; fail=1
+  fi
+  if [[ "$lower" == *thesis-data* || "$lower" == *thesis-secrets* ]]; then
+    echo "pre-commit: path under a data folder refused: $path" >&2; fail=1
+  fi
+  if [[ "$path" != "conda-lock.yml" && -f "$path" ]]; then
+    size=$(wc -c < "$path")
+    if (( size > max_bytes )); then
+      echo "pre-commit: file over 5 MB refused: $path" >&2; fail=1
+    fi
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+exit "$fail"

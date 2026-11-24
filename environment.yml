@@ -1,0 +1,23 @@
+name: clv-thesis
+channels: [conda-forge]
+dependencies:
+  - python=3.12
+  - pymc=6.4
+  - numpy
+  - pandas
+  - openpyxl=3.1.5
+  - scikit-learn=1.9
+  - scipy
+  - matplotlib
+  - pyyaml
+  - pydantic>=2
+  - pytest=9.2
+  - hypothesis
+  - ruff=0.17.6
+  - conda-lock=4.1.0
+  - pip
+  - pip:
+      - pymc-marketing==1.5.0
+      - import-linter==2.17
+      - kneed==0.9.0
+      - streamlit==1.67.0

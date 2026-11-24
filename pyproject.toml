@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clvpipe"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"clvpipe.core" = ["schema/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "public_data: needs a downloaded public file under CLV_DATA_DIR/public",
+    "slow: runs longer than 60 seconds",
+    "local_data: custodian terminal only; never runs in CI",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S"]   # S flags eval, pickle and similar
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]   # tests check results with plain assert statements

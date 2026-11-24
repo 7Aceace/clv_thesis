@@ -1,0 +1,9 @@
+# Text files are stored and checked out with LF line endings on every platform, so the
+# hook scripts run under bash whatever the line-ending setting of the clone.
+* text=auto eol=lf
+
+# Binary documents are stored as they are.
+*.pdf binary
+*.docx binary
+*.png binary
+*.jpg binary

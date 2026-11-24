@@ -1,0 +1,8 @@
+/src/clvpipe/core/ @7Aceace @itsUrBoiNik
+/src/clvpipe/stage1/splits.py @7Aceace @itsUrBoiNik
+/src/clvpipe/stage1/clean.py @scwidice
+/src/clvpipe/stage1/occasions.py @scwidice
+/src/clvpipe/stage1/months.py @scwidice
+/src/clvpipe/stage1/report.py @scwidice
+/src/clvpipe/stage1/features.py @itsUrBoiNik
+/src/clvpipe/stage2/ @itsUrBoiNik
