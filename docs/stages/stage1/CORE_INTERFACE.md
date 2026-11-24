@@ -21,9 +21,10 @@
 
 Pydantic v2 models with `extra="forbid"` and `frozen=True`: `DatasetConfig`, `FileSpec`, `ColumnMap`, `StatusMap`. The fields are those of build specification Sections 4.1 and 4.2, with these S1.1 rules added:
 
-* Role rules depend on `role` (SD-20). `split: false`, `r5: false` and `benchmark_cut` are allowed only for role `benchmark_cut`. `sha256` is required for roles `benchmark`, `comparison`, `gate` and `benchmark_cut`. `declared_start` and `declared_end` are required for role `local`.
-* `FileSpec.path` is relative to `CLV_DATA_DIR` and has no `..` part (SD-21). Each file checks `declared_start <= declared_end`. The contiguity check across files arrives in S1.3 (SD-16).
-* A derivation name in a column map is plain text here; S1.3 checks it against `stage1/derive.py` (SD-19).
+* Role rules depend on `role` (SD-20). `split: false`, `r5: false` and `benchmark_cut` are allowed only for role `benchmark_cut`. `sha256` is required for roles `benchmark`, `comparison`, `gate` and `benchmark_cut`. `declared_start` and `declared_end` are required for role `local`, whose `coverage_basis` must be `declared` (Section 4.1).
+* `column_map` and `status_map` are written in every file and may be `null` only for the `cdnow` loader.
+* `FileSpec.path` is relative to `CLV_DATA_DIR`: no drive, no leading `/` or `\`, no `..` part (SD-21). Each file checks `declared_start <= declared_end`. The contiguity check across files arrives in S1.3 (SD-16).
+* A derivation name in a column map is plain text here; S1.3 checks it against `stage1/derive.py` (SD-19). A status map needs at least one `completed` value.
 
 | Function | Reads | Raises |
 |---|---|---|
@@ -64,8 +65,8 @@ Every function that returns a data or secrets path passes it through `assert_out
 
 | Function | Does | Raises |
 |---|---|---|
-| `create_key(cfg) -> Path` | Writes 32 bytes from `secrets.token_bytes(32)` with mode `0o600`, creating the folder with `0o700`; never overwrites | `KeyFileError` when the file exists or the path is inside the repository (SD-27) |
-| `load_key(cfg) -> bytes` | Reads the key | `KeyFileError` when it is missing, not exactly 32 bytes, or, on POSIX systems, readable by group or others (SD-29) |
+| `create_key(cfg) -> Path` | Writes 32 bytes from `secrets.token_bytes(32)` with mode `0o600`, creating the folder with `0o700`; never overwrites and never writes through a symbolic link | `KeyFileError` when the file or a link exists, the path is inside the repository (SD-27), or the file system cannot keep mode `0o600` (SD-29) |
+| `load_key(cfg) -> bytes` | Reads the key | `KeyFileError` when it is missing, a symbolic link, not exactly 32 bytes, or, on POSIX systems, readable by group or others (SD-29) |
 | `ensure_key(cfg) -> bytes` | Loads the key, or creates it while the main file is absent or holds no `order_header` row (SD-28) | `KeyFileError` when the key is missing but the main file already holds customer keys |
 
 Each function calls `guard.ensure_custodian(cfg)` first.
@@ -74,14 +75,14 @@ Each function calls `guard.ensure_custodian(cfg)` first.
 
 | Function | Does | Raises |
 |---|---|---|
-| `connect(path: Path, *, readonly: bool) -> sqlite3.Connection` | Sets `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = DELETE` and `isolation_level = None`; read-only connections open `file:<path>?mode=ro` | |
+| `connect(path: Path, *, readonly: bool) -> sqlite3.Connection` | Sets `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = DELETE` and `isolation_level = None`; read-only connections open `file:<path>?mode=ro`. It runs no guard, so stage code opens main files with `open_main`, never with `connect` (open question in `DECISIONS.md` Section 6) | `SchemaDriftError` when the journal mode cannot be DELETE |
 | `open_main(dataset: str \| DatasetConfig, *, readonly: bool = False, create: bool = False) -> sqlite3.Connection` | Calls the guard for a local dataset before touching any path. With `create=True` and no file, it creates the file, applies the Stage 1 schema and registers the dataset; a failure on the way deletes the half-built file. An existing file is checked for its Stage 1 schema record and its `dataset` row | `MainFileMissing` when the file is absent and `create=False` (SD-30); `SchemaDriftError`; `IntegrityFailure`; `CustodianRefused` |
 | `migrate(conn, stages: Sequence[int]) -> None` | Applies `core/schema/stage<n>.sql` once per stage in one transaction and records it in `schema_version` | `SchemaDriftError` when a recorded script hash differs, or when `core/schema/stage1.sql` differs from `docs/stages/stage1/schema.sql` |
 | `register_dataset(conn, cfg, file_kind: Literal["main", "sealed"]) -> None` | Inserts the single `dataset` row, or checks that the existing row has the same `dataset_id`, `role` and `file_kind`. Coverage, months and tier stay NULL until S1.5 writes them (SD-37) | `IntegrityFailure` with the check name `dataset_identity` when the existing row names another dataset, role or file kind (SD-38); the schema triggers refuse a second row or a change of identity |
 | `has_freeze(conn) -> bool` | True when a table named `freeze` exists and holds at least one row. Stage 1 never creates that table | |
-| `transaction(conn) -> Iterator[None]` (context manager) | Runs the block between `BEGIN IMMEDIATE` and `COMMIT`, or `ROLLBACK` on an exception; inside a transaction already open it adds nothing | |
+| `transaction(conn) -> Iterator[None]` (context manager) | Runs the block between `BEGIN IMMEDIATE` and `COMMIT`; an exception in the block or a failing `COMMIT` (such as a deferred foreign key) rolls back and re-raises. Inside a transaction already open it adds nothing | The error of the block or of `COMMIT` |
 
-A file built with an older schema raises `SchemaDriftError`. The fix is a rebuild by rerunning Stage 1, never a patch.
+A file built with an older schema raises `SchemaDriftError`. The fix is a rebuild, never a patch. Until the Stage 1 runner (S1.9b) owns that rebuild, the file is removed by hand before the rerun (`DECISIONS.md` Section 6).
 
 ### 2.6 `core.sealed` (only `stage1.splits` and `stage2.holdout` import it)
 
@@ -95,7 +96,7 @@ A file built with an older schema raises `SchemaDriftError`. The fix is a rebuil
 `require_custodian(cfg, *, environ=None, stdin=None, stdout=None, read_line=None, blocked_env_file=None) -> None` checks four conditions in order and names the first that fails:
 
 1. `CLV_CUSTODIAN` equals `1`.
-2. The blocked-variables file (`CLV_BLOCKED_ENV_FILE`, default `~/.config/clvpipe/blocked_env`) exists, holds at least one name, and none of its names is set. One name per line; blank lines and `#` lines are ignored (SD-26).
+2. The blocked-variables file (`CLV_BLOCKED_ENV_FILE`, default `~/.config/clvpipe/blocked_env`) exists, can be read as UTF-8 text, holds at least one name, and none of its names is set. One name per line; blank lines and `#` lines are ignored (SD-26). The condition texts are `the blocked-variables file is missing`, `the blocked-variables file cannot be read` (SD-39), `the blocked-variables file is empty` and `a blocked environment variable is set (<NAME>)`.
 3. Standard input and standard output are interactive terminals.
 4. The typed text after `Type the dataset id to confirm: `, trimmed, equals the dataset ID.
 
@@ -122,12 +123,13 @@ class RunHandle:
 |---|---|---|
 | `git_state() -> GitState` | Reads `git rev-parse HEAD` and `git status --porcelain`, untracked files included | `DirtyTreeError` when the folder is not a Git checkout (SD-31) |
 | `lib_versions() -> dict[str, str]` | Versions of `python`, `sqlite` and the packages of Stage 1 SPEC Section 11; a missing package is `absent` | |
-| `run_context(cfg, *, stage, step, increment, resolved_config, seed, allow_dirty=False) -> Iterator[RunHandle]` | Opens the main file (`create=True`), inserts the run row with status `running` and commits at once; at exit sets `succeeded`, or `failed` with the class name and re-raises | `DirtyTreeError` on a dirty tree without `allow_dirty` |
+| `run_context(cfg, *, stage, step, increment, resolved_config, seed, allow_dirty=False) -> Iterator[RunHandle]` | Opens the main file (`create=True`), inserts the run row with status `running` and commits at once. When the step returns, a transaction it left open is committed and the row set to `succeeded`; if the step raises, or that `COMMIT` fails, the open transaction rolls back, the row is set to `failed` with the class name, and the error is re-raised | `DirtyTreeError` on a dirty tree without `allow_dirty` |
 | `record_artifact(conn, run_id, path, kind, base) -> None` | Records `path` relative to `base`, with forward slashes, its size and its SHA-256. `kind` is `source_file`, `sealed_file`, `report_json` or `report_md` | |
 
 ### 2.9 `core.logs`, `core.cli`, `clvpipe.__main__`
 
-* `logs.setup(level) -> None` installs the redacting filter (SD-33). It replaces runs of 64 hexadecimal characters, email addresses and Philippine mobile numbers with a placeholder.
+* `logs.setup(level) -> None` installs one standard-error handler and the redacting filter (SD-33); calling it again adds no second handler. `logs.redact(text)` replaces runs of 64 or more hexadecimal characters with `[hex64]`, email addresses with `[email]` and Philippine mobile numbers with `[phone]`; `logs.RedactingFilter` applies it to every record.
+* An unexpected error (exit 5) prints the traceback only for a known non-local dataset. For a local dataset, or a step without `--dataset`, it prints the class, module and line only.
 * `cli.main(argv, registry) -> int` builds the parser `python -m clvpipe <stage> <step> --dataset <id> [--seed N] [--allow-dirty] [--config-dir PATH]` and maps errors to exit codes.
 * `clvpipe/__main__.py` passes `clvpipe.stage1.commands.COMMANDS` to `cli.main`. In S1.1 every Stage 1 step (`run`, `intake`, `report`, `check`, `crosscheck`) prints `not yet implemented` and returns 2.
 
@@ -216,6 +218,8 @@ Stage 2 adds its own `clvpipe/stage2/commands.py`, and `__main__.py` merges the 
 | `fake_tty` | Standard input and output that report as interactive, with a scripted typed line |
 | `fake_git` | A fixed `git_state()` result, clean or dirty |
 | `synthetic_cfg`, `local_cfg` | Small valid `DatasetConfig` objects for role `synthetic` and role `local`, inside the temporary folders |
+| `make_cfg` | A factory `make_cfg(dataset_id, role, **overrides)` for further valid configs |
+| `fake_repo` | A temporary folder that `paths.repo_root()` returns, for tests of paths inside the repository |
 | (automatic) | Clears the guard's per-process memory between tests |
 
 Tests use synthetic data built at test time in temporary folders. No test sets `CLV_CUSTODIAN` in the environment.

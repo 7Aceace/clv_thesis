@@ -1,0 +1,328 @@
+"""Dataset configuration, column maps and status maps.
+
+A dataset config is `config/datasets/<dataset_id>.yaml`; column maps and status maps live in
+`config/column_maps/` and `config/status_maps/`. The models are frozen and refuse unknown
+fields, so a mistyped option is an error rather than a silent default. Validation failures
+become ConfigError naming the file, the field and the first failed rule.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from datetime import date
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import TYPE_CHECKING, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from clvpipe.core import paths
+from clvpipe.core.errors import ConfigError
+
+if TYPE_CHECKING:
+    from pydantic_core import ErrorDetails
+
+NAME_PATTERN = r"^[a-z][a-z0-9_]*$"
+Role = Literal["local", "benchmark", "comparison", "gate", "synthetic", "benchmark_cut"]
+Loader = Literal["shopee", "online_retail_ii", "pakistan", "cdnow"]
+ROLES_NEEDING_FILE_HASH = frozenset({"benchmark", "comparison", "gate", "benchmark_cut"})
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class FileSpec(_Frozen):
+    """One export file or folder of a dataset.
+
+    Basis: Section 4.1; D1.4; SD-16; SD-21.
+    """
+
+    path: str = Field(min_length=1)
+    sheets: tuple[str, ...] | None = None
+    declared_start: date | None = None
+    declared_end: date | None = None
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+    @field_validator("path")
+    @classmethod
+    def _relative_without_parent_steps(cls, value: str) -> str:
+        """Refuse a rooted path or a `..` step, so a config path stays under CLV_DATA_DIR.
+
+        A path is rooted when it has a drive or starts at a root in either POSIX or Windows
+        form, which also covers `\\Users\\x`, a path that Windows anchors at the current drive.
+
+        Basis: 3.2.12; SD-21.
+        """
+        if PurePosixPath(value).anchor or PureWindowsPath(value).anchor:
+            raise ValueError("must be relative to CLV_DATA_DIR")
+        if ".." in re.split(r"[\\/]", value):
+            raise ValueError("must not contain a '..' step")
+        return value
+
+    @model_validator(mode="after")
+    def _declared_range_in_order(self) -> FileSpec:
+        """Declared ranges come in pairs and run forward; both end dates are inclusive.
+
+        Basis: D1.4; SD-16.
+        """
+        if (self.declared_start is None) != (self.declared_end is None):
+            raise ValueError("declared_start: declared_start and declared_end go together")
+        if (
+            self.declared_start is not None
+            and self.declared_end is not None
+            and self.declared_start > self.declared_end
+        ):
+            raise ValueError("declared_start: must not be after declared_end")
+        return self
+
+
+class BenchmarkCut(_Frozen):
+    """The date range of the Online Retail II clustering benchmark cut.
+
+    Basis: D1.16; SD-10.
+    """
+
+    start: date
+    end: date
+
+    @model_validator(mode="after")
+    def _in_order(self) -> BenchmarkCut:
+        if self.start > self.end:
+            raise ValueError("start: must not be after end")
+        return self
+
+
+class DatasetConfig(_Frozen):
+    """Everything that identifies a dataset and how to read it.
+
+    Basis: Section 4.1; D1.4; D1.7; D1.9; D1.14; SD-10; SD-16; SD-20.
+    """
+
+    dataset_id: str = Field(pattern=NAME_PATTERN)
+    role: Role
+    loader: Loader
+    source: str = Field(min_length=1)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    minor_unit_exp: int = Field(ge=0, le=3)
+    timezone: str
+    coverage_basis: Literal["declared", "observed", "published"]
+    files: tuple[FileSpec, ...] = Field(min_length=1)
+    column_map: str | None = Field(pattern=NAME_PATTERN)
+    status_map: str | None = Field(pattern=NAME_PATTERN)
+    split: bool = True
+    r5: bool = True
+    benchmark_cut: BenchmarkCut | None = None
+    seed: int = Field(default=0, ge=0)
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        """A source's local time zone must be a valid zoneinfo name.
+
+        Basis: D1.14.
+        """
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("is not a known time zone name") from exc
+        return value
+
+    @model_validator(mode="after")
+    def _role_rules(self) -> DatasetConfig:
+        """Apply the rules that depend on the role and the loader.
+
+        Basis: Section 4.1; D1.4; D1.16; SD-10; SD-20.
+        """
+        if self.loader != "cdnow":
+            for name in ("column_map", "status_map"):
+                if getattr(self, name) is None:
+                    raise ValueError(f"{name}: may be null only for the cdnow loader")
+        if self.role != "benchmark_cut":
+            if not self.split:
+                raise ValueError("split: false is allowed only for role benchmark_cut")
+            if not self.r5:
+                raise ValueError("r5: false is allowed only for role benchmark_cut")
+            if self.benchmark_cut is not None:
+                raise ValueError("benchmark_cut: is allowed only for role benchmark_cut")
+        if self.role == "local" and self.coverage_basis != "declared":
+            raise ValueError("coverage_basis: must be declared for role local")
+        for index, spec in enumerate(self.files):
+            if self.role in ROLES_NEEDING_FILE_HASH and spec.sha256 is None:
+                raise ValueError(f"files.{index}.sha256: is required for role {self.role}")
+            if self.role == "local" and spec.declared_start is None:
+                raise ValueError(
+                    f"files.{index}.declared_start: declared_start and declared_end"
+                    " are required for role local"
+                )
+        return self
+
+
+class FieldSpec(_Frozen):
+    """How one canonical field is read from an export.
+
+    A derivation name stays plain text here; Stage 1 checks it against its derivations.
+
+    Basis: Section 4.2; SD-5; SD-11; SD-12; SD-19.
+    """
+
+    source: str | None = None
+    sources: tuple[str, ...] | None = None
+    derive: str | None = Field(default=None, pattern=NAME_PATTERN)
+    level: Literal["line", "order"] | None = None
+    format: str | None = None
+    thousands: str | None = None
+    negate: bool = False
+    prefix: str | None = None
+    minuend: str | None = None
+    subtrahend: str | None = None
+    value: str | int | None = None
+
+    @model_validator(mode="after")
+    def _has_a_source(self) -> FieldSpec:
+        if self.derive is None and self.source is None:
+            raise ValueError("source: a field without derive needs source")
+        if self.derive is None and self.sources is not None:
+            raise ValueError("sources: is allowed only with derive")
+        return self
+
+
+class ColumnMap(_Frozen):
+    """The allowlist of source columns that a dataset's export provides.
+
+    Basis: Section 4.2; stage SPEC 4.3; SD-19.
+    """
+
+    fields: dict[str, FieldSpec] = Field(min_length=1)
+    not_read: tuple[str, ...] = ()
+
+
+class StatusMap(_Frozen):
+    """Every raw order status value, assigned to completed or removed.
+
+    Basis: Table 3.4 (Required Fields); D1.2; SD-19.
+    """
+
+    completed: tuple[str, ...] = Field(min_length=1)
+    removed: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _no_value_in_both(self) -> StatusMap:
+        """A status value belongs to one list; matching trims whitespace, case kept.
+
+        Basis: D1.2; SD-19.
+        """
+        both = sorted({v.strip() for v in self.completed} & {v.strip() for v in self.removed})
+        if both:
+            raise ValueError(f"removed: {both[0]} is also listed under completed")
+        return self
+
+
+def _config_dir(config_dir: Path | None) -> Path:
+    if config_dir is not None:
+        return Path(config_dir)
+    return paths.repo_root() / "config"
+
+
+def _shown(path: Path, config_dir: Path) -> str:
+    try:
+        return path.relative_to(config_dir.parent).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _first_error(error: ErrorDetails) -> tuple[str, str]:
+    loc = ".".join(str(part) for part in error["loc"])
+    msg = str(error["msg"]).removeprefix("Value error, ")
+    head, sep, tail = msg.partition(": ")
+    if sep and re.fullmatch(r"[a-z_][a-z0-9_.]*", head):
+        loc, msg = (f"{loc}.{head}" if loc else head), tail
+    return loc or "(file)", msg
+
+
+def _load[M: BaseModel](model: type[M], folder: str, name: str, config_dir: Path | None) -> M:
+    base = _config_dir(config_dir)
+    path = base / folder / f"{name}.yaml"
+    shown = _shown(path, base)
+    if not re.fullmatch(NAME_PATTERN, name):
+        raise ConfigError(shown, "name", "must match ^[a-z][a-z0-9_]*$")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise ConfigError(shown, "(file)", "does not exist") from exc
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ConfigError(shown, "(file)", "is not valid YAML") from exc
+    if not isinstance(data, Mapping):
+        raise ConfigError(shown, "(file)", "must hold a mapping at the top level")
+    try:
+        return model.model_validate(data)
+    except ValidationError as exc:
+        field, reason = _first_error(exc.errors(include_url=False)[0])
+        raise ConfigError(shown, field, reason) from None
+
+
+def load_dataset_config(dataset_id: str, config_dir: Path | None = None) -> DatasetConfig:
+    """Read and validate `config/datasets/<dataset_id>.yaml`.
+
+    The `dataset_id` inside the file must equal the file name.
+
+    Basis: Section 4.1; SD-20; SD-21; SD-22.
+    """
+    cfg = _load(DatasetConfig, "datasets", dataset_id, config_dir)
+    if cfg.dataset_id != dataset_id:
+        base = _config_dir(config_dir)
+        shown = _shown(base / "datasets" / f"{dataset_id}.yaml", base)
+        raise ConfigError(shown, "dataset_id", f"must equal the file name {dataset_id}")
+    return cfg
+
+
+def load_column_map(name: str, config_dir: Path | None = None) -> ColumnMap:
+    """Read and validate `config/column_maps/<name>.yaml`.
+
+    Basis: Section 4.2; SD-19; SD-22.
+    """
+    return _load(ColumnMap, "column_maps", name, config_dir)
+
+
+def load_status_map(name: str, config_dir: Path | None = None) -> StatusMap:
+    """Read and validate `config/status_maps/<name>.yaml`.
+
+    Basis: Section 4.2; D1.2; SD-19; SD-22.
+    """
+    return _load(StatusMap, "status_maps", name, config_dir)
+
+
+def _plain(value: object) -> object:
+    if isinstance(value, Path):
+        return value.as_posix()
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, Mapping):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_plain(v) for v in value]
+    return value
+
+
+def resolved_config(
+    cfg: DatasetConfig,
+    column_map: ColumnMap | None,
+    status_map: StatusMap | None,
+    cli: Mapping[str, object],
+) -> dict:
+    """Return one plain dictionary of everything that can change an output.
+
+    Its canonical JSON form is what `hashing.config_sha256` hashes into the run row.
+
+    Basis: 3.2.11; SD-23.
+    """
+    return {
+        "dataset": cfg.model_dump(mode="json"),
+        "column_map": None if column_map is None else column_map.model_dump(mode="json"),
+        "status_map": None if status_map is None else status_map.model_dump(mode="json"),
+        "cli": _plain(dict(cli)),
+    }

@@ -1,0 +1,129 @@
+"""T1.02: the Stage 1 schema refuses bad rows, and its two copies cannot drift apart."""
+
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from clvpipe.core import db
+from clvpipe.core.errors import SchemaDriftError
+
+REPO = Path(__file__).resolve().parents[2]
+RUN_ID = "f" * 32
+CUSTOMER = "a" * 64
+
+
+def _insert_run(conn: sqlite3.Connection, dataset_id: str) -> None:
+    conn.execute(
+        "INSERT INTO run (run_id, dataset_id, stage, step, increment, status, git_commit,"
+        " git_dirty, allow_dirty, config_sha256, seed, lib_versions, started_at)"
+        " VALUES (?, ?, 1, 'test', 'S1.1', 'running', ?, 0, 0, ?, 0, '{}',"
+        " '2026-11-24T00:00:00Z')",
+        (RUN_ID, dataset_id, "0" * 40, "0" * 64),
+    )
+
+
+def _insert_order(conn: sqlite3.Connection, **overrides: object) -> None:
+    row: dict[str, object] = {
+        "order_id": "O1",
+        "customer_key": CUSTOMER,
+        "order_ts": "2024-03-01T10:00:00",
+        "order_date": "2024-03-01",
+        "n_lines": 1,
+        "value_minor": 1000,
+        "is_discounted": 0,
+        "run_id": RUN_ID,
+    }
+    row.update(overrides)
+    columns = ", ".join(row)
+    marks = ", ".join("?" for _ in row)
+    sql = f"INSERT INTO order_header ({columns}) VALUES ({marks})"  # noqa: S608
+    conn.execute(sql, tuple(row.values()))
+
+
+def _insert_line(conn: sqlite3.Connection, **overrides: object) -> None:
+    row: dict[str, object] = {
+        "order_id": "O1",
+        "line_no": 1,
+        "customer_key": CUSTOMER,
+        "order_timestamp": "2024-03-01T10:00:00",
+        "order_status": "completed",
+        "quantity": 1,
+        "line_net_value": 1000,
+        "run_id": RUN_ID,
+    }
+    row.update(overrides)
+    columns = ", ".join(row)
+    marks = ", ".join("?" for _ in row)
+    sql = f"INSERT INTO line_item ({columns}) VALUES ({marks})"  # noqa: S608
+    conn.execute(sql, tuple(row.values()))
+
+
+@pytest.fixture
+def main(synthetic_cfg):
+    conn = db.open_main(synthetic_cfg, create=True)
+    _insert_run(conn, synthetic_cfg.dataset_id)
+    _insert_order(conn)
+    yield conn
+    conn.close()
+
+
+def test_t1_02_strict_rejects_text_in_integer_column(main):
+    with pytest.raises(sqlite3.IntegrityError, match="cannot store TEXT value in INTEGER column"):
+        _insert_order(main, order_id="O2", n_lines="three")
+
+
+def test_t1_02_duplicate_line_key_rejected(main):
+    _insert_line(main)
+    with pytest.raises(sqlite3.IntegrityError, match="UNIQUE constraint failed"):
+        _insert_line(main)
+
+
+def test_t1_02_non_positive_line_value_rejected(main):
+    for value in (0, -5):
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            _insert_line(main, line_net_value=value)
+
+
+def test_t1_02_non_completed_status_rejected(main):
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+        _insert_line(main, order_status="cancelled")
+
+
+def test_t1_02_raw_username_rejected_as_customer_key(main):
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+        _insert_line(main, customer_key="juan_dela_cruz88")
+
+
+def test_t1_02_core_schema_matches_docs_schema_byte_for_byte():
+    core = REPO / "src" / "clvpipe" / "core" / "schema" / "stage1.sql"
+    docs = REPO / "docs" / "stages" / "stage1" / "schema.sql"
+    core_hash = hashlib.sha256(core.read_bytes()).hexdigest()
+    docs_hash = hashlib.sha256(docs.read_bytes()).hexdigest()
+    assert core_hash == docs_hash
+
+
+def test_t1_02_migrate_refuses_changed_schema(synthetic_cfg, fake_repo, tmp_path):
+    # A file whose recorded Stage 1 script differs was built with another schema.
+    conn = db.open_main(synthetic_cfg, create=True)
+    conn.execute("UPDATE schema_version SET sha256 = ? WHERE stage = 1", ("0" * 64,))
+    with pytest.raises(SchemaDriftError):
+        db.migrate(conn, [1])
+    conn.close()
+    with pytest.raises(SchemaDriftError):
+        db.open_main(synthetic_cfg)
+
+    # A core script that differs from the documented contract is refused before it applies.
+    docs = fake_repo / "docs" / "stages" / "stage1"
+    docs.mkdir(parents=True)
+    (docs / "schema.sql").write_bytes(b"-- another schema\n")
+    fresh = db.connect(tmp_path / "fresh.sqlite", readonly=False)
+    try:
+        with pytest.raises(SchemaDriftError):
+            db.migrate(fresh, [1])
+        assert fresh.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] == 0
+    finally:
+        fresh.close()

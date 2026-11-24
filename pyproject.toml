@@ -22,6 +22,35 @@ markers = [
     "local_data: custodian terminal only; never runs in CI",
 ]
 
+[tool.importlinter]
+root_package = "clvpipe"
+
+[[tool.importlinter.contracts]]
+name = "core imports no stage"
+type = "forbidden"
+source_modules = ["clvpipe.core"]
+forbidden_modules = ["clvpipe.stage1", "clvpipe.stage2", "clvpipe.stage3", "clvpipe.stage4"]
+
+[[tool.importlinter.contracts]]
+name = "only the split builder and the holdout reader import the sealed-file module"
+type = "forbidden"
+source_modules = ["clvpipe.stage1", "clvpipe.stage2", "clvpipe.stage3", "clvpipe.stage4",
+                  "clvpipe.core.db", "clvpipe.core.registry", "clvpipe.core.cli", "clvpipe.core.paths",
+                  "clvpipe.core.keys", "clvpipe.core.guard", "clvpipe.core.hashing", "clvpipe.core.config",
+                  "clvpipe.core.logs", "clvpipe.core.errors", "clvpipe.__main__"]   # SD-40
+forbidden_modules = ["clvpipe.core.sealed"]
+unmatched_ignore_imports_alerting = "none"        # set to "error" once S2.4a adds stage2/holdout.py
+ignore_imports = [
+    "clvpipe.stage1.splits -> clvpipe.core.sealed",
+    "clvpipe.stage2.holdout -> clvpipe.core.sealed",
+]
+
+[[tool.importlinter.contracts]]
+name = "stage 1 imports no later stage"
+type = "forbidden"
+source_modules = ["clvpipe.stage1"]
+forbidden_modules = ["clvpipe.stage2", "clvpipe.stage3", "clvpipe.stage4"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
