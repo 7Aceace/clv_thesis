@@ -10,10 +10,11 @@
 4. Run every step inside `registry.run_context`. It writes the `run` row before the step starts and marks it `succeeded` or `failed` at the end.
 5. Raise errors from `core.errors` with the exact messages of Section 3. No message contains a username, customer key, phone, email or address.
 6. Get loggers with `logging.getLogger(__name__)`. Never add a handler or call `logging.basicConfig`. `core.logs.setup` installs the only handlers and puts the redacting filter on them (SD-33).
-7. Connections run without implicit transactions (`isolation_level = None`). A write starts with `BEGIN IMMEDIATE` and ends with `COMMIT`. Inserts use `executemany` with explicit column lists and Python native types, never `DataFrame.to_sql`, so STRICT typing checks every value.
+7. Connections run without implicit transactions (`isolation_level = None`). A write runs inside `with db.transaction(conn):`, which issues `BEGIN IMMEDIATE` and `COMMIT` and rolls back when the block or the `COMMIT` fails. Inserts use `executemany` with explicit column lists and Python native types, never `DataFrame.to_sql`, so STRICT typing checks every value.
 8. Money in Stage 1 tables is INTEGER minor units. Currency units as REAL start at `rfm_t`, in columns ending `_amt` (D1.7).
-9. Times in the data are naive local times (`YYYY-MM-DDTHH:MM:SS`, D1.14). Ledger times in `*_at` columns are UTC, written `YYYY-MM-DDTHH:MM:SSZ` (SD-32).
-10. A local dataset's file or key opens only through a core function, because each of them calls the custodian guard first (SD-14).
+9. Times in the data are naive local times (`YYYY-MM-DDTHH:MM:SS`, D1.14). Ledger times in `*_at` columns are UTC, written `YYYY-MM-DDTHH:MM:SSZ` and taken from `db.utc_now()` (SD-32, SD-44).
+10. A local dataset's file or key opens only through a core function, because each of them calls the custodian guard first (SD-14). `db.connect` itself refuses a file in a local dataset's folder or in the secrets folder until that dataset has passed the guard in the same process (SD-41).
+11. A schema script under `core/schema/` holds no `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` or `RELEASE` statement; `migrate` wraps each script in one transaction and refuses a script that does (SD-42).
 
 ## 2. Modules
 
@@ -45,7 +46,8 @@ Every file is read with `yaml.safe_load` (SD-22).
 | `dataset_dir(cfg) -> Path` | `data_dir()/local/<id>` for role `local`, otherwise `data_dir()/public/<id>` |
 | `main_path(cfg) -> Path` | `dataset_dir/<id>.sqlite` |
 | `sealed_path(cfg) -> Path` | `dataset_dir/<id>_holdout.sqlite` |
-| `key_path(cfg) -> Path` | `secrets_dir()/<id>.key` for role `local`, otherwise `dataset_dir/<id>.key` (D1.9) |
+| `key_path(cfg) -> Path` | `secrets_dir()/<id>.key` for role `local`, otherwise `dataset_dir/<id>.key` (D1.9). The folder is resolved and the file name kept as written, so `core.keys` sees a symbolic link at the key path and refuses it; a link into the repository raises `PathRefused` here (SD-43) |
+| `guarded_dataset(path: Path) -> str \| None` | The dataset whose guard covers `path`: `<id>` for a path under `data_dir()/local/<id>/`, the name without its suffix for a path in the secrets folder, an empty string for either folder itself, and `None` elsewhere. Neither folder needs to exist (SD-41) |
 | `raw_paths(cfg) -> list[Path]` | Each `FileSpec.path`; a folder expands to its own `.xlsx`, `.csv` and `.zip` files in name order, skipping names that start with `.` or `~$` (SD-25) |
 | `reports_dir(cfg) -> Path` | `dataset_dir/reports` |
 | `assert_outside_repo(path: Path) -> Path` | The resolved path; raises `PathRefused` when it lies inside `repo_root()` |
@@ -75,12 +77,13 @@ Each function calls `guard.ensure_custodian(cfg)` first.
 
 | Function | Does | Raises |
 |---|---|---|
-| `connect(path: Path, *, readonly: bool) -> sqlite3.Connection` | Sets `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = DELETE` and `isolation_level = None`; read-only connections open `file:<path>?mode=ro`. It runs no guard, so stage code opens main files with `open_main`, never with `connect` (open question in `DECISIONS.md` Section 6) | `SchemaDriftError` when the journal mode cannot be DELETE |
+| `connect(path: Path, *, readonly: bool) -> sqlite3.Connection` | Sets `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = DELETE` and `isolation_level = None`; read-only connections open `file:<path>?mode=ro`. A path that `paths.guarded_dataset` assigns to a dataset opens only after that dataset passed the guard in this process, checked before any file is opened or created (SD-41). Stage code still opens main files with `open_main` | `CustodianRefused` with the condition `the file belongs to a local dataset that has not passed the guard in this process`; `SchemaDriftError` when the journal mode cannot be DELETE; a read-only connection to a file left in WAL mode fails with SQLite's own `OperationalError` and leaves the file unchanged |
 | `open_main(dataset: str \| DatasetConfig, *, readonly: bool = False, create: bool = False) -> sqlite3.Connection` | Calls the guard for a local dataset before touching any path. With `create=True` and no file, it creates the file, applies the Stage 1 schema and registers the dataset; a failure on the way deletes the half-built file. An existing file is checked for its Stage 1 schema record and its `dataset` row | `MainFileMissing` when the file is absent and `create=False` (SD-30); `SchemaDriftError`; `IntegrityFailure`; `CustodianRefused` |
-| `migrate(conn, stages: Sequence[int]) -> None` | Applies `core/schema/stage<n>.sql` once per stage in one transaction and records it in `schema_version` | `SchemaDriftError` when a recorded script hash differs, or when `core/schema/stage1.sql` differs from `docs/stages/stage1/schema.sql` |
+| `migrate(conn, stages: Sequence[int]) -> None` | Applies `core/schema/stage<n>.sql` once per stage in one transaction and records it in `schema_version`. Before anything runs, it splits the script into statements with `sqlite3.complete_statement` and refuses a top-level `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` or `RELEASE`; the `BEGIN` and `END` of a trigger body do not count (SD-42) | `SchemaDriftError` when a recorded script hash differs, when `core/schema/stage1.sql` differs from `docs/stages/stage1/schema.sql`, or when the script holds a transaction statement: `Schema mismatch: the stage <n> script holds a transaction statement (<WORD>); migrate runs each script in one transaction` |
 | `register_dataset(conn, cfg, file_kind: Literal["main", "sealed"]) -> None` | Inserts the single `dataset` row, or checks that the existing row has the same `dataset_id`, `role` and `file_kind`. Coverage, months and tier stay NULL until S1.5 writes them (SD-37) | `IntegrityFailure` with the check name `dataset_identity` when the existing row names another dataset, role or file kind (SD-38); the schema triggers refuse a second row or a change of identity |
 | `has_freeze(conn) -> bool` | True when a table named `freeze` exists and holds at least one row. Stage 1 never creates that table | |
 | `transaction(conn) -> Iterator[None]` (context manager) | Runs the block between `BEGIN IMMEDIATE` and `COMMIT`; an exception in the block or a failing `COMMIT` (such as a deferred foreign key) rolls back and re-raises. Inside a transaction already open it adds nothing | The error of the block or of `COMMIT` |
+| `utc_now() -> str` | The current UTC time as `YYYY-MM-DDTHH:MM:SSZ`, the one source of every ledger time in `core` and in stage code (SD-32, SD-44) | |
 
 A file built with an older schema raises `SchemaDriftError`. The fix is a rebuild, never a patch. Until the Stage 1 runner (S1.9b) owns that rebuild, the file is removed by hand before the rerun (`DECISIONS.md` Section 6).
 
@@ -100,7 +103,7 @@ A file built with an older schema raises `SchemaDriftError`. The fix is a rebuil
 3. Standard input and standard output are interactive terminals.
 4. The typed text after `Type the dataset id to confirm: `, trimmed, equals the dataset ID.
 
-`ensure_custodian(cfg) -> None` does nothing unless `cfg.role == "local"`. A passing check is remembered for the rest of the process, so a run asks once. Tests pass `environ` as a dictionary and never set `CLV_CUSTODIAN` in a shell.
+`ensure_custodian(cfg) -> None` does nothing unless `cfg.role == "local"`. A passing check is remembered for the rest of the process, so a run asks once. `is_confirmed(dataset_id: str) -> bool` reports whether that check passed in this process; `db.connect` asks it (SD-41). Tests pass `environ` as a dictionary and never set `CLV_CUSTODIAN` in a shell.
 
 ### 2.8 `core.registry`
 
@@ -164,7 +167,7 @@ Exit 0 is success, 2 a usage or configuration problem, 3 a refusal, 4 an integri
 A step inside the run ledger:
 
 ```python
-from clvpipe.core import config, registry
+from clvpipe.core import config, db, registry
 
 cfg = config.load_dataset_config("synthetic")
 cmap = config.load_column_map(cfg.column_map)
@@ -174,17 +177,18 @@ resolved = config.resolved_config(cfg, cmap, smap, {"seed": cfg.seed})
 with registry.run_context(
     cfg, stage=1, step="clean", increment="S1.4", resolved_config=resolved, seed=cfg.seed
 ) as run:
-    run.conn.execute("BEGIN IMMEDIATE")
-    run.conn.executemany(
-        "INSERT INTO cleaning_ledger (run_id, rule, seq, rows_in, rows_removed, rows_out)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
-        [
-            (run.run_id, rule, seq, n_in, n_removed, n_in - n_removed)
-            for rule, seq, n_in, n_removed in ledger
-        ],  # sorted by seq
-    )
-    run.conn.execute("COMMIT")
+    with db.transaction(run.conn):
+        run.conn.executemany(
+            "INSERT INTO cleaning_ledger (run_id, rule, seq, rows_in, rows_removed, rows_out)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                (run.run_id, rule, seq, n_in, n_removed, n_in - n_removed)
+                for rule, seq, n_in, n_removed in ledger
+            ],  # sorted by seq
+        )
 ```
+
+`db.transaction` rolls back when the insert or the `COMMIT` fails, and `run_context` then marks the run `failed`.
 
 A command registered by a stage (SD-35):
 

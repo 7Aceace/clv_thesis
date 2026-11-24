@@ -24,19 +24,17 @@ OWNER_ONLY = 0o600
 
 
 def _key_path(cfg: DatasetConfig) -> Path:
-    """Return the key's path with its folder resolved and its file name as written.
+    """Return `paths.key_path(cfg)`, refusing a key path inside the repository as a key error.
 
-    `paths.key_path` checks the fully resolved path against the repository. The file name is
-    kept unresolved, so a symbolic link at the key path is seen as a link and refused.
+    `paths.key_path` keeps the file name unresolved, so a symbolic link at the key path is
+    seen as a link and refused by the functions below.
 
-    Basis: 3.3.3; D1.9; SD-27.
+    Basis: 3.3.3; D1.9; SD-27; SD-43.
     """
     try:
-        paths.key_path(cfg)
-        folder = paths.secrets_dir() if cfg.role == "local" else paths.dataset_dir(cfg)
+        return paths.key_path(cfg)
     except PathRefused as exc:
         raise KeyFileError(cfg.dataset_id, "the key path is inside the repository") from exc
-    return folder / f"{cfg.dataset_id}.key"
 
 
 def _mode_is_checked() -> bool:

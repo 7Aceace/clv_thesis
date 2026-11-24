@@ -129,16 +129,52 @@ def sealed_path(cfg: DatasetConfig) -> Path:
 
 
 def key_path(cfg: DatasetConfig) -> Path:
-    """Return the dataset's key file.
+    """Return the dataset's key file: its folder resolved, its file name as written.
 
     A local dataset's key lives in the secrets folder; any other dataset's key lives in its
-    dataset folder, so development sessions never open the secrets folder.
+    dataset folder, so development sessions never open the secrets folder. The full path,
+    a link at the key name included, is checked against the repository. The name itself is
+    returned unresolved, so a symbolic link at the key path stays visible to `core.keys`,
+    which refuses it.
 
-    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9.
+    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-27; SD-43.
     """
-    if cfg.role == "local":
-        return assert_outside_repo(secrets_dir() / f"{cfg.dataset_id}.key")
-    return assert_outside_repo(dataset_dir(cfg) / f"{cfg.dataset_id}.key")
+    folder = secrets_dir() if cfg.role == "local" else dataset_dir(cfg)
+    path = folder / f"{cfg.dataset_id}.key"
+    assert_outside_repo(path)
+    return path
+
+
+def _below(path: Path, folder: Path) -> tuple[str, ...] | None:
+    """Return the parts of `path` below `folder`, or None when `path` is not inside it."""
+    if path == folder:
+        return ()
+    if folder in path.parents:
+        return path.parts[len(folder.parts) :]
+    return None
+
+
+def guarded_dataset(path: Path) -> str | None:
+    """Return the dataset whose custodian guard covers `path`, or None when no guard applies.
+
+    A path under `<data folder>/local/<id>/` belongs to `<id>`. A path in the secrets folder
+    belongs to the dataset named by its first part without the suffix, so `<id>.key` belongs
+    to `<id>`. Either folder itself, or a file directly inside `local`, gives the empty
+    string, which no confirmed dataset matches. Both folders are resolved, so a link to or
+    from them is followed, but neither needs to exist and neither is listed.
+
+    Basis: 3.3.3; SD-14; SD-41.
+    """
+    target = Path(path).expanduser().resolve(strict=False)
+    local = (_from_environment("CLV_DATA_DIR", "thesis-data") / "local").resolve(strict=False)
+    below = _below(target, local)
+    if below is not None:
+        return below[0] if len(below) > 1 else ""
+    secrets = _from_environment("CLV_SECRETS_DIR", "thesis-secrets").resolve(strict=False)
+    below = _below(target, secrets)
+    if below is not None:
+        return Path(below[0]).stem if below else ""
+    return None
 
 
 def _is_export(path: Path) -> bool:

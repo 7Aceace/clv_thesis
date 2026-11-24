@@ -19,7 +19,6 @@ import uuid
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -63,10 +62,6 @@ class RunHandle:
     cfg: DatasetConfig
     conn: sqlite3.Connection
     seed: int
-
-
-def _utc_now() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _git(git: str, root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -125,7 +120,7 @@ def _mark(conn: sqlite3.Connection, run_id: str, status: str, error_class: str |
     with db.transaction(conn):
         conn.execute(
             "UPDATE run SET status = ?, finished_at = ?, error_class = ? WHERE run_id = ?",
-            (status, _utc_now(), error_class, run_id),
+            (status, db.utc_now(), error_class, run_id),
         )
 
 
@@ -172,7 +167,7 @@ def run_context(
                     hashing.config_sha256(resolved_config),
                     seed,
                     hashing.canonical_json(lib_versions()).decode("utf-8"),
-                    _utc_now(),
+                    db.utc_now(),
                 ),
             )
     except BaseException:

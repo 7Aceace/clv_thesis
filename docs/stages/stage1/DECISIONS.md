@@ -36,7 +36,7 @@ An objection names the ID and the reason in the pull request review. That decisi
 
 ## 4. New decisions for gaps in the S1.1 contract
 
-The S1.1 contract leaves these points open. Each choice follows common engineering practice, and the "Why" column names that practice.
+The S1.1 contract leaves these points open. Each choice follows common engineering practice, and the "Why" column names that practice. SD-41 to SD-44 come from the engineering review of the S1.1 branch on 24 November 2026 (review answers D4, D8, D6 and D9).
 
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
@@ -63,6 +63,10 @@ The S1.1 contract leaves these points open. Each choice follows common engineeri
 | SD-38 | When `register_dataset` finds an existing `dataset` row with another `dataset_id`, `role` or `file_kind`, it raises `IntegrityFailure` with the check name `dataset_identity`: `Integrity check failed: dataset_identity: file holds <dataset_id> (<role>, <file_kind>), expected <dataset_id> (<role>, <file_kind>)` | Table 3.13 states that datasets never mix, and `IntegrityFailure` is the class for a broken Table 3.13 rule. Dataset IDs are not personal data | T1.06; everyone who opens a file | Accepted |
 | SD-39 | A blocked-variables file that exists but cannot be read as UTF-8 text (a folder, no permission, other bytes) refuses with the condition text `the blocked-variables file cannot be read` | The guard fails closed with exit 3 and names the real problem, instead of stopping with an unexpected error (exit 5) | Every member's `blocked_env` | Accepted |
 | SD-40 | The sealed-import contract also lists `clvpipe.core.logs`, `clvpipe.core.errors` and `clvpipe.__main__` among the modules that may not import `clvpipe.core.sealed` | Appendix B left them out, so they could have opened the sealed file without breaking the contract (Section 3.4 rule 2) | Everyone; `pyproject.toml` | Accepted |
+| SD-41 | `db.connect` refuses a path under `data_dir()/local/<id>/` or in the secrets folder unless dataset `<id>` passed the guard earlier in the same process. The check runs before any file is opened or created, follows symbolic links, and needs neither folder to exist. The refusal is `CustodianRefused` with the condition `the file belongs to a local dataset that has not passed the guard in this process`. `connect` stays public; `paths.guarded_dataset` and `guard.is_confirmed` are added for the check | SD-14 says every local file open goes through the guard, and `connect` is the one function every open passes through. A check there enforces the rule at run time instead of relying on each member to remember it. This closes the `db.connect` item that Section 6 listed as open | Everyone who opens a SQLite file; tests that open local paths | Accepted |
+| SD-42 | `migrate` splits each schema script into statements with `sqlite3.complete_statement` and refuses a script that holds a top-level `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` or `RELEASE`, before any statement runs: `Schema mismatch: the stage <n> script holds a transaction statement (<WORD>); migrate runs each script in one transaction`. The `BEGIN` and `END` of a trigger body are part of `CREATE TRIGGER` and pass | `migrate` runs a script inside one transaction so that a failure leaves no table behind. A `COMMIT` inside the script ends that transaction early, and the tables before it stay after a later failure | Every stage that adds a schema script (S2, S3, S4) | Accepted |
+| SD-43 | `paths.key_path` is the only place that builds a key path. It returns the folder resolved and the file name as written, after checking the fully resolved path against the repository. `core.keys` uses it and keeps no copy | Two copies of the location could drift apart, so the path that was checked and the path that was written would differ. Keeping the name unresolved lets `core.keys` see a symbolic link at the key path and refuse it (SD-27, SD-29) | `core.keys`; anyone who calls `paths.key_path` | Accepted |
+| SD-44 | `db.utc_now()` is public and is the one source of the SD-32 timestamp text. `core.db` and `core.registry` use it, and stage code that writes a `*_at` column calls it | One function fixes the format in one place, and Stage 2 and S1.9b need the same text | Everyone who writes a ledger time | Accepted |
 
 ## 5. Kit inconsistency found in S1.1
 
@@ -72,7 +76,7 @@ The S1.1 contract leaves these points open. Each choice follows common engineeri
 
 ## 6. Decisions still open after S1.1
 
-These stay open and are listed here so that no one builds on an unrecorded answer.
+These stay open and are listed here so that no one builds on an unrecorded answer. The question of the unguarded `db.connect`, listed here before the review, is closed by SD-41.
 
 | Item | Owner | Needed by |
 |---|---|---|
@@ -83,7 +87,6 @@ These stay open and are listed here so that no one builds on an unrecorded answe
 | SD-9 versus C-35: when the raw export of the local dataset is deleted | Group | Before C1, Mon 30 Nov |
 | K-5 (location of `require_gate`) and K-6 (form of the code hash) | Ayes and Andre | S2.1c plan review |
 | C-01: BG/NBD CDNOW log-likelihood, -9582.4 in the source and -9682.4 in `docs/ApprovedThesis.pdf` p. 77 | Andre (PDF check) | Before S2.1c |
-| `db.connect` opens any path without the guard, so stage code could pass a local dataset's file to it directly. Options: (a) keep it public under the rule that stage code opens main files only with `open_main` (the S1.1 state); (b) refuse a path under `data_dir()/local` or `secrets_dir()` unless that dataset passed the guard in this process | Group; raised by the S1.1 review | Before S1.3 merges |
 | Rebuilding a main file after `SchemaDriftError`, or one left half-built by a killed process: `run_context` opens it with `create=True` and refuses it, so a rerun cannot start until the file is removed. The Stage 1 runner needs to own that rebuild (SD-8) | Ayes | S1.9b |
 
 ## 7. Sign-off

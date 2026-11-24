@@ -8,6 +8,7 @@ is stable, and leaves transactions to the caller (`isolation_level = None` with 
 from __future__ import annotations
 
 import hashlib
+import re
 import sqlite3
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -16,27 +17,48 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from clvpipe.core import config, guard, paths
-from clvpipe.core.errors import ConfigError, IntegrityFailure, MainFileMissing, SchemaDriftError
+from clvpipe.core.errors import (
+    ConfigError,
+    CustodianRefused,
+    IntegrityFailure,
+    MainFileMissing,
+    SchemaDriftError,
+)
 
 if TYPE_CHECKING:
     from clvpipe.core.config import DatasetConfig
 
 SCHEMA_DIR = Path(__file__).resolve().parent / "schema"
 DOCS_SCHEMA = Path("docs") / "stages" / "stage1" / "schema.sql"
+CONNECT_REFUSED = (
+    "the file belongs to a local dataset that has not passed the guard in this process"
+)
+TRANSACTION_WORDS = frozenset({"BEGIN", "COMMIT", "END", "ROLLBACK", "SAVEPOINT", "RELEASE"})
 
 
-def _utc_now() -> str:
+def utc_now() -> str:
+    """Return the current UTC time as `YYYY-MM-DDTHH:MM:SSZ`, the form of every ledger time.
+
+    Basis: 3.2.11; SD-32; SD-44.
+    """
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def connect(path: Path, *, readonly: bool) -> sqlite3.Connection:
     """Open a SQLite file with foreign keys on and the DELETE journal mode.
 
-    Read-only connections open `file:<path>?mode=ro` as a URI, so no write can succeed.
+    Read-only connections open `file:<path>?mode=ro` as a URI, so no write can succeed. A
+    path in a local dataset's folder or in the secrets folder opens only after that dataset
+    passed the guard in this process; otherwise the call refuses before any file is opened
+    or created.
 
-    Basis: 3.2.12; Table 3.13 (Integrity Rules Enforced by the Project Database).
+    Basis: 3.2.12; 3.3.3; Table 3.13 (Integrity Rules Enforced by the Project Database);
+    SD-14; SD-41.
     """
     path = Path(path)
+    owner = paths.guarded_dataset(path)
+    if owner is not None and not guard.is_confirmed(owner):
+        raise CustodianRefused(CONNECT_REFUSED)
     if readonly:
         uri = f"{path.resolve().as_uri()}?mode=ro"
         conn = sqlite3.connect(uri, uri=True, isolation_level=None)
@@ -109,14 +131,71 @@ def _recorded_hash(conn: sqlite3.Connection, stage: int) -> str | None:
     return None if row is None else row[0]
 
 
+def _statements(script: str) -> list[str]:
+    """Split a script into its top-level statements.
+
+    `sqlite3.complete_statement` decides where a statement ends, so a semicolon inside a
+    string, a comment or a trigger body does not split it.
+    """
+    pieces = script.split(";")
+    statements: list[str] = []
+    pending = ""
+    for piece in pieces[:-1]:
+        pending += piece + ";"
+        if sqlite3.complete_statement(pending):
+            statements.append(pending)
+            pending = ""
+    pending += pieces[-1]
+    if _first_word(pending):
+        statements.append(pending)
+    return statements
+
+
+def _first_word(statement: str) -> str:
+    """Return the first keyword of a statement in upper case, skipping leading comments."""
+    text = statement
+    while True:
+        text = text.lstrip()
+        if text.startswith("--"):
+            newline = text.find("\n")
+            text = "" if newline < 0 else text[newline + 1 :]
+        elif text.startswith("/*"):
+            end = text.find("*/")
+            text = "" if end < 0 else text[end + 2 :]
+        else:
+            break
+    word = re.match(r"[A-Za-z]+", text)
+    return word.group(0).upper() if word else ""
+
+
+def _refuse_transaction_statements(script: str, stage: int) -> None:
+    """Refuse a schema script that begins, ends or marks a transaction itself.
+
+    `migrate` runs each script inside one transaction. A COMMIT in the script would end that
+    transaction early, so the tables before it would stay after a later failure. The BEGIN
+    and END of a trigger body are part of the CREATE TRIGGER statement, not top-level.
+
+    Basis: 3.2.12; T1.02; SD-42.
+    """
+    for statement in _statements(script):
+        word = _first_word(statement)
+        if word in TRANSACTION_WORDS:
+            raise SchemaDriftError(
+                f"the stage {stage} script holds a transaction statement ({word});"
+                " migrate runs each script in one transaction"
+            )
+
+
 def migrate(conn: sqlite3.Connection, stages: Sequence[int]) -> None:
     """Apply `core/schema/stage<n>.sql` once per stage, each in one transaction.
 
     The script's SHA-256 is recorded in `schema_version`. A recorded hash that differs from
     the current script means the file was built with another schema, so the file is rebuilt
     rather than patched. Before Stage 1 applies, its script must equal the documented copy.
+    A script that holds its own BEGIN, COMMIT, END, ROLLBACK, SAVEPOINT or RELEASE is refused
+    before any of it runs.
 
-    Basis: 3.2.12; Table 3.12 (Tables of the Project Database); T1.02.
+    Basis: 3.2.12; Table 3.12 (Tables of the Project Database); T1.02; SD-42.
     """
     for stage in stages:
         if not 1 <= stage <= 4:
@@ -135,13 +214,15 @@ def migrate(conn: sqlite3.Connection, stages: Sequence[int]) -> None:
             )
         if conn.in_transaction:
             raise RuntimeError("migrate needs a connection with no open transaction")
+        text = script.decode("utf-8")
+        _refuse_transaction_statements(text, stage)
         try:
             # The script runs inside one explicit transaction that stays open afterwards,
             # so the schema and its schema_version row commit together.
-            conn.executescript("BEGIN IMMEDIATE;\n" + script.decode("utf-8"))
+            conn.executescript("BEGIN IMMEDIATE;\n" + text)
             conn.execute(
                 "INSERT INTO schema_version (stage, sha256, applied_at) VALUES (?, ?, ?)",
-                (stage, digest, _utc_now()),
+                (stage, digest, utc_now()),
             )
             conn.execute("COMMIT")
         except BaseException:
@@ -190,7 +271,7 @@ def register_dataset(
                 cfg.minor_unit_exp,
                 cfg.timezone,
                 cfg.coverage_basis,
-                _utc_now(),
+                utc_now(),
             ),
         )
 

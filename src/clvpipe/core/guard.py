@@ -109,6 +109,16 @@ def require_custodian(
         raise CustodianRefused("the typed dataset id does not match")
 
 
+def is_confirmed(dataset_id: str) -> bool:
+    """Return True when the dataset passed the guard earlier in this process.
+
+    `db.connect` asks this before it opens a file in a local dataset's folder.
+
+    Basis: 3.3.3; SD-14; SD-41.
+    """
+    return dataset_id in _confirmed
+
+
 def ensure_custodian(cfg: DatasetConfig) -> None:
     """Run the guard once per process and dataset for a local dataset; others pass.
 
