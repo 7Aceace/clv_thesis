@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -222,6 +223,16 @@ def test_s1_0_ci_and_hook_share_attribution_pattern() -> None:
     assert CI_WORKFLOW.is_file(), "the CI workflow is missing"
     assert f"'{ATTRIBUTION_PATTERN}'" in hook.read_text(encoding="utf-8")
     assert f"'{ATTRIBUTION_PATTERN}'" in CI_WORKFLOW.read_text(encoding="utf-8")
+
+
+def test_s1_0_configured_package_directories_exist() -> None:
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    find_config = pyproject.get("tool", {}).get("setuptools", {}).get("packages", {}).get("find")
+    if isinstance(find_config, dict):
+        for directory in find_config.get("where", []):
+            assert (REPO_ROOT / directory).is_dir(), (
+                f"setuptools package search directory does not exist: {directory}"
+            )
 
 
 def test_s1_0_hooks_use_lf_line_endings() -> None:
