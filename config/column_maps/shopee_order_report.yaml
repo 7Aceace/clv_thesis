@@ -1,0 +1,104 @@
+# Column map for the Shopee Seller Centre order report (Stage 1 SPEC 4.3, Table 3.4, Appendix C).
+#
+# Source strings are copied from the header row Ato sent on 26 Nov 2026: header only, no data rows
+# (Stage 1 checklist A). The export has 60 columns; each one appears below exactly once, either
+# under `fields` or under `not_read`. A column in neither list is dropped at read time.
+#
+# Status: DRAFT from S1.0E. Three things are still open:
+#   1. `level` (line or order) for every money field (SPEC Appendix C). Ato checked one multi-line
+#      order on 26 Nov 2026: "Deal Price" is per line; "Shopee Voucher(PHP)" is per order, the same
+#      amount repeated on each product row. "Seller Voucher(PHP)", "Seller Bundle Discount(PHP)",
+#      "Coin Cashback Voucher Amount Sponsored by Seller" and "Credit Card Discount Total(PHP)" are 0
+#      on every row of Ato's export, so their level cannot be observed there and has no effect on
+#      Ato's values. They carry no `level` until a seller export with nonzero values (Joenel) is checked.
+#   2. The `line_net_value` derivation follows the D1.1 recommended default and is S1.3's to confirm.
+#      Its derive name is checked against stage1/derive.py in S1.3 (SD-19).
+#   3. Timestamp formats, thousands separators and the SKU fallback are set in S1.3 from the
+#      synthetic fixture, never from a real row.
+#
+# Personal columns (buyer username aside) are listed under `not_read`, so they never enter a
+# DataFrame (Sections 3.2.12, 3.3.1). The username is read only to be hashed in memory.
+
+fields:
+  order_id:                  {source: "Order ID"}
+  username:                  {source: "Username (Buyer)"}          # hashed in memory, never stored (D1.3)
+  order_timestamp:           {source: "Order Creation Date"}
+  order_status:              {source: "Order Status"}               # values mapped in status_maps/shopee.yaml (D1.2)
+  quantity:                  {source: "Quantity"}
+  returned_quantity:         {source: "Returned quantity"}
+  sku_id:                    {source: "SKU Reference No."}          # blank for items without variations; fallback to Parent SKU decided in S1.3
+  order_completed_timestamp: {source: "Order Complete Time"}
+  delivery_province:         {source: "Province"}                   # province only; no full address (D1.10)
+
+  # D1.1 default: deal price times quantity minus seller-funded discounts; platform vouchers,
+  # platform coins and card discounts do not reduce it; shipping excluded. Per line, because
+  # "Deal Price" is per line (Ato, 26 Nov). The three seller-funded sources are 0 in Ato's export;
+  # if one turns out to be per order, S1.3 must subtract it once per order, not on every line.
+  line_net_value:
+    derive: seller_net_line_value
+    level: line
+    sources:
+      - "Deal Price"
+      - "Quantity"
+      - "Seller Voucher(PHP)"
+      - "Seller Bundle Discount(PHP)"
+      - "Coin Cashback Voucher Amount Sponsored by Seller"
+
+  # Discount fields (Table 3.4 recommended; D1.13, C-04).
+  platform_voucher_value:    {source: "Shopee Voucher(PHP)", level: order}   # Ato, 26 Nov: repeated on each row; counted once per order (T1.16)
+  seller_voucher_value:      {source: "Seller Voucher(PHP)"}                 # level unobserved: 0 in Ato's export
+  bundle_discount_value:     {source: "Seller Bundle Discount(PHP)"}         # level unobserved: 0 in Ato's export
+  coin_cashback_value:       {source: "Coin Cashback Voucher Amount Sponsored by Seller"}  # level unobserved: 0 in Ato's export
+  card_discount_value:       {source: "Credit Card Discount Total(PHP)"}     # level unobserved: 0 in Ato's export
+
+not_read:
+  # Personal data (never read)
+  - "Receiver Name"
+  - "Phone Number"
+  - "Delivery Address"
+  - "Town"
+  - "District"
+  - "City"
+  - "Zip Code"
+  - "Country"
+  - "Remark from buyer"
+  - "Note"
+  - "Name"
+  - "Business number"
+  - "Address"
+  - "Invoice request type"
+  - "Invoice type"
+  # Logistics
+  - "Shipped by Advance Fulfilment"
+  - "Tracking Number*"
+  - "Shipping Option"
+  - "Shipment Method"
+  - "Estimated Ship Out Date"
+  - "Ship Time"
+  - "SKU Total Weight"
+  - "Order Total Weight"
+  - "Buyer Paid Shipping Fee"
+  - "Shipping Rebate Estimate"
+  - "Reverse Shipping Fee"
+  - "Estimated Shipping Fee"
+  # Product and listing descriptors
+  - "Hot Listing"
+  - "Parent SKU Reference No."
+  - "Product Name"
+  - "Variation Name"
+  - "Bundle Deals Indicator(Y/N)"
+  - "Number of Items in Order"
+  # Money columns outside the D1.1 definition
+  - "Original Price"
+  - "Product Subtotal"
+  - "Total Discount(PHP)"
+  - "Price Discount(from Seller)(PHP)"
+  - "Shopee Rebate(PHP)"
+  - "Shopee Bundle Discount(PHP)"
+  - "Shopee Coins Offset(PHP)"
+  - "Products' Price Paid by Buyer (PHP)"
+  - "Service Fee"
+  - "Grand Total"
+  # Status detail; R2 uses Order Status only
+  - "Order Paid Time"
+  - "Return / Refund Status"
