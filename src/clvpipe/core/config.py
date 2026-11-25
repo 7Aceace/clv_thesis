@@ -9,9 +9,11 @@ become ConfigError naming the file, the field and the first failed rule.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Mapping
 from datetime import date
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -28,6 +30,41 @@ NAME_PATTERN = r"^[a-z][a-z0-9_]*$"
 Role = Literal["local", "benchmark", "comparison", "gate", "synthetic", "benchmark_cut"]
 Loader = Literal["shopee", "online_retail_ii", "pakistan", "cdnow"]
 ROLES_NEEDING_FILE_HASH = frozenset({"benchmark", "comparison", "gate", "benchmark_cut"})
+
+# Canonical fields of Section 4.3 (Table 3.4 with D1.13), in table order.
+REQUIRED_FIELDS = (
+    "order_id",
+    "username",
+    "order_timestamp",
+    "order_status",
+    "quantity",
+    "line_net_value",
+)
+RECOMMENDED_FIELDS: Mapping[str, str] = MappingProxyType(
+    {  # field -> the dependent that `dataset.features_disabled` lists when it is missing
+        "sku_id": "replenishment_layer",
+        "product_category": "category_breadth_feature",
+        "returned_quantity": "return_rate_screen",
+        "platform_voucher_value": "voucher_attachment_feature:platform",
+        "seller_voucher_value": "voucher_attachment_feature:seller",
+        "bundle_discount_value": "voucher_attachment_feature:bundle",
+        "coin_cashback_value": "voucher_attachment_feature:coin",
+        "card_discount_value": "voucher_attachment_feature:card",
+        "delivery_province": "regional_reading",
+        "order_completed_timestamp": "late_return_detection",
+    }
+)
+CANONICAL_FIELDS = (*REQUIRED_FIELDS, *RECOMMENDED_FIELDS)
+MONEY_FIELDS = frozenset(
+    {
+        "line_net_value",
+        "platform_voucher_value",
+        "seller_voucher_value",
+        "bundle_discount_value",
+        "coin_cashback_value",
+        "card_discount_value",
+    }
+)
 
 
 class _Frozen(BaseModel):
@@ -189,14 +226,45 @@ class FieldSpec(_Frozen):
         return self
 
 
+def _header_words(header: str) -> set[str]:
+    """Lower-case words of a header text, split at every character that is not a letter or digit."""
+    folded = unicodedata.normalize("NFKC", header).lower()
+    return {word for word in re.split(r"[^0-9a-z]+", folded) if word}
+
+
 class ColumnMap(_Frozen):
     """The allowlist of source columns that a dataset's export provides.
 
-    Basis: Section 4.2; stage SPEC 4.3; SD-19.
+    Basis: Section 4.2; Section 4.3; stage SPEC 4.3; SD-19; SD-46.
     """
 
     fields: dict[str, FieldSpec] = Field(min_length=1)
     not_read: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _canonical_fields_only(self) -> ColumnMap:
+        """Refuse a field outside Section 4.3, a money field without `level`, and an address
+        column mapped as the delivery province.
+
+        A name, phone, email or address column has no canonical field, so a map cannot read
+        one under any field name; the province is read only from a province-level column.
+
+        Basis: Section 4.3; stage SPEC 4.3; D1.10; SD-46.
+        """
+        for name, spec in self.fields.items():
+            if name not in CANONICAL_FIELDS:
+                raise ValueError(f"fields.{name}: is not a canonical field of Section 4.3")
+            if name in MONEY_FIELDS and spec.level is None:
+                raise ValueError(f"fields.{name}.level: is required on a money field")
+        province = self.fields.get("delivery_province")
+        if province is not None:
+            for header in (province.source, *(province.sources or ())):
+                if header is not None and "address" in _header_words(header):
+                    raise ValueError(
+                        "fields.delivery_province.source: names an address column;"
+                        " map a province-level column (D1.10)"
+                    )
+        return self
 
 
 class StatusMap(_Frozen):

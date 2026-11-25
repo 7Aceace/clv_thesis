@@ -1,0 +1,26 @@
+# Shopee Seller Centre order report (build specification Appendix D).
+#
+# The header text below is the candidate list of Appendix D. None of it is final until it is
+# checked against the header row the seller sends (P0.2, hand-off H-03), and each money
+# column against one multi-line order, which settles `level: line` or `level: order`.
+# line_net_value is deal price times quantity (D1.1); seller-funded discounts reported per
+# order are subtracted once per order in S1.5 (SD-4), so they are read here as order-level
+# fields and never spread over lines. Columns not listed are never read.
+fields:
+  order_id:                  {source: "Order ID"}
+  username:                  {source: "Username (Buyer)"}    # hashed while the frame is built
+  order_timestamp:           {source: "Order Creation Date", format: "%Y-%m-%d %H:%M"}
+  order_status:              {source: "Order Status"}
+  quantity:                  {source: "Quantity"}
+  line_net_value:            {derive: product, sources: ["Deal Price", "Quantity"], level: line}
+  sku_id:                    {source: "SKU Reference No."}
+  returned_quantity:         {source: "Returned quantity"}
+  platform_voucher_value:    {source: "Shopee Voucher", level: order}
+  seller_voucher_value:      {source: "Seller Voucher", level: order}
+  bundle_discount_value:     {source: "Seller Bundle Discount", level: order}
+  coin_cashback_value:       {source: "Seller Absorbed Coin Cashback", level: order}
+  card_discount_value:       {source: "Credit Card Discount Total", level: order}
+  delivery_province:         {source: "Province"}                # province column only (D1.10)
+  order_completed_timestamp: {source: "Order Complete Time", format: "%Y-%m-%d %H:%M"}
+# Documentation only; never read. The receiver's name, phone and address are personal data.
+not_read: ["Receiver Name", "Phone Number", "Delivery Address", "Shopee Bundle Discount"]

@@ -89,12 +89,24 @@ class FileFormatRefused(ClvError):
 
 
 class FileContentRefused(ClvError):
-    """Text decoding, delimiter, header or archive problem; texts arrive with S1.3.
+    """Text decoding, delimiter, header or archive problem.
 
-    Basis: Table 3.3 (Accepted Formats); SD-2; SD-3.
+    `<file>` is the path relative to CLV_DATA_DIR, followed by `, sheet <name>` for a sheet.
+
+    Basis: Table 3.3 (Accepted Formats); SD-2; SD-3; SD-50; SD-51; SD-53; SD-62.
     """
 
     exit_code = 3
+    NOT_UTF8 = "The .csv file is not UTF-8 text. Re-export it as UTF-8 or as .xlsx."
+    NO_DELIMITER = "The .csv delimiter could not be determined. Use comma, semicolon or tab."
+    NO_HEADER = "No header row with every required field was found in the first 20 rows of {file}."
+    ARCHIVE_MEMBER = "The archive holds a file that is not accepted: {member}."
+    ARCHIVE_TOO_LARGE = "The archive is too large to read safely."
+    DUPLICATE_HEADER = "The header row of {file} names {header} more than once."
+    RAGGED_ROWS = (
+        "{n} rows of {file} do not hold as many cells as the header row (first rows: {rows})."
+        " Quote every cell that contains the delimiter, or export the file as .xlsx."
+    )
 
 
 class RequiredFieldMissing(ClvError):

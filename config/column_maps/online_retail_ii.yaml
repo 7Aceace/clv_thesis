@@ -1,0 +1,14 @@
+# Online Retail II, UCI Machine Learning Repository (build specification Appendix C).
+#
+# The workbook stores InvoiceDate as date cells, so no text format is needed. A cancelled
+# invoice starts with "C" (D1.2). Customer ID is stored as a number and becomes its integer
+# text before it is hashed. Columns not listed are never read.
+fields:
+  order_id:        {source: "Invoice"}
+  username:        {source: "Customer ID"}            # hashed while the frame is built
+  order_timestamp: {source: "InvoiceDate"}
+  order_status:    {derive: invoice_prefix_status, source: "Invoice", prefix: "C"}
+  quantity:        {source: "Quantity"}
+  line_net_value:  {derive: product, sources: ["Quantity", "Price"], level: line}
+  sku_id:          {source: "StockCode"}
+not_read: ["Description", "Country"]                  # documentation only; never read

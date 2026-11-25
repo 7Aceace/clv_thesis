@@ -1,0 +1,14 @@
+# Synthetic Shopee-like export built from a seed (S1.2). Its coverage is observed from the
+# data, because the builder, not a seller, chooses the date range.
+dataset_id: synthetic
+role: synthetic
+loader: shopee
+source: "Synthetic Shopee-like export built from a seed; every value is made up"
+currency: PHP
+minor_unit_exp: 2
+timezone: Asia/Manila
+coverage_basis: observed
+files:
+  - path: public/synthetic/raw/
+column_map: shopee_order_report
+status_map: shopee

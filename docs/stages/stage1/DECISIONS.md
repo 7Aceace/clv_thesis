@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1
+# Stage 1 decisions recorded in S1.1 and S1.3
 
-This file records every decision that S1.1 (Foundation) depends on or creates. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records every decision that S1.1 (Foundation) and S1.3 (Intake) depend on or create; Sections 2 to 7 are S1.1, and Section 8 is S1.3. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -76,11 +76,10 @@ The S1.1 contract leaves these points open. Each choice follows common engineeri
 
 ## 6. Decisions still open after S1.1
 
-These stay open and are listed here so that no one builds on an unrecorded answer. The question of the unguarded `db.connect`, listed here before the review, is closed by SD-41.
+These stay open and are listed here so that no one builds on an unrecorded answer. The question of the unguarded `db.connect`, listed here before the review, is closed by SD-41. D1.1, D1.2, D1.3, D1.10 and D1.13 left this list in S1.3 (Section 8.1); Section 8.5 lists what S1.3 leaves open.
 
 | Item | Owner | Needed by |
 |---|---|---|
-| D1.1, D1.2, D1.3, D1.10, D1.13 | Ayes | S1.3, Wed 25 Nov |
 | D1.6, D1.8 | Ayes | S1.7, Thu 26 Nov |
 | D1.4, D1.5, D1.11, D1.12, D1.14, D1.16 | Ecie and Andre, in their increments | Their increments |
 | Short-tier selection versus the sealed boundary | Group (N5) | Before Tue 1 Dec |
@@ -96,5 +95,82 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 24 Nov 2026 | none |
+| Andre | | | |
+| Ecie | | | |
+
+## 8. Decisions recorded in S1.3 (25 November 2026)
+
+Ayes recorded each choice below on 25 November 2026. They close the way Section 1 describes, with the S1.3 pull request and the sign-off table of Section 8.6.
+
+### 8.1 Stage 1 SPEC decisions
+
+| ID | Question | Choice | Why | Affects | Status |
+|---|---|---|---|---|---|
+| D1.1 | What is the line monetary value? | The recommended default: the seller-revenue view, deal price times quantity minus seller-funded discounts. Platform vouchers, platform coins and card discounts do not reduce it, and shipping is excluded. The columns are confirmed against the seller's header (P0.2) | The value the seller keeps is the value a seller's customer is worth to them | S1.3 column map; S1.5 order value (with SD-4) | Accepted |
+| D1.2 | Which statuses count as completed? | The recommended default: Shopee `Completed` only; Online Retail II invoices not starting with `C`; Pakistan `complete` and `received` until the values are listed in S1.8. An unmapped value stops the load | Table 3.4: an unknown status must not enter the purchase count | Status maps; T1.12, T1.24 | Accepted |
+| D1.3 | How are usernames normalized? | The recommended default: Unicode NFKC and removal of surrounding whitespace, case kept; the field report counts case-fold collisions | A changed case may be a different account; the count lets the group revisit the choice with evidence | `stage1/pseudonymize.py`; T1.13 | Accepted |
+| D1.10 | Where does the delivery province come from? | The recommended default: a province-level column only; an address is never parsed | An address is personal data, and parsing one is unreliable | Column maps; the `ColumnMap` check (SD-46) | Accepted |
+| D1.13 | Are the extra discount fields read? | The recommended default: bundle discount, coin cashback and card discount are recommended fields | Equation (30) uses them (C-04) | Section 4.3 fields; column maps | Accepted |
+
+### 8.2 Build specification proposals adopted in S1.3
+
+| ID | Proposal | Choice | Status |
+|---|---|---|---|
+| SD-2 | Exact texts for the refusals the manuscript leaves open | Adopted as written; the texts are in `core/errors.py` | Accepted |
+| SD-3 | Accept `.zip` archives of `.xlsx` or `.csv` files of one type, with member, size and encryption limits | Adopted as written, with SD-50 | Accepted |
+| SD-4 | Seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5) | Adopted for S1.3 as the reading of `level: order`; Ecie accepts or rejects it at the S1.5 plan review (H-10) | Accepted, Ecie to confirm |
+| SD-5 | Column maps use named derivations; free-text expressions are never evaluated | Adopted as written | Accepted |
+| SD-11 | Money from cell text with `Decimal`, separator and sign handling only by map options, half-even rounding with a count | Adopted as written, with SD-54 | Accepted |
+| SD-12 | Integral numeric IDs become integer text; non-integral IDs or IDs of 2^53 or more refuse; text timestamps need a format | Adopted as written | Accepted |
+| SD-17 | Unparseable required cells refuse the file with field, count and row numbers | Adopted as written, with SD-52 | Accepted |
+
+SD-16 (Section 3) gains its contiguity check in S1.3: `loaders.check_declared_coverage` raises `CoverageGap` before any file is read.
+
+### 8.3 New decisions for gaps in the S1.3 contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-45 | `RequiredFieldMissing` is raised when the column map lacks a required field, before any file is read. A file that lacks a mapped header is refused by the header search | The message names a map file to edit, so it fits a map problem; a file problem has its own message | T1.11 | Accepted |
+| SD-46 | Loading a column map refuses a field name outside the Section 4.3 table, a money field without `level`, and a `delivery_province` whose source header contains the word `address` | Section 4.3 asks config validation to refuse fields outside the table, and stage SPEC 4.3 requires `level`; D1.10 forbids an address column | Every column map; T1.14 | Accepted |
+| SD-47 | An unknown derivation name, or a derivation without one of its options, is a `ConfigError` naming the field and the option | Closes SD-19, which left the derivation check to S1.3 | Every column map | Accepted |
+| SD-48 | A `.csv` file is searched for its header row like a sheet, in its first 20 records, and source rows are record numbers. The sniffed delimiter is tried first. When sniffing fails, or the sniffed delimiter finds no header row, each of comma, semicolon and tab is tried, and exactly one must find it; otherwise the file is refused with the delimiter message | Build specification 7.6 rule 4 accepts a delimiter only when it splits the header into resolving cells; title rows above the header mislead the sniffer, which the review of 25 November 2026 showed on a comma file with one title row | T1.09, T1.10; S1.3 rule tests | Accepted |
+| SD-49 | Legacy Excel bytes under any accepted extension refuse with the `.xls` message. Other bytes that do not match the extension refuse with `Upload an .xlsx or .csv export.`, and so do a `.csv` the text reader cannot split into records and a workbook without a worksheet. A `.csv` with a NUL byte in its first 8 KiB refuses with the UTF-8 message, because UTF-16 text is the usual cause | A renamed legacy file needs the re-export advice; a UTF-16 export needs the UTF-8 advice; other mismatches are not exports at all | T1.09; S1.3 rule tests | Accepted |
+| SD-50 | Each file is read once, and its SHA-256 is taken over the bytes that are parsed. Each archive member is its own source file, named `<archive path>/<member name>` and hashed over its own bytes. The 1 GB limit (10^9 bytes) counts the bytes actually read as well as the sizes the archive declares. Members whose name starts with `.` or `~$`, and members under `__MACOSX/`, are skipped as SD-25 skips such files in a folder. Members of mixed types refuse with the member message naming the first member of another type, and so does a member that cannot be decompressed or opened as its type. An archive without other members, and an export folder without export files, refuse with `Upload an .xlsx or .csv export.` | A declared size can be false; a member's own hash identifies what was read; an archive made on macOS carries resource files with the same extension | T1.09; S1.3 rule tests | Accepted |
+| SD-51 | Rows whose mapped cells are all empty are skipped and not counted. A mapped header that appears twice in the header row refuses the file: `The header row of <file> names <header> more than once.` | Spreadsheet exports carry empty rows; reading either copy of a doubled column would be a silent guess | S1.3 rule tests | Accepted |
+| SD-52 | A `ParseFailure` also covers an empty required cell other than `order_id` and the username, an `order_id` longer than 64 characters, a non-empty recommended cell that cannot be parsed, a discount below 0 after `negate` (checked before rounding, so -0.004 is refused), and a negative `returned_quantity`. An empty recommended cell is null. In a row whose `order_id` or username is empty, which R1 removes, other empty required cells stay empty instead of failing; a non-empty cell that cannot be parsed still fails | Nothing is dropped or nulled silently (SD-17); the schema stores these fields with the same limits. A row without an order or a buyer, such as a totals line or an Online Retail II line without an invoice, belongs to R1 and its ledger count | S1.3 rule tests | Accepted |
+| SD-53 | A refusal names a source by its path relative to `CLV_DATA_DIR`, followed by `, sheet <name>` for a sheet. Parse failures are checked file by file, fields in Section 4.3 order. Statuses are checked after every file is parsed, and unmapped values are listed by row count, largest first, then by value | Row numbers mean nothing without the sheet; one refusal lists every unmapped value of the whole dataset | T1.10, T1.11, T1.12 | Accepted |
+| SD-54 | A number cell becomes `Decimal(str(cell))`. Text loses one leading currency sign, before or after a leading plus or minus sign, and loses the map's thousands separator only when the digits before the decimal point are grouped in threes by it; `12,50` under `thousands: ","` is a parse failure, not 1250.00. Derivations work on unrounded values and round once, half-even. `money_cells_rounded` counts the values that rounding changed. A timestamp loses any fraction of a second; it is never rounded up | `str` of a float gives its shortest form, so 2.55 stays 2.55; rounding the price before the product would change the line value; a decimal comma read as a separator would make a value 100 times too large; rounding 23:59:59.6 up would move a purchase to the next day | T1.11; S1.3 rule tests | Accepted |
+| SD-55 | Every canonical column is in the frame. A recommended field that resolves in some files only is treated as missing in all of them: null, warned and disabled. Text columns are `object` columns that hold `None` | One column set for S1.4 and S1.5; a feature cannot run on part of the data | `FRAMES.md` Section 1 | Accepted |
+| SD-56 | A `FileSpec.sha256` that does not match the file's bytes, and a sheet listed in `FileSpec.sheets` that the workbook lacks, are `ConfigError`s naming the FileSpec | The config describes a file that is not there, which is a configuration problem (exit 2) | S1.8 configs | Accepted |
+| SD-57 | `stage1 intake` writes no run row and no file except a dataset key on the first run. It prints the field report as text, with each file hash as a 12-character prefix | Intake works in memory (build specification Section 3); SD-15 sets the hash form for printed reports | The acceptance run | Accepted |
+| SD-58 | `joenel.yaml` keeps its declared range empty, so the config refuses to load until the custodian copies the range chosen in Seller Centre. `synthetic.yaml` reads `public/synthetic/raw/` with the Shopee maps and `coverage_basis: observed` | A guessed range would hide a gap (SD-16); the synthetic builder, not a seller, chooses its dates | Dataset configs | Accepted |
+| SD-59 | Intake refuses a `.xls` file found in an export folder with the `.xls` message | SD-25 lists only `.xlsx`, `.csv` and `.zip` files, so a legacy export would otherwise be left out without a word | S1.3 rule tests | Accepted |
+| SD-60 | The allowlist is applied at the header: from each later row only the positions of mapped columns are kept. The other cells exist only inside the spreadsheet or text parser while it reads that one row, and are never stored, returned, logged or put in a frame | The pinned parsers build a whole row before any cell can be dropped; a hand-written reader would add risk for no gain in what reaches a frame | T1.11, T1.14 | Accepted |
+| SD-61 | The Shopee column map holds the candidate headers of build specification Appendix D, and the Pakistan maps are drafted from the published header of the dataset. Neither is final: the Shopee map waits for the seller's header row (P0.2, H-03), the Pakistan maps for T1.24 in S1.8 | Code and tests run on the generic path now; only header text changes later | Column and status maps | Accepted |
+| SD-62 | In a `.csv` file, every non-blank row after the header must hold as many cells as the header row, or more only when the extra cells are empty. Otherwise the file is refused, with row numbers only: `<n> rows of <file> do not hold as many cells as the header row (first rows: <r1>, ...). Quote every cell that contains the delimiter, or export the file as .xlsx.` | An unquoted delimiter inside a cell, such as the comma in an address, shifts every later cell one place. The review of 25 November 2026 showed an address fragment reaching the status refusal and the province column that way | S1.3 rule tests | Accepted |
+
+### 8.4 Deviations from build specification Section 7
+
+1. `CanonicalBatch` lives in `stage1/loaders/__init__.py` beside the loader protocol, and `stage1/loaders/shopee.py` imports it from there. Each public loader can then import it without importing the Shopee loader.
+2. Each `load` also takes an optional `config_dir`, so the `--config-dir` option reaches the column and status maps.
+3. `stage1/derive.py` adds `inputs` and `compute` beside `DERIVATIONS`; `stage1/canonical.py` adds `field_inputs`, `header_text` and `source_name`; `stage1/loaders/__init__.py` adds `intake`, `check_declared_coverage` and `get_loader`.
+4. `core/config.py` gains `REQUIRED_FIELDS`, `RECOMMENDED_FIELDS`, `CANONICAL_FIELDS` and `MONEY_FIELDS`, because `core` validates column maps and imports no stage.
+
+### 8.5 Open after S1.3
+
+| Item | Owner | Needed by |
+|---|---|---|
+| Shopee header text and the level of each money column, from the seller's header row and one multi-line order (P0.2, H-03) | Ayes, with the custodian | The first `ato` load |
+| SD-4 accepted or rejected (H-10) | Ecie | S1.5 plan review |
+| The canonical frame contract of `FRAMES.md` (H-07) and the loader protocol (H-08) | Ecie, Andre | S1.4 plan review; S1.3 pull request |
+| The status labels of the S1.2 synthetic export added under `removed` in `config/status_maps/shopee.yaml` | Ecie, with Ayes | First run of S1.2 output through intake |
+| Pakistan header, `created_at` format and status values confirmed (T1.24) | Ecie | S1.8 |
+| The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review |
+
+### 8.6 Sign-off for S1.3
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 25 Nov 2026 | none |
 | Andre | | | |
 | Ecie | | | |
