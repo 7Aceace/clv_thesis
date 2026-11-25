@@ -26,6 +26,8 @@ pytest -q -m "not local_data"
 
 Development laptops run Linux, macOS or Windows Subsystem for Linux 2.
 
+Under WSL 2, key files must stay owner-only (`0o600`), and a Windows drive mounted without the `metadata` option cannot store that mode. Keep `~/thesis-data` and `~/thesis-secrets` on the Linux file system, or set `options = "metadata,umask=22,fmask=111"` under `[automount]` in `/etc/wsl.conf` and restart WSL (SD-29 and `docs/stages/stage1/CORE_INTERFACE.md` Section 6).
+
 ## 3. Commands
 
 | Purpose | Command |
@@ -46,9 +48,9 @@ The full list of stage steps is in each stage HANDOVER file, Section “How to r
 - Docstrings in plain sentences. Every function that implements a rule ends its docstring with `Basis: <section, table, equation, decision>.`
 - Package layout and import boundaries: Master Spec Section 4.2.
 - Money: INTEGER minor units in Stage 1 tables; currency units as `float` only from `stage1.features` onward, in columns ending `_amt`.
-- Time: naive local timestamps; model time in weeks; the zone in `dataset.timezone`.
+- Time: naive local timestamps in the data; model time in weeks; the zone in `dataset.timezone`. Ledger times in `*_at` columns are UTC, written `YYYY-MM-DDTHH:MM:SSZ` (SD-32).
 - Errors: raise named exceptions from `clvpipe.core.errors`; user-facing refusals use the exact messages of Tables 3.3 and 3.4.
-- Logging: counts, dates and dataset IDs only. Never a customer key, username, phone, email or address.
+- Logging: loggers come from `logging.getLogger(__name__)`. `clvpipe.core.logs.setup` installs every handler with its redacting filter, so stage code never adds a handler (SD-33). Counts, dates and dataset IDs only. Never a customer key, username, phone, email or address.
 - Pipeline code makes no network calls. Downloads happen by hand in S1.0 and are recorded with their SHA-256.
 - Database access only through `clvpipe.core.db` and `clvpipe.core.sealed`.
 
