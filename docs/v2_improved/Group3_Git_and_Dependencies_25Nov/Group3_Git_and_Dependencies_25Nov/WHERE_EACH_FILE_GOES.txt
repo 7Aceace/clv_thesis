@@ -1,0 +1,17 @@
+Group 3: git rules and dependency map, 25 November 2026
+
+Copy the docs folder into the repository root (D:\Ace\Thesis\clv_thesis). It merges into the existing docs folder and adds four files:
+
+  docs\GitFlow_v2.pdf
+      Git Rules sheet, version 2. Replaces the first GitFlow PDF. Share this one with the team.
+  docs\CLV_Kit_Documents_PDF_and_Word\pdf\27_Dependencies_and_Git_Flow.pdf
+  docs\CLV_Kit_Documents_PDF_and_Word\docx\27_Dependencies_and_Git_Flow.docx
+      Kit document 27: hand-off register, the two ordering conflicts, merge order, what each member waits for.
+  docs\Group 3 Dependency and Git Map.html
+      The dependency and git map, with the hand-off register filtered by member and kind. Opens in any browser.
+
+The sources folder is for editing only and does not go into the repository:
+  GitFlow_v2.docx, GitFlow_v2.md, 27_Dependencies_and_Git_Flow.md
+
+These files supersede every earlier copy of doc 27, the map page and GitFlow v2 sent before this bundle.
+Adding them does not affect the .claude context orchestrator; ctx_check still passes.
