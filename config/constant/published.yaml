@@ -1,0 +1,294 @@
+
+
+meta:
+  source_document: "Thesis_Chapter 4.pdf (Silliman University CCS thesis concept proposal, Nov 2026)"
+  page_basis: "section-start page per Table of Contents"
+
+# ---------------------------------------------------------------- datasets (3.2.1, 3.2.5)
+datasets:
+  ato_ni_es_da_ves:
+    export_start: {value: "2020-07", section: "3.2.5", page: 88}
+    complete_months_L: {value: 76, section: "3.2.5 Table 3.7", page: 88, status: provisional, note: "Assumes export ends Oct 2026; a different last month shifts every date equally"}
+    assumed_last_month: {value: "2026-10", section: "3.2.5", page: 88, status: provisional}
+    years_of_records: {value: "more than 4", section: "1.4", page: 9}
+  joenel_shop:
+    complete_months_L: {value: null, section: "3.2.5 Table 3.7", page: 88, status: not_specified, note: "From the export; long tier if L >= 36"}
+  online_retail_ii:
+    records: {value: 1067371, section: "1.4 / 3.2.1.3", page: 9}
+    span: {value: ["2009-12-01", "2011-12-09"], section: "1.4", page: 9}
+    complete_months_L: {value: 24, section: "3.2.5 Table 3.7", page: 88, note: "Dec 2009 to Nov 2011; partial Dec 2011 dropped"}
+    benchmark_subset: {value: ["2010-12-01", "2011-12-09"], section: "3.2.5", page: 88, note: "Used only for the clustering benchmark"}
+  pakistan_ecommerce:
+    orders_approx: {value: 500000, section: "1.4", page: 9}
+    span: {value: ["2016-03", "2018-08"], section: "1.4", page: 9}
+    complete_months_L: {value: 30, section: "3.2.5 Table 3.7", page: 88}
+  cdnow:
+    first_time_purchasers: {value: 23570, section: "1.4", page: 9}
+    sample_size: {value: 2357, section: "3.2.1.3", page: 73, note: "Standard systematic sample"}
+    zero_repeat_customers: {value: 1411, section: "3.2.4", page: 84, note: "59.9% of the 2,357 sample"}
+    zero_repeat_share: {value: 0.599, section: "3.2.4", page: 84}
+    total_weeks: {value: 78, section: "3.2.1.3", page: 73}
+    calibration_weeks: {value: 39, section: "3.2.1.3", page: 73}
+    holdout_weeks: {value: 39, section: "3.2.5", page: 88}
+
+# ---------------------------------------------------------------- ingestion (3.2.1.1)
+ingestion:
+  accepted_extensions: {value: [".xlsx", ".csv"], section: "3.2.1.1 Table 3.3", page: 66}
+  rejected_extensions: {value: [".xls"], section: "3.2.1.1 Table 3.3", page: 66, note: "Error prompting re-upload as xlsx"}
+  csv_encoding: {value: "utf-8", section: "3.2.1.1 Table 3.3", page: 66, note: "Byte-order detection"}
+  csv_delimiters: {value: [",", ";", "\t"], section: "3.2.1.1 Table 3.3", page: 66}
+  timestamp_format: {value: "YYYYMMDDTHH:mm:ss", section: "3.2.1.1 Table 3.4", page: 66}
+  currency: {value: "PHP", section: "3.2.1.1 Table 3.4", page: 66}
+  required_fields:
+    value: [order_id, customer_key, order_timestamp, order_status, quantity, line_net_value]
+    section: "3.2.1.1 Table 3.4"
+    page: 66
+  recommended_fields:
+    value: [sku_id, product_category, returned_quantity, platform_voucher_value, seller_voucher_value, delivery_province, order_completed_timestamp]
+    section: "3.2.1.1 Table 3.4"
+    page: 66
+  quantity_min_exclusive: {value: 0, section: "3.2.1.1 Table 3.4", page: 66, note: "Positive values only"}
+  line_net_value_min_exclusive: {value: 0, section: "3.2.1.1 Table 3.4", page: 66}
+  line_net_value_decimals: {value: 2, section: "3.2.1.1 Table 3.4", page: 66}
+  multi_file_handling: {value: "validate per file, concatenate, deduplicate", section: "3.2.1.1 Table 3.3", page: 66}
+  tolerated_unknown_order_status: {value: false, section: "3.2.1.1 Table 3.4", page: 66}
+
+# ---------------------------------------------------------------- CDNOW implementation gate (3.2.1.3)
+cdnow_gate:
+  parameter_tolerance_relative: {value: 0.01, section: "3.2.1.3", page: 73}
+  estimation: {value: "MAP under flat priors (equivalent to MLE)", section: "3.2.1.3", page: 73}
+  loglik_tolerance: {value: null, section: "3.2.1.3", page: 73, status: not_specified, note: "Thesis says LL 'reaches' the value; no tolerance given"}
+  pareto_nbd:
+    log_likelihood: {value: -9595.0, section: "3.2.1.3", page: 73}
+    r: {value: 0.5533, section: "3.2.1.3", page: 73}
+    alpha: {value: 10.5773, section: "3.2.1.3", page: 73}
+    s: {value: 0.6064, section: "3.2.1.3", page: 73}
+    beta: {value: 11.6736, section: "3.2.1.3", page: 73}
+  bg_nbd:
+    
+    log_likelihood: {value: -9582.4, section: "3.2.1.3", page: 73, id: C-01, status: fixed, source: "Fader, Hardie & Lee (2005), bibliography [21]", thesis_printed_value: -9682.4}
+    r: {value: 0.243, section: "3.2.1.3", page: 73}
+    alpha: {value: 4.414, section: "3.2.1.3", page: 73}
+    a: {value: 0.793, section: "3.2.1.3", page: 73}
+    b: {value: 2.426, section: "3.2.1.3", page: 73}
+
+# ---------------------------------------------------------------- units & conventions (3.2.5)
+time:
+  timezone: {value: "UTC+8", section: "3.2.5", page: 88, note: "Philippine time"}
+  recency_tenure_unit: {value: "weeks", section: "3.2.5", page: 88}
+  pymc_time_unit: {value: "days", section: "3.2.5", page: 88}
+  pymc_time_scaler: {value: 7, section: "3.2.5", page: 88}
+  purchase_occasion: {value: "one customer-day", section: "3.2.5", page: 88, note: "Same-day orders by one buyer count once"}
+  split_boundary: {value: "last day of a complete calendar month", section: "3.2.5", page: 88}
+  split_function: {value: "pymc_marketing rfm_train_test_split", section: "3.2.5", page: 88}
+  drop_partial_first_last_month: {value: true, section: "3.2.5", page: 88}
+
+# ---------------------------------------------------------------- RFM-T / feature definitions (3.1.3, 3.2.3)
+features:
+  x_definition: {value: "purchase occasions - 1", section: "3.2.3", page: 82}
+  mx_excludes_first_purchase: {value: true, section: "3.2.3", page: 82}
+  gamma_gamma_fit_condition: {value: "x >= 1 and mx > 0", section: "3.2.4", page: 84}
+  single_purchase_cohort_condition: {value: "x == 0", section: "3.2.4", page: 84, note: "Not clustered; fixed group; no Gamma-Gamma estimate"}
+  clustering_population: {value: "repeat buyers, x >= 1", section: "3.2.1 Stage 3", page: 64}
+  clv_horizon_days: {value: 365, section: "2.2 eq. (1)", page: 22, note: "CLV (12m)"}
+  clv_discount_rate_d: {value: null, section: "3.1.5 eq. (11)", page: 41, status: not_specified}
+  clv_margin: {value: null, section: "3.2.13", page: 125, status: not_specified, note: "Entered by the seller in the dashboard"}
+  gamma_gamma_independence_check: {value: "Pearson correlation of monetary vs frequency, near zero", section: "3.2.4", page: 84, status: not_specified, note: "No numeric cutoff given"}
+
+# ---------------------------------------------------------------- model selection (3.2.4)
+transaction_models:
+  co_primary: {value: [pareto_nbd, bg_nbd], section: "3.2.4", page: 84}
+  mbg_nbd_one_time_buyer_share_threshold: {value: 0.40, section: "3.2.4 Table 3.6", page: 84, status: provisional, note: "Thesis: '40% is not the final figure'; evaluated before any model is fitted"}
+  mbg_nbd_condition: {value: "share of customers with x = 0 is more than threshold", section: "3.2.4", page: 84}
+  library_cross_check: {value: "BTYDplus (R) maximum-likelihood", section: "3.2.4", page: 84}
+  mcmc_convergence_thresholds: {value: null, section: "3.2.4", page: 84, status: not_specified, note: "'Standard posterior diagnostics' only"}
+  random_seeds: {value: null, section: "3.2.11", page: 116, status: not_specified, note: "Must be fixed and documented; values not given"}
+
+# ---------------------------------------------------------------- holdout splits (3.2.5)
+splits:
+  holdout_months: {value: 12, section: "3.2.5", page: 88}
+  min_calibration_months: {value: 12, section: "3.2.5", page: 88}
+  calibration_window_type: {value: "expanding from first complete month", section: "3.2.5", page: 88}
+  two_origin_min_L: {value: 36, section: "3.2.5", page: 88, note: "Selection origin + reporting origin"}
+  reporting_only_L_range: {value: [24, 35], section: "3.2.5", page: 88, note: "Selection flagged as made on scored data"}
+  no_holdout_below_L: {value: 24, section: "3.2.5", page: 88}
+  selection_origin_offset_months: {value: 12, section: "3.2.5", page: 88, note: "Holds out the 12 months before the reporting holdout"}
+  adversarial_min_L: {value: 36, section: "3.2.5", page: 88, note: "Local exports only"}
+  adversarial_peak_window_months: {value: 2, section: "3.2.5", page: 88, note: "Two consecutive calendar months (Dec-Jan allowed) with highest mean order count over complete years in reporting calibration window"}
+  adversarial_peak_expected_ato: {value: ["Nov", "Dec"], section: "3.2.5", page: 88, status: example, note: "Expectation only; the rule decides"}
+  ato_selection_origin: {value: {calibration: ["2020-07", "2024-10"], months: 52, holdout: ["2024-11", "2025-10"]}, section: "3.2.5 Table 3.7", page: 88}
+  ato_reporting_origin: {value: {calibration: ["2020-07", "2025-10"], months: 64, holdout: ["2025-11", "2026-10"]}, section: "3.2.5 Table 3.7", page: 88}
+  online_retail_ii_reporting: {value: {calibration: ["2009-12", "2010-11"], months: 12, holdout: ["2010-12", "2011-11"]}, section: "3.2.5 Table 3.7", page: 88}
+  pakistan_reporting: {value: {calibration: ["2016-03", "2017-08"], months: 18, holdout: ["2017-09", "2018-08"]}, section: "3.2.5 Table 3.7", page: 88}
+  cdnow_reporting: {value: {calibration_weeks: [1, 39], holdout_weeks: [40, 78]}, section: "3.2.5 Table 3.7", page: 88}
+  paydays_per_12_months: {value: 24, section: "3.2.5", page: 88, note: "Semi-monthly"}
+
+# ---------------------------------------------------------------- validation (3.2.6)
+validation:
+  selection_metric: {value: "MAE", section: "3.2.6", page: 93}
+  tie_break_metric: {value: "RMSE", section: "3.2.6", page: 93, note: "Breaks only an exact tie"}
+  report_both_metrics: {value: true, section: "3.2.6", page: 93}
+  p_alive_classification_threshold: {value: 0.5, section: "3.2.6", page: 93}
+  baselines: {value: [persistence, hiatus_heuristic], section: "3.2.6", page: 93}
+  persistence_window_months: {value: 12, section: "3.2.6", page: 93, note: "Last 12 months of calibration forecast the 12-month holdout"}
+  hiatus_h_percentile: {value: 90, section: "3.2.6", page: 93, note: "Percentile of gaps between consecutive purchases of repeat buyers in calibration"}
+  hiatus_h_rounding: {value: "ceiling to whole months", section: "3.2.6", page: 93}
+  hiatus_scored_as: {value: "classifier vs bought at least once in holdout", section: "3.2.6", page: 93}
+  frozen_before_reporting_holdout_opened: {value: true, section: "3.2.6", page: 93}
+  literature_mape_bgnbd_vs_pareto_mean_pct: {value: 2.68, section: "3.2.4", page: 84, note: "Fader, Hardie & Lee, 81 simulated environments"}
+  literature_mape_worst_case_pct: {value: 6.97, section: "3.2.4", page: 84}
+  literature_spearman_pair: {value: [0.4386, 0.4414], section: "3.2.4", page: 84, status: example, note: "Jasek et al.; thesis wording does not say which model owns which value"}
+
+# ---------------------------------------------------------------- clustering (3.1.6, 3.1.7, 3.2.7)
+clustering:
+  algorithms: {value: [kmeans, ward_agglomerative, gaussian_mixture, dbscan], section: "3.1.6", page: 48}
+  feature_spaces: {value: [rfm, rfm_plus_clv], section: "3.2.7 Table 3.8", page: 97}
+  rfm_dimensionality: {value: 3, section: "3.2.7 Table 3.8", page: 97}
+  rfm_clv_dimensionality: {value: 6, section: "3.2.7 Table 3.8", page: 97}
+  rfm_clv_features: {value: [recency, frequency, monetary, p_alive, expected_transactions, discounted_clv], section: "3.2.7 Table 3.8", page: 97}
+  configurations: {value: 8, section: "3.2.7 Table 3.9", page: 97, note: "A-D RFM only; E-H RFM+CLV; order K-Means, Ward, GMM, DBSCAN"}
+  preprocessing: {value: "Yeo-Johnson power transform, then standardize", section: "3.1.7 / 3.2.7", page: 59}
+  kmeans_init: {value: "k-means++", section: "3.1.6.1", page: 49}
+  kmeans_k_rule: {value: "inertia elbow + silhouette curve, corroborated by gap statistic, checked for business interpretation", section: "3.2.7", page: 97}
+  kmeans_k_range: {value: null, section: "3.2.7", page: 97, status: not_specified}
+  knee_detector: {value: "kneed (Kneedle, Satopaa et al.)", section: "3.1.7 / 3.2.11", page: 59}
+  ward_linkage: {value: "ward, squared Euclidean", section: "3.1.6.2", page: 52}
+  ward_cut_rule: {value: "height supported by the three validity indices", section: "3.2.7", page: 97}
+  gmm_selection: {value: "BIC over components and covariance structure", section: "3.1.6.3", page: 54}
+  gmm_covariance_types: {value: [full, tied, diag, spherical], section: "3.1.6.3 Table 3.12", page: 54}
+  dbscan_minpts_rule: {value: "at least 2 x dimensionality", section: "3.1.6.4 / 3.2.7", page: 57}
+  dbscan_minpts_rfm: {value: 6, section: "3.2.7 Table 3.8", page: 97}
+  dbscan_minpts_rfm_clv: {value: 12, section: "3.2.7 Table 3.8", page: 97}
+  dbscan_k_distance_k: {value: "minPts - 1", section: "3.1.6.4 Table 3.13", page: 57}
+  dbscan_eps_rule: {value: "smallest value consistent with knee of sorted k-distance graph (algorithmic)", section: "3.1.6.4 / 3.2.7", page: 57}
+  hdbscan_fallback_trigger: {value: "DBSCAN labels the majority of customers as noise", section: "3.2.7", page: 97, note: "Reported in a separate table; not part of the eight cells"}
+  hdbscan_min_sklearn_version: {value: "1.3", section: "3.2.11", page: 116}
+  index_vote_rule: {value: "majority of three indices; if unclear, default to interpretability and report", section: "3.1.7 / 3.2.7", page: 59}
+  expected_cluster_count_range: {value: [3, 6], section: "3.2.8", page: 103, status: example, note: "Vocabulary is not a target"}
+
+# ---------------------------------------------------------------- validity bands & stability (3.1.7)
+validity:
+  indices: {value: [silhouette, davies_bouldin, calinski_harabasz], section: "3.1.7", page: 59}
+  silhouette_bands:
+    value:
+      strong: {min_above: 0.71}
+      reasonable: {range: [0.51, 0.70]}
+      weak: {range: [0.26, 0.50]}
+      no_structure: {max_below: 0.25}
+    section: "3.1.7"
+    page: 59
+    note: "Gaps 0.70-0.71 and 0.25-0.26 are as printed in the thesis"
+  davies_bouldin_direction: {value: lower_is_better, section: "3.1.7", page: 59}
+  calinski_harabasz_direction: {value: higher_is_better, section: "3.1.7", page: 59}
+  bootstrap_resamples_B: {value: 100, section: "3.2.7", page: 97}
+  jaccard_unstable_below: {value: 0.60, section: "3.1.7", page: 59, note: "Cluster excluded from recommendations; label provisional; still shown on dashboard"}
+  jaccard_uncertain_range: {value: [0.60, 0.75], section: "3.1.7", page: 59}
+  jaccard_stable_above: {value: 0.75, section: "3.1.7", page: 59}
+  jaccard_matching: {value: "each bootstrap cluster matched to closest reference cluster; mean per cluster", section: "3.1.7", page: 59}
+  stability_test_fixture: {value: "synthetic dataset with known cluster structure", section: "3.2.11", page: 116}
+
+# ---------------------------------------------------------------- literature benchmarks used as gates (3.2.7)
+benchmarks:
+  gmm_silhouette_gate: {value: 0.80, section: "3.2.7", page: 97, note: "John et al.; failure to reproduce = implementation error"}
+  kmeans_silhouette_john: {value: 0.64, section: "3.2.7", page: 97}
+  kumar_silhouette: {value: 0.65, section: "3.2.7", page: 97}
+  kumar_davies_bouldin: {value: 0.48, section: "3.2.7", page: 97}
+  kumar_records_kept: {value: 397884, section: "3.2.7", page: 97, note: "Of 541,909"}
+  online_retail_original_records: {value: 541909, section: "3.2.7", page: 97}
+  paramita_kmeans: {value: {silhouette: 0.546, davies_bouldin: 0.655}, section: "3.2.7", page: 97}
+  paramita_dbscan: {value: {silhouette: 0.680, davies_bouldin: 1.344}, section: "3.2.7", page: 97}
+
+# ---------------------------------------------------------------- segment profiling (3.2.8)
+segments:
+  profile_statistic: {value: "median", section: "3.2.8", page: 103}
+  axes: {value: [discounted_lifetime_value, survival_p_alive, promotion_dependence_voucher_share], section: "3.2.8", page: 103}
+  axis_binning: {value: "terciles against population distribution", section: "3.2.8", page: 103}
+  voucher_share_discount_fields: {value: [seller_voucher, platform_voucher, bundle_discount, coin_cashback, credit_card_discount], section: "3.2.8", page: 103}
+  vocabulary:
+    value:
+      core_regulars:       {value: high, survival: high, promotion: low}
+      voucher_led_regulars: {value: high, survival: high, promotion: high}
+      bulk_accounts:       {value: high, survival: mid,  promotion: low}
+      emerging_buyers:     {value: mid,  survival: high, promotion: mid}
+      slipping_valuables:  {value: high, survival: low,  promotion: any}
+      event_only_shoppers: {value: mid,  survival: low,  promotion: high}
+      dormant_occasional:  {value: low,  survival: low,  promotion: any}
+      single_purchase_cohort: {value: null, survival: null, promotion: null}
+    section: "3.2.8 Table 3.10"
+    page: 103
+  recommendation_min_jaccard: {value: 0.60, section: "3.2.8", page: 103}
+
+# ---------------------------------------------------------------- Philippine calendar layer (3.2.9)
+calendar:
+  window_priority_order: {value: [double_day_sale, christmas, payday, ordinary], section: "3.2.9", page: 106, note: "A day counts under the first match"}
+  double_day_sale_range: {value: ["1.1", "12.12"], section: "3.2.9", page: 106}
+  christmas_window: {value: {from: "12-01", to: "12-24"}, section: "3.2.9", page: 106}
+  payday_windows: {value: {mid_month_days: [14, 16], month_end: "last 2 days", next_month: "1st day"}, section: "3.2.9", page: 106}
+  event_responsive_lift_min: {value: 1.25, section: "3.2.9", page: 106}
+  event_averse_lift_below: {value: 0.80, section: "3.2.9", page: 106}
+  min_expected_purchases_per_cell: {value: 50, section: "3.2.9", page: 106, note: "Below this in Double-Day or Christmas, merge into one sale-season window; still below = insufficient data"}
+  default_date_calendar_neutral: {value: "next payday window", section: "3.2.9", page: 106}
+  default_date_event_averse: {value: "ordinary day without sale windows", section: "3.2.9", page: 106}
+  dating_rule: {value: "nearest upcoming event of a window type for which the segment is event-responsive", section: "3.2.9", page: 106}
+  wage_payment_max_interval_days: {value: 16, section: "3.2.9", page: 106, note: "Labor Code Art. 103"}
+  lazada_1111_uplift_pct_approx: {value: 300, section: "3.2.9", page: 106, status: example, note: "Company-reported; rough scale only"}
+  sample_action_lead_days: {value: 6, section: "3.2.9 Figure 3.6", page: 106, status: example, note: "9.9 example for Core Regulars"}
+
+# ---------------------------------------------------------------- recommendation engine & Shopee (3.2.10)
+recommendation:
+  engine_type: {value: "deterministic rule engine", section: "3.2.10", page: 110}
+  outputs: {value: [intent, budget_ceiling, time_window, delivery_channel], section: "3.2.10", page: 110}
+  intents: {value: [retain, grow_basket, win_back, withhold], section: "3.2.10", page: 110}
+  budget_ceiling_formula: {value: "current expected value minus value if guaranteed active", section: "3.2.10", page: 110, note: "As worded; the sign convention must be settled in code"}
+  recommends_voucher_type_or_amount: {value: false, section: "3.2.10.1", page: 111}
+  channel_decision: {value: [one_to_one_chat, chat_broadcast, storefront_voucher], section: "3.2.10.1", page: 111}
+  shopee_chat:
+    free_window_hours: {value: 24, section: "3.2.10.2", page: 114}
+    limited_window_days: {value: 7, section: "3.2.10.2", page: 114}
+    follow_up_message_cap: {value: 5, section: "3.2.10.2", page: 114}
+    closed_after_days: {value: 7, section: "3.2.10.2", page: 114}
+  shopee_broadcast_filters: {value: [orders, total_sales, average_basket_size, time_of_first_order, time_of_last_order], section: "3.2.10.2", page: 114}
+  lookback_window_days_malaysia: {value: 720, section: "3.2.10.2 Table 3.11", page: 114, status: provisional, note: "PH window must be checked"}
+  filter_translation:
+    orders: {value: "Orders >= x + 1", section: "3.2.10.2 Table 3.11", page: 114}
+    first_order_date: {value: "snapshot - T days", section: "3.2.10.2 Table 3.11", page: 114}
+    days_from_last_purchase: {value: "T - recency", section: "3.2.10.2 Table 3.11", page: 114}
+    average_basket_size: {value: "mean of all orders, first included", section: "3.2.10.2 Table 3.11", page: 114}
+  translation_example: {value: {x_min: 2, orders_min: 3, last_purchase_days_min: 90}, section: "3.2.10.2", page: 114, status: example}
+
+# ---------------------------------------------------------------- dashboard (3.2.13)
+dashboard:
+  tabs: {value: [Store Health, Future Value and Risk, Customer Groups, What to Do and When], section: "3.2.13", page: 125}
+  key_figures_per_tab: {value: 4, section: "3.2.13", page: 125, note: "2 past 12 months, 2 forecast next 12 months"}
+  forecast_horizons: {value: ["30 days", "90 days", "12 months"], section: "3.2.13", page: 125}
+  at_risk_p_alive_below: {value: 0.50, section: "3.2.13", page: 125}
+  at_risk_label: {value: "chance still a customer", section: "3.2.13", page: 125}
+  single_purchase_display: {value: "not scored", section: "3.2.13", page: 125}
+  refits_on_upload: {value: false, section: "3.2.13", page: 125}
+
+# ---------------------------------------------------------------- environment & storage (3.2.11, 3.2.12)
+environment:
+  language: {value: "Python", section: "3.2.11", page: 116}
+  libraries: {value: [pymc-marketing, scikit-learn, kneed, pandas, numpy, matplotlib, streamlit], section: "3.2.11", page: 116}
+  r_cross_check: {value: "BTYDplus", section: "3.2.11", page: 116}
+  target_ram_gb: {value: 16, section: "3.2.11", page: 116}
+  gpu_required: {value: false, section: "3.2.11", page: 116}
+  version_pinning: {value: "dependency lock file; library versions recorded", section: "3.2.11", page: 116}
+  database_engine: {value: "SQLite (sqlite3, STRICT tables)", section: "3.2.12", page: 119}
+  foreign_keys_on_every_connection: {value: true, section: "3.2.12", page: 119}
+  database_files_per_dataset: {value: 1, section: "3.2.12", page: 119, note: "Plus one sealed holdout file and one artifact folder"}
+  artifacts_per_run_min: {value: 20, section: "3.2.12", page: 119, note: "'more than twenty'"}
+  artifact_hash: {value: "SHA-256", section: "3.2.12", page: 119}
+  pseudonym_algorithm: {value: "HMAC-SHA256, per-seller secret key", section: "3.2.12", page: 119}
+  pseudonym_length_hex_chars: {value: 64, section: "3.2.12", page: 119}
+  holdout_open_mode: {value: "read-only, after model frozen and hash checked", section: "3.2.12", page: 119}
+  model_file_formats: {value: {pymc: "NetCDF via library save", sklearn: "joblib"}, section: "3.2.12", page: 119}
+  tables_with_locked_trigger: {value: [locked_config], section: "3.2.12", page: 119}
+  dropped_personal_fields: {value: [name, phone, email, address], section: "3.2.1.2 / 3.2.12", page: 72}
+  raw_export_deleted_after_load_verified: {value: true, section: "3.2.12", page: 119}
+
+# ---------------------------------------------------------------- ablation scope (3.2.14)
+design:
+  validity_index_values_compared: {value: 24, section: "3.2.14", page: 132, note: "4 algorithms x 2 feature spaces x 3 indices"}
+  primary_comparison: {value: "within-algorithm, RFM vs RFM+CLV", section: "3.2.14", page: 132}
+  report_all_configurations: {value: true, section: "3.2.14", page: 132}
