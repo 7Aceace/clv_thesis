@@ -20,7 +20,7 @@ jobs:
       - run: pip install -e . --no-deps
       - run: ruff format --check .
       - run: ruff check .
-      - run: lint-imports .
+      - run: lint-imports
       - run: pytest -q -m "not local_data and not public_data"
       - name: Commit messages carry no attribution lines
         if: github.event_name == 'pull_request'
