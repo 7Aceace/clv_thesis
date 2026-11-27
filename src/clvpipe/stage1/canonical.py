@@ -449,7 +449,7 @@ def to_canonical(
                 "rows_read": rows_read,
             }
         )
-        log.info("read %d rows from %s", rows_read, shown)
+        log.info("read %d rows from file %d", rows_read, table.src_file)  # indices only (SD-63)
 
     labels = values["order_status"]
     counts = Counter(str(label) for label in labels if label is not None)

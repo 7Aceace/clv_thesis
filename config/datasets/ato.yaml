@@ -1,7 +1,7 @@
 dataset_id: ato
 role: local
 loader: shopee
-source: "Shopee Seller Centre order report, Ato Ni-Es Da Ves Tackle Shop, under NDA"
+source: "Shopee Seller Centre order report of the first local seller, under NDA"
 currency: PHP
 minor_unit_exp: 2
 timezone: Asia/Manila

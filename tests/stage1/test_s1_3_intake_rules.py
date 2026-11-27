@@ -13,7 +13,7 @@ from decimal import Decimal
 import pytest
 from helpers import files
 
-from clvpipe.core import cli, config
+from clvpipe.core import cli, config, paths
 from clvpipe.core.errors import (
     ConfigError,
     CoverageGap,
@@ -85,6 +85,43 @@ def test_repo_shopee_map_matches_the_fixture_header():
     assert column_map.model_dump() == files.column_map().model_dump() | {
         "not_read": column_map.not_read
     }
+
+
+def test_repo_shopee_map_reads_the_seller_discount_headers():
+    # Header text from the seller's header row of 26 Nov 2026 (H-03); discounts stay
+    # order-level until an export with nonzero seller discounts shows otherwise (SD-4, SD-64).
+    seller_headers = {
+        "platform_voucher_value": "Shopee Voucher(PHP)",
+        "seller_voucher_value": "Seller Voucher(PHP)",
+        "bundle_discount_value": "Seller Bundle Discount(PHP)",
+        "coin_cashback_value": "Coin Cashback Voucher Amount Sponsored by Seller",
+        "card_discount_value": "Credit Card Discount Total(PHP)",
+    }
+    column_map = config.load_column_map("shopee_order_report")
+    for name, header in seller_headers.items():
+        spec = column_map.fields[name]
+        assert (spec.source, str(spec.level)) == (header, "order"), name
+
+
+def test_repo_shopee_status_map_removes_the_s1_2_placeholder_statuses():
+    status_map = config.load_status_map("shopee")
+    assert status_map.completed == ("Completed",)
+    assert {"Cancelled", "Returned", "Refunded", "Unpaid", "Shipping"} <= set(status_map.removed)
+
+
+def test_repo_synthetic_folder_never_reads_a_subfolder_of_side_fixtures(data_dirs):
+    synthetic = config.load_dataset_config("synthetic")
+    assert [spec.path for spec in synthetic.files] == ["public/synthetic/raw/"]
+    folder = files.raw_folder(synthetic)
+    files.write_xlsx(folder / "shopee_like_a.xlsx", files.rows([files.record()]))
+    unknown = files.rows([files.record(status="Pending Review")])
+    files.write_xlsx(folder / "fixtures" / "shopee_like_unknown_status.xlsx", unknown)
+    assert [path.name for path in paths.raw_paths(synthetic)] == ["shopee_like_a.xlsx"]
+
+
+def test_repo_ato_config_describes_the_seller_without_naming_it():
+    ato = config.load_dataset_config("ato")
+    assert ato.source == "Shopee Seller Centre order report of the first local seller, under NDA"
 
 
 # Column map validation -----------------------------------------------------------------------

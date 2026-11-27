@@ -11,6 +11,7 @@ import argparse
 
 from clvpipe.core import config
 from clvpipe.core.cli import CommandSpec
+from clvpipe.core.logs import redact
 from clvpipe.stage1 import loaders
 from clvpipe.stage1.canonical import FieldReport
 
@@ -25,7 +26,10 @@ def _not_yet_implemented(args: argparse.Namespace) -> int:
 def report_text(dataset_id: str, report: FieldReport) -> str:
     """Return the field report as plain text; hashes appear as 12-character prefixes.
 
-    Basis: Table 3.4; Section 4.3; SD-15; SD-57.
+    File names, sheet names and status labels come from the export, so the text passes through
+    the log redactor before it is returned.
+
+    Basis: Table 3.4; Section 4.3; SD-15; SD-57; SD-63.
     """
     lines = [f"Field report for {dataset_id}", f"Files read: {len(report.files)}"]
     for entry in report.files:
@@ -43,7 +47,7 @@ def report_text(dataset_id: str, report: FieldReport) -> str:
     lines.append("Order status counts:")
     lines.extend(f"  {label}: {count}" for label, count in report.status_counts.items())
     lines.append("Parse failures: 0")
-    return "\n".join(lines)
+    return redact("\n".join(lines))
 
 
 def _intake(args: argparse.Namespace) -> int:

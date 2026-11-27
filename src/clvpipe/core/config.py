@@ -227,7 +227,12 @@ class FieldSpec(_Frozen):
 
 
 def _header_words(header: str) -> set[str]:
-    """Lower-case words of a header text, split at every character that is not a letter or digit."""
+    """Lower-case words of a header text, split at every character that is not a letter or digit.
+
+    The column-map check uses them to refuse a `delivery_province` read from an address column.
+
+    Basis: D1.10; SD-46.
+    """
     folded = unicodedata.normalize("NFKC", header).lower()
     return {word for word in re.split(r"[^0-9a-z]+", folded) if word}
 

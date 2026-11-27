@@ -4,8 +4,9 @@ Every value is made up at test time. Usernames carry the `syn_` prefix. The rece
 and address columns hold planted values that the privacy tests search for afterwards, to show
 that a column outside the column map is never read.
 
-The header text follows the candidate Shopee Seller Centre header of the build specification,
-Appendix D, so a fixture looks like a seller export without being one.
+The header text is the Shopee Seller Centre header row the seller sent on 26 Nov 2026 (header
+only, no data rows; H-03), so a fixture looks like a seller export without being one. The
+repository column map reads the same text (`test_repo_shopee_map_matches_the_fixture_header`).
 """
 
 from __future__ import annotations
@@ -32,11 +33,11 @@ SKU = "SKU Reference No."
 QUANTITY = "Quantity"
 DEAL_PRICE = "Deal Price"
 RETURNED = "Returned quantity"
-SELLER_VOUCHER = "Seller Voucher"
-SHOPEE_VOUCHER = "Shopee Voucher"
-BUNDLE = "Seller Bundle Discount"
-COIN = "Seller Absorbed Coin Cashback"
-CARD = "Credit Card Discount Total"
+SELLER_VOUCHER = "Seller Voucher(PHP)"
+SHOPEE_VOUCHER = "Shopee Voucher(PHP)"
+BUNDLE = "Seller Bundle Discount(PHP)"
+COIN = "Coin Cashback Voucher Amount Sponsored by Seller"
+CARD = "Credit Card Discount Total(PHP)"
 PROVINCE = "Province"
 COMPLETED = "Order Complete Time"
 

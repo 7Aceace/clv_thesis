@@ -1,4 +1,7 @@
-"""T1.14: no personal column or value reaches a frame, the field report or a log (3.3.1)."""
+"""T1.14: no personal column or value reaches a frame, the field report, a log or a message.
+
+Basis: 3.3.1; Section 4.5; SD-33; SD-63.
+"""
 
 from __future__ import annotations
 
@@ -12,8 +15,9 @@ import yaml
 from helpers import files
 
 from clvpipe.core import config, keys
-from clvpipe.core.errors import ConfigError
-from clvpipe.stage1 import loaders
+from clvpipe.core.errors import ConfigError, FileContentRefused, UnmappedStatus
+from clvpipe.stage1 import formats, loaders
+from clvpipe.stage1.commands import report_text
 
 PERSONAL_TOKENS = {
     "name",
@@ -30,6 +34,7 @@ PERSONAL_TOKENS = {
     "contact",
 }
 USERNAMES = ["syn_alpha", "SYN_ALPHA", "syn_beta "]
+PLANTED_EMAIL = "planted.buyer@example.com"
 
 
 def _batch(cfg) -> loaders.CanonicalBatch:
@@ -75,6 +80,71 @@ def test_t1_14_logs_hold_no_username_or_key(synthetic_cfg, caplog):
     for value in forbidden:
         assert value not in logged
     assert "syn_" not in logged
+
+
+def test_t1_14_logs_name_no_source_file(synthetic_cfg, caplog):
+    caplog.set_level(logging.DEBUG)
+    rows = files.rows([files.record()])
+    path = files.raw_folder(synthetic_cfg) / "orders_planted_name.xlsx"
+    files.write_xlsx(path, sheets={"PlantedSheet": rows})
+    loaders.intake(synthetic_cfg, files.column_map(), files.status_map())
+    logged = caplog.text + "\n".join(record.getMessage() for record in caplog.records)
+    assert "read 1 rows from file 0" in logged
+    for planted in ("orders_planted_name", "PlantedSheet"):
+        assert planted not in logged, planted
+
+
+def test_t1_14_report_text_masks_planted_values_in_file_and_sheet_names(synthetic_cfg):
+    rows = files.rows([files.record()])
+    path = files.raw_folder(synthetic_cfg) / f"{PLANTED_EMAIL}_orders.xlsx"
+    files.write_xlsx(path, sheets={files.PLANTED_PHONE: rows})
+    batch = loaders.intake(synthetic_cfg, files.column_map(), files.status_map())
+    text = report_text(synthetic_cfg.dataset_id, batch.report)
+    assert "[email]_orders.xlsx (sheet [phone]): 1 rows" in text
+    for planted in (PLANTED_EMAIL, files.PLANTED_PHONE):
+        assert planted not in text, planted
+
+
+def _no_header(cfg) -> None:
+    path = files.write_xlsx(
+        files.raw_folder(cfg) / f"{PLANTED_EMAIL}_orders.xlsx", [["Order Note"], ["made-up"]]
+    )
+    formats.read_export(path, 0, cfg, files.column_map())
+
+
+def _archive_member(cfg) -> None:
+    members = {
+        "2025-01.csv": files.csv_bytes(files.rows([files.record()])),
+        f"notes_{files.PLANTED_PHONE}.txt": b"made-up note",
+    }
+    path = files.write_zip(files.raw_folder(cfg) / "orders.zip", members)
+    formats.read_export(path, 0, cfg, files.column_map())
+
+
+def _unmapped_status(cfg) -> None:
+    rows = files.rows([files.record(status=PLANTED_EMAIL)])
+    files.write_csv(files.raw_folder(cfg) / "orders.csv", rows)
+    loaders.intake(cfg, files.column_map(), files.status_map())
+
+
+@pytest.mark.parametrize(
+    ("refuse", "error", "expected"),
+    [
+        (_no_header, FileContentRefused, "No header row with every required field was found in"
+         " the first 20 rows of {rel}, sheet Orders."),
+        (_archive_member, FileContentRefused, "The archive holds a file that is not accepted:"
+         " notes_[phone].txt."),
+        (_unmapped_status, UnmappedStatus, "Unmapped order status values: [email] (1). Add each"
+         " to config/status_maps/shopee.yaml as completed or removed (D1.2)."),
+    ],
+    ids=["no-header", "archive-member", "unmapped-status"],
+)  # fmt: skip
+def test_t1_14_refusal_messages_mask_planted_values(synthetic_cfg, refuse, error, expected):
+    with pytest.raises(error) as refusal:
+        refuse(synthetic_cfg)
+    shown = expected.format(rel=files.rel(synthetic_cfg, "[email]_orders.xlsx"))
+    assert str(refusal.value) == shown
+    assert refusal.value.message == shown
 
 
 @pytest.mark.parametrize(
