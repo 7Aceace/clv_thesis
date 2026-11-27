@@ -45,6 +45,3 @@ dist/
 .ruff_cache/
 .hypothesis/
 .import_linter_cache/
-
-# Context bundles built by scripts/context/build_context.py.
-.context/
