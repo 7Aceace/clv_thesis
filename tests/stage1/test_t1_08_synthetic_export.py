@@ -50,6 +50,33 @@ def _add_months(first: date, n: int) -> date:
     return date(k // 12, k % 12 + 1, 1)
 
 
+def _complete_months_in_files(rows: list[dict[str, str]]) -> list[str]:
+    """Months whose first and last day both lie between the first and last order dates."""
+    days = sorted(_created(r).date() for r in rows)
+    first, last = days[0], days[-1]
+    months = []
+    m = date(first.year, first.month, 1)
+    while m <= last:
+        nxt = _add_months(m, 1)
+        if first <= m and date.fromordinal(nxt.toordinal() - 1) <= last:
+            months.append(m.strftime("%Y-%m"))
+        m = nxt
+    return months
+
+
+def _first_orders(orders: dict, completed_only: bool) -> dict[str, tuple[datetime, str]]:
+    first: dict[str, tuple[datetime, str]] = {}
+    done = shopee_like.STATUS["completed"]
+    for order_id, lines in orders.items():
+        user = lines[0]["Username (Buyer)"].strip()
+        if not user or (completed_only and lines[0]["Order Status"] != done):
+            continue
+        key = (datetime.strptime(lines[0]["Order Creation Date"], DATE_FMT), order_id)
+        if user not in first or key < first[user]:
+            first[user] = key
+    return first
+
+
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict]:
     folder = tmp_path_factory.mktemp("shopee_like")
@@ -118,13 +145,13 @@ def test_t1_08_multi_line_orders_and_repeated_order_level_voucher(orders: dict) 
     assert repeated
 
 
-def test_t1_08_same_buyer_twice_on_one_day(orders: dict) -> None:
-    per_buyer_day = Counter(
-        (lines[0]["Username (Buyer)"], _created(lines[0]).date())
-        for lines in orders.values()
-        if lines[0]["Username (Buyer)"]
-    )
-    assert max(per_buyer_day.values()) >= 2
+def test_t1_08_same_buyer_twice_on_one_day(built: tuple[Path, dict], orders: dict) -> None:
+    _, manifest = built
+    planted = manifest["edge_cases"]["same_day_repeat"]
+    assert len(planted) == 2
+    assert all(order_id in orders for order_id in planted)
+    assert len({orders[o][0]["Username (Buyer)"] for o in planted}) == 1
+    assert len({_created(orders[o][0]).date() for o in planted}) == 1
 
 
 def test_t1_08_order_at_2330_on_each_split_cutoff(built: tuple[Path, dict], rows: list) -> None:
@@ -190,7 +217,9 @@ def test_t1_08_partial_first_and_last_month_and_36_complete(built, rows: list) -
     assert stamps[0].day > 1
     last = stamps[-1].date()
     assert date.fromordinal(last.toordinal() + 1).month == last.month
-    assert len(manifest["complete_months"]) >= 36
+    complete = _complete_months_in_files(rows)
+    assert len(complete) >= 36
+    assert complete == manifest["complete_months"]
 
 
 def test_t1_08_first_time_buyers_inside_each_holdout(built, orders: dict) -> None:
@@ -221,3 +250,21 @@ def test_t1_08_missing_recommended_column_fixture(built: tuple[Path, dict]) -> N
 def test_t1_08_personal_columns_hold_planted_fake_values(rows: list) -> None:
     for column in ("Receiver Name", "Phone Number", "Delivery Address"):
         assert all(r[column].startswith(shopee_like.PLANTED_PREFIXES[column]) for r in rows)
+
+
+def test_t1_08_marked_first_orders_are_each_buyers_first_order(built, orders) -> None:
+    _, manifest = built
+    first = _first_orders(orders, completed_only=False)
+    wrong = [
+        order_id
+        for order_id in manifest["edge_cases"]["new_buyers_every_month"]
+        if first[orders[order_id][0]["Username (Buyer)"].strip()][1] != order_id
+    ]
+    assert not wrong, f"{len(wrong)} marked first orders are not the buyer's first order"
+
+
+def test_t1_08_first_completed_purchase_in_every_complete_month(built, orders) -> None:
+    _, manifest = built
+    months = {day.strftime("%Y-%m") for day, _ in _first_orders(orders, True).values()}
+    missing = [m for m in manifest["complete_months"] if m not in months]
+    assert not missing, f"complete months without a first completed purchase: {missing}"

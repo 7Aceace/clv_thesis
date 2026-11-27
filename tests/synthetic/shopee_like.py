@@ -262,6 +262,7 @@ class _Builder:
         self.orders: list[dict] = []
         self.cases: dict[str, list[str]] = {}
         self.users: list[str] = []
+        self.first: dict[str, datetime] = {}
         self._n = 0
 
     def mark(self, case: str, key: str) -> None:
@@ -338,6 +339,7 @@ class _Builder:
                 cid += 1
                 user = f"syn_{cid:05d}{self.rng.choice('abcdefghjkmnpqrstuvwxyz')}"
                 t = self._time_on(self._random_day(lo, hi))
+                self.first[user] = t
                 first = True
                 while t <= COVER_END:
                     o = self.order(user, t, status=self._background_status(t))
@@ -362,7 +364,11 @@ class _Builder:
     def peaks(self) -> None:
         """Extra orders from existing buyers around 11.11, 12.12 and the June school opening.
 
-        Basis: thesis Section 3.2.9; Stage 1 SPEC Section 8.
+        A buyer counts as existing once their first order precedes the window, so a peak
+        order never moves a buyer's first purchase (Equations 24 and 26) or the count of
+        new customers in a holdout.
+
+        Basis: thesis Sections 3.2.3, 3.2.5 and 3.2.9; Stage 1 SPEC Section 8.
         """
         windows = (
             ("peak_11_11", 11, 9, 13, 40),
@@ -374,9 +380,10 @@ class _Builder:
                 lo, hi = datetime(year, month, d0), datetime(year, month, d1, 23, 59)
                 if lo < COVER_START or hi > COVER_END:
                     continue
+                existing = [u for u in self.users if self.first[u] < lo]
                 for _ in range(count):
                     day = self._random_day(lo, hi)
-                    o = self.order(self.rng.choice(self.users), self._time_on(day))
+                    o = self.order(self.rng.choice(existing), self._time_on(day))
                     self.mark(case, o["order_id"])
 
     def edge_cases(self) -> None:
@@ -550,8 +557,10 @@ def build(seed: int, path: str | Path) -> dict:
     """Write the synthetic export files into ``path`` and return the manifest.
 
     The manifest names the order IDs, months or files behind every edge case, so later tests
-    (T1.15, T1.16, T1.19 to T1.22) can assert exactly the planted counts. It holds made-up
-    values only and is also written as ``manifest.json``.
+    (T1.15, T1.16, T1.19 to T1.22) can assert exactly the planted counts. Those counts cover
+    the planted orders only: the background also produces removed statuses, so an R2 test
+    counts them from the files. The manifest holds made-up values only and is also written
+    as ``manifest.json``.
 
     Basis: Stage 1 SPEC Section 8; T1.08.
     """
@@ -617,5 +626,7 @@ def build(seed: int, path: str | Path) -> dict:
         "n_rows": {"a": len(rows_a), "b": len(rows_b), "csv": len(rows_all)},
         "edge_cases": {k: sorted(set(v)) for k, v in sorted(b.cases.items())},
     }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (out / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     return manifest
