@@ -22,7 +22,7 @@ DATE_FMT = "%Y-%m-%d %H:%M"
 
 
 def _csv_rows(folder: Path) -> list[dict[str, str]]:
-    raw = (folder / "shopee_like.csv").read_bytes()
+    raw = (folder / "fixtures" / "shopee_like.csv").read_bytes()
     text = raw.removeprefix(b"\xef\xbb\xbf").decode("utf-8")
     return list(csv.DictReader(io.StringIO(text), delimiter=";"))
 
@@ -99,16 +99,17 @@ def orders(rows: list[dict[str, str]]) -> dict[str, list[dict[str, str]]]:
 def test_t1_08_same_seed_gives_identical_bytes(tmp_path: Path) -> None:
     shopee_like.build(SEED, tmp_path / "one")
     shopee_like.build(SEED, tmp_path / "two")
-    names = sorted(p.name for p in (tmp_path / "one").iterdir())
+    one, two = tmp_path / "one", tmp_path / "two"
+    names = sorted(p.relative_to(one).as_posix() for p in one.rglob("*") if p.is_file())
     assert names == sorted(shopee_like.FILES)
     for name in names:
-        assert (tmp_path / "one" / name).read_bytes() == (tmp_path / "two" / name).read_bytes()
+        assert (one / name).read_bytes() == (two / name).read_bytes(), name
 
 
 def test_t1_08_another_seed_gives_another_export(built: tuple[Path, dict], tmp_path: Path) -> None:
     shopee_like.build(SEED + 1, tmp_path)
-    assert (tmp_path / "shopee_like.csv").read_bytes() != (
-        built[0] / "shopee_like.csv"
+    assert (tmp_path / "fixtures" / "shopee_like.csv").read_bytes() != (
+        built[0] / "fixtures" / "shopee_like.csv"
     ).read_bytes()
 
 
@@ -126,7 +127,7 @@ def test_t1_08_headers_title_rows_bom_and_semicolons(built: tuple[Path, dict]) -
         rows = _xlsx_rows(folder / name)
         assert [c for c in rows[0] if c is not None] == [shopee_like.TITLE_ROWS[0][0]]
         assert list(rows[2]) == shopee_like.HEADERS
-    raw = (folder / "shopee_like.csv").read_bytes()
+    raw = (folder / "fixtures" / "shopee_like.csv").read_bytes()
     assert raw.startswith(b"\xef\xbb\xbf")
     first_line = raw[3:].split(b"\r\n", 1)[0].decode("utf-8")
     assert first_line.split(";") == shopee_like.HEADERS
@@ -172,7 +173,7 @@ def test_t1_08_every_removed_status_and_the_unknown_one(built: tuple[Path, dict]
     for key in ("completed", "cancelled", "returned", "refunded", "unpaid", "in_transit"):
         assert shopee_like.STATUS[key] in seen, key
     assert shopee_like.UNKNOWN_STATUS not in seen
-    unknown = _xlsx_records(folder / "shopee_like_unknown_status.xlsx", 0)
+    unknown = _xlsx_records(folder / "fixtures" / "shopee_like_unknown_status.xlsx", 0)
     assert sum(r["Order Status"] == shopee_like.UNKNOWN_STATUS for r in unknown) >= 1
 
 
@@ -242,7 +243,7 @@ def test_t1_08_first_time_buyers_inside_each_holdout(built, orders: dict) -> Non
 
 def test_t1_08_missing_recommended_column_fixture(built: tuple[Path, dict]) -> None:
     folder, _ = built
-    header = _xlsx_rows(folder / "shopee_like_missing_sku.xlsx")[0]
+    header = _xlsx_rows(folder / "fixtures" / "shopee_like_missing_sku.xlsx")[0]
     assert "SKU Reference No." not in header
     assert len(header) == 59
 
@@ -268,3 +269,9 @@ def test_t1_08_first_completed_purchase_in_every_complete_month(built, orders) -
     months = {day.strftime("%Y-%m") for day, _ in _first_orders(orders, True).values()}
     missing = [m for m in manifest["complete_months"] if m not in months]
     assert not missing, f"complete months without a first completed purchase: {missing}"
+
+
+def test_t1_08_only_the_two_export_workbooks_sit_at_the_top(built: tuple[Path, dict]) -> None:
+    folder, _ = built
+    top = sorted(p.name for p in folder.iterdir() if p.is_file())
+    assert top == ["shopee_like_a.xlsx", "shopee_like_b.xlsx"]

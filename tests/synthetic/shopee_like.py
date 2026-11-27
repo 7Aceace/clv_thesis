@@ -9,15 +9,18 @@ seller's export, copied character for character.
 (T1.08). One ``random.Random(seed)`` drives a fixed generation order; workbook properties and
 the timestamps of every zip entry inside each ``.xlsx`` are fixed values, never the clock.
 
-Files written into ``path`` (``FILES``):
+Files written into ``path`` (``FILES``, relative to ``path``). Only the two export workbooks
+sit at the top, so a dataset folder read without recursion takes the export and nothing else.
+The copy, the single-purpose fixtures and the manifest sit in ``fixtures/`` (SD-65; thesis
+Section 3.2.2: no dataset is pooled with a copy of itself):
 
-    shopee_like_a.xlsx               window A, 15 Jun 2021 to 30 Jun 2023, two title rows
-    shopee_like_b.xlsx               window B, 1 May 2023 to 9 Jan 2025, two title rows
-    shopee_like.csv                  every order once, UTF-8 byte-order mark, semicolons
-    shopee_like_unknown_status.xlsx  separate fixture holding one unknown status value
-    shopee_like_missing_sku.xlsx     separate fixture without "SKU Reference No."
-    shopee_like_completed_only.xlsx  Completed orders only, so R2 removes nothing
-    manifest.json                    the order IDs or months behind each edge case
+    shopee_like_a.xlsx                        window A, 15 Jun 2021 to 30 Jun 2023, two title rows
+    shopee_like_b.xlsx                        window B, 1 May 2023 to 9 Jan 2025, two title rows
+    fixtures/shopee_like.csv                  every order once, UTF-8 byte-order mark, semicolons
+    fixtures/shopee_like_unknown_status.xlsx  separate fixture holding one unknown status value
+    fixtures/shopee_like_missing_sku.xlsx     separate fixture without "SKU Reference No."
+    fixtures/shopee_like_completed_only.xlsx  Completed orders only, so R2 removes nothing
+    fixtures/manifest.json                    the order IDs or months behind each edge case
 
 Edge cases (``EDGE_CASES``; Stage 1 SPEC Section 8 and the member plan, Section 3):
 
@@ -185,14 +188,15 @@ EDGE_CASES = (
     "completed_only_export",
 )
 
+FIXTURES_DIR = "fixtures"
 FILES = (
     "shopee_like_a.xlsx",
     "shopee_like_b.xlsx",
-    "shopee_like.csv",
-    "shopee_like_unknown_status.xlsx",
-    "shopee_like_missing_sku.xlsx",
-    "shopee_like_completed_only.xlsx",
-    "manifest.json",
+    "fixtures/shopee_like.csv",
+    "fixtures/shopee_like_unknown_status.xlsx",
+    "fixtures/shopee_like_missing_sku.xlsx",
+    "fixtures/shopee_like_completed_only.xlsx",
+    "fixtures/manifest.json",
 )
 
 PLANTED_PREFIXES = {
@@ -590,19 +594,21 @@ def build(seed: int, path: str | Path) -> dict:
 
     _write_xlsx(out / "shopee_like_a.xlsx", rows_a, HEADERS, title_rows=True)
     _write_xlsx(out / "shopee_like_b.xlsx", rows_b, HEADERS, title_rows=True)
-    _write_csv(out / "shopee_like.csv", rows_all)
+    side = out / FIXTURES_DIR
+    side.mkdir(exist_ok=True)
+    _write_csv(side / "shopee_like.csv", rows_all)
 
     small = b.orders[:50]
     unknown_rows: list[dict] = []
     for i, o in enumerate(small):
         unknown_rows += b.rows(o, status_text=UNKNOWN_STATUS if i == 0 else None)
     b.mark("unknown_status", small[0]["order_id"])
-    _write_xlsx(out / "shopee_like_unknown_status.xlsx", unknown_rows, HEADERS, False)
+    _write_xlsx(side / "shopee_like_unknown_status.xlsx", unknown_rows, HEADERS, False)
     no_sku = [h for h in HEADERS if h != "SKU Reference No."]
     sku_rows = [r for o in small for r in b.rows(o)]
-    _write_xlsx(out / "shopee_like_missing_sku.xlsx", sku_rows, no_sku, False)
+    _write_xlsx(side / "shopee_like_missing_sku.xlsx", sku_rows, no_sku, False)
     done = [r for o in b.orders if o["status"] == "completed" for r in b.rows(o)]
-    _write_xlsx(out / "shopee_like_completed_only.xlsx", done, HEADERS, True)
+    _write_xlsx(side / "shopee_like_completed_only.xlsx", done, HEADERS, True)
 
     complete = [m.strftime("%Y-%m") for m in _complete_months()]
     b.cases.update(
@@ -610,10 +616,10 @@ def build(seed: int, path: str | Path) -> dict:
             "partial_first_month": [COVER_START.strftime("%Y-%m")],
             "partial_last_month": [COVER_END.strftime("%Y-%m")],
             "title_rows": ["shopee_like_a.xlsx", "shopee_like_b.xlsx"],
-            "csv_bom_semicolon": ["shopee_like.csv"],
+            "csv_bom_semicolon": ["fixtures/shopee_like.csv"],
             "complete_months": complete,
-            "missing_recommended_col": ["shopee_like_missing_sku.xlsx"],
-            "completed_only_export": ["shopee_like_completed_only.xlsx"],
+            "missing_recommended_col": ["fixtures/shopee_like_missing_sku.xlsx"],
+            "completed_only_export": ["fixtures/shopee_like_completed_only.xlsx"],
         }
     )
     manifest = {
@@ -626,7 +632,7 @@ def build(seed: int, path: str | Path) -> dict:
         "n_rows": {"a": len(rows_a), "b": len(rows_b), "csv": len(rows_all)},
         "edge_cases": {k: sorted(set(v)) for k, v in sorted(b.cases.items())},
     }
-    (out / "manifest.json").write_text(
+    (side / "manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     return manifest
