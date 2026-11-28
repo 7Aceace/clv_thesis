@@ -355,7 +355,8 @@ def test_csv_row_with_an_unquoted_delimiter_refused(synthetic_cfg):
         cells = [*(str(line[h]) for h in base), address, "Completed"]
         lines.append(",".join(cells))  # the comma inside the address is not quoted
     path = files.raw_folder(synthetic_cfg) / "orders.csv"
-    path.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+    # bytes, not text: text mode on Windows would turn each "\r\n" into "\r\r\n"
+    path.write_bytes(("\r\n".join(lines) + "\r\n").encode("utf-8"))
     with pytest.raises(FileContentRefused) as refusal:
         _intake(synthetic_cfg)
     message = str(refusal.value)
