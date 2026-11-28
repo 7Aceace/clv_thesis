@@ -1,0 +1,81 @@
+# Stage 1 frame contracts: the canonical frame and the loader protocol
+
+This file states two contracts that cross from Ayes's S1.3 to the increments of Ecie and Andre. Hand-off H-07 of the dependency register asks for the canonical frame in a repository file before code builds on it, and hand-off H-08 asks for the loader protocol that every loader follows. Until now both lived only in the Stage 1 build specification, Sections 4.3 and 4.4, which is not in the repository. A change to either contract is agreed at the review of the increment that produces it.
+
+## 1. The canonical frame (S1.3 to S1.4)
+
+`stage1.loaders.<name>.load(cfg)` returns a `CanonicalBatch` whose `frame` is the canonical frame. It holds one row for every export line whose mapped cells are not all empty. Nothing in it is cleaned: rules R1 to R4 of S1.4 remove rows, and each removal is counted in the ledger.
+
+| Column | Type in memory | Values |
+|---|---|---|
+| `order_id` | text (`object` dtype) | 1 to 64 characters, or `None` when the cell is empty; R1 removes the row |
+| `customer_key` | text (`object` dtype) | 64 lower-case hexadecimal characters, or `None` when the username is empty after normalization; R1 removes the row |
+| `order_timestamp` | text | `YYYY-MM-DDTHH:MM:SS`, local time in `dataset.timezone`, without a zone |
+| `order_status` | text | `completed` or `removed`; R2 removes `removed`. `None` only in a row that R1 removes |
+| `quantity` | `Int64` | any integer; zero and negative values pass to R4 |
+| `line_net_value` | `Int64` | minor units; zero and negative values pass to R4 |
+| `sku_id` | text | or `None` |
+| `product_category` | text | or `None` |
+| `returned_quantity` | `Int64` | 0 or more, or null |
+| `platform_voucher_value` | `Int64` | minor units, 0 or more, or null |
+| `seller_voucher_value` | `Int64` | minor units, 0 or more, or null |
+| `bundle_discount_value` | `Int64` | minor units, 0 or more, or null |
+| `coin_cashback_value` | `Int64` | minor units, 0 or more, or null |
+| `card_discount_value` | `Int64` | minor units, 0 or more, or null |
+| `delivery_province` | text | from a province-level column only (D1.10), or `None` |
+| `order_completed_timestamp` | text | as `order_timestamp`, or `None` |
+| `_src_file` | `int64` | index of the source file in sorted order across the dataset's files; each archive member counts as one file |
+| `_src_sheet` | text | the sheet name of a workbook, or `None` for a text file |
+| `_src_row` | `int64` | 1-based row number in the source sheet or file, title rows and the header included |
+
+Rules of the frame:
+
+1. The columns come in the order above, and every one is always present. A recommended field that the column map lacks, or that some file lacks, is an all-null column, and its dependent is listed in `report.features_disabled` (build specification Section 4.3).
+2. No frame has a `username` column or any column outside this table. The column names contain none of the personal-data words that T1.14 checks.
+3. Text columns hold Python `None` for a missing value, so `customer_key is None` is the R1 test. `Int64` columns hold `pd.NA`. In a row whose `order_id` or `customer_key` is `None`, the other required fields may be empty too (`None` or `pd.NA`), because R1 removes that row before any other rule reads it (SD-52). In every other row the required fields are filled.
+4. `frame.attrs["money_levels"]` maps each money column that the column map resolves to `line` or `order`. S1.5 takes an `order` value once per order, not once per line.
+5. Exact duplicates of a canonical line stay in the frame, including those from two exports whose date ranges overlap. R3 removes them, and `_src_file` lets R3 count duplicates inside one file apart from duplicates across files.
+6. `line_no` is assigned after R3, as the 1-based rank within `order_id` ordered by (`_src_file`, `_src_sheet`, `_src_row`). The three helper columns are never written to a table.
+7. Money follows SD-4. `line_net_value` holds deal price times quantity minus line-level seller-funded discounts; seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5). Ecie accepts or rejects SD-4 at the S1.5 plan review (H-10), and the Shopee column map follows that answer.
+
+## 2. The field report
+
+`CanonicalBatch.report` is a `FieldReport` with counts and labels only:
+
+| Field | Meaning |
+|---|---|
+| `files` | one entry per sheet or text file: `rel_path`, `file_sha256`, `sheet`, `rows_read` |
+| `present` | canonical fields that resolve in every file, `username` included |
+| `features_disabled` | dependents of missing recommended fields, sorted |
+| `warnings` | one line per missing recommended field |
+| `money_cells_rounded` | money values that rounding to the minor unit changed (SD-11) |
+| `case_fold_collisions` | how many keys would merge if usernames were also case-folded (D1.3) |
+| `status_counts` | raw status label to row count; rows without a status, which R1 removes, are not counted |
+
+## 3. The loader protocol (S1.3 to S1.8)
+
+Every loader module `stage1/loaders/<name>.py` exposes
+
+```python
+def load(cfg: DatasetConfig, *, config_dir: Path | None = None) -> CanonicalBatch
+```
+
+`stage1/loaders/__init__.py` holds the shared parts:
+
+| Name | Job |
+|---|---|
+| `CanonicalBatch(frame, report)` | the return value of every loader |
+| `Loader` | the protocol above |
+| `intake(cfg, column_map, status_map)` | the shared sequence: custodian guard, dataset key, declared-coverage check, export files, `formats.read_export` for each file, `canonical.to_canonical` |
+| `check_declared_coverage(cfg)` | refuses declared ranges that leave a gap (SD-16) |
+| `get_loader(cfg)` | returns the `load` of the module named by `cfg.loader` |
+
+A public loader (S1.8) reads its maps with `config.load_column_map` and `config.load_status_map`, calls `intake`, and adds only what its source needs, such as the benchmark cut of `orii_bench`. It registers its module name in the `_MODULES` table of `stage1/loaders/__init__.py`. Until then `get_loader` refuses that loader with a `ConfigError` that names S1.8. CDNOW bypasses intake and cleaning, and still returns a `CanonicalBatch`.
+
+## 4. To agree
+
+| Item | With | When |
+|---|---|---|
+| The columns, types and missing-value forms of Section 1 | Ecie (S1.4) | S1.4 plan review, 26 Nov |
+| SD-4 and the meaning of `money_levels` | Ecie (S1.5) | S1.5 plan review (H-10) |
+| The loader protocol of Section 3 | Ecie (S1.8a, S1.8b), Andre (S1.8c) | S1.3 pull request review |
