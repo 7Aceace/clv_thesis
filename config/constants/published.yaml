@@ -1,0 +1,26 @@
+cdnow:
+  parameter_tolerance_relative: 0.01 # Stage 2 SPEC §6, D2.1
+  log_lik_tolerance: 0.5 # Stage 2 SPEC §6, D2.1
+  pareto_nbd:
+    log_lik: -9595.0
+    r: 0.5533
+    alpha: 10.5773
+    s: 0.6064
+    beta: 11.6736
+    source:
+      log_lik: "[21] Fader, Hardie & Lee (2005), Table 2, printed p. 281"
+      parameters: "[50] Fader, Hardie & Lee (2005), A Note on Implementing the Pareto/NBD Model in MATLAB, §3, PDF p. 3; no table. Rounded cross-check: [21], Table 2, printed p. 281"
+    thesis: "docs/ApprovedThesis.pdf, §3.2.1.3, PDF p. 76"
+  bg_nbd:
+    log_lik: -9582.4
+    thesis_printed_log_lik: -9682.4
+    r: 0.243
+    alpha: 4.414
+    a: 0.793
+    b: 2.426
+    source: "[21] Fader, Hardie & Lee (2005), Table 2, printed p. 281"
+    thesis: "docs/ApprovedThesis.pdf, §3.2.1.3, PDF p. 77; C-01 fixes the printed log-likelihood"
+  sample:
+    customers: 2357
+    zero_repeat_calibration: 1411
+    source: "docs/ApprovedThesis.pdf, §3.2.1.3, PDF p. 76"
