@@ -9,6 +9,8 @@ from datetime import date, datetime
 
 import pandas as pd
 
+from clvpipe.core.errors import IntegrityFailure
+
 _INPUT_COLUMNS = ("customer_key", "occasion_date", "value_minor")
 _OUTPUT_COLUMNS = (
     "customer_key",
@@ -42,7 +44,7 @@ def _day(value: DayLike) -> pd.Timestamp:
 def _validate_occasions(occasions: pd.DataFrame) -> pd.DataFrame:
     """Validate and canonicalise the occasions-frame contract.
 
-    Basis: Table 3.5; D1.7.
+    Basis: c44; Table 3.5; D1.7.
     """
     missing = [column for column in _INPUT_COLUMNS if column not in occasions]
     if missing:
@@ -52,8 +54,10 @@ def _validate_occasions(occasions: pd.DataFrame) -> pd.DataFrame:
     if getattr(frame["occasion_date"].dt, "tz", None) is not None:
         raise ValueError("occasion_date must be timezone-naive local dates.")
     frame["occasion_date"] = frame["occasion_date"].dt.normalize()
-    if frame.isna().any().any() or (frame["value_minor"] <= 0).any():
-        raise ValueError("Occasions need non-null keys, dates and positive value_minor values.")
+    if frame.isna().any().any() or (frame["value_minor"] < 0).any():
+        raise ValueError(
+            "Occasions need non-null keys, dates and values, and non-negative value_minor values."
+        )
     if frame.duplicated(["customer_key", "occasion_date"]).any():
         raise ValueError("Occasions must contain at most one row per customer-day.")
     return frame.sort_values(["customer_key", "occasion_date"], kind="stable")
@@ -68,9 +72,10 @@ def rfm_t(
 ) -> pd.DataFrame:
     """Compute RFM-T, conventional RFM, and optional holdout counts.
 
-    Amounts are converted from integer minor units to currency units. Customers first
-    seen in the holdout are excluded. ``y`` is present only when ``holdout_end`` is given.
-    Basis: Equations 2, 3, 11 to 14; Table 3.5; D1.7.
+    Amounts are converted from integer minor units to currency units. Zero-valued occasions
+    are valid; negative values are refused. Customers first seen in the holdout are excluded.
+    ``y`` is present only when ``holdout_end`` is given.
+    Basis: c44; Equations 2, 3, 11 to 14; Table 3.5; D1.7.
     """
     if minor_unit_exp < 0:
         raise ValueError("minor_unit_exp must be non-negative.")
@@ -113,14 +118,32 @@ def rfm_t(
             "monetary_conv": total_minor / n / scale,
         }
     )
+    reference = reference.set_index("customer_key")
+    if (
+        len(reference) != len(result)
+        or not reference.index.isin(result.index).all()
+        or not result.index.isin(reference.index).all()
+    ):
+        raise IntegrityFailure(
+            "rfm_t_library_crosscheck",
+            "the independent and PyMC-Marketing customer sets differ",
+        )
     if holdout_end is not None:
-        result["y"] = reference.set_index("customer_key")["y"].reindex(result.index, fill_value=0)
-    for column in _INDEPENDENT_COLUMNS:
-        difference = (
-            result[column] - reference.set_index("customer_key")[column].reindex(result.index)
-        ).abs()
+        result["y"] = reference["y"].reindex(result.index, fill_value=0)
+    library_v1_amt = total_minor / scale - reference["x"].reindex(result.index) * reference[
+        "m_x_amt"
+    ].reindex(result.index)
+    library_values = {
+        column: reference[column].reindex(result.index) for column in _INDEPENDENT_COLUMNS
+    }
+    library_values["v1_amt"] = library_v1_amt
+    for column, library_value in library_values.items():
+        difference = (result[column] - library_value).abs()
         if difference.gt(1e-9).any():
-            raise RuntimeError(f"Independent and PyMC-Marketing RFM-T values differ for {column}.")
+            raise IntegrityFailure(
+                "rfm_t_library_crosscheck",
+                f"independent and PyMC-Marketing values differ for {column} by more than 1e-9",
+            )
     result = result.reset_index()
     columns = _OUTPUT_COLUMNS if holdout_end is not None else _OUTPUT_COLUMNS[:-1]
     dtypes = {"x": "int64", "frequency_conv": "int64"}

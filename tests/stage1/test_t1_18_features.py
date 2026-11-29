@@ -5,6 +5,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from clvpipe.core.errors import IntegrityFailure
+from clvpipe.stage1 import features
 from clvpipe.stage1.features import rfm_t, rfm_t_reference
 
 
@@ -63,31 +65,105 @@ def test_t1_18_counts_only_existing_customers_in_holdout() -> None:
 
 
 def test_t1_18_independent_matches_library() -> None:
-    """Compare the independent calculations with PyMC-Marketing to 1e-9."""
+    """Compare independent RFM-T values with PyMC-Marketing to 1e-9.
+
+    The single same-day row represents already-collapsed source lines; the extra column is ignored.
+    """
     occasions = pd.DataFrame(
         {
-            "customer_key": ["a", "a", "a", "new"],
+            "customer_key": [
+                "repeat",
+                "repeat",
+                "repeat",
+                "repeat",
+                "single-zero",
+                "same-day",
+                "new",
+            ],
             "occasion_date": [
                 "2024-01-01",
                 "2024-01-15",
+                "2024-01-31",
                 "2024-02-01",
+                "2024-01-31",
+                "2024-01-15",
                 "2024-02-05",
             ],
-            "value_minor": [10000, 2500, 4000, 3000],
+            "value_minor": [10000, 2500, 4000, 3000, 0, 5000, 3000],
+            "source_line_count": [1, 1, 1, 1, 1, 2, 1],
         }
     )
-    independent = rfm_t(occasions, "2024-01-31", "2024-02-10", minor_unit_exp=2).set_index(
+    independent = rfm_t(occasions, "2024-01-31", "2024-02-10", minor_unit_exp=0).set_index(
         "customer_key"
     )
-    library = rfm_t_reference(occasions, "2024-01-31", "2024-02-10", minor_unit_exp=2).set_index(
+    library = rfm_t_reference(occasions, "2024-01-31", "2024-02-10", minor_unit_exp=0).set_index(
         "customer_key"
     )
 
-    assert independent.index.tolist() == library.index.tolist() == ["a"]
+    assert (
+        independent.index.tolist()
+        == library.index.tolist()
+        == [
+            "repeat",
+            "same-day",
+            "single-zero",
+        ]
+    )
+    assert independent.loc["repeat", "x"] == 2
+    assert independent.loc["repeat", "y"] == 1
+    assert independent.loc["single-zero", "x"] == 0
+    assert independent.loc["single-zero", "v1_amt"] == 0
+    assert independent.loc["single-zero", "monetary_conv"] == 0
+    assert independent.loc["same-day", "x"] == 0
+    assert independent["frequency_conv"].dtype == "int64"
+    assert "source_line_count" not in independent
+
+    calibration_total = (
+        occasions.loc[occasions["occasion_date"] <= "2024-01-31"]
+        .groupby("customer_key")["value_minor"]
+        .sum()
+    )
+    library_v1_amt = calibration_total - library["x"] * library["m_x_amt"]
     for column in ("x", "t_x", "t_cal", "m_x_amt", "y"):
         assert independent[column].to_numpy() == pytest.approx(
             library[column].to_numpy(), abs=1e-9, rel=0
         )
+    assert independent["v1_amt"].to_numpy() == pytest.approx(
+        library_v1_amt.to_numpy(), abs=1e-9, rel=0
+    )
+
+
+def test_t1_18_independent_library_mismatch_raises_integrity_failure(monkeypatch) -> None:
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a", "a"],
+            "occasion_date": ["2024-01-01", "2024-01-15"],
+            "value_minor": [100, 200],
+        }
+    )
+    original = features._library_rfm_t
+
+    def mismatched_library(*args, **kwargs):
+        result = original(*args, **kwargs)
+        result.loc[0, "x"] += 1
+        return result
+
+    monkeypatch.setattr(features, "_library_rfm_t", mismatched_library)
+    with pytest.raises(IntegrityFailure, match="rfm_t_library_crosscheck"):
+        rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
+
+
+def test_t1_18_rejects_negative_value_minor() -> None:
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a"],
+            "occasion_date": ["2024-01-01"],
+            "value_minor": [-1],
+        }
+    )
+
+    with pytest.raises(ValueError, match="non-negative value_minor"):
+        rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
 
 
 def test_t1_18_minor_unit_exponent_zero() -> None:
