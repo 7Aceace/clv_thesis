@@ -60,3 +60,4 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S"]   # S flags eval, pickle and sim
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]   # tests check results with plain assert statements
+"ctx_patch_2026-11-25.py" = ["E501"]   # embeds source documents and long hashes verbatim
