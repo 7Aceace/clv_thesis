@@ -1,4 +1,7 @@
-"""T1.14: no personal column or value reaches a frame, the field report, a log or a message.
+"""T1.14: unmapped personal columns and their cells never reach a frame, the field report or a
+log, and a column map that names a personal field or reads the province from an address column
+is refused. File names, sheet names, archive members and status labels reach the report and
+refusals as given, with emails and Philippine mobile numbers in them masked.
 
 Basis: 3.3.1; Section 4.5; SD-33; SD-63.
 """
@@ -94,7 +97,7 @@ def test_t1_14_logs_name_no_source_file(synthetic_cfg, caplog):
         assert planted not in logged, planted
 
 
-def test_t1_14_report_text_masks_planted_values_in_file_and_sheet_names(synthetic_cfg):
+def test_t1_14_report_text_masks_email_and_phone_in_file_and_sheet_names(synthetic_cfg):
     rows = files.rows([files.record()])
     path = files.raw_folder(synthetic_cfg) / f"{PLANTED_EMAIL}_orders.xlsx"
     files.write_xlsx(path, sheets={files.PLANTED_PHONE: rows})
@@ -139,7 +142,7 @@ def _unmapped_status(cfg) -> None:
     ],
     ids=["no-header", "archive-member", "unmapped-status"],
 )  # fmt: skip
-def test_t1_14_refusal_messages_mask_planted_values(synthetic_cfg, refuse, error, expected):
+def test_t1_14_refusal_messages_mask_email_and_phone(synthetic_cfg, refuse, error, expected):
     with pytest.raises(error) as refusal:
         refuse(synthetic_cfg)
     shown = expected.format(rel=files.rel(synthetic_cfg, "[email]_orders.xlsx"))
