@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
-from clvpipe.stage1.features import rfm_t
+from clvpipe.stage1.features import rfm_t, rfm_t_reference
 
 
 def test_t1_18_worked_example() -> None:
@@ -19,24 +20,28 @@ def test_t1_18_worked_example() -> None:
             "value_minor": [70000, 40000, 120000],
         }
     )
-    result = rfm_t(occasions, "2024-06-30")
+    result = rfm_t(occasions, "2024-06-30", minor_unit_exp=2)
     alpha = result.set_index("customer_key").loc["syn_alpha"]
     beta = result.set_index("customer_key").loc["syn_beta"]
 
     assert alpha["x"] == 1
     assert alpha["t_x"] == 8.0
-    assert alpha["t_cal"] == 24.571428571428573
-    assert alpha["m_x_amt"] == 400.0
-    assert alpha["v1_amt"] == 700.0
-    assert alpha["recency_conv"] == 16.571428571428573
+    assert alpha["t_cal"] == pytest.approx(24.571428571428573, abs=1e-9, rel=0)
+    assert alpha["m_x_amt"] == pytest.approx(400.0, abs=1e-9, rel=0)
+    assert alpha["v1_amt"] == pytest.approx(700.0, abs=1e-9, rel=0)
+    assert alpha["recency_conv"] == pytest.approx(16.571428571428573, abs=1e-9, rel=0)
     assert alpha["frequency_conv"] == 2
-    assert alpha["monetary_conv"] == 550.0
-    assert alpha["y"] == 0
+    assert alpha["monetary_conv"] == pytest.approx(550.0, abs=1e-9, rel=0)
+    assert "y" not in result
 
     assert beta["x"] == 0
-    assert beta["t_x"] == 0.0
-    assert beta["m_x_amt"] == 0.0
+    assert beta["t_x"] == pytest.approx(0.0, abs=1e-9, rel=0)
+    assert beta["t_cal"] == pytest.approx(19.571428571428573, abs=1e-9, rel=0)
+    assert beta["m_x_amt"] == pytest.approx(0.0, abs=1e-9, rel=0)
+    assert beta["v1_amt"] == pytest.approx(1200.0, abs=1e-9, rel=0)
+    assert beta["recency_conv"] == pytest.approx(19.571428571428573, abs=1e-9, rel=0)
     assert beta["frequency_conv"] == 1
+    assert beta["monetary_conv"] == pytest.approx(1200.0, abs=1e-9, rel=0)
 
 
 def test_t1_18_counts_only_existing_customers_in_holdout() -> None:
@@ -51,7 +56,85 @@ def test_t1_18_counts_only_existing_customers_in_holdout() -> None:
             "value_minor": [100, 200, 300],
         }
     )
-    result = rfm_t(occasions, "2024-01-31", "2024-02-29")
+    result = rfm_t(occasions, "2024-01-31", "2024-02-29", minor_unit_exp=2)
 
     assert result["customer_key"].tolist() == ["a"]
     assert result.loc[0, "y"] == 1
+
+
+def test_t1_18_independent_matches_library() -> None:
+    """Compare the independent calculations with PyMC-Marketing to 1e-9."""
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a", "a", "a", "new"],
+            "occasion_date": [
+                "2024-01-01",
+                "2024-01-15",
+                "2024-02-01",
+                "2024-02-05",
+            ],
+            "value_minor": [10000, 2500, 4000, 3000],
+        }
+    )
+    independent = rfm_t(occasions, "2024-01-31", "2024-02-10", minor_unit_exp=2).set_index(
+        "customer_key"
+    )
+    library = rfm_t_reference(occasions, "2024-01-31", "2024-02-10", minor_unit_exp=2).set_index(
+        "customer_key"
+    )
+
+    assert independent.index.tolist() == library.index.tolist() == ["a"]
+    for column in ("x", "t_x", "t_cal", "m_x_amt", "y"):
+        assert independent[column].to_numpy() == pytest.approx(
+            library[column].to_numpy(), abs=1e-9, rel=0
+        )
+
+
+def test_t1_18_minor_unit_exponent_zero() -> None:
+    """Scale zero-decimal currency values without applying a default cents divisor."""
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a", "a"],
+            "occasion_date": ["2024-01-01", "2024-01-08"],
+            "value_minor": [70000, 40000],
+        }
+    )
+    result = rfm_t(occasions, "2024-01-31", minor_unit_exp=0).iloc[0]
+
+    assert result["m_x_amt"] == pytest.approx(40000.0, abs=1e-9, rel=0)
+    assert result["v1_amt"] == pytest.approx(70000.0, abs=1e-9, rel=0)
+    assert result["monetary_conv"] == pytest.approx(55000.0, abs=1e-9, rel=0)
+
+
+def test_t1_18_empty_holdout_and_empty_calibration_shapes() -> None:
+    """Omit y without a holdout and preserve typed columns for empty calibration."""
+    calibration_occasions = pd.DataFrame(
+        {
+            "customer_key": ["a"],
+            "occasion_date": ["2024-01-01"],
+            "value_minor": [100],
+        }
+    )
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a"],
+            "occasion_date": ["2024-02-01"],
+            "value_minor": [100],
+        }
+    )
+    no_holdout = rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
+    empty_holdout = rfm_t(calibration_occasions, "2024-01-31", "2024-02-01", minor_unit_exp=2)
+    empty_calibration = rfm_t(occasions, "2024-01-31", "2024-02-01", minor_unit_exp=2)
+    empty_library_calibration = rfm_t_reference(
+        occasions, "2024-01-31", "2024-02-01", minor_unit_exp=2
+    )
+
+    assert "y" not in no_holdout
+    assert empty_holdout.loc[0, "y"] == 0
+    assert empty_calibration["x"].dtype == "int64"
+    assert empty_calibration["frequency_conv"].dtype == "int64"
+    assert empty_calibration["y"].dtype == "int64"
+    assert empty_calibration["t_cal"].dtype == "float64"
+    assert empty_library_calibration["x"].dtype == "int64"
+    assert empty_library_calibration["y"].dtype == "int64"
+    assert empty_library_calibration["t_cal"].dtype == "float64"

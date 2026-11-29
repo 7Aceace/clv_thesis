@@ -22,6 +22,8 @@ _OUTPUT_COLUMNS = (
     "monetary_conv",
     "y",
 )
+_LIBRARY_COLUMNS = ("customer_key", "x", "t_x", "t_cal", "m_x_amt")
+_INDEPENDENT_COLUMNS = ("x", "t_x", "t_cal", "m_x_amt")
 
 DayLike = str | date | datetime | pd.Timestamp
 
@@ -62,12 +64,12 @@ def rfm_t(
     calib_end: DayLike,
     holdout_end: DayLike | None = None,
     *,
-    minor_unit_exp: int = 2,
+    minor_unit_exp: int,
 ) -> pd.DataFrame:
     """Compute RFM-T, conventional RFM, and optional holdout counts.
 
     Amounts are converted from integer minor units to currency units. Customers first
-    seen in the holdout are excluded; with no holdout, every returned ``y`` is zero.
+    seen in the holdout are excluded. ``y`` is present only when ``holdout_end`` is given.
     Basis: Equations 2, 3, 11 to 14; Table 3.5; D1.7.
     """
     if minor_unit_exp < 0:
@@ -80,9 +82,16 @@ def rfm_t(
     frame = _validate_occasions(occasions)
     calibration = frame.loc[frame["occasion_date"] <= calibration_end].copy()
     if calibration.empty:
-        return pd.DataFrame(columns=_OUTPUT_COLUMNS)
+        return _empty_result(include_y=holdout_end is not None)
 
     scale = 10**minor_unit_exp
+    reference = _library_rfm_t(
+        frame,
+        calibration_end,
+        reporting_end,
+        minor_unit_exp=minor_unit_exp,
+        include_y=holdout_end is not None,
+    )
     grouped = calibration.groupby("customer_key", sort=True)
     n = grouped.size()
     first = grouped["occasion_date"].min()
@@ -104,16 +113,20 @@ def rfm_t(
             "monetary_conv": total_minor / n / scale,
         }
     )
-    holdout = frame.loc[
-        (frame["occasion_date"] > calibration_end)
-        & (frame["occasion_date"] <= reporting_end)
-        & frame["customer_key"].isin(result.index)
-    ]
-    result["y"] = holdout.groupby("customer_key").size().reindex(result.index, fill_value=0)
+    if holdout_end is not None:
+        result["y"] = reference.set_index("customer_key")["y"].reindex(result.index, fill_value=0)
+    for column in _INDEPENDENT_COLUMNS:
+        difference = (
+            result[column] - reference.set_index("customer_key")[column].reindex(result.index)
+        ).abs()
+        if difference.gt(1e-9).any():
+            raise RuntimeError(f"Independent and PyMC-Marketing RFM-T values differ for {column}.")
     result = result.reset_index()
-    return result.loc[:, list(_OUTPUT_COLUMNS)].astype(
-        {"x": "int64", "frequency_conv": "int64", "y": "int64"}
-    )
+    columns = _OUTPUT_COLUMNS if holdout_end is not None else _OUTPUT_COLUMNS[:-1]
+    dtypes = {"x": "int64", "frequency_conv": "int64"}
+    if holdout_end is not None:
+        dtypes["y"] = "int64"
+    return result.loc[:, list(columns)].astype(dtypes)
 
 
 def rfm_t_reference(
@@ -121,64 +134,124 @@ def rfm_t_reference(
     calib_end: DayLike,
     holdout_end: DayLike | None = None,
     *,
-    minor_unit_exp: int = 2,
+    minor_unit_exp: int,
 ) -> pd.DataFrame:
-    """Compute the matching library RFM-T summary for the T1.18 cross-check.
+    """Return PyMC-Marketing's RFM-T values for the T1.18 cross-check.
 
     Basis: Table 3.5; T1.18.
     """
-    try:
-        from pymc_marketing.clv.utils import rfm_train_test_split
-    except ImportError as exc:  # pragma: no cover - dependency is pinned for project runs.
-        raise RuntimeError(
-            "pymc-marketing is required for the RFM-T reference calculation."
-        ) from exc
-
-    frame = _validate_occasions(occasions).rename(columns={"value_minor": "value"})
-    frame["value"] = frame["value"] / 10**minor_unit_exp
     calibration_end = _day(calib_end)
     reporting_end = _day(holdout_end) if holdout_end is not None else calibration_end
-    raw = rfm_train_test_split(
+    frame = _validate_occasions(occasions)
+    return _library_rfm_t(
         frame,
+        calibration_end,
+        reporting_end,
+        minor_unit_exp=minor_unit_exp,
+        include_y=holdout_end is not None,
+    )
+
+
+def _empty_result(*, include_y: bool) -> pd.DataFrame:
+    dtypes = {
+        "customer_key": "object",
+        "x": "int64",
+        "t_x": "float64",
+        "t_cal": "float64",
+        "m_x_amt": "float64",
+        "v1_amt": "float64",
+        "recency_conv": "float64",
+        "frequency_conv": "int64",
+        "monetary_conv": "float64",
+    }
+    if include_y:
+        dtypes["y"] = "int64"
+    return pd.DataFrame({column: pd.Series(dtype=dtype) for column, dtype in dtypes.items()})
+
+
+def _library_rfm_t(
+    frame: pd.DataFrame,
+    calibration_end: pd.Timestamp,
+    reporting_end: pd.Timestamp,
+    *,
+    minor_unit_exp: int,
+    include_y: bool,
+) -> pd.DataFrame:
+    """Compute library RFM-T values, using a calibration-only summary for empty holdouts."""
+    calibration = frame.loc[frame["occasion_date"] <= calibration_end].copy()
+    if calibration.empty:
+        columns = list(_LIBRARY_COLUMNS)
+        dtypes = {
+            "customer_key": "object",
+            "x": "int64",
+            "t_x": "float64",
+            "t_cal": "float64",
+            "m_x_amt": "float64",
+        }
+        if include_y:
+            columns.append("y")
+            dtypes["y"] = "int64"
+        return pd.DataFrame({column: pd.Series(dtype=dtypes[column]) for column in columns})
+
+    transactions = frame.rename(columns={"value_minor": "value"}).copy()
+    transactions["value"] = transactions["value"] / 10**minor_unit_exp
+    holdout = frame.loc[
+        (frame["occasion_date"] > calibration_end) & (frame["occasion_date"] <= reporting_end)
+    ]
+
+    try:
+        from pymc_marketing.clv.utils import rfm_summary, rfm_train_test_split
+    except ImportError as exc:  # pragma: no cover - dependency is pinned for project runs.
+        raise RuntimeError("pymc-marketing is required for RFM-T calculation.") from exc
+
+    if include_y and not holdout.empty:
+        raw = rfm_train_test_split(
+            transactions,
+            customer_id_col="customer_key",
+            datetime_col="occasion_date",
+            train_period_end=calibration_end,
+            test_period_end=reporting_end,
+            time_unit="D",
+            time_scaler=7,
+            monetary_value_col="value",
+        )
+        raw = raw.rename(
+            columns={
+                "customer_id": "customer_key",
+                "frequency": "x",
+                "recency": "t_x",
+                "T": "t_cal",
+                "monetary_value": "m_x_amt",
+                "test_frequency": "y",
+            }
+        )
+        return (
+            raw.loc[:, [*_LIBRARY_COLUMNS, "y"]]
+            .sort_values("customer_key", kind="stable")
+            .reset_index(drop=True)
+        )
+
+    raw = rfm_summary(
+        calibration.rename(columns={"value_minor": "value"}).assign(
+            value=lambda rows: rows["value"] / 10**minor_unit_exp
+        ),
         customer_id_col="customer_key",
         datetime_col="occasion_date",
-        train_period_end=calibration_end,
-        test_period_end=reporting_end,
+        observation_period_end=calibration_end,
         time_unit="D",
         time_scaler=7,
         monetary_value_col="value",
     )
-    result = raw.copy()
-    if "customer_key" not in result:
-        result = result.reset_index()
-    if "customer_id" in result and "customer_key" not in result:
-        result = result.rename(columns={"customer_id": "customer_key"})
-    aliases = {
-        "frequency_cal": "x",
-        "frequency": "x",
-        "recency_cal": "t_x",
-        "recency": "t_x",
-        "T_cal": "t_cal",
-        "T": "t_cal",
-        "monetary_value_cal": "m_x_amt",
-        "monetary_value": "m_x_amt",
-        "frequency_holdout": "y",
-        "test_frequency": "y",
-    }
-    columns = {source: target for source, target in aliases.items() if source in result}
-    result = result.rename(columns=columns)
-    if "y" not in result:
+    raw = raw.rename(
+        columns={
+            "customer_id": "customer_key",
+            "frequency": "x",
+            "recency": "t_x",
+            "T": "t_cal",
+            "monetary_value": "m_x_amt",
+        }
+    )
+    result = raw.loc[:, list(_LIBRARY_COLUMNS)]
+    if include_y:
         result["y"] = 0
-    result["m_x_amt"] = result["m_x_amt"].where(result["x"] > 0, 0.0)
-    independent = rfm_t(occasions, calib_end, holdout_end, minor_unit_exp=minor_unit_exp)
-    result = result.merge(
-        independent[["customer_key", "v1_amt", "recency_conv", "frequency_conv", "monetary_conv"]],
-        on="customer_key",
-        how="left",
-        validate="one_to_one",
-    )
-    return (
-        result.loc[:, list(_OUTPUT_COLUMNS)]
-        .sort_values("customer_key", kind="stable")
-        .reset_index(drop=True)
-    )
+    return result.sort_values("customer_key", kind="stable").reset_index(drop=True)
