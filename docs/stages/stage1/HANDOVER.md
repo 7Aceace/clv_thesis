@@ -34,7 +34,7 @@ Paths are relative to `src/clvpipe/`. "S1.1 rule tests" means `tests/test_s1_1_c
 | `stage1/months.py` | Complete months, L and tier | 3.2.5, D1.4, D1.14 | `complete_months(coverage, tz)`, `tier(L)` | T1.17 | S1.5 | planned |
 | `stage1/features.py` | RFM-T and conventional RFM, with the library and without it | Equations 2, 3, 11 to 14; Table 3.5 | `rfm_t(occ, calib_end, holdout_end=None)`, `rfm_t_reference(...)` | T1.18 | S1.6 | planned |
 | `stage1/splits.py` | Split rows, peak window P, Rule S, sealed file, holdout counts, `customer_full` | 3.2.5, Table 3.7, D1.6, D1.8 | `build_splits(cfg, occ, oh)`, `peak_window(oh, calib)` | T1.19 to T1.22 | S1.7 | planned |
-| `stage1/loaders/shopee.py` | Seller exports (Ato, Joenel) through the generic path | 3.2.2.1 | `load(cfg, *, config_dir=None)` | S1.3 rule tests (the `stage1 intake` run on synthetic) | S1.3 | built on `feature/s1.3-intake`; the column map waits for the seller's header (SD-61) |
+| `stage1/loaders/shopee.py` | Seller exports (Ato, Joenel) through the generic path | 3.2.2.1 | `load(cfg, *, config_dir=None)` | S1.3 rule tests (the `stage1 intake` run on synthetic) | S1.3 | built on `feature/s1.3-intake`; the column map follows the seller's header row (SD-64) |
 | `stage1/loaders/online_retail_ii.py` | Two sheets, cancellation by invoice prefix | 3.2.2.2 | `load(cfg)` | T1.23 | S1.8 | planned |
 | `stage1/loaders/pakistan.py` | Status listing and mapping, observed coverage | 3.2.2.2 | `load(cfg)`, `list_statuses(path)` | T1.24 | S1.8 | planned |
 | `stage1/loaders/cdnow.py` | Published 39-week calibration and 39-week holdout; bypasses intake and cleaning | 3.2.2.2 | `load(cfg)` | T1.25 | S1.8 | planned |
