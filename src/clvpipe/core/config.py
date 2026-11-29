@@ -226,15 +226,42 @@ class FieldSpec(_Frozen):
         return self
 
 
+_PERSONAL_HEADER_WORDS = frozenset(
+    {
+        "receiver",
+        "recipient",
+        "phone",
+        "telephone",
+        "mobile",
+        "email",
+        "mail",
+        "address",
+        "contact",
+        "username",
+    }
+)
+
+
 def _header_words(header: str) -> set[str]:
     """Lower-case words of a header text, split at every character that is not a letter or digit.
 
-    The column-map check uses them to refuse a `delivery_province` read from an address column.
+    The column-map check uses them to refuse a `delivery_province` read from an address column,
+    and a personal column read by any field other than the username.
 
-    Basis: D1.10; SD-46.
+    Basis: D1.10; SD-46; SD-67.
     """
     folded = unicodedata.normalize("NFKC", header).lower()
     return {word for word in re.split(r"[^0-9a-z]+", folded) if word}
+
+
+def _read_headers(spec: FieldSpec) -> list[tuple[str, str]]:
+    """Each export header a field reads, with the option that names it.
+
+    Basis: Section 4.2; SD-67.
+    """
+    headers = [("source", spec.source), ("minuend", spec.minuend), ("subtrahend", spec.subtrahend)]
+    headers += [("sources", header) for header in spec.sources or ()]
+    return [(option, header) for option, header in headers if header is not None]
 
 
 class ColumnMap(_Frozen):
@@ -248,13 +275,16 @@ class ColumnMap(_Frozen):
 
     @model_validator(mode="after")
     def _canonical_fields_only(self) -> ColumnMap:
-        """Refuse a field outside Section 4.3, a money field without `level`, and an address
-        column mapped as the delivery province.
+        """Refuse a field outside Section 4.3, a money field without `level`, an address column
+        mapped as the delivery province, and a personal column read by any field other than the
+        username.
 
-        A name, phone, email or address column has no canonical field, so a map cannot read
-        one under any field name; the province is read only from a province-level column.
+        Only the username field may read the username column, and its values are hashed. Under
+        any other field, the username column or a header with a word of `_PERSONAL_HEADER_WORDS`
+        would carry a person's details into the frame or a refusal message, so the map is
+        refused. The province is read only from a province-level column.
 
-        Basis: Section 4.3; stage SPEC 4.3; D1.10; SD-46.
+        Basis: Section 4.3; stage SPEC 4.3; 3.3.1; D1.10; SD-46; SD-67.
         """
         for name, spec in self.fields.items():
             if name not in CANONICAL_FIELDS:
@@ -268,6 +298,21 @@ class ColumnMap(_Frozen):
                     raise ValueError(
                         "fields.delivery_province.source: names an address column;"
                         " map a province-level column (D1.10)"
+                    )
+        username = self.fields.get("username")
+        username_columns = {
+            unicodedata.normalize("NFKC", header).strip()
+            for _, header in (_read_headers(username) if username is not None else ())
+        }
+        for name, spec in self.fields.items():
+            if name == "username":
+                continue
+            for option, header in _read_headers(spec):
+                is_username = unicodedata.normalize("NFKC", header).strip() in username_columns
+                if is_username or _header_words(header) & _PERSONAL_HEADER_WORDS:
+                    raise ValueError(
+                        f"fields.{name}.{option}: names a personal column;"
+                        " only username may read it (SD-67)"
                     )
         return self
 

@@ -1,9 +1,10 @@
 """T1.14: unmapped personal columns and their cells never reach a frame, the field report or a
-log, and a column map that names a personal field or reads the province from an address column
-is refused. File names, sheet names, archive members and status labels reach the report and
-refusals as given, with emails and Philippine mobile numbers in them masked.
+log. A column map that names a personal field, reads the province from an address column, or
+reads a personal column under any field other than the username is refused. File names, sheet
+names, archive members and status labels reach the report and refusals as given, with emails and
+Philippine mobile numbers in them masked.
 
-Basis: 3.3.1; Section 4.5; SD-33; SD-63.
+Basis: 3.3.1; Section 4.5; SD-33; SD-63; SD-67.
 """
 
 from __future__ import annotations
@@ -174,4 +175,32 @@ def test_t1_14_column_map_with_personal_field_refused(tmp_path, fields, reason):
         config.load_column_map("personal_map", config_dir)
     assert str(refusal.value) == (
         f"Invalid configuration in config/column_maps/personal_map.yaml: {reason}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("fields", "option"),
+    [
+        ({"order_status": {"source": files.RECEIVER}}, "order_status.source"),
+        ({"sku_id": {"source": files.PHONE}}, "sku_id.source"),
+        ({"line_net_value": {"derive": "product", "sources": [files.DEAL_PRICE, files.ADDRESS],
+                             "level": "line"}}, "line_net_value.sources"),
+        ({"username": {"source": "Customer ID"}, "order_id": {"source": "Customer ID"}},
+         "order_id.source"),
+    ],
+    ids=["status-from-receiver", "sku-from-phone", "value-from-address", "order-id-from-username"],
+)  # fmt: skip
+def test_t1_14_column_map_reading_a_personal_column_refused(tmp_path, fields, option):
+    config_dir = tmp_path / "config"
+    (config_dir / "column_maps").mkdir(parents=True)
+    spec = {name: dict(value) for name, value in files.FIELDS.items()}
+    spec.update(fields)
+    (config_dir / "column_maps" / "personal_map.yaml").write_text(
+        yaml.safe_dump({"fields": spec}, sort_keys=False), encoding="utf-8"
+    )
+    with pytest.raises(ConfigError) as refusal:
+        config.load_column_map("personal_map", config_dir)
+    assert str(refusal.value) == (
+        "Invalid configuration in config/column_maps/personal_map.yaml:"
+        f" fields.{option}: names a personal column; only username may read it (SD-67)"
     )
