@@ -30,7 +30,7 @@ Paths are relative to `src/clvpipe/`. "S1.1 rule tests" means `tests/test_s1_1_c
 | `stage1/clean.py` | Rules R1 to R5 with a ledger row each | 3.2.3, Table 3.1 | `apply_rules(df, ledger) -> DataFrame` | T1.15 | S1.4 | planned |
 | `stage1/occasions.py` | Line items to orders to customer-day occasions | Table 3.1, 3.2.5, D1.5 | `build_order_header(li, level_map)`, `build_occasions(oh)` | T1.16 | S1.5 | planned |
 | `stage1/months.py` | Complete months, L and tier | 3.2.5, D1.4, D1.14 | `complete_months(coverage, tz)`, `tier(L)` | T1.17 | S1.5 | planned |
-| `stage1/features.py` | RFM-T and conventional RFM, with the library and without it | Equations 2, 3, 11 to 14; Table 3.5 | `rfm_t(occ, calib_end, holdout_end=None)`, `rfm_t_reference(...)` | T1.18 | S1.6 | planned |
+| `stage1/features.py` | RFM-T and conventional RFM, with a PyMC-Marketing cross-check and independent calculations; retains zero-value first occasions and omits `y` without a holdout | Equations 2, 3, 11 to 14; Table 3.5; SD-45 | `rfm_t(occ, calib_end, holdout_end=None, *, minor_unit_exp)`, `rfm_t_reference(occ, calib_end, holdout_end=None, *, minor_unit_exp)` | T1.18 | S1.6 | planned |
 | `stage1/splits.py` | Split rows, peak window P, Rule S, sealed file, holdout counts, `customer_full` | 3.2.5, Table 3.7, D1.6, D1.8 | `build_splits(cfg, occ, oh)`, `peak_window(oh, calib)` | T1.19 to T1.22 | S1.7 | planned |
 | `stage1/loaders/shopee.py` | Seller exports (Ato, Joenel) through the generic path | 3.2.2.1 | `load(cfg)` | T1.09 to T1.16 on synthetic | S1.3 | planned |
 | `stage1/loaders/online_retail_ii.py` | Two sheets, cancellation by invoice prefix | 3.2.2.2 | `load(cfg)` | T1.23 | S1.8 | planned |
