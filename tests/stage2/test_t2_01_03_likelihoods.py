@@ -10,6 +10,7 @@ import pytest
 import yaml
 from pymc_marketing.clv.distributions import BetaGeoNBD, ModifiedBetaGeoNBD, ParetoNBD
 from scipy import integrate, stats
+from scipy.optimize import OptimizeResult
 from scipy.special import gammainc, hyp2f1
 
 from clvpipe.stage2 import likelihoods
@@ -35,18 +36,11 @@ def _pareto_conditional_likelihood(
     alive = lam**x * np.exp(-(lam + mu) * t_cal)
     if x == 0:
         return alive
-    dead = (
-        lam**x
-        * mu
-        / (lam + mu)
-        * (np.exp(-(lam + mu) * t_x) - np.exp(-(lam + mu) * t_cal))
-    )
+    dead = lam**x * mu / (lam + mu) * (np.exp(-(lam + mu) * t_x) - np.exp(-(lam + mu) * t_cal))
     return alive + dead
 
 
-def _pareto_integral(
-    params: dict[str, float], x: int, t_x: float, t_cal: float
-) -> float:
+def _pareto_integral(params: dict[str, float], x: int, t_x: float, t_cal: float) -> float:
     gamma_purchase = stats.gamma(params["r"], scale=1 / params["alpha"]).pdf
     gamma_dropout = stats.gamma(params["s"], scale=1 / params["beta"]).pdf
     return integrate.dblquad(
@@ -98,9 +92,7 @@ def _cdnow_calibration_frame(path: Path) -> pd.DataFrame:
 def test_cdnow_calibration_frame_uses_stage1_time_names(tmp_path: Path) -> None:
     path = tmp_path / "cdnow.txt"
     path.write_text(
-        "001 19970101 1 10.00\n"
-        "001 19970212 1 20.00\n"
-        "002 19970108 1 15.00\n",
+        "001 19970101 1 10.00\n001 19970212 1 20.00\n002 19970108 1 15.00\n",
         encoding="utf-8",
     )
     data = _cdnow_calibration_frame(path)
@@ -152,9 +144,7 @@ def test_t2_01_published_cdnow_loglikelihoods() -> None:
 
 
 @pytest.mark.parametrize(("alpha", "beta"), [(7.0, 11.0), (11.0, 7.0)])
-def test_t2_02_likelihoods_match_pymc_marketing(
-    alpha: float, beta: float
-) -> None:
+def test_t2_02_likelihoods_match_pymc_marketing(alpha: float, beta: float) -> None:
     x = np.array([0.0, 3.0])
     t_x = np.array([0.0, 12.0])
     t_cal = np.array([26.0, 26.0])
@@ -194,15 +184,34 @@ def test_t2_02_likelihoods_match_pymc_marketing(
         observed,
     ).eval()
 
-    assert ll_pareto_nbd(
-        **pareto, x=x, t_x=t_x, t_cal=t_cal
-    ) == pytest.approx(float(np.sum(pareto_observed_logp)), abs=1e-6)
-    assert ll_bgnbd(
-        **bgnbd, x=x, t_x=t_x, t_cal=t_cal
-    ) == pytest.approx(float(np.sum(bgnbd_observed_logp)), abs=1e-6)
-    assert ll_mbgnbd(
-        **mbgnbd, x=x, t_x=t_x, t_cal=t_cal
-    ) == pytest.approx(float(np.sum(mbgnbd_observed_logp)), abs=1e-6)
+    assert ll_pareto_nbd(**pareto, x=x, t_x=t_x, t_cal=t_cal) == pytest.approx(
+        float(np.sum(pareto_observed_logp)), abs=1e-6
+    )
+    assert ll_bgnbd(**bgnbd, x=x, t_x=t_x, t_cal=t_cal) == pytest.approx(
+        float(np.sum(bgnbd_observed_logp)), abs=1e-6
+    )
+    assert ll_mbgnbd(**mbgnbd, x=x, t_x=t_x, t_cal=t_cal) == pytest.approx(
+        float(np.sum(mbgnbd_observed_logp)), abs=1e-6
+    )
+
+
+def test_t2_02_customer_outputs_are_float64_arrays() -> None:
+    x = np.array([0, 1], dtype=np.int64)
+    t_x = np.array([0.0, 2.0])
+    t_cal = np.array([10.0, 10.0])
+    outputs = [
+        p_alive_pareto_nbd(1.6, 7.0, 0.606, 11.0, x, t_x, t_cal),
+        expected_y_pareto_nbd(1.6, 7.0, 0.606, 11.0, x, t_x, t_cal, 4.0),
+        p_alive_bgnbd(1.6, 7.0, 0.793, 3.1, x, t_x, t_cal),
+        expected_y_bgnbd(1.6, 7.0, 2.2, 3.1, x, t_x, t_cal, 4.0),
+        p_alive_mbgnbd(1.6, 7.0, 2.2, 3.1, x, t_x, t_cal),
+        expected_y_mbgnbd(1.6, 7.0, 2.2, 3.1, x, t_x, t_cal, 4.0),
+        expected_m(6.8, 3.7, 35.0, np.array([1, 2]), np.array([80.0, 120.0])),
+    ]
+
+    for output in outputs:
+        assert output.dtype == np.float64
+        assert output.shape == x.shape
 
 
 def test_t2_02_mbgnbd_alive_and_expected_purchases() -> None:
@@ -218,15 +227,10 @@ def test_t2_02_mbgnbd_alive_and_expected_purchases() -> None:
         * ((params["alpha"] + t_cal) / (params["alpha"] + t_x)) ** shape
     )
     expected_alive = 1.0 / (1.0 + dropout_ratio)
-    assert p_alive_mbgnbd(
-        **params, x=x, t_x=t_x, t_cal=t_cal
-    ) == pytest.approx(expected_alive)
+    assert p_alive_mbgnbd(**params, x=x, t_x=t_x, t_cal=t_cal) == pytest.approx(expected_alive)
 
     z = future / (params["alpha"] + t_cal + future)
-    time_ratio = (
-        (params["alpha"] + t_cal)
-        / (params["alpha"] + t_cal + future)
-    ) ** shape
+    time_ratio = ((params["alpha"] + t_cal) / (params["alpha"] + t_cal + future)) ** shape
     expected_future = (
         (params["a"] + params["b"] + x)
         / (params["a"] - 1.0)
@@ -242,9 +246,9 @@ def test_t2_02_mbgnbd_alive_and_expected_purchases() -> None:
         )
         * expected_alive
     )
-    assert expected_y_mbgnbd(
-        **params, x=x, t_x=t_x, t_cal=t_cal, t=future
-    ) == pytest.approx(expected_future)
+    assert expected_y_mbgnbd(**params, x=x, t_x=t_x, t_cal=t_cal, t=future) == pytest.approx(
+        expected_future
+    )
     with pytest.raises(ValueError, match="a > 1"):
         expected_y_mbgnbd(
             **{**params, "a": 1.0},
@@ -286,18 +290,11 @@ def test_t2_02_likelihood_forecast_and_alive_values() -> None:
         pareto_denominator,
         rtol=1e-5,
     )
-    gamma_purchase = stats.gamma(
-        pareto_params["r"], scale=1 / pareto_params["alpha"]
-    ).pdf
-    gamma_dropout = stats.gamma(
-        pareto_params["s"], scale=1 / pareto_params["beta"]
-    ).pdf
+    gamma_purchase = stats.gamma(pareto_params["r"], scale=1 / pareto_params["alpha"]).pdf
+    gamma_dropout = stats.gamma(pareto_params["s"], scale=1 / pareto_params["beta"]).pdf
     pareto_alive = integrate.dblquad(
         lambda mu, lam: (
-            gamma_purchase(lam)
-            * gamma_dropout(mu)
-            * lam**x
-            * np.exp(-(lam + mu) * t_cal)
+            gamma_purchase(lam) * gamma_dropout(mu) * lam**x * np.exp(-(lam + mu) * t_cal)
         ),
         0,
         np.inf,
@@ -324,31 +321,23 @@ def test_t2_02_likelihood_forecast_and_alive_values() -> None:
         epsrel=1e-6,
     )[0]
     assert np.isclose(
-        p_alive_pareto_nbd(
-            **pareto_params, x=x, t_x=t_x, t_cal=t_cal
-        ),
+        p_alive_pareto_nbd(**pareto_params, x=x, t_x=t_x, t_cal=t_cal),
         pareto_alive / pareto_denominator,
         rtol=1e-5,
     )
     assert np.isclose(
-        expected_y_pareto_nbd(
-            **pareto_params, x=x, t_x=t_x, t_cal=t_cal, t=future
-        ),
+        expected_y_pareto_nbd(**pareto_params, x=x, t_x=t_x, t_cal=t_cal, t=future),
         pareto_numerator / pareto_denominator,
         rtol=1e-5,
     )
 
     bgnbd_params = {"r": 1.6, "alpha": 7.0, "a": 0.793, "b": 3.1}
-    gamma_purchase = stats.gamma(
-        bgnbd_params["r"], scale=1 / bgnbd_params["alpha"]
-    ).pdf
+    gamma_purchase = stats.gamma(bgnbd_params["r"], scale=1 / bgnbd_params["alpha"]).pdf
     beta_dropout = stats.beta(bgnbd_params["a"], bgnbd_params["b"]).pdf
 
     def future_purchases(lam: float, probability: float) -> float:
         count = np.arange(1, 100)
-        return float(
-            np.sum((1 - probability) ** (count - 1) * gammainc(count, lam * future))
-        )
+        return float(np.sum((1 - probability) ** (count - 1) * gammainc(count, lam * future)))
 
     bgnbd_denominator = integrate.dblquad(
         lambda probability, lam: (
@@ -356,10 +345,7 @@ def test_t2_02_likelihood_forecast_and_alive_values() -> None:
             * beta_dropout(probability)
             * (
                 (1 - probability) ** x * lam**x * np.exp(-lam * t_cal)
-                + probability
-                * (1 - probability) ** (x - 1)
-                * lam**x
-                * np.exp(-lam * t_x)
+                + probability * (1 - probability) ** (x - 1) * lam**x * np.exp(-lam * t_x)
             )
         ),
         0,
@@ -413,16 +399,12 @@ def test_t2_02_likelihood_forecast_and_alive_values() -> None:
         rtol=1e-5,
     )
     assert np.isclose(
-        p_alive_bgnbd(
-            **bgnbd_params, x=x, t_x=t_x, t_cal=t_cal
-        ),
+        p_alive_bgnbd(**bgnbd_params, x=x, t_x=t_x, t_cal=t_cal),
         bgnbd_alive / bgnbd_denominator,
         rtol=1e-5,
     )
     assert np.isclose(
-        expected_y_bgnbd(
-            **bgnbd_params, x=x, t_x=t_x, t_cal=t_cal, t=future
-        ),
+        expected_y_bgnbd(**bgnbd_params, x=x, t_x=t_x, t_cal=t_cal, t=future),
         bgnbd_numerator / bgnbd_denominator,
         rtol=1e-4,
     )
@@ -452,17 +434,17 @@ def test_t2_02_gamma_gamma_loglik_and_expected_m() -> None:
         stats.betaprime(a=p * count, b=q, scale=gamma / count).logpdf(mean)
         for count, mean in zip(x, m_x, strict=True)
     )
-    assert ll_gamma_gamma(p, q, gamma, m_x, x) == pytest.approx(expected, abs=1e-10)
+    gamma_params = {"p": p, "q": q, "gamma": gamma}
+    assert ll_gamma_gamma(**gamma_params, x=x, m_x=m_x) == pytest.approx(expected, abs=1e-10)
 
     count, mean = 4.0, 80.0
     denominator = p * count + q - 1.0
-    expected_value = (
-        (q - 1.0) / denominator * (p * gamma / (q - 1.0))
-        + p * count / denominator * mean
-    )
-    assert expected_m(p, q, gamma, mean, count) == pytest.approx(expected_value)
+    expected_value = (q - 1.0) / denominator * (
+        p * gamma / (q - 1.0)
+    ) + p * count / denominator * mean
+    assert expected_m(**gamma_params, x=count, m_x=mean) == pytest.approx(expected_value)
     with pytest.raises(ValueError, match="q > 1"):
-        expected_m(p, 1.0, gamma, mean, count)
+        expected_m(p, 1.0, gamma, count, mean)
 
 
 def _simulate_bgnbd(
@@ -488,7 +470,7 @@ def _simulate_bgnbd(
 
 def test_t2_03_fit_mle_recovers_bgnbd_from_multiple_starts() -> None:
     truth = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
-    data = dict(
+    data: dict[str, object] = dict(
         zip(
             ("x", "t_x", "t_cal"),
             _simulate_bgnbd(20_000, truth, 52.0, seed=7),
@@ -501,16 +483,20 @@ def test_t2_03_fit_mle_recovers_bgnbd_from_multiple_starts() -> None:
         {"r": 1.0, "alpha": 9.0, "a": 0.8, "b": 4.0},
         {"r": 2.5, "alpha": 6.0, "a": 1.7, "b": 3.8},
     ]
-    fit = fit_mle("bgnbd", data, starts)
-    assert fit["status"]["success"]
-    assert fit["status"]["attempts"] == len(starts)
+    fit = fit_mle("bg_nbd", data, starts)
+    assert fit["converged"] is True
+    assert len(fit["starts"]) == len(starts)
+    assert all(
+        set(start) == {"params", "loglik", "success", "status", "message"}
+        for start in fit["starts"]
+    )
     for name, value in truth.items():
         assert fit["params"][name] == pytest.approx(value, rel=0.1)
 
 
 def test_t2_03_fit_mle_continues_after_a_failed_start(monkeypatch: pytest.MonkeyPatch) -> None:
     truth = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
-    data = dict(
+    data: dict[str, object] = dict(
         zip(
             ("x", "t_x", "t_cal"),
             _simulate_bgnbd(5_000, truth, 52.0, seed=9),
@@ -532,8 +518,97 @@ def test_t2_03_fit_mle_continues_after_a_failed_start(monkeypatch: pytest.Monkey
         return scipy_minimize(*args, **kwargs)
 
     monkeypatch.setattr(likelihoods, "minimize", fail_first_start)
-    fit = fit_mle("bgnbd", data, starts)
-    assert fit["status"]["attempts"] == 2
-    assert fit["status"]["successful_attempts"] == 1
-    assert fit["status"]["starts"][0]["success"] is False
-    assert fit["status"]["success"] is True
+    fit = fit_mle("bg_nbd", data, starts)
+    assert len(fit["starts"]) == 2
+    assert fit["starts"][0]["success"] is False
+    assert fit["starts"][0]["params"] == starts[0]
+    assert fit["converged"] is True
+
+
+@pytest.mark.parametrize(
+    ("model", "params"),
+    [
+        ("pareto_nbd", {"r": 1.6, "alpha": 7.0, "s": 0.606, "beta": 11.0}),
+        ("bg_nbd", {"r": 1.6, "alpha": 7.0, "a": 0.793, "b": 3.1}),
+        ("mbg_nbd", {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}),
+    ],
+)
+def test_t2_03_fit_mle_model_ids_and_dataframe_input(
+    monkeypatch: pytest.MonkeyPatch, model: str, params: dict[str, float]
+) -> None:
+    def return_initial(objective, initial, args, **kwargs):
+        return OptimizeResult(
+            x=initial,
+            fun=objective(initial, *args),
+            success=True,
+            status=0,
+            message="converged",
+        )
+
+    monkeypatch.setattr(likelihoods, "minimize", return_initial)
+    data = pd.DataFrame({"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]})
+    fit = fit_mle(model, data, [params, params])
+
+    assert set(fit) == {"params", "loglik", "converged", "starts"}
+    assert set(fit["params"]) == set(params)
+    assert fit["converged"] is True
+    for name, value in params.items():
+        assert fit["starts"][0]["params"][name] == pytest.approx(value)
+
+
+def test_t2_03_fit_mle_records_nonfinite_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    params = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
+    data = pd.DataFrame({"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]})
+    scipy_minimize = likelihoods.minimize
+    calls = 0
+
+    def return_nonfinite_once(objective, initial, args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return OptimizeResult(
+                x=np.full_like(initial, np.nan),
+                fun=np.nan,
+                success=False,
+                status=2,
+                message="non-finite objective",
+            )
+        return scipy_minimize(objective, initial, args=args, **kwargs)
+
+    monkeypatch.setattr(likelihoods, "minimize", return_nonfinite_once)
+    fit = fit_mle("mbg_nbd", data, [params, params])
+
+    assert fit["starts"][0] == {
+        "params": params,
+        "loglik": None,
+        "success": False,
+        "status": 2,
+        "message": "non-finite objective",
+    }
+    assert fit["converged"] is True
+
+
+def test_t2_03_fit_mle_uses_best_finite_start_when_none_converge(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first = {"r": 0.8, "alpha": 12.0, "a": 1.2, "b": 5.0}
+    second = {"r": 3.0, "alpha": 4.0, "a": 3.5, "b": 2.0}
+    data = {"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]}
+    objectives = iter((10.0, 5.0))
+
+    def return_unconverged(objective, initial, args, **kwargs):
+        return OptimizeResult(
+            x=initial,
+            fun=next(objectives),
+            success=False,
+            status=1,
+            message="iteration limit",
+        )
+
+    monkeypatch.setattr(likelihoods, "minimize", return_unconverged)
+    fit = fit_mle("bg_nbd", data, [first, second])
+
+    assert fit["converged"] is False
+    for name, value in second.items():
+        assert fit["params"][name] == pytest.approx(value)
+    assert fit["loglik"] == pytest.approx(-5.0)
