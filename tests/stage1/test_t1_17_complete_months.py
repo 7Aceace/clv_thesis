@@ -1,5 +1,6 @@
 """T1.17: partial first and last months are dropped, L follows the complete months, and the
-tier boundaries sit at 23, 24, 35 and 36.
+tier boundaries sit at 23, 24, 35 and 36. `MonthsInfo` carries the result to S1.6, S1.7 and
+the `dataset` row (H-11, SD-37).
 
 The two coverage ranges of the Stage 1 SPEC test catalogue give L = 76 and L = 24. The last
 test reads the S1.2 export's order dates and checks that observed coverage gives the complete
@@ -8,6 +9,7 @@ months the builder planted.
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import UTC, date, datetime
 
 import pytest
@@ -15,6 +17,7 @@ from helpers import files
 from openpyxl import load_workbook
 from synthetic import shopee_like
 
+from clvpipe.core import db
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage1 import months
 
@@ -122,6 +125,74 @@ def test_t1_17_published_coverage_comes_from_the_caller(make_cfg) -> None:
     assert got == months.Coverage(*span, "published")
     with pytest.raises(ValueError, match="published"):
         months.coverage(cfg, [])
+
+
+def test_t1_17_months_info_holds_coverage_months_and_tier() -> None:
+    info = months.months_info(_cov(date(2020, 7, 1), date(2026, 11, 20), "declared"), "Asia/Manila")
+    assert info == months.MonthsInfo(
+        first_complete_month="2020-07",
+        last_complete_month="2026-10",
+        n_complete_months=76,
+        tier="long",
+        coverage_basis="declared",
+        coverage_start=date(2020, 7, 1),
+        coverage_end=date(2026, 11, 20),
+    )
+    assert info.L == 76
+
+
+def test_t1_17_months_info_without_a_complete_month() -> None:
+    info = months.months_info(_cov(date(2025, 1, 2), date(2025, 1, 30)), "Asia/Manila")
+    assert (info.first_complete_month, info.last_complete_month) == (None, None)
+    assert (info.n_complete_months, info.tier) == (0, "too_short")
+
+
+def test_t1_17_months_info_of_cdnow_is_the_gate_tier() -> None:
+    span = months.Coverage(date(1997, 1, 1), date(1998, 6, 30), "published")
+    info = months.months_info(span, "UTC", role="gate")
+    assert (info.first_complete_month, info.last_complete_month) == ("1997-01", "1998-06")
+    assert (info.L, info.tier) == (18, "gate")
+
+
+def test_t1_17_months_info_fields_are_the_dataset_columns() -> None:
+    # The same names as the `dataset` table and the CDNOW loader's MonthsInfo (H-11, H-13).
+    cols = {r[1] for r in _dataset_columns()}
+    assert set(months.MonthsInfo.__dataclass_fields__) <= cols
+
+
+def _dataset_columns() -> list:
+    conn = sqlite3.connect(":memory:")
+    try:
+        db.migrate(conn, [1])
+        return conn.execute("PRAGMA table_info(dataset)").fetchall()
+    finally:
+        conn.close()
+
+
+def test_t1_17_record_months_writes_the_dataset_row(synthetic_cfg) -> None:
+    info = months.months_info(_cov(date(2021, 6, 15), date(2025, 1, 9), "declared"), "Asia/Manila")
+    conn = db.open_main(synthetic_cfg, create=True)
+    try:
+        months.record_months(conn, info)
+        row = conn.execute(
+            "SELECT coverage_basis, coverage_start, coverage_end, first_complete_month,"
+            " last_complete_month, n_complete_months, tier FROM dataset"
+        ).fetchone()
+    finally:
+        conn.close()
+    assert tuple(row) == ("declared", "2021-06-15", "2025-01-09", "2021-07", "2024-12", 42, "long")
+
+
+def test_t1_17_record_months_refuses_another_basis(synthetic_cfg) -> None:
+    info = months.months_info(_cov(date(2021, 6, 15), date(2025, 1, 9), "observed"), "Asia/Manila")
+    conn = db.open_main(synthetic_cfg, create=True)
+    try:
+        with pytest.raises(IntegrityFailure, match="basis"):
+            months.record_months(conn, info)
+        row = conn.execute("SELECT coverage_start, tier FROM dataset").fetchone()
+    finally:
+        conn.close()
+    assert tuple(row) == (None, None)
 
 
 def test_t1_17_observed_coverage_of_the_s1_2_export_gives_its_complete_months(

@@ -2,19 +2,24 @@
 
 `coverage` finds the date range a dataset covers from its config (D1.4). `complete_months`
 lists the months whose first and last day both lie inside that range, in the source's local
-time (D1.14); their number is L. `tier` turns L into the split tier. R5 removes the rows
-dated outside the complete months through `clean.apply_r5`.
+time (D1.14); their number is L. `tier` turns L into the split tier. `months_info` holds
+all of it in one `MonthsInfo`, the value S1.6 and S1.7 read (H-11), and `record_months`
+writes it into the file's `dataset` row (SD-37). R5 removes the rows dated outside the
+complete months through `clean.apply_r5`.
 
-Basis: Section 3.2.5; Stage 1 SPEC Section 4.7; D1.4; D1.14.
+Basis: Section 3.2.5; Stage 1 SPEC Section 4.7; D1.4; D1.14; H-11; SD-37.
 """
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal, NamedTuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from clvpipe.core import db
 from clvpipe.core.config import DatasetConfig
 from clvpipe.core.errors import IntegrityFailure
 
@@ -113,6 +118,74 @@ def tier(n_months: int, *, role: str | None = None) -> Tier:
     if n_months >= SHORT_MIN:
         return "short"
     return "too_short"
+
+
+@dataclass(frozen=True)
+class MonthsInfo:
+    """Coverage, complete months and tier of one dataset, as the `dataset` row holds them.
+
+    The fields have the names and order of the CDNOW loader's `MonthsInfo` (S1.8c), so S1.6,
+    S1.7 and that loader read one type. `L` is `n_complete_months`.
+
+    Basis: Section 3.2.5; Table 3.12 (`dataset`); Stage 1 SPEC Section 4.7; H-11; SD-75.
+    """
+
+    first_complete_month: str | None
+    last_complete_month: str | None
+    n_complete_months: int
+    tier: Tier
+    coverage_basis: Basis
+    coverage_start: date
+    coverage_end: date
+
+    @property
+    def L(self) -> int:  # the manuscript's symbol
+        return self.n_complete_months
+
+
+def months_info(cov: Coverage, tz: str, *, role: str | None = None) -> MonthsInfo:
+    """Return the complete months, L and tier of the coverage in one value.
+
+    Basis: Section 3.2.5; Stage 1 SPEC Section 4.7; D1.4; D1.14; H-11; SD-75.
+    """
+    full = complete_months(cov, tz)
+    return MonthsInfo(
+        first_complete_month=full[0] if full else None,
+        last_complete_month=full[-1] if full else None,
+        n_complete_months=len(full),
+        tier=tier(len(full), role=role),
+        coverage_basis=cov.basis,
+        coverage_start=_local_day(cov.start, ZoneInfo(tz)),
+        coverage_end=_local_day(cov.end, ZoneInfo(tz)),
+    )
+
+
+def record_months(conn: sqlite3.Connection, info: MonthsInfo) -> None:
+    """Write coverage, complete months and tier into the file's `dataset` row.
+
+    `register_dataset` leaves these columns NULL; S1.5 fills them for every basis. The row's
+    `coverage_basis`, taken from the config, must equal the basis of `info`.
+
+    Basis: Table 3.12 (`dataset`); D1.4; SD-37; SD-75.
+    """
+    with db.transaction(conn):
+        done = conn.execute(
+            "UPDATE dataset SET coverage_start = ?, coverage_end = ?, first_complete_month = ?,"
+            " last_complete_month = ?, n_complete_months = ?, tier = ? WHERE coverage_basis = ?",
+            (
+                info.coverage_start.isoformat(),
+                info.coverage_end.isoformat(),
+                info.first_complete_month,
+                info.last_complete_month,
+                info.n_complete_months,
+                info.tier,
+                info.coverage_basis,
+            ),
+        ).rowcount
+        if done != 1:
+            raise IntegrityFailure(
+                "coverage", f"the dataset row has no {info.coverage_basis} coverage basis to fill"
+            )
 
 
 def _local_day(value: date, zone: ZoneInfo) -> date:
