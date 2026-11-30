@@ -1,0 +1,125 @@
+"""Coverage, complete months, L and the tier of a dataset.
+
+`coverage` finds the date range a dataset covers from its config (D1.4). `complete_months`
+lists the months whose first and last day both lie inside that range, in the source's local
+time (D1.14); their number is L. `tier` turns L into the split tier. R5 removes the rows
+dated outside the complete months through `clean.apply_r5`.
+
+Basis: Section 3.2.5; Stage 1 SPEC Section 4.7; D1.4; D1.14.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import date, datetime
+from typing import Literal, NamedTuple
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from clvpipe.core.config import DatasetConfig
+from clvpipe.core.errors import IntegrityFailure
+
+Basis = Literal["declared", "observed", "published"]
+Tier = Literal["long", "short", "too_short", "gate"]
+
+LONG_MIN = 36
+SHORT_MIN = 24
+
+
+class Coverage(NamedTuple):
+    """The first and last covered day, both inclusive, and where the range came from.
+
+    Basis: D1.4; Table 3.12 (`dataset.coverage_start`, `coverage_end`, `coverage_basis`).
+    """
+
+    start: date
+    end: date
+    basis: Basis
+
+
+def coverage(
+    cfg: DatasetConfig,
+    order_dates: Iterable[date],
+    *,
+    published: tuple[date, date] | None = None,
+) -> Coverage:
+    """Return the dataset's coverage by its `coverage_basis`.
+
+    Declared coverage runs from the earliest `declared_start` to the latest `declared_end` of
+    the files; intake has already refused a gap between them (SD-16). Observed coverage runs
+    from the first to the last order date, so the caller passes the dates of the line items
+    that cleaning kept. Published coverage is the range the source publishes, passed by its
+    loader.
+
+    Basis: Stage 1 SPEC Section 4.7; D1.4; SD-16.
+    """
+    if cfg.coverage_basis == "declared":
+        starts = [f.declared_start for f in cfg.files if f.declared_start is not None]
+        ends = [f.declared_end for f in cfg.files if f.declared_end is not None]
+        if not starts:
+            raise IntegrityFailure("coverage", f"{cfg.dataset_id} declares no export range")
+        return Coverage(min(starts), max(ends), "declared")
+    if cfg.coverage_basis == "observed":
+        days = list(order_dates)
+        if not days:
+            raise IntegrityFailure("coverage", f"{cfg.dataset_id} has no order dates to observe")
+        return Coverage(min(days), max(days), "observed")
+    if published is None:
+        raise ValueError(f"{cfg.dataset_id}: published coverage needs the published range")
+    return Coverage(published[0], published[1], "published")
+
+
+def complete_months(cov: Coverage, tz: str) -> list[str]:
+    """List the complete months (`YYYY-MM`) of the coverage, oldest first.
+
+    A month is complete when the coverage holds both its first and its last day. Coverage
+    days are local dates; an endpoint given as a time with a zone is first converted to the
+    source's local time `tz`.
+
+    Basis: Section 3.2.5; Stage 1 SPEC Section 4.7; D1.14.
+    """
+    try:
+        zone = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"{tz!r} is not a known time zone name") from exc
+    first, last = _local_day(cov.start, zone), _local_day(cov.end, zone)
+    if first > last:
+        raise ValueError(f"coverage starts on {first}, after it ends on {last}")
+    out = []
+    month = first.replace(day=1)
+    while month <= last:
+        following = _next_month(month)
+        if first <= month and date.fromordinal(following.toordinal() - 1) <= last:
+            out.append(f"{month:%Y-%m}")
+        month = following
+    return out
+
+
+def tier(n_months: int, *, role: str | None = None) -> Tier:
+    """Return the split tier for L complete months.
+
+    Long from 36 months, short from 24 to 35, too short below 24; CDNOW (role `gate`) is the
+    gate tier whatever its length. The reporting calibration holds L - 12 months and the
+    selection calibration L - 24, so these bounds keep each calibration at twelve months or
+    more.
+
+    Basis: Section 3.2.5; Stage 1 SPEC Section 4.7.
+    """
+    if n_months < 0:
+        raise ValueError(f"the number of complete months must be 0 or more, not {n_months}")
+    if role == "gate":
+        return "gate"
+    if n_months >= LONG_MIN:
+        return "long"
+    if n_months >= SHORT_MIN:
+        return "short"
+    return "too_short"
+
+
+def _local_day(value: date, zone: ZoneInfo) -> date:
+    if isinstance(value, datetime):
+        return (value.astimezone(zone) if value.tzinfo else value).date()
+    return value
+
+
+def _next_month(month: date) -> date:
+    return date(month.year + month.month // 12, month.month % 12 + 1, 1)
