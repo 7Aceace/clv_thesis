@@ -4,7 +4,11 @@ This file states two contracts that cross from S1.3 to S1.4, S1.5 and the loader
 
 ## 1. The canonical frame (S1.3 to S1.4)
 
-`stage1.loaders.<name>.load(cfg)` returns a `CanonicalBatch` whose `frame` is the canonical frame. It holds one row for every export line whose mapped cells are not all empty. Nothing in it is cleaned: rules R1 to R4 of S1.4 remove rows, and each removal is counted in the ledger.
+For loaders that use shared intake, `stage1.loaders.<name>.load(cfg)` returns a
+`CanonicalBatch` whose `frame` is the canonical frame. It holds one row for every export line
+whose mapped cells are not all empty. Nothing in it is cleaned: rules R1 to R4 of S1.4 remove
+rows, and each removal is counted in the ledger. CDNOW's separate occasions contract is in
+Section 3.
 
 | Column | Type in memory | Values |
 |---|---|---|
@@ -54,7 +58,7 @@ Rules of the frame:
 
 ## 3. The loader protocol (S1.3 to S1.8)
 
-Every loader module `stage1/loaders/<name>.py` exposes
+Every loader module that uses shared intake exposes
 
 ```python
 def load(cfg: DatasetConfig, *, config_dir: Path | None = None) -> CanonicalBatch
@@ -64,13 +68,24 @@ def load(cfg: DatasetConfig, *, config_dir: Path | None = None) -> CanonicalBatc
 
 | Name | Job |
 |---|---|
-| `CanonicalBatch(frame, report)` | the return value of every loader |
+| `CanonicalBatch(frame, report)` | the return value of loaders that use shared intake |
 | `Loader` | the protocol above |
 | `intake(cfg, column_map, status_map)` | the shared sequence: custodian guard, dataset key, declared-coverage check, export files, `formats.read_export` for each file, `canonical.to_canonical` |
 | `check_declared_coverage(cfg)` | refuses declared ranges that leave a gap (SD-16) |
 | `get_loader(cfg)` | returns the `load` of the module named by `cfg.loader` |
 
-A public loader (S1.8) reads its maps with `config.load_column_map` and `config.load_status_map`, calls `intake`, and adds only what its source needs, such as the benchmark cut of `orii_bench`. It registers its module name in the `_MODULES` table of `stage1/loaders/__init__.py`. Until then `get_loader` refuses that loader with a `ConfigError` that names S1.8. CDNOW bypasses intake and cleaning, and still returns a `CanonicalBatch`.
+A public loader (S1.8) reads its maps with `config.load_column_map` and `config.load_status_map`, calls `intake`, and adds only what its source needs, such as the benchmark cut of `orii_bench`. It registers its module name in the `_MODULES` table of `stage1/loaders/__init__.py`. Until then `get_loader` refuses that loader with a `ConfigError` that names S1.8.
+
+CDNOW is the exception: it bypasses canonical intake and cleaning and returns a frozen
+`CdnowBatch(occasions, months)`. Its `occasions` frame follows c44: one row per customer-day,
+with `occasion_id` assigned after sorting by (`occasion_date`, `customer_key`), hashed
+`customer_key`, midnight `occasion_date`, integer `value_minor`, raw-row `n_orders`,
+`n_orders_discounted`, and the five discount sums. CDNOW has no `line_item` or
+`order_header` rows; S1.7 writes `orders` and `holdout_orders` from these occasions. Its
+`MonthsInfo` records the 18 complete published months from 1997-01 through 1998-06, tier
+`gate`, and coverage 1997-01-01 through 1998-06-30. The CDNOW loader verifies the configured
+file hash before parsing, uses the dataset key and shared username hashing for sample IDs,
+and does not build RFM-T or holdout statistics; S1.7 calls `rfm_t` for the gate split.
 
 ## 4. To agree
 

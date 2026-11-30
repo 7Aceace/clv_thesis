@@ -745,12 +745,12 @@ def test_local_dataset_refused_before_any_file_or_key_is_opened(local_cfg, data_
 
 
 def test_loader_without_a_module_is_a_config_error(data_dirs, make_cfg):
-    cfg = make_cfg("cd_t1", "synthetic", loader="cdnow", column_map=None, status_map=None)
+    cfg = make_cfg("cd_t1", "synthetic", loader="pakistan")
     with pytest.raises(ConfigError) as refusal:
         loaders.get_loader(cfg)
     assert str(refusal.value) == (
         "Invalid configuration in config/datasets/cd_t1.yaml: "
-        "loader: cdnow has no loader module yet (S1.8)"
+        "loader: pakistan has no loader module yet (S1.8)"
     )
 
 
