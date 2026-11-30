@@ -1,10 +1,10 @@
 """T1.15: the ledger rows chain, each rule removes exactly its planted rows, and the last
 rows_out equals the rows that leave cleaning.
 
-The frame is built by hand to the canonical frame contract (FRAMES.md Section 1), so these
-tests do not wait for the S1.3 loader. Each planted row is named by its (_src_file, _src_row)
-pair, which no rule reads for anything but R3's keep-first order. The run over the S1.2
-fixture is added once S1.3 is on main.
+Most tests use a frame built by hand to the canonical frame contract (FRAMES.md Section 1).
+Each planted row is named by its (_src_file, _src_row) pair, which no rule reads for anything
+but R3's keep-first order. The last tests run the S1.2 export through the S1.3 loader and
+count what each rule must remove from the two workbooks themselves, without `clean`.
 """
 
 from __future__ import annotations
@@ -15,9 +15,13 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from helpers import files
+from openpyxl import load_workbook
+from synthetic import shopee_like
 
+from clvpipe.core import config
 from clvpipe.core.errors import IntegrityFailure
-from clvpipe.stage1 import clean
+from clvpipe.stage1 import clean, loaders
 
 SCHEMA = Path(__file__).resolve().parents[2] / "docs" / "stages" / "stage1" / "schema.sql"
 KEY_A = "a" * 64
@@ -315,3 +319,95 @@ def test_t1_15_check_ledger_refuses_a_broken_chain() -> None:
     broken = [*ledger[:2], ledger[2]._replace(rows_in=ledger[2].rows_in + 1), ledger[3]]
     with pytest.raises(IntegrityFailure, match="cleaning_ledger"):
         clean.check_ledger(broken, rows_written=ledger[-1].rows_out)
+
+
+# The S1.2 export through the S1.3 loader.
+
+SEED = 7
+WORKBOOKS = ("shopee_like_a.xlsx", "shopee_like_b.xlsx")
+
+
+def _workbook_rows(folder: Path) -> list[dict[str, object]]:
+    """Every export line of the two workbooks, in the loader's file and row order."""
+    out: list[dict[str, object]] = []
+    for name in WORKBOOKS:
+        wb = load_workbook(folder / name, read_only=True)
+        try:
+            rows = list(wb.active.iter_rows(values_only=True))
+        finally:
+            wb.close()
+        header = list(rows[len(shopee_like.TITLE_ROWS)])
+        body = rows[len(shopee_like.TITLE_ROWS) + 1 :]
+        out += [dict(zip(header, r, strict=True)) for r in body]
+    return out
+
+
+def _expected_removals(rows: list[dict[str, object]]) -> dict[str, int]:
+    """What each rule must remove, counted from the export cells alone."""
+
+    def text(row: dict[str, object], col: str) -> str:
+        return str(row[col] or "").strip()
+
+    r1 = [r for r in rows if text(r, "Order ID") and text(r, "Username (Buyer)")]
+    r2 = [r for r in r1 if r["Order Status"] == shopee_like.STATUS["completed"]]
+    seen: set[tuple[object, ...]] = set()
+    r3 = []
+    for r in r2:
+        line = tuple(r.values())
+        if line not in seen:
+            seen.add(line)
+            r3.append(r)
+    r4 = [r for r in r3 if float(r["Quantity"]) > 0 and float(r["Deal Price"]) > 0]
+    return {
+        "R1_unattributed": len(rows) - len(r1),
+        "R2_status": len(r1) - len(r2),
+        "R3_duplicate": len(r2) - len(r3),
+        "R4_non_positive": len(r3) - len(r4),
+    }
+
+
+@pytest.fixture
+def fixture_run(synthetic_cfg):
+    folder = files.raw_folder(synthetic_cfg)
+    manifest = shopee_like.build(SEED, folder)
+    batch = loaders.intake(
+        synthetic_cfg,
+        config.load_column_map(synthetic_cfg.column_map),
+        config.load_status_map(synthetic_cfg.status_map),
+    )
+    ledger: list = []
+    out = clean.apply_rules(batch.frame, ledger)
+    return _workbook_rows(folder), manifest, batch.frame, ledger, out
+
+
+def test_t1_15_fixture_each_rule_removes_what_the_export_holds(fixture_run) -> None:
+    rows, _, frame, ledger, out = fixture_run
+    assert len(frame) == len(rows)
+    expected = _expected_removals(rows)
+    assert {e.rule: e.rows_removed for e in ledger} == expected
+    assert all(n > 0 for n in expected.values()), expected
+    clean.check_ledger(ledger, rows_written=len(out))
+
+
+def test_t1_15_fixture_planted_cases_leave_cleaning(fixture_run) -> None:
+    rows, manifest, _, _, out = fixture_run
+    cases = manifest["edge_cases"]
+    kept = set(out["order_id"])
+    assert not kept & set(cases["missing_username"])
+    assert (out["line_net_value"] > 0).all()
+    assert (out["order_status"] == "completed").all()
+    # An order in both windows, or with a line written twice, keeps one copy of each line.
+    done = shopee_like.STATUS["completed"]
+    overlap, twice = cases["overlap_window"], cases["duplicate_row"]
+    assert overlap and twice
+    for order_id in [*overlap, *twice]:
+        lines = {
+            tuple(r.values())
+            for r in rows
+            if r["Order ID"] == order_id
+            and r["Order Status"] == done
+            and float(r["Quantity"]) > 0
+            and float(r["Deal Price"]) > 0
+        }
+        assert (out["order_id"] == order_id).sum() == len(lines), order_id
+    assert not out.duplicated(["order_id", "line_no"]).any()
