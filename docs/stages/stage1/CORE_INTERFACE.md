@@ -131,7 +131,7 @@ class RunHandle:
 
 ### 2.9 `core.logs`, `core.cli`, `clvpipe.__main__`
 
-* `logs.setup(level) -> None` installs one standard-error handler and the redacting filter (SD-33); calling it again adds no second handler. `logs.redact(text)` replaces runs of 64 or more hexadecimal characters with `[hex64]`, email addresses with `[email]` and Philippine mobile numbers with `[phone]`; `logs.RedactingFilter` applies it to every record.
+* `logs.setup(level) -> None` installs one standard-error handler and the redacting filter (SD-33); calling it again adds no second handler. `logs.redact(text)` replaces runs of 64 or more hexadecimal characters with `[hex64]`, email addresses with `[email]`, Philippine mobile numbers with `[phone]` and the account folder of a home path with `[user]` (SD-63, SD-68); `logs.RedactingFilter` applies it to every record.
 * An unexpected error (exit 5) prints the traceback only for a known non-local dataset. For a local dataset, or a step without `--dataset`, it prints the class, module and line only.
 * `cli.main(argv, registry) -> int` builds the parser `python -m clvpipe <stage> <step> --dataset <id> [--seed N] [--allow-dirty] [--config-dir PATH]` and maps errors to exit codes.
 * `clvpipe/__main__.py` passes `clvpipe.stage1.commands.COMMANDS` to `cli.main`. In S1.1 every Stage 1 step (`run`, `intake`, `report`, `check`, `crosscheck`) prints `not yet implemented` and returns 2.

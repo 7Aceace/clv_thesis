@@ -1,10 +1,12 @@
 """Logging with a redacting filter on every handler.
 
 Logs carry counts, dates and dataset IDs only. As a second line of defence, the filter
-replaces any run of 64 or more hexadecimal characters, any email address and any Philippine
-mobile number with a placeholder before a record reaches a handler. A logger's own filters see
-only records logged on that logger, not those passed up from child loggers, so the filter sits
-on the handlers. Stage code gets loggers with `logging.getLogger(__name__)` and adds no handler.
+replaces any run of 64 or more hexadecimal characters, any email address, any Philippine
+mobile number and the account folder of a home path (`/home/<user>`, `/Users/<user>`,
+`C:\\Users\\<user>`) with a placeholder before a record reaches a handler. A logger's own
+filters see only records logged on that logger, not those passed up from child loggers, so the
+filter sits on the handlers. Stage code gets loggers with `logging.getLogger(__name__)` and adds
+no handler.
 """
 
 from __future__ import annotations
@@ -17,14 +19,19 @@ _PATTERNS = (
     (re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{64,}(?![0-9A-Fa-f])"), "[hex64]"),
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"), "[email]"),
     (re.compile(r"(?<!\d)(?:\+?63|0)[\s-]?9\d{2}[\s-]?\d{3}[\s-]?\d{4}(?!\d)"), "[phone]"),
+    # The account folder of a home path names the operating-system user (SD-68). A Windows
+    # account name may hold spaces, so that segment runs to the next separator.
+    (re.compile(r"(/home/)[^/\s'\"]+"), r"\1[user]"),
+    (re.compile(r"(?i)([/\\]users[/\\])[^/\\\r\n'\"]+"), r"\1[user]"),
 )
 _FORMAT = "%(levelname)s %(name)s: %(message)s"
 
 
 def redact(text: str) -> str:
-    """Replace hashes, email addresses and Philippine mobile numbers with placeholders.
+    """Replace hashes, email addresses, Philippine mobile numbers and the account folder of a
+    home path with placeholders.
 
-    Basis: 3.3.1; Section 4.7 (logging); SD-33.
+    Basis: 3.3.1; Section 4.7 (logging); SD-33; SD-63; SD-68.
     """
     for pattern, placeholder in _PATTERNS:
         text = pattern.sub(placeholder, text)
