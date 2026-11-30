@@ -1,10 +1,11 @@
 """T1.14: unmapped personal columns and their cells never reach a frame, the field report or a
 log. A column map that names a personal field, reads the province from an address column, or
-reads a personal column under any field other than the username is refused. File names, sheet
-names, archive members and status labels reach the report and refusals as given, with emails and
-Philippine mobile numbers in them masked.
+reads a personal column under any field other than the username is refused, a column of a
+person's name or of a buyer's free text included. File names, sheet names, archive members and
+status labels reach the report and refusals as given, with emails and Philippine mobile numbers
+in them masked, and the account folder of a home path is masked in every message.
 
-Basis: 3.3.1; Section 4.5; SD-33; SD-63; SD-67.
+Basis: 3.3.1; Section 4.5; SD-33; SD-63; SD-67; SD-68.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import yaml
 from helpers import files
 
 from clvpipe.core import config, keys
-from clvpipe.core.errors import ConfigError, FileContentRefused, UnmappedStatus
+from clvpipe.core.errors import ConfigError, FileContentRefused, PathRefused, UnmappedStatus
 from clvpipe.stage1 import formats, loaders
 from clvpipe.stage1.commands import report_text
 
@@ -187,8 +188,17 @@ def test_t1_14_column_map_with_personal_field_refused(tmp_path, fields, reason):
                              "level": "line"}}, "line_net_value.sources"),
         ({"username": {"source": "Customer ID"}, "order_id": {"source": "Customer ID"}},
          "order_id.source"),
+        ({"order_status": {"source": "Customer Name"}}, "order_status.source"),
+        ({"order_status": {"source": "Buyer Name"}}, "order_status.source"),
+        ({"sku_id": {"source": "Name"}}, "sku_id.source"),
+        ({"sku_id": {"source": "Full_Name"}}, "sku_id.source"),
+        ({"order_status": {"source": "Surname"}}, "order_status.source"),
+        ({"sku_id": {"source": "Remark from buyer"}}, "sku_id.source"),
+        ({"order_status": {"source": "Note"}}, "order_status.source"),
     ],
-    ids=["status-from-receiver", "sku-from-phone", "value-from-address", "order-id-from-username"],
+    ids=["status-from-receiver", "sku-from-phone", "value-from-address", "order-id-from-username",
+         "status-from-customer-name", "status-from-buyer-name", "sku-from-bare-name",
+         "sku-from-full-name", "status-from-surname", "sku-from-buyer-remark", "status-from-note"],
 )  # fmt: skip
 def test_t1_14_column_map_reading_a_personal_column_refused(tmp_path, fields, option):
     config_dir = tmp_path / "config"
@@ -204,3 +214,40 @@ def test_t1_14_column_map_reading_a_personal_column_refused(tmp_path, fields, op
         "Invalid configuration in config/column_maps/personal_map.yaml:"
         f" fields.{option}: names a personal column; only username may read it (SD-67)"
     )
+
+
+@pytest.mark.parametrize(
+    ("field", "header"),
+    [
+        ("sku_id", "Product Name"),
+        ("sku_id", "Variation Name"),
+        ("product_category", "category_name_1"),
+        ("platform_voucher_value", "Buyer Paid Shipping Fee"),
+    ],
+    ids=["product-name", "variation-name", "category-name", "buyer-paid-shipping"],
+)
+def test_t1_14_column_map_reading_a_product_name_loads(tmp_path, field, header):
+    config_dir = tmp_path / "config"
+    (config_dir / "column_maps").mkdir(parents=True)
+    spec = {name: dict(value) for name, value in files.FIELDS.items()}
+    spec[field] = {"source": header, **({"level": "order"} if "value" in field else {})}
+    (config_dir / "column_maps" / "product_map.yaml").write_text(
+        yaml.safe_dump({"fields": spec}, sort_keys=False), encoding="utf-8"
+    )
+    assert config.load_column_map("product_map", config_dir).fields[field].source == header
+
+
+@pytest.mark.parametrize(
+    ("path", "shown"),
+    [
+        ("/home/planted.member/clv-thesis/data", "/home/[user]/clv-thesis/data"),
+        ("/Users/plantedmember/clv-thesis/data", "/Users/[user]/clv-thesis/data"),
+        ("/mnt/c/Users/Planted Member/clv-thesis", "/mnt/c/Users/[user]/clv-thesis"),
+        ("C:\\Users\\Planted Member\\clv-thesis", "C:\\Users\\[user]\\clv-thesis"),
+    ],
+    ids=["linux-home", "macos-home", "wsl-windows-home", "windows-home"],
+)
+def test_t1_14_path_refusal_masks_the_account_folder(path, shown):
+    refusal = PathRefused(path)
+    assert refusal.message == f"Data paths must be outside the repository: {shown}"
+    assert "lanted" not in str(refusal)

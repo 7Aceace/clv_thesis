@@ -77,6 +77,14 @@ def _plan(column_map: ColumnMap, map_name: str) -> _Plan:
 
 
 def _relative(path: Path) -> str:
+    """Return the name that refusals and the field report give a source file.
+
+    It is the path relative to `CLV_DATA_DIR`, in forward-slash form. A file outside that
+    folder gives its bare file name, so no folder above the data folder, such as a home folder
+    that names the member who runs the command, reaches a message.
+
+    Basis: Section 4.5 (`<file>`); SD-53; SD-63; SD-68.
+    """
     try:
         return path.resolve().relative_to(paths.data_dir().resolve()).as_posix()
     except ValueError:

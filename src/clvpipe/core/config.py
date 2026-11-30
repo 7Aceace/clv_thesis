@@ -238,8 +238,57 @@ _PERSONAL_HEADER_WORDS = frozenset(
         "address",
         "contact",
         "username",
+        "fullname",
+        "firstname",
+        "lastname",
+        "surname",
+        "nickname",
+        "buyername",
+        "customername",
+        "remark",
+        "remarks",
+        "note",
+        "notes",
+        "message",
+        "comment",
+        "comments",
     }
 )
+_PERSON_WORDS = frozenset(
+    {
+        "buyer",
+        "customer",
+        "client",
+        "shopper",
+        "consignee",
+        "member",
+        "person",
+        "user",
+        "account",
+        "full",
+        "first",
+        "middle",
+        "last",
+        "given",
+        "family",
+    }
+)
+
+
+def _is_personal_header(words: set[str]) -> bool:
+    """Whether header words mark a column of a person's details or of a buyer's free text.
+
+    A header is personal when one of its words is in `_PERSONAL_HEADER_WORDS`, when `name` is its
+    only word, or when `name` stands beside a word of `_PERSON_WORDS`, as in `Customer Name` or
+    `Buyer Name`. `name` beside any other word, as in `Product Name`, `Variation Name` or
+    `category_name_1`, names a product attribute and is not personal; `buyer` without `name`, as
+    in `Buyer Paid Shipping Fee`, is not personal either.
+
+    Basis: 3.3.1; D1.10; SD-46; SD-67.
+    """
+    if words & _PERSONAL_HEADER_WORDS:
+        return True
+    return "name" in words and (words == {"name"} or bool(words & _PERSON_WORDS))
 
 
 def _header_words(header: str) -> set[str]:
@@ -280,7 +329,7 @@ class ColumnMap(_Frozen):
         username.
 
         Only the username field may read the username column, and its values are hashed. Under
-        any other field, the username column or a header with a word of `_PERSONAL_HEADER_WORDS`
+        any other field, the username column or a personal header (`_is_personal_header`)
         would carry a person's details into the frame or a refusal message, so the map is
         refused. The province is read only from a province-level column.
 
@@ -309,7 +358,7 @@ class ColumnMap(_Frozen):
                 continue
             for option, header in _read_headers(spec):
                 is_username = unicodedata.normalize("NFKC", header).strip() in username_columns
-                if is_username or _header_words(header) & _PERSONAL_HEADER_WORDS:
+                if is_username or _is_personal_header(_header_words(header)):
                     raise ValueError(
                         f"fields.{name}.{option}: names a personal column;"
                         " only username may read it (SD-67)"

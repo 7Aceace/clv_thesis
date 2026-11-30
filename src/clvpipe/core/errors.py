@@ -24,9 +24,10 @@ class ClvError(Exception):
     """Base of every named refusal; `message` is the exact text the command line prints.
 
     The text is redacted as it is built: a run of 64 or more hexadecimal characters, an email
-    address or a Philippine mobile number inside a quoted name or label becomes a placeholder.
+    address or a Philippine mobile number inside a quoted name or label becomes a placeholder,
+    and so does the account folder of a home path, such as the one `PathRefused` quotes.
 
-    Basis: Section 4.5; 3.3.1; SD-33; SD-63.
+    Basis: Section 4.5; 3.3.1; SD-33; SD-63; SD-68.
     """
 
     exit_code = 5
