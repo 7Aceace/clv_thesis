@@ -1,6 +1,6 @@
 # Stage 1 frame contracts: the canonical frame and the loader protocol
 
-This file states two contracts that cross from S1.3 to S1.4, S1.5 and the loaders of S1.8. Hand-off H-07 of the dependency register asks for the canonical frame in a repository file before code builds on it, and hand-off H-08 asks for the loader protocol that every loader follows. Until now both lived only in the Stage 1 build specification, Sections 4.3 and 4.4, which is not in the repository. A change to either contract is agreed at the review of the increment that produces it.
+This file states two contracts that cross from S1.3 to S1.4, S1.5 and the loaders of S1.8. Hand-off H-07 of the dependency register asks for the canonical frame in a repository file before code builds on it, and hand-off H-08 asks for the loader protocol that every loader follows. Until now both lived only in the Stage 1 build specification, Sections 4.3 and 4.4, which is not in the repository. A change to either contract is agreed at the review of the increment that produces it. Section 5 adds the frames that S1.5 hands to S1.6, S1.7 and S1.8c (H-11).
 
 ## 1. The canonical frame (S1.3 to S1.4)
 
@@ -77,5 +77,45 @@ A public loader (S1.8) reads its maps with `config.load_column_map` and `config.
 | Item | Increment | When |
 |---|---|---|
 | The columns, types and missing-value forms of Section 1 | S1.4 | S1.4 plan review, 26 Nov |
-| SD-4 and the meaning of `money_levels` | S1.5 | S1.5 plan review (H-10) |
+| SD-4 and the meaning of `money_levels` | S1.5 | S1.5 plan review (H-10); answered in S1.5 by SD-4 accepted, SD-71 and SD-72 (`DECISIONS.md` Section 10) |
 | The loader protocol of Section 3 | S1.8a, S1.8b, S1.8c | S1.3 pull request review |
+| The order header frame, the occasions frame and `MonthsInfo` of Section 5 (H-11) | S1.5 | S1.5 pull request review; Andre (S1.6, S1.8c) and Ayes (S1.7) confirm |
+
+## 5. The S1.5 frames (S1.5 to S1.6, S1.7 and S1.8c)
+
+Hand-off H-11 asks for the frames that S1.5 produces in this file, as H-07 did for the canonical frame. They come from `stage1/occasions.py` and `stage1/months.py`, in the order of a run given in `occasions.py`: R1 to R4, `build_order_header`, `apply_r4_orders`, coverage and complete months from the kept order dates, R5, the orders whose lines R5 kept, and `build_occasions`.
+
+### 5.1 The order header frame
+
+`occasions.build_order_header(li, level_map)` returns one row per `order_id`, sorted by `order_id`, with the columns of the `order_header` table except `run_id`, which the writer adds:
+
+| Column | Type in memory | Values |
+|---|---|---|
+| `order_id` | text | as in the line items |
+| `customer_key` | text | the one key of the order's lines |
+| `order_ts` | text | `YYYY-MM-DDTHH:MM:SS`, local time, the one order time of the order's lines |
+| `order_date` | text | `YYYY-MM-DD`, the first ten characters of `order_ts` |
+| `n_lines` | `int64` | 1 or more |
+| `value_minor` | `int64` | the sum of `line_net_value` less the seller-funded discounts of level `order`, taken once (SD-4, SD-72); 0 or less only before `apply_r4_orders` |
+| `platform_voucher_minor`, `seller_voucher_minor`, `bundle_discount_minor`, `coin_cashback_minor`, `card_discount_minor` | `int64` | 0 or more: a field of level `order` taken once, of level `line` summed, missing from the map 0 |
+| `is_discounted` | `int64` | 1 when any of the five is above 0, else 0 |
+
+### 5.2 The occasions frame
+
+`occasions.build_occasions(oh)` returns one row per (`customer_key`, local order date), in the columns and order of the CDNOW loader's occasions (SD-74):
+
+| Column | Type in memory | Values |
+|---|---|---|
+| `occasion_id` | `int64` | 1 to n after sorting by (`occasion_date`, `customer_key`) |
+| `customer_key` | text | 64 lower-case hexadecimal characters |
+| `occasion_date` | `datetime64`, no zone | the local order date at midnight (D1.5, D1.14) |
+| `value_minor` | `int64` | above 0, the sum of the orders' `value_minor` |
+| `n_orders` | `int64` | orders on that customer-day |
+| `n_orders_discounted` | `int64` | those with `is_discounted`, 0 to `n_orders` |
+| the five `_minor` discount columns | `int64` | sums over the orders |
+
+S1.6's `rfm_t` reads `customer_key`, `occasion_date` and `value_minor`. S1.7 splits these rows into `orders` and `holdout_orders`; the `occasion_id` is fixed before the split, so it is unique across the main and sealed files.
+
+### 5.3 `MonthsInfo`
+
+`months.months_info(coverage, tz, *, role=None)` returns a frozen `MonthsInfo` whose fields have the names and order of the CDNOW loader's (SD-75): `first_complete_month` and `last_complete_month` (`YYYY-MM`, or `None` when no month is complete), `n_complete_months`, `tier` (`long`, `short`, `too_short` or `gate`), `coverage_basis`, `coverage_start` and `coverage_end` (dates). `L` is `n_complete_months`. `months.record_months(conn, info)` writes these fields into the file's `dataset` row (SD-37).

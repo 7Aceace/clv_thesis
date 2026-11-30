@@ -121,7 +121,7 @@ Ayes recorded each choice below on 25 November 2026. They close the way Section 
 |---|---|---|---|
 | SD-2 | Exact texts for the refusals the manuscript leaves open | Adopted as written; the texts are in `core/errors.py` | Accepted |
 | SD-3 | Accept `.zip` archives of `.xlsx` or `.csv` files of one type, with member, size and encryption limits | Adopted as written, with SD-50 | Accepted |
-| SD-4 | Seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5) | Adopted for S1.3 as the reading of `level: order`; Ecie accepts or rejects it at the S1.5 plan review (H-10) | Accepted, Ecie to confirm |
+| SD-4 | Seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5) | Adopted for S1.3 as the reading of `level: order`; Ecie accepts or rejects it at the S1.5 plan review (H-10) | Accepted; Ecie accepted it in S1.5 (Section 10.2) |
 | SD-5 | Column maps use named derivations; free-text expressions are never evaluated | Adopted as written | Accepted |
 | SD-11 | Money from cell text with `Decimal`, separator and sign handling only by map options, half-even rounding with a count | Adopted as written, with SD-54 | Accepted |
 | SD-12 | Integral numeric IDs become integer text; non-integral IDs or IDs of 2^53 or more refuse; text timestamps need a format | Adopted as written | Accepted |
@@ -186,3 +186,54 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 | Ayes | Ayes | 25 Nov 2026 | none |
 | Andre | | | |
 | Ecie | | | |
+
+## 10. Decisions recorded in S1.5 (30 November 2026)
+
+Ecie recorded each choice below on 30 November 2026, as driver of S1.5 (branch `feature/s1.5-occasions-months`). They close the way Section 1 describes, with the S1.5 pull request and the sign-off table of Section 10.5. Section 9 is S1.4 (pull request 15), which S1.5 builds on. Ayes answers SD-4 and SD-71 with Ecie, because H-10 crosses from Ayes's S1.3 to S1.5.
+
+### 10.1 Stage 1 SPEC decisions
+
+Section 6 left these three to "their increments"; S1.5 is that increment for all three.
+
+| ID | Question | Choice | Why | Affects | Status |
+|---|---|---|---|---|---|
+| D1.4 | Where does coverage come from? | The recommended default: the range the seller declared in Seller Centre for a local export, the first and last observed order date for a public dataset, the published range for CDNOW. A declared range runs from the earliest `declared_start` to the latest `declared_end` of the dataset's files; intake has already refused a gap (SD-16) | The seller's chosen range is the truth for a local export; an observed range is all a public file offers | `months.coverage`; complete months; the tier | Accepted |
+| D1.5 | What is a purchase occasion? | The recommended default: the lines of one `order_id` collapse into one order, then the orders of one customer on one local calendar day collapse into one occasion | Section 3.2.5 counts customer-days; Table 3.1 groups by `order_id` (C-03) | `occasions.build_order_header`, `occasions.build_occasions` | Accepted |
+| D1.14 | Which time zone does a source use? | The recommended default: Asia/Manila for the Shopee sellers, Europe/London for Online Retail II, Asia/Karachi for Pakistan. Complete months and customer-days are counted in that local time | Complete months and paydays are local facts | `months.complete_months`; the order date of each order | Accepted |
+
+### 10.2 Build specification proposals answered in S1.5
+
+| ID | Proposal | Choice | Status |
+|---|---|---|---|
+| SD-4 | Seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5) | Accepted by Ecie at S1.5 as H-10 reads it: subtracted once, and an order at 0 or less after the subtraction removed under R4 (SD-71). This answers the SD-4 item of Section 8.5 and the `money_levels` row of `FRAMES.md` Section 4 | Accepted |
+
+### 10.3 New decisions for gaps in the S1.5 contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-71 | An order whose `value_minor` is 0 or less after SD-4 is removed under R4 with all its lines. `occasions.apply_r4_orders` does it after `clean.apply_rules` and before R5, and adds the removed lines to the one R4 entry of the ledger, which must be the last entry and match the line count. The order of a run is: R1 to R4, `build_order_header`, `apply_r4_orders`, coverage and complete months from the kept order dates, R5, the orders whose lines R5 kept, `build_occasions`. A log line gives the order and line counts only | H-10 names R4 for these orders. The schema keeps one ledger row per rule (key `run_id`, `rule`; `seq` 1 to 5), so a second R4 row would be refused, and the count must be in R4 before R5 reads the rows. The order value is computed once, in `occasions.py`, so R4 and `order_header` cannot disagree. The check `order_header.value_minor > 0`, and a strict `rfm_t` if the group adopts one, then never meet such an order | `stage1/occasions.py`; `stage1/clean.py` (R4 has a line part in S1.4 and an order part here); SD-70; the cleaning ledger; S1.7, S1.9b | Accepted |
+| SD-72 | The seller-funded fields that SD-4 subtracts are `seller_voucher_value`, `bundle_discount_value` and `coin_cashback_value`. `platform_voucher_value` and `card_discount_value` do not reduce the value | The Stage 1 SPEC row of D1.1 names them: "seller voucher, seller bundle, seller-absorbed coin cashback; platform vouchers, platform coins and card discounts do not reduce it". The Shopee header calls the third "Coin Cashback Voucher Amount Sponsored by Seller". The D1.1 row of Section 8.1 does not quote this list | `occasions.SELLER_FUNDED`; every column map | Accepted |
+| SD-73 | `build_order_header` refuses, with `IntegrityFailure` and a count only, an order whose lines name more than one customer or more than one order time, an order whose lines hold different values of a `level: order` field, and a discount field that holds values but has no level in the column map. A field the map lacks counts as 0 | A `level: order` value repeats on every line (SD-64); lines that disagree mean the level is wrong, and taking one of them would miscount without a word. One order time per order is what lets R5 remove whole orders (SD-69). The level of the seller-funded columns is still unobserved (SD-64), so a wrong level stops the load instead of passing | `stage1/occasions.py`; the first `ato` and Joenel loads | Accepted |
+| SD-74 | The occasions frame has the columns of the CDNOW loader, in its order: `occasion_id`, `customer_key`, `occasion_date`, `value_minor`, `n_orders`, `n_orders_discounted` and the five `_minor` discount sums. `occasion_date` is the local order date at midnight, without a zone; the numbers are `int64`. `order_header` has the columns of its table, with `order_ts` and `order_date` as text | S1.7 builds splits from both sources and S1.6's `rfm_t` reads `customer_key`, `occasion_date` and `value_minor`; one shape for both avoids a second code path. The date resolution is left to pandas | `stage1/occasions.py`; `stage1/loaders/cdnow.py` (S1.8c); S1.6; S1.7 | Accepted |
+| SD-75 | `months.MonthsInfo` is a frozen dataclass with the fields, names and order of the CDNOW loader's `MonthsInfo`: `first_complete_month`, `last_complete_month` (`None` when no month is complete), `n_complete_months`, `tier`, `coverage_basis`, `coverage_start`, `coverage_end`, with `L` as `n_complete_months`. `months.months_info(coverage, tz, *, role=None)` builds it. `months.record_months(conn, info)` writes its fields into the `dataset` row inside `core.db.transaction`, and refuses (`IntegrityFailure`, `coverage`) when the row's `coverage_basis` differs from the one in `info` | H-11 hands S1.6 and S1.7 a `MonthsInfo`, and the CDNOW loader already uses these field names, which are also the `dataset` columns. SD-37 leaves the coverage, month and tier columns NULL for S1.5 to write for every basis | `stage1/months.py`; `stage1/loaders/cdnow.py` (S1.8c), which can import this type once S1.5 merges; S1.6; S1.7; S1.9b's post-run check | Accepted |
+
+H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section 5, with SD-74 and SD-75.
+
+### 10.4 Open after S1.5
+
+| Item | Owner | Needed by |
+|---|---|---|
+| SD-70 says `apply_rules` adds the four entries; SD-71 adds that S1.5 may raise the R4 count before R5. Add that sentence to SD-70 once pull request 15 is merged | Ecie | S1.5 pull request |
+| The ledger has one R4 row, so the order part of R4 is not shown apart from the line part, like the R3 split question of pull request 15. Should the run report carry the order count? | Ecie, Ayes | S1.9a plan review |
+| The schema allows tier `none`, which the Stage 1 SPEC does not define; it may belong to the `benchmark_cut` role (SD-20). How `r5: false` skips R5 for that role is open too | Ecie, Ayes | S1.8a |
+| Observed coverage reads the order dates that R1 to R4 and SD-71 keep, not every raw date. A raw date outside the kept dates, such as a cancelled order on the first day, does not widen coverage | Ecie | S1.5 plan review |
+| The CDNOW loader defines its own `MonthsInfo` with the same fields as SD-75; once S1.5 merges it can import `months.MonthsInfo` instead | Andre | S1.8c review |
+| No function yet runs the whole S1.5 order (SD-71) and calls `clean.apply_r5`, because `clean` is not on main. The S1.9b runner, or S1.5 after pull request 15 merges, chains it | Ecie, Andre | S1.5 pull request; S1.9b |
+
+### 10.5 Sign-off for S1.5
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ecie | | | |
+| Ayes | | | |
+| Andre | | | |
