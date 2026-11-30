@@ -1,0 +1,5 @@
+# Pakistan statuses (D1.2): the default keeps complete and received. The full list of raw
+# values comes from the UnmappedStatus refusal of the first load (T1.24, S1.8); each value
+# is then added under completed or removed.
+completed: ["complete", "received"]
+removed: []
