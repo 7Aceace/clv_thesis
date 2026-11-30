@@ -1,0 +1,14 @@
+dataset_id: online_retail_ii
+role: benchmark
+loader: online_retail_ii
+source: "UCI Machine Learning Repository, Online Retail II (dataset 502)"
+currency: GBP
+minor_unit_exp: 2
+timezone: Europe/London
+coverage_basis: observed
+files:
+  - path: public/online_retail_ii/raw/online_retail_II.xlsx
+    sheets: ["Year 2009-2010", "Year 2010-2011"]
+    sha256: "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980"
+column_map: online_retail_ii
+status_map: online_retail_ii

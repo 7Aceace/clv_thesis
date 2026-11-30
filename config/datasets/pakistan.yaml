@@ -1,0 +1,13 @@
+dataset_id: pakistan
+role: comparison
+loader: pakistan
+source: "Kaggle, Pakistan's Largest E-Commerce Dataset (zusmani)"
+currency: PKR
+minor_unit_exp: 2
+timezone: Asia/Karachi
+coverage_basis: observed
+files:
+  - path: public/pakistan/raw/Pakistan Largest Ecommerce Dataset.csv
+    sha256: "aa1344e8dde4f2ea9038eaafeaf908acbb54e6eee7783837d567be093bdd528e"
+column_map: pakistan
+status_map: pakistan

@@ -88,6 +88,36 @@ def test_t1_02_non_positive_line_value_rejected(main):
             _insert_line(main, line_net_value=value)
 
 
+def test_t1_02_zero_first_purchase_features_are_allowed(main):
+    main.execute(
+        "INSERT INTO split (split_id, tier, calib_start, calib_end, skipped,"
+        " skipped_reason, run_id)"
+        " VALUES ('selection', 'long', '2024-01-01', '2024-12-31', 1, 'test', ?)",
+        (RUN_ID,),
+    )
+    main.execute(
+        "INSERT INTO customer_calib (split_id, customer_key, x, t_x, t_cal, m_x_amt, v1_amt,"
+        " recency_conv, frequency_conv, monetary_conv, run_id)"
+        " VALUES ('selection', ?, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 1, 0.0, ?)",
+        (CUSTOMER, RUN_ID),
+    )
+    main.execute(
+        "INSERT INTO customer_full (customer_key, x, t_x, t_cal, m_x_amt, v1_amt, recency_conv,"
+        " frequency_conv, monetary_conv, run_id)"
+        " VALUES (?, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 1, 0.0, ?)",
+        (CUSTOMER, RUN_ID),
+    )
+
+    for customer, v1_amt, monetary_conv in (("b" * 64, -1.0, 0.0), ("c" * 64, 0.0, -1.0)):
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            main.execute(
+                "INSERT INTO customer_full (customer_key, x, t_x, t_cal, m_x_amt, v1_amt,"
+                " recency_conv, frequency_conv, monetary_conv, run_id)"
+                " VALUES (?, 0, 0.0, 1.0, 0.0, ?, 0.0, 1, ?, ?)",
+                (customer, v1_amt, monetary_conv, RUN_ID),
+            )
+
+
 def test_t1_02_non_completed_status_rejected(main):
     with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
         _insert_line(main, order_status="cancelled")
