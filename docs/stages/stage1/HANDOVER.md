@@ -38,6 +38,6 @@ Paths are relative to `src/clvpipe/`. "S1.1 rule tests" means `tests/test_s1_1_c
 | `stage1/loaders/cdnow.py` | Published 39-week calibration and 39-week holdout; bypasses intake and cleaning | 3.2.2.2 | `load(cfg)` | T1.25 | S1.8 | planned |
 | `stage1/report.py` | Aggregate-only JSON and Markdown report | 3.3.5 | `write_report(conn, cfg)` | T1.26 | S1.9 | planned |
 | `stage1/pipeline.py` | Runs S1.3 to S1.7 in order inside one run context | 3.2.1 | `run(cfg, seed)` | T1.26, T1.27 | S1.9 | planned |
-| `tests/synthetic/shopee_like.py` | Deterministic synthetic export with every edge case | none (test support); Stage 1 SPEC Section 8 | `build(seed, path) -> dict` (the manifest of planted cases) | T1.08 | S1.2 | built on `feature/s1.2-synthetic-export` |
+| `tests/synthetic/shopee_like.py` | Deterministic synthetic export with every edge case | none (test support); Stage 1 SPEC Section 8 | `build(seed, path) -> dict` (the manifest of planted cases) | T1.08 | S1.2 | merged in `s1.2`; the `.csv` copy, the single-purpose fixtures and the manifest sit in `fixtures/` (SD-65) |
 
 SD-13 also adds `stage1/derive.py` (S1.3) and `stage1/integrity.py` (S1.9b). Their drivers add rows when they build them. `CORE_INTERFACE.md` gives the full signatures, guarantees and refusals of every `core` function above, and `DECISIONS.md` gives the text of each SD cited here.
