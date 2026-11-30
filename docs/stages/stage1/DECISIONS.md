@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1 and S1.3
+# Stage 1 decisions recorded through S1.8c
 
-This file records every decision that S1.1 (Foundation) and S1.3 (Intake) depend on or create; Sections 2 to 7 are S1.1, and Section 8 is S1.3. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, and Section 9 records the CDNOW loader decisions of S1.8c. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -186,3 +186,14 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 | Ayes | Ayes | 25 Nov 2026 | none |
 | Andre | | | |
 | Ecie | | | |
+
+## 9. CDNOW loader decisions (S1.8c)
+
+| Choice | Decision | Why | Affects |
+|---|---|---|---|
+| Return contract | `load(cfg)` returns a frozen `CdnowBatch` containing c44 `occasions` and published `MonthsInfo`, not a canonical frame or loader-owned RFM-T/holdout statistics | CDNOW is already a transaction-level customer-day source; S1.7 builds the gate split with `rfm_t` | CDNOW loader; S1.7 |
+| File identity | Before parsing, compare the configured file's bytes with `FileSpec.sha256` using `core.hashing.sha256_file`; refuse mismatch with `FileContentRefused` (exit 3). T1.25 asserts the published 2,357-customer count because the configured hash identifies the exact file | No CDNOW-specific refusal class is needed, and a count refusal would duplicate the byte-level identity check | CDNOW loader; T1.25 |
+| Customer keys | Call `keys.ensure_key(cfg)` and `pseudonymize.hash_usernames` for sample IDs, using the ordinary per-dataset HMAC key | The sample identifier is not personal data, but the shared 64-hex key format keeps schema and integrity rules uniform | CDNOW loader; S1.7 |
+| Order tables | CDNOW writes no `line_item` or `order_header` rows; S1.7 builds `orders` and `holdout_orders` from occasions | The source provides purchases but no line-item or order-header representation | S1.7 |
+| Configured source | Read only `cfg.files[0]` through `core.paths.raw_paths`; use `public/cdnow/raw/CDNOW_sample.txt` and the readme's 1/10th sample description | A single config path keeps CDNOW consistent with the public data layout and removes environment/home-folder overrides | CDNOW config and loader |
+| Parse refusals | `FileContentRefused` covers invalid layout; `ParseFailure` covers unparseable dates and amounts | These are the existing c45 refusal classes with the correct exit code | CDNOW loader |
