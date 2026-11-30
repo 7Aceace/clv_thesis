@@ -1,6 +1,6 @@
 # Stage 1 frame contracts: the canonical frame and the loader protocol
 
-This file states two contracts that cross from Ayes's S1.3 to the increments of Ecie and Andre. Hand-off H-07 of the dependency register asks for the canonical frame in a repository file before code builds on it, and hand-off H-08 asks for the loader protocol that every loader follows. Until now both lived only in the Stage 1 build specification, Sections 4.3 and 4.4, which is not in the repository. A change to either contract is agreed at the review of the increment that produces it.
+This file states two contracts that cross from S1.3 to S1.4, S1.5 and the loaders of S1.8. Hand-off H-07 of the dependency register asks for the canonical frame in a repository file before code builds on it, and hand-off H-08 asks for the loader protocol that every loader follows. Until now both lived only in the Stage 1 build specification, Sections 4.3 and 4.4, which is not in the repository. A change to either contract is agreed at the review of the increment that produces it.
 
 ## 1. The canonical frame (S1.3 to S1.4)
 
@@ -36,7 +36,7 @@ Rules of the frame:
 4. `frame.attrs["money_levels"]` maps each money column that the column map resolves to `line` or `order`. S1.5 takes an `order` value once per order, not once per line.
 5. Exact duplicates of a canonical line stay in the frame, including those from two exports whose date ranges overlap. R3 removes them, and `_src_file` lets R3 count duplicates inside one file apart from duplicates across files.
 6. `line_no` is assigned after R3, as the 1-based rank within `order_id` ordered by (`_src_file`, `_src_sheet`, `_src_row`). The three helper columns are never written to a table.
-7. Money follows SD-4. `line_net_value` holds deal price times quantity minus line-level seller-funded discounts; seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5). Ecie accepts or rejects SD-4 at the S1.5 plan review (H-10), and the Shopee column map follows that answer.
+7. Money follows SD-4. `line_net_value` holds deal price times quantity minus line-level seller-funded discounts; seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5). The S1.5 plan review accepts or rejects SD-4 (H-10), and the Shopee column map follows that answer.
 
 ## 2. The field report
 
@@ -74,8 +74,8 @@ A public loader (S1.8) reads its maps with `config.load_column_map` and `config.
 
 ## 4. To agree
 
-| Item | With | When |
+| Item | Increment | When |
 |---|---|---|
-| The columns, types and missing-value forms of Section 1 | Ecie (S1.4) | S1.4 plan review, 26 Nov |
-| SD-4 and the meaning of `money_levels` | Ecie (S1.5) | S1.5 plan review (H-10) |
-| The loader protocol of Section 3 | Ecie (S1.8a, S1.8b), Andre (S1.8c) | S1.3 pull request review |
+| The columns, types and missing-value forms of Section 1 | S1.4 | S1.4 plan review, 26 Nov |
+| SD-4 and the meaning of `money_levels` | S1.5 | S1.5 plan review (H-10) |
+| The loader protocol of Section 3 | S1.8a, S1.8b, S1.8c | S1.3 pull request review |
