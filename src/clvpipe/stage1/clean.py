@@ -37,7 +37,7 @@ CHECK = "cleaning_ledger"
 class LedgerEntry(NamedTuple):
     """One `cleaning_ledger` row without its run ID; `rows_out` follows from the other two.
 
-    Basis: Table 3.12 (`cleaning_ledger`, rows_out = rows_in - rows_removed); H-09.
+    Basis: Table 3.12 (`cleaning_ledger`, rows_out = rows_in - rows_removed); H-09; SD-70.
     """
 
     rule: str
@@ -103,7 +103,8 @@ def apply_rules(df: pd.DataFrame, ledger: list[LedgerEntry]) -> pd.DataFrame:
     1-based rank of each line within its order in source order (FRAMES.md rule 6). The ledger
     must be empty, so that no run records a rule twice.
 
-    Basis: Section 3.2.3; Table 3.1; Stage 1 SPEC Section 4.5; FRAMES.md rule 6; H-09.
+    Basis: Section 3.2.3; Table 3.1; Stage 1 SPEC Section 4.5; FRAMES.md rule 6; H-09; SD-69;
+    SD-70.
     """
     if ledger:
         raise IntegrityFailure(CHECK, f"apply_rules needs an empty ledger, not {len(ledger)} rows")

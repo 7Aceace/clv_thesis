@@ -35,7 +35,7 @@ Rules of the frame:
 3. Text columns hold Python `None` for a missing value, so `customer_key is None` is the R1 test. `Int64` columns hold `pd.NA`. In a row whose `order_id` or `customer_key` is `None`, the other required fields may be empty too (`None` or `pd.NA`), because R1 removes that row before any other rule reads it (SD-52). In every other row the required fields are filled.
 4. `frame.attrs["money_levels"]` maps each money column that the column map resolves to `line` or `order`. S1.5 takes an `order` value once per order, not once per line.
 5. Exact duplicates of a canonical line stay in the frame, including those from two exports whose date ranges overlap. R3 removes them, and `_src_file` lets R3 count duplicates inside one file apart from duplicates across files.
-6. `line_no` is assigned after R4, as the 1-based rank within `order_id` ordered by (`_src_file`, `_src_sheet`, `_src_row`). The three helper columns are never written to a table.
+6. `line_no` is assigned after R4, as the 1-based rank within `order_id` ordered by (`_src_file`, `_src_sheet`, `_src_row`); S1.4 moved it from after R3 (SD-69). The three helper columns are never written to a table.
 7. Money follows SD-4. `line_net_value` holds deal price times quantity minus line-level seller-funded discounts; seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5). The S1.5 plan review accepts or rejects SD-4 (H-10), and the Shopee column map follows that answer.
 
 ## 2. The field report

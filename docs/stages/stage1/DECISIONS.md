@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1 and S1.3
+# Stage 1 decisions recorded in S1.1, S1.3 and S1.4
 
-This file records every decision that S1.1 (Foundation) and S1.3 (Intake) depend on or create; Sections 2 to 7 are S1.1, and Section 8 is S1.3. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records every decision that S1.1 (Foundation), S1.3 (Intake) and S1.4 (Cleaning) depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, and Section 9 is S1.4. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -172,12 +172,12 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 |---|---|---|
 | The level of the four seller-funded and card columns, on an export with nonzero values, and the format of one date cell of the seller's export (SD-64) | Ayes, with the custodian | The first `ato` load; the Joenel export |
 | SD-4 accepted or rejected (H-10) | Ecie | S1.5 plan review |
-| The canonical frame contract of `FRAMES.md` (H-07) and the loader protocol (H-08) | Ecie, Andre | S1.4 plan review; S1.3 pull request |
+| The canonical frame contract of `FRAMES.md` (H-07) and the loader protocol (H-08) | Ecie, Andre | S1.4 plan review; S1.3 pull request. For R1 to R4, S1.4 accepts the contract with SD-69 (Section 9) |
 
 | The S1.9a report writer passes its text through `core.logs.redact` (SD-63, H-15) | Ecie | S1.9a plan review |
 | Each seller's preference on being named (thesis Section 3.3.4), recorded where the report and deck writers can read it | Ecie | Before any document names a seller |
 | Pakistan header, `created_at` format and status values confirmed (T1.24) | Ecie | S1.8 |
-| The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review |
+| The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review; proposed as SD-70 (Section 9) |
 
 ### 8.6 Sign-off for S1.3
 
@@ -186,3 +186,24 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 | Ayes | Ayes | 25 Nov 2026 | none |
 | Andre | | | |
 | Ecie | | | |
+
+## 9. Decisions recorded in S1.4 (30 November 2026)
+
+Ecie recorded each choice below on 30 November 2026, as driver of S1.4 (pull request 15). They close the way Section 1 describes, with the S1.4 pull request and the sign-off table of Section 9.2. Ayes answers SD-69 because it changes the S1.3 contract of `FRAMES.md` (H-07), and SD-70 because Ayes's T1.10 test passes the ledger (H-09).
+
+### 9.1 New decisions for gaps in the S1.4 contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-69 | `line_no` is assigned after R4, not after R3 as `FRAMES.md` rule 6 first said, as the 1-based rank within `order_id` in source order (`_src_file`, `_src_sheet`, `_src_row`). `FRAMES.md` rule 6 now says so | Numbering after R4 gives each order's written lines the numbers 1, 2, 3 without a gap. R5 removes whole orders, because every line of an order has one timestamp, so no later rule opens a gap | `stage1/clean.py`; `FRAMES.md` rule 6; H-07; the `line_item` key (`order_id`, `line_no`) | Accepted |
+| SD-70 | The cleaning ledger is a plain `list` of `LedgerEntry(rule, seq, rows_in, rows_removed)`, a named tuple whose `rows_out` is `rows_in - rows_removed`. `apply_rules` refuses a ledger that already holds entries and adds its four entries only after every rule has run; `apply_r5` adds entry 5; `check_ledger` refuses entries out of order, rows that do not chain, and a last `rows_out` that differs from the line items written | It fits the T1.10 test of S1.3, which passes `[]`, and the insert loop of CORE_INTERFACE.md Section 4, which unpacks four values. A run that fails halfway leaves the ledger empty | `stage1/clean.py`; H-09; S1.5 (R5); S1.7 or S1.9b (the write) | Accepted |
+
+These answer two items of Section 8.5: the frame contract (H-07), for R1 to R4, with SD-69; and the ledger object (H-09) with SD-70.
+
+### 9.2 Sign-off for S1.4
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ecie | | | |
+| Ayes | | | |
+| Andre | | | |
