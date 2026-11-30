@@ -1,0 +1,4 @@
+# Online Retail II statuses (D1.2). The column map derives them from the invoice number:
+# an invoice starting with "C" gives cancelled, every other invoice gives completed.
+completed: ["completed"]
+removed: ["cancelled"]

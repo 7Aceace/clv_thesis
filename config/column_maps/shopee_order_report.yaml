@@ -1,0 +1,80 @@
+# Shopee Seller Centre order report (build specification Appendix D).
+#
+# The header text is the header row the seller sent on 26 Nov 2026: header only, no data rows
+# (P0.2, hand-off H-03). The export has 60 columns; each one appears below exactly once, under
+# `fields` or under `not_read`. A column in neither list is never read.
+#
+# line_net_value is deal price times quantity (D1.1); "Deal Price" is per line. The Shopee
+# Voucher repeats on every line of an order and is counted once (level: order). The four
+# seller-funded and card columns are 0 in every row of the seller's export, so their level
+# cannot be observed; they are read as order-level fields, taken once per order and subtracted
+# from the order value in S1.5 (SD-4, SD-64), until an export with nonzero values shows
+# otherwise. Timestamps use the format of the synthetic export until a date cell of the
+# seller's export is checked.
+fields:
+  order_id:                  {source: "Order ID"}
+  username:                  {source: "Username (Buyer)"}    # hashed while the frame is built
+  order_timestamp:           {source: "Order Creation Date", format: "%Y-%m-%d %H:%M"}
+  order_status:              {source: "Order Status"}
+  quantity:                  {source: "Quantity"}
+  line_net_value:            {derive: product, sources: ["Deal Price", "Quantity"], level: line}
+  sku_id:                    {source: "SKU Reference No."}
+  returned_quantity:         {source: "Returned quantity"}
+  platform_voucher_value:    {source: "Shopee Voucher(PHP)", level: order}
+  seller_voucher_value:      {source: "Seller Voucher(PHP)", level: order}
+  bundle_discount_value:     {source: "Seller Bundle Discount(PHP)", level: order}
+  coin_cashback_value:       {source: "Coin Cashback Voucher Amount Sponsored by Seller", level: order}
+  card_discount_value:       {source: "Credit Card Discount Total(PHP)", level: order}
+  delivery_province:         {source: "Province"}                # province column only (D1.10)
+  order_completed_timestamp: {source: "Order Complete Time", format: "%Y-%m-%d %H:%M"}
+# Documentation only; never read. The first group is personal data.
+not_read:
+  - "Receiver Name"
+  - "Phone Number"
+  - "Delivery Address"
+  - "Town"
+  - "District"
+  - "City"
+  - "Zip Code"
+  - "Country"
+  - "Remark from buyer"
+  - "Note"
+  - "Name"
+  - "Business number"
+  - "Address"
+  - "Invoice request type"
+  - "Invoice type"
+  # Logistics
+  - "Shipped by Advance Fulfilment"
+  - "Tracking Number*"
+  - "Shipping Option"
+  - "Shipment Method"
+  - "Estimated Ship Out Date"
+  - "Ship Time"
+  - "SKU Total Weight"
+  - "Order Total Weight"
+  - "Buyer Paid Shipping Fee"
+  - "Shipping Rebate Estimate"
+  - "Reverse Shipping Fee"
+  - "Estimated Shipping Fee"
+  # Product and listing descriptors
+  - "Hot Listing"
+  - "Parent SKU Reference No."
+  - "Product Name"
+  - "Variation Name"
+  - "Bundle Deals Indicator(Y/N)"
+  - "Number of Items in Order"
+  # Money columns outside the D1.1 definition
+  - "Original Price"
+  - "Product Subtotal"
+  - "Total Discount(PHP)"
+  - "Price Discount(from Seller)(PHP)"
+  - "Shopee Rebate(PHP)"
+  - "Shopee Bundle Discount(PHP)"
+  - "Shopee Coins Offset(PHP)"
+  - "Products' Price Paid by Buyer (PHP)"
+  - "Service Fee"
+  - "Grand Total"
+  # Status detail; R2 reads Order Status only
+  - "Order Paid Time"
+  - "Return / Refund Status"

@@ -1,0 +1,7 @@
+# Shopee order statuses (D1.2): only Completed counts as a purchase.
+# Matching trims whitespace and keeps case. Every other value in the seller's export is added
+# under removed from the UnmappedStatus refusal of the first load, which lists each value
+# with its row count (T1.12). The five labels below are the placeholders of the synthetic
+# export (S1.2); the seller's own labels join them from the first load's refusal (C1).
+completed: ["Completed"]
+removed: ["Cancelled", "Returned", "Refunded", "Unpaid", "Shipping"]
