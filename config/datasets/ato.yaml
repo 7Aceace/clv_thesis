@@ -1,0 +1,14 @@
+dataset_id: ato
+role: local
+loader: shopee
+source: "Shopee Seller Centre order report of the first local seller, under NDA"
+currency: PHP
+minor_unit_exp: 2
+timezone: Asia/Manila
+coverage_basis: declared
+files:
+  - path: local/ato/raw/                 # every export file the seller sent
+    declared_start: 2020-07-01           # date range chosen in Seller Centre (D1.4)
+    declared_end: 2026-11-20
+column_map: shopee_order_report
+status_map: shopee

@@ -1,0 +1,18 @@
+# Pakistan's largest e-commerce dataset (public).
+#
+# Drafted from the published header of the dataset and not yet checked against the
+# downloaded file. S1.8 confirms it with T1.24: the header text, the created_at format and
+# the form of Customer ID. line_net_value is price times quantity, as for the other sources.
+# Columns not listed are never read.
+fields:
+  order_id:         {source: "increment_id"}
+  username:         {source: "Customer ID"}           # hashed while the frame is built
+  order_timestamp:  {source: "created_at", format: "%m/%d/%Y"}
+  order_status:     {source: "status"}
+  quantity:         {source: "qty_ordered"}
+  line_net_value:   {derive: product, sources: ["price", "qty_ordered"], level: line}
+  sku_id:           {source: "sku"}
+  product_category: {source: "category_name_1"}
+not_read: ["item_id", "grand_total", "sales_commission_code", "discount_amount",
+           "payment_method", "Working Date", "BI Status", "MV", "Year", "Month",
+           "Customer Since", "M-Y", "FY"]             # documentation only; never read
