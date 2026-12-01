@@ -163,7 +163,11 @@ class MonthsInfo:
     coverage_end: date
 
     @property
-    def L(self) -> int:  # the manuscript's symbol
+    def L(self) -> int:
+        """Return L, the manuscript's symbol for the number of complete months.
+
+        Basis: Section 3.2.5; Stage 1 SPEC Section 4.7.
+        """
         return self.n_complete_months
 
 
