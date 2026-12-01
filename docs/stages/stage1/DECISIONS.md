@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1
+# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4 and S1.5
 
-This file records every decision that S1.1 (Foundation) depends on or creates. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, and Section 11 is S1.5. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -67,7 +67,9 @@ The S1.1 contract leaves these points open. Each choice follows common engineeri
 | SD-42 | `migrate` splits each schema script into statements with `sqlite3.complete_statement` and refuses a script that holds a top-level `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` or `RELEASE`, before any statement runs: `Schema mismatch: the stage <n> script holds a transaction statement (<WORD>); migrate runs each script in one transaction`. The `BEGIN` and `END` of a trigger body are part of `CREATE TRIGGER` and pass | `migrate` runs a script inside one transaction so that a failure leaves no table behind. A `COMMIT` inside the script ends that transaction early, and the tables before it stay after a later failure | Every stage that adds a schema script (S2, S3, S4) | Accepted |
 | SD-43 | `paths.key_path` is the only place that builds a key path. It returns the folder resolved and the file name as written, after checking the fully resolved path against the repository. `core.keys` uses it and keeps no copy | Two copies of the location could drift apart, so the path that was checked and the path that was written would differ. Keeping the name unresolved lets `core.keys` see a symbolic link at the key path and refuse it (SD-27, SD-29) | `core.keys`; anyone who calls `paths.key_path` | Accepted |
 | SD-44 | `db.utc_now()` is public and is the one source of the SD-32 timestamp text. `core.db` and `core.registry` use it, and stage code that writes a `*_at` column calls it | One function fixes the format in one place, and Stage 2 and S1.9b need the same text | Everyone who writes a ledger time | Accepted |
-| SD-45 | Zero-value customer-day occasions are valid RFM-T purchases. `v1_amt` and `monetary_conv` may be zero in `customer_calib` and `customer_full`; `m_x_amt` remains positive when `x > 0` | SPEC 5 counts every CDNOW row as a purchase. Dropping its eight zero-value first purchases would change the published customer and x=0 counts; the current CDNOW data has no zero-valued repeat purchase | S1.6; Stage 1 schema copies | Accepted |
+| SD-66 | Zero-value customer-day occasions are valid RFM-T purchases. `v1_amt` and `monetary_conv` may be zero in `customer_calib` and `customer_full`; `m_x_amt` remains positive when `x > 0` | SPEC 5 counts every CDNOW row as a purchase. Dropping its eight zero-value first purchases would change the published customer and x=0 counts; the current CDNOW data has no zero-valued repeat purchase | S1.6; Stage 1 schema copies | Accepted |
+
+SD-66 carries the number SD-45 in pull request 11 and its commit; S1.3 holds SD-45 to SD-65 (Section 8.3).
 
 ## 5. Kit inconsistency found in S1.1
 
@@ -77,13 +79,12 @@ The S1.1 contract leaves these points open. Each choice follows common engineeri
 
 ## 6. Decisions still open after S1.1
 
-These stay open and are listed here so that no one builds on an unrecorded answer. The question of the unguarded `db.connect`, listed here before the review, is closed by SD-41.
+These stay open and are listed here so that no one builds on an unrecorded answer. The question of the unguarded `db.connect`, listed here before the review, is closed by SD-41. D1.1, D1.2, D1.3, D1.10 and D1.13 left this list in S1.3 (Section 8.1), and D1.4, D1.5 and D1.14 in S1.5; Section 8.5 lists what S1.3 leaves open.
 
 | Item | Owner | Needed by |
 |---|---|---|
-| D1.1, D1.2, D1.3, D1.10, D1.13 | Ayes | S1.3, Wed 25 Nov |
 | D1.6, D1.8 | Ayes | S1.7, Thu 26 Nov |
-| D1.4, D1.5, D1.11, D1.12, D1.14, D1.16 | Ecie and Andre, in their increments | Their increments |
+| D1.11, D1.12, D1.16 | Ecie and Andre, in their increments | Their increments |
 | Short-tier selection versus the sealed boundary | Group (N5) | Before Tue 1 Dec |
 | SD-9 versus C-35: when the raw export of the local dataset is deleted | Group | Before C1, Mon 30 Nov |
 | K-5 (location of `require_gate`) and K-6 (form of the code hash) | Ayes and Andre | S2.1c plan review |
@@ -99,3 +100,181 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 | Ayes | Ayes | 24 Nov 2026 | none |
 | Andre | | | |
 | Ecie | | | |
+
+## 8. Decisions recorded in S1.3 (25 November 2026)
+
+Ayes recorded each choice below on 25 November 2026. They close the way Section 1 describes, with the S1.3 pull request and the sign-off table of Section 8.6.
+
+### 8.1 Stage 1 SPEC decisions
+
+| ID | Question | Choice | Why | Affects | Status |
+|---|---|---|---|---|---|
+| D1.1 | What is the line monetary value? | The recommended default: the seller-revenue view, deal price times quantity minus seller-funded discounts. Platform vouchers, platform coins and card discounts do not reduce it, and shipping is excluded. The columns are confirmed against the seller's header (P0.2) | The value the seller keeps is the value a seller's customer is worth to them | S1.3 column map; S1.5 order value (with SD-4) | Accepted |
+| D1.2 | Which statuses count as completed? | The recommended default: Shopee `Completed` only; Online Retail II invoices not starting with `C`; Pakistan `complete` and `received` until the values are listed in S1.8. An unmapped value stops the load | Table 3.4: an unknown status must not enter the purchase count | Status maps; T1.12, T1.24 | Accepted |
+| D1.3 | How are usernames normalized? | The recommended default: Unicode NFKC and removal of surrounding whitespace, case kept; the field report counts case-fold collisions | A changed case may be a different account; the count lets the group revisit the choice with evidence | `stage1/pseudonymize.py`; T1.13 | Accepted |
+| D1.10 | Where does the delivery province come from? | The recommended default: a province-level column only; an address is never parsed | An address is personal data, and parsing one is unreliable | Column maps; the `ColumnMap` check (SD-46) | Accepted |
+| D1.13 | Are the extra discount fields read? | The recommended default: bundle discount, coin cashback and card discount are recommended fields | Equation (30) uses them (C-04) | Section 4.3 fields; column maps | Accepted |
+
+### 8.2 Build specification proposals adopted in S1.3
+
+| ID | Proposal | Choice | Status |
+|---|---|---|---|
+| SD-2 | Exact texts for the refusals the manuscript leaves open | Adopted as written; the texts are in `core/errors.py` | Accepted |
+| SD-3 | Accept `.zip` archives of `.xlsx` or `.csv` files of one type, with member, size and encryption limits | Adopted as written, with SD-50 | Accepted |
+| SD-4 | Seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5) | Adopted for S1.3 as the reading of `level: order`; Ecie accepts or rejects it at the S1.5 plan review (H-10) | Accepted; S1.5 accepts it with SD-71 and SD-72 and names its departure from the Stage 1 SPEC (K-8); Ayes to confirm |
+| SD-5 | Column maps use named derivations; free-text expressions are never evaluated | Adopted as written | Accepted |
+| SD-11 | Money from cell text with `Decimal`, separator and sign handling only by map options, half-even rounding with a count | Adopted as written, with SD-54 | Accepted |
+| SD-12 | Integral numeric IDs become integer text; non-integral IDs or IDs of 2^53 or more refuse; text timestamps need a format | Adopted as written | Accepted |
+| SD-17 | Unparseable required cells refuse the file with field, count and row numbers | Adopted as written, with SD-52 | Accepted |
+
+SD-16 (Section 3) gains its contiguity check in S1.3: `loaders.check_declared_coverage` raises `CoverageGap` before any file is read.
+
+### 8.3 New decisions for gaps in the S1.3 contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-45 | `RequiredFieldMissing` is raised when the column map lacks a required field, before any file is read. A file that lacks a mapped header is refused by the header search | The message names a map file to edit, so it fits a map problem; a file problem has its own message | T1.11 | Accepted |
+| SD-46 | Loading a column map refuses a field name outside the Section 4.3 table, a money field without `level`, and a `delivery_province` whose source header contains the word `address` | Section 4.3 asks config validation to refuse fields outside the table, and stage SPEC 4.3 requires `level`; D1.10 forbids an address column | Every column map; T1.14 | Accepted |
+| SD-47 | An unknown derivation name, or a derivation without one of its options, is a `ConfigError` naming the field and the option | Closes SD-19, which left the derivation check to S1.3 | Every column map | Accepted |
+| SD-48 | A `.csv` file is searched for its header row like a sheet, in its first 20 records, and source rows are record numbers. The sniffed delimiter is tried first. When sniffing fails, or the sniffed delimiter finds no header row, each of comma, semicolon and tab is tried, and exactly one must find it; otherwise the file is refused with the delimiter message | Build specification 7.6 rule 4 accepts a delimiter only when it splits the header into resolving cells; title rows above the header mislead the sniffer, which the review of 25 November 2026 showed on a comma file with one title row | T1.09, T1.10; S1.3 rule tests | Accepted |
+| SD-49 | Legacy Excel bytes under any accepted extension refuse with the `.xls` message. Other bytes that do not match the extension refuse with `Upload an .xlsx or .csv export.`, and so do a `.csv` the text reader cannot split into records and a workbook without a worksheet. A `.csv` with a NUL byte in its first 8 KiB refuses with the UTF-8 message, because UTF-16 text is the usual cause | A renamed legacy file needs the re-export advice; a UTF-16 export needs the UTF-8 advice; other mismatches are not exports at all | T1.09; S1.3 rule tests | Accepted |
+| SD-50 | Each file is read once, and its SHA-256 is taken over the bytes that are parsed. Each archive member is its own source file, named `<archive path>/<member name>` and hashed over its own bytes. The 1 GB limit (10^9 bytes) counts the bytes actually read as well as the sizes the archive declares. Members whose name starts with `.` or `~$`, and members under `__MACOSX/`, are skipped as SD-25 skips such files in a folder. Members of mixed types refuse with the member message naming the first member of another type, and so does a member that cannot be decompressed or opened as its type. An archive without other members, and an export folder without export files, refuse with `Upload an .xlsx or .csv export.` | A declared size can be false; a member's own hash identifies what was read; an archive made on macOS carries resource files with the same extension | T1.09; S1.3 rule tests | Accepted |
+| SD-51 | Rows whose mapped cells are all empty are skipped and not counted. A mapped header that appears twice in the header row refuses the file: `The header row of <file> names <header> more than once.` | Spreadsheet exports carry empty rows; reading either copy of a doubled column would be a silent guess | S1.3 rule tests | Accepted |
+| SD-52 | A `ParseFailure` also covers an empty required cell other than `order_id` and the username, an `order_id` longer than 64 characters, a non-empty recommended cell that cannot be parsed, a discount below 0 after `negate` (checked before rounding, so -0.004 is refused), and a negative `returned_quantity`. An empty recommended cell is null. In a row whose `order_id` or username is empty, which R1 removes, other empty required cells stay empty instead of failing; a non-empty cell that cannot be parsed still fails | Nothing is dropped or nulled silently (SD-17); the schema stores these fields with the same limits. A row without an order or a buyer, such as a totals line or an Online Retail II line without an invoice, belongs to R1 and its ledger count | S1.3 rule tests | Accepted |
+| SD-53 | A refusal names a source by its path relative to `CLV_DATA_DIR`, followed by `, sheet <name>` for a sheet. Parse failures are checked file by file, fields in Section 4.3 order. Statuses are checked after every file is parsed, and unmapped values are listed by row count, largest first, then by value | Row numbers mean nothing without the sheet; one refusal lists every unmapped value of the whole dataset | T1.10, T1.11, T1.12 | Accepted |
+| SD-54 | A number cell becomes `Decimal(str(cell))`. Text loses one leading currency sign, before or after a leading plus or minus sign, and loses the map's thousands separator only when the digits before the decimal point are grouped in threes by it; `12,50` under `thousands: ","` is a parse failure, not 1250.00. Derivations work on unrounded values and round once, half-even. `money_cells_rounded` counts the values that rounding changed. A timestamp loses any fraction of a second; it is never rounded up | `str` of a float gives its shortest form, so 2.55 stays 2.55; rounding the price before the product would change the line value; a decimal comma read as a separator would make a value 100 times too large; rounding 23:59:59.6 up would move a purchase to the next day | T1.11; S1.3 rule tests | Accepted |
+| SD-55 | Every canonical column is in the frame. A recommended field that resolves in some files only is treated as missing in all of them: null, warned and disabled. Text columns are `object` columns that hold `None` | One column set for S1.4 and S1.5; a feature cannot run on part of the data | `FRAMES.md` Section 1 | Accepted |
+| SD-56 | A `FileSpec.sha256` that does not match the file's bytes, and a sheet listed in `FileSpec.sheets` that the workbook lacks, are `ConfigError`s naming the FileSpec | The config describes a file that is not there, which is a configuration problem (exit 2) | S1.8 configs | Accepted |
+| SD-57 | `stage1 intake` writes no run row and no file except a dataset key on the first run. It prints the field report as text, with each file hash as a 12-character prefix | Intake works in memory (build specification Section 3); SD-15 sets the hash form for printed reports | The acceptance run | Accepted |
+| SD-58 | `joenel.yaml` keeps its declared range empty, so the config refuses to load until the custodian copies the range chosen in Seller Centre. `synthetic.yaml` reads `public/synthetic/raw/` with the Shopee maps and `coverage_basis: observed` | A guessed range would hide a gap (SD-16); the synthetic builder, not a seller, chooses its dates | Dataset configs | Accepted |
+| SD-59 | Intake refuses a `.xls` file found in an export folder with the `.xls` message | SD-25 lists only `.xlsx`, `.csv` and `.zip` files, so a legacy export would otherwise be left out without a word | S1.3 rule tests | Accepted |
+| SD-60 | The allowlist is applied at the header: from each later row only the positions of mapped columns are kept. The other cells exist only inside the spreadsheet or text parser while it reads that one row, and are never stored, returned, logged or put in a frame | The pinned parsers build a whole row before any cell can be dropped; a hand-written reader would add risk for no gain in what reaches a frame | T1.11, T1.14 | Accepted |
+| SD-61 | The Pakistan maps are drafted from the published header of the dataset and wait for T1.24 in S1.8. The Shopee map first held the candidate headers of build specification Appendix D; SD-64 replaces them with the seller's header row | Code and tests run on the generic path; only header text changes later | Column and status maps | Accepted; Shopee part closed by SD-64 |
+| SD-62 | In a `.csv` file, every non-blank row after the header must hold as many cells as the header row, or more only when the extra cells are empty. Otherwise the file is refused, with row numbers only: `<n> rows of <file> do not hold as many cells as the header row (first rows: <r1>, ...). Quote every cell that contains the delimiter, or export the file as .xlsx.` | An unquoted delimiter inside a cell, such as the comma in an address, shifts every later cell one place. The review of 25 November 2026 showed an address fragment reaching the status refusal and the province column that way | S1.3 rule tests | Accepted |
+| SD-63 | Every `ClvError` message passes through `core.logs.redact` as it is built, and so does the text of the `stage1 intake` field report: a run of 64 or more hexadecimal characters, an email address or a Philippine mobile number becomes `[hex64]`, `[email]` or `[phone]`, and the account folder of a home path (`/home/<user>`, `/Users/<user>`, `C:\Users\<user>`) becomes `[user]`. Log lines name a source file by its index, never by its name. The `FieldReport` object keeps `rel_path` and `sheet` exactly; every text written from it passes through the same redactor | A refusal and the report quote file names, sheet names and status labels, which come from the export; Section 4.5 says no message holds a phone or an email, and CONTRIBUTING limits logs to counts, dates and dataset IDs. No Section 4.5 template holds a hash, so no template text changes. A username, a person's name, a street address or a phone number other than a Philippine mobile, such as a landline or a foreign number, inside a file name, a sheet name, an archive member or an unmapped status label matches none of the three patterns and passes unchanged; it stays a residual risk of the Section 4.5 `<file>` and `<value>` placeholders (review of 29 November 2026). A column map that reads a personal column under another field, a column of a person's name or of a buyer's free text included, is refused (SD-67), so `UnmappedStatus` lists the values of a status column only; SD-68 records which texts the no-exposure rule covers. These texts print only on the terminal that runs the command, which for a local dataset is the custodian's | Every refusal; `stage1 intake`; S1.9a report writer (H-15); T1.14 | Accepted |
+| SD-64 | The Shopee column map holds the header row the seller sent on 26 November 2026, header only (H-03). Each of the 60 columns appears once, under `fields` or `not_read`. The Shopee Voucher repeats on every line of an order, so it is `level: order`; the four seller-funded and card columns are 0 in every row of the seller's export, so their level cannot be observed, and they stay `level: order` until an export with nonzero values shows otherwise (SD-4). Timestamps keep the format of the synthetic export until a date cell of the seller's export is checked. `config/status_maps/shopee.yaml` lists the five placeholder labels of the S1.2 export under `removed` | Build specification Appendix D commits no header text before the seller's header is checked; reading an unobserved discount once per order cannot count it twice; the synthetic export must load through the same maps as the seller's export | Shopee column and status maps; `tests/helpers/files.py` | Accepted |
+| SD-65 | An export folder holds export files only. The S1.2 builder keeps its `.csv` copy, its single-purpose fixtures and its manifest in a subfolder of `public/synthetic/raw/`, which a folder read never enters (SD-25 reads a folder without recursion) | Thesis Section 3.2.2: no dataset is pooled with a copy of itself; the unknown-status fixture refuses the load by design | `synthetic.yaml`; S1.2 builder; S1.3 rule tests | Accepted; Ecie confirmed at the S1.2 review (pull request 10) |
+| SD-67 | Loading a column map also refuses any field other than `username` that reads the username column, or a personal header, through `source`, `sources`, `minuend` or `subtrahend`: `fields.<field>.<option>: names a personal column; only username may read it (SD-67)`. A header is personal when its words include receiver, recipient, phone, telephone, mobile, email, mail, address, contact, username, fullname, firstname, lastname, surname, nickname, buyername or customername; a free-text word: remark, remarks, note, notes, message, comment or comments; or `name` alone or beside buyer, customer, client, shopper, consignee, member, person, user, account, full, first, middle, last, given or family. The SD-46 province check runs first and keeps its message | A personal column read under another field puts a person's details into the canonical frame, such as receivers' names in `sku_id`, or into the `UnmappedStatus` refusal; Section 3.3.1 lets the project read usernames only for the hashing step. A buyer's free text, such as Shopee's `Remark from buyer` and `Note`, can hold a name, a phone number or an address. `name` beside a product word, as in `Product Name`, `Variation Name` and Pakistan's `category_name_1`, and `buyer` without `name`, as in Shopee's `Buyer Paid Shipping Fee`, hold no personal data and stay readable. The word lists were widened at the review of 30 November 2026, so `Customer Name`, `Buyer Name` and Shopee's bare `Name` column are now refused under any field | Every column map; T1.14 | Accepted |
+| SD-68 | The rule that the pipeline never prints a username, phone, email or address (Stage 1 SPEC, the `Never` row; Section 4.5) covers the buyers' data in the export: the cells of the username column and of every personal column. File names, sheet names and archive members, which the custodian or the platform chooses, print as Section 4.5 places them, after the SD-63 redactor. A source file is named by its path relative to `CLV_DATA_DIR`, or by its bare name when it lies outside that folder (SD-53), and the path in `PathRefused` prints with its home-folder account name masked as `[user]` | Section 3.3.1 sets the privacy duty around the buyers' data in the export, and Table 3.3 asks for an error message without naming a file. Leaving file names out of every message and the report would change the Section 4.5 texts and leave the custodian unable to tell which file is refused. With SD-62 and SD-67, no cell of a column with a personal header, a name or free-text column included, reaches a frame, the report or a message, and with SD-63 no message shows the operating-system account of the member who runs the command. What remains is text the custodian or the platform types into a file name, a sheet name or an archive member, such as a person's name or a street address: no pattern can tell it from an ordinary name, so it stays the residual risk SD-63 records. SD-68 therefore also asks the custodian to keep export file, sheet and archive names free of personal data | Every refusal; `stage1 intake`; T1.14 | Proposed; Andre and Ecie decide in Section 8.6 |
+
+SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the second review of 29 November 2026. The review of 30 November 2026 widens SD-67, adds the home-folder mask to SD-63 and narrows SD-68.
+
+### 8.4 Deviations from build specification Section 7
+
+1. `CanonicalBatch` lives in `stage1/loaders/__init__.py` beside the loader protocol, and `stage1/loaders/shopee.py` imports it from there. Each public loader can then import it without importing the Shopee loader.
+2. Each `load` also takes an optional `config_dir`, so the `--config-dir` option reaches the column and status maps.
+3. `stage1/derive.py` adds `inputs` and `compute` beside `DERIVATIONS`; `stage1/canonical.py` adds `field_inputs`, `header_text` and `source_name`; `stage1/loaders/__init__.py` adds `intake`, `check_declared_coverage` and `get_loader`.
+4. `core/config.py` gains `REQUIRED_FIELDS`, `RECOMMENDED_FIELDS`, `CANONICAL_FIELDS` and `MONEY_FIELDS`, because `core` validates column maps and imports no stage.
+
+### 8.5 Open after S1.3
+
+| Item | Owner | Needed by |
+|---|---|---|
+| The level of the four seller-funded and card columns, on an export with nonzero values, and the format of one date cell of the seller's export (SD-64) | Ayes, with the custodian | The first `ato` load; the Joenel export |
+| SD-4 accepted or rejected (H-10) | Ecie | Closed in S1.5: accepted with SD-71 and SD-72, Ayes to confirm |
+| The canonical frame contract of `FRAMES.md` (H-07) and the loader protocol (H-08) | Ecie, Andre | S1.4 plan review; S1.3 pull request. For R1 to R4, S1.4 accepts the contract with SD-69 (Section 10) |
+| The S1.9a report writer passes its text through `core.logs.redact` (SD-63, H-15) | Ecie | S1.9a plan review |
+| Each seller's preference on being named (thesis Section 3.3.4), recorded where the report and deck writers can read it | Ecie | Before any document names a seller |
+| Pakistan header, `created_at` format and status values confirmed (T1.24) | Ecie | S1.8 |
+| The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review; proposed as SD-70 (Section 10) |
+
+### 8.6 Sign-off for S1.3
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 25 Nov 2026 | none |
+| Andre | | | |
+| Ecie | | | |
+
+## 9. CDNOW loader decisions (S1.8c)
+
+| Choice | Decision | Why | Affects |
+|---|---|---|---|
+| Return contract | `load(cfg)` returns a frozen `CdnowBatch` containing c44 `occasions` and published `MonthsInfo`, not a canonical frame or loader-owned RFM-T/holdout statistics | CDNOW is already a transaction-level customer-day source; S1.7 builds the gate split with `rfm_t` | CDNOW loader; S1.7 |
+| File identity | Before parsing, compare the configured file's bytes with `FileSpec.sha256` using `core.hashing.sha256_file`; refuse mismatch with `FileContentRefused` (exit 3). T1.25 asserts the published 2,357-customer count because the configured hash identifies the exact file | No CDNOW-specific refusal class is needed, and a count refusal would duplicate the byte-level identity check | CDNOW loader; T1.25 |
+| Customer keys | Call `keys.ensure_key(cfg)` and `pseudonymize.hash_usernames` for sample IDs, using the ordinary per-dataset HMAC key | The sample identifier is not personal data, but the shared 64-hex key format keeps schema and integrity rules uniform | CDNOW loader; S1.7 |
+| Order tables | CDNOW writes no `line_item` or `order_header` rows; S1.7 builds `orders` and `holdout_orders` from occasions | The source provides purchases but no line-item or order-header representation | S1.7 |
+| Configured source | Read only `cfg.files[0]` through `core.paths.raw_paths`; use `public/cdnow/raw/CDNOW_sample.txt` and the readme's 1/10th sample description | A single config path keeps CDNOW consistent with the public data layout and removes environment/home-folder overrides | CDNOW config and loader |
+| Parse refusals | `FileContentRefused` covers invalid layout; `ParseFailure` covers unparseable dates and amounts | These are the existing c45 refusal classes with the correct exit code | CDNOW loader |
+
+## 10. Decisions recorded in S1.4 (30 November 2026)
+
+Ecie recorded each choice below as driver of S1.4 (pull request 15): SD-69 and SD-70 on 30 November 2026, and SD-76 and SD-77 on 1 December 2026 from Ayes's answers at the review of that day. They close the way Section 1 describes, with the S1.4 pull request and the sign-off table of Section 10.2. Ayes decides SD-69 because it changes the S1.3 contract of `FRAMES.md` (H-07), and SD-70 because Ayes's T1.10 test passes the ledger (H-09). SD-71 to SD-75 are S1.5 (pull request 16).
+
+### 10.1 New decisions for gaps in the S1.4 contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-69 | `line_no` is assigned after R4, not after R3 as `FRAMES.md` rule 6 first said, as the 1-based rank within `order_id` in source order (`_src_file`, `_src_sheet`, `_src_row`). `FRAMES.md` rule 6 now says so | Numbering after R4 gives each order's kept lines the numbers 1, 2, 3 without a gap, also when R4 removes a line in the middle of an order (T1.15 `line_no_has_no_gap_where_r4_removes_a_middle_line`). Every later removal takes whole orders: S1.5 removes an order under R4 with all its lines (SD-71), and R5 removes whole orders because `build_order_header` refuses an order whose lines hold more than one order time (SD-73, S1.5, pull request 16). So no later rule opens a gap | `stage1/clean.py`; `FRAMES.md` rule 6; H-07; the `line_item` key (`order_id`, `line_no`) | Proposed; Ayes decides |
+| SD-70 | The cleaning ledger is a plain `list` of `LedgerEntry(rule, seq, rows_in, rows_removed)`, a named tuple whose `rows_out` is `rows_in - rows_removed`. `apply_rules` refuses a ledger that already holds entries and adds its four entries only after every rule has run. When S1.5 removes orders under R4 (SD-71), it replaces the R4 entry with `LedgerEntry._replace`, because a named tuple cannot change, and it does so before `apply_r5`, which adds entry 5 and checks that the ledger ends at R4 with the frame's row count. `check_ledger` refuses entries out of order, rows that do not chain, and a last `rows_out` that differs from the line items written | It fits the T1.10 test of S1.3, which passes `[]`, and the insert loop of CORE_INTERFACE.md Section 4, which unpacks four values. A run that fails halfway leaves the ledger empty. The schema keeps one row per rule, so the order-level R4 removals of S1.5 join the one R4 entry | `stage1/clean.py`; H-09; S1.5 (R4 for orders, R5); S1.7 (the write, SD-7) | Proposed; Ayes decides |
+| SD-76 | When a row reaches R4 with an empty `quantity` or `line_net_value`, `apply_rules` raises `IntegrityFailure` (check `R4_non_positive`) with the count of such rows and no row value, before it adds any ledger entry | `FRAMES.md` rule 3 and SD-52 fill the required fields of every row that R1 keeps, so an empty value at R4 is a loader fault. R4 cannot tell an empty value from a positive one, and the NOT NULL check of `line_item` would only refuse it at the write, later and without a count | `stage1/clean.py`; T1.15 | Accepted; Ayes preferred it at the review of 1 December 2026 |
+| SD-77 | R3 keeps one ledger row. One counts-only log line splits its removals: `R3_duplicate: <n> within one file, <m> across files`. A duplicate is within one file when the copy that R3 keeps comes from the same `_src_file` | The schema keeps one ledger row per rule, and `FRAMES.md` rule 5 asks that R3 can count duplicates inside one file apart from those across files. A field of the S1.9a run report can carry the split if the report needs it | `stage1/clean.py`; `FRAMES.md` rule 5; S1.9a | Accepted; Ayes answered at the review of 1 December 2026 |
+
+These answer two items of Section 8.5: the frame contract (H-07), for R1 to R4, with SD-69; and the ledger object (H-09) with SD-70.
+
+### 10.2 Sign-off for S1.4
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ecie | | | |
+| Ayes | | | |
+| Andre | | | |
+
+## 11. Decisions recorded in S1.5 (30 November 2026)
+
+Ecie recorded each choice below as driver of S1.5 (pull request 16): D1.4, D1.5, D1.14, SD-4 and SD-71 to SD-75 on 30 November 2026, and SD-78, K-8 and the revision of SD-72 on 1 December 2026 after Ayes's review of pull request 16. They close the way Section 1 describes, with the S1.5 pull request and the sign-off table at the end of this section. S1.4 (pull request 15), which S1.5 builds on, holds SD-69, SD-70, SD-76 and SD-77. Ayes confirms SD-4, SD-71 and SD-73, because H-10 crosses from Ayes's S1.3 to S1.5, and decides SD-72, which changes `FRAMES.md` rule 7 (H-07).
+
+### 11.1 Stage 1 SPEC decisions
+
+Section 6 left these three to "their increments"; S1.5 is that increment for all three.
+
+| ID | Question | Choice | Why | Affects | Status |
+|---|---|---|---|---|---|
+| D1.4 | Where does coverage come from? | The recommended default: the range the seller declared in Seller Centre for a local export, the first and last observed order date for a public dataset, the published range for CDNOW. A declared range runs from the earliest `declared_start` to the latest `declared_end` of the dataset's files; intake has already refused a gap (SD-16). An observed range reads every parsed order date, before cleaning (SD-78) | The seller's chosen range is the truth for a local export; an observed range is all a public file offers | `months.coverage`; complete months; the tier | Accepted |
+| D1.5 | What is a purchase occasion? | The recommended default: the lines of one `order_id` collapse into one order, then the orders of one customer on one local calendar day collapse into one occasion | Section 3.2.5 counts customer-days; Table 3.1 groups by `order_id` (C-03) | `occasions.build_order_header`, `occasions.build_occasions` | Accepted |
+| D1.14 | Which time zone does a source use? | The recommended default: Asia/Manila for the Shopee sellers, Europe/London for Online Retail II, Asia/Karachi for Pakistan. Complete months and customer-days are counted in that local time | Complete months and paydays are local facts | `months.complete_months`; the order date of each order | Accepted |
+
+### 11.2 Build specification proposals answered in S1.5
+
+| ID | Proposal | Choice | Status |
+|---|---|---|---|
+| SD-4 | Seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5) | Accepted by Ecie at S1.5 as H-10 reads it: subtracted once, and an order at 0 or less after the subtraction removed under R4 (SD-71). SD-72 extends the subtraction to seller-funded discounts reported per line. This departs from Stage 1 SPEC Section 4.6, row 1, which makes `order_header.value_minor` the sum of line values (D1.1); K-8 records the departure. It answers the SD-4 item of Section 8.5 and the `money_levels` row of `FRAMES.md` Section 4 | Accepted, Ayes to confirm |
+
+### 11.3 New decisions for gaps in the S1.5 contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-71 | An order whose `value_minor` is 0 or less after SD-4 is removed under R4 with all its lines. `occasions.apply_r4_orders` does it after `clean.apply_rules` and before R5, and replaces the one R4 entry of the ledger with one that counts the removed lines too (SD-70); that entry must be the last and match the line count. The order of a run is: coverage from the parsed order dates (SD-78), R1 to R4, `build_order_header`, `apply_r4_orders`, complete months, R5, the orders whose lines R5 kept, `build_occasions`. A log line gives the order and line counts only | H-10 names R4 for these orders. The schema keeps one ledger row per rule (key `run_id`, `rule`; `seq` 1 to 5), so a second R4 row would be refused, and the count must be in R4 before R5 reads the rows. The order value is computed once, in `occasions.py`, so R4 and `order_header` cannot disagree. The check `order_header.value_minor > 0`, and a strict `rfm_t` if the group adopts one, then never meet such an order | `stage1/occasions.py`; `stage1/clean.py` (R4 has a line part in S1.4 and an order part here); SD-70; the cleaning ledger; S1.7; the S1.9b runner, which chains the run order | Accepted, Ayes to confirm; Ayes's review of pull request 16 accepts it |
+| SD-72 | The seller-funded fields are `seller_voucher_value`, `bundle_discount_value` and `coin_cashback_value`. `build_order_header` subtracts each of them once from the sum of `line_net_value`, whatever its level: a `level: order` field once per order, a `level: line` field as the sum of its lines. `line_net_value` is deal price times quantity (`FRAMES.md` rule 7). `platform_voucher_value` and `card_discount_value` do not reduce the value | The Stage 1 SPEC row of D1.1 names them: "seller voucher, seller bundle, seller-absorbed coin cashback; platform vouchers, platform coins and card discounts do not reduce it". The Shopee header calls the third "Coin Cashback Voucher Amount Sponsored by Seller". Every column map derives `line_net_value` as price times quantity, so a seller discount marked `level: line` and left out of the order value would overstate it without a refusal (review of pull request 16). One place that subtracts every seller-funded field cannot count a discount twice or miss it. The line value stays gross, so the line part of R4 judges price times quantity and the order part (SD-71) judges the net order | `occasions.SELLER_FUNDED`, `occasions.build_order_header`; `FRAMES.md` rule 7 and Section 5.1; every column map | Proposed; Ayes decides |
+| SD-73 | `build_order_header` refuses, with `IntegrityFailure` and a count only, an order whose lines name more than one customer or more than one order time, an order whose lines hold different values of a `level: order` field, and a discount field that holds values but has no level in the column map. A field the map lacks counts as 0 | A `level: order` value repeats on every line (SD-64); lines that disagree mean the level is wrong, and taking one of them would miscount without a word. One order time per order is what lets R5 remove whole orders (SD-69). The level of the seller-funded columns is still unobserved (SD-64), so a wrong level stops the load instead of passing | `stage1/occasions.py`; the first `ato` and Joenel loads | Accepted, Ayes to confirm; Ayes's review of pull request 16 prefers a stop to a warning |
+| SD-74 | The occasions frame has the columns of the CDNOW loader, in its order: `occasion_id`, `customer_key`, `occasion_date`, `value_minor`, `n_orders`, `n_orders_discounted` and the five `_minor` discount sums. `occasion_date` is the local order date at midnight, without a zone; the numbers are `int64`. The column set and types are shared; the value range differs by source: `value_minor` is above 0 in the occasions S1.5 builds (SD-71), and may be 0 in the CDNOW occasions (SD-66). `order_header` has the columns of its table, with `order_ts` and `order_date` as text | S1.7 builds splits from both sources and S1.6's `rfm_t` reads `customer_key`, `occasion_date` and `value_minor`; one shape for both avoids a second code path. The date resolution is left to pandas | `stage1/occasions.py`; `stage1/loaders/cdnow.py` (S1.8c); S1.6; S1.7 | Accepted |
+| SD-75 | `months.MonthsInfo` is a frozen dataclass with the fields, names and order of the CDNOW loader's `MonthsInfo`: `first_complete_month`, `last_complete_month` (`None` when no month is complete), `n_complete_months`, `tier`, `coverage_basis`, `coverage_start`, `coverage_end`, with `L` as `n_complete_months`. `months.months_info(coverage, tz, *, role=None)` builds it. `months.record_months(conn, info)` writes its fields into the `dataset` row inside `core.db.transaction`, and refuses (`IntegrityFailure`, `coverage`) when the row's `coverage_basis` differs from the one in `info` | H-11 hands S1.6 and S1.7 a `MonthsInfo`, and the CDNOW loader already uses these field names, which are also the `dataset` columns. SD-37 leaves the coverage, month and tier columns NULL for S1.5 to write for every basis | `stage1/months.py`; `stage1/loaders/cdnow.py` (S1.8c), which can import this type once S1.5 merges; S1.6; S1.7; S1.9b's post-run check | Accepted |
+| SD-78 | Observed coverage runs from the first to the last local order date of every parsed `order_timestamp` in the canonical frame, before R1 to R4. `months.observed_dates(frame)` returns those dates and passes over an empty timestamp, which only a row that R1 removes can hold (SD-52). `months.coverage` refuses a published basis without its range, and a published range for another basis (`IntegrityFailure`, `coverage`) | D1.4's reason is that a quiet day must not drop a month. Coverage read after cleaning would move when R2 removes a cancelled order on the first day, which works against that reason; Ayes answered with the parsed dates in the review of pull request 16 | `months.observed_dates`, `months.coverage`; the run order of SD-71; the S1.9b runner | Accepted; Ayes answered in the review of pull request 16 |
+
+H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section 5, with SD-74 and SD-75. Ayes accepts it for S1.7 now that SD-74 states the value range by source.
+
+### 11.4 Kit inconsistency found in S1.5
+
+| ID | Inconsistency | Resolution |
+|---|---|---|
+| K-8 | Stage 1 SPEC Section 4.6, row 1, makes `order_header.value_minor` the sum of line values (D1.1), with each line value net of seller-funded discounts. H-10 and SD-4 subtract the seller-funded discounts reported per order once, at the order, and no export reports a per-line net value: every column map derives `line_net_value` as price times quantity | The order value follows SD-4 and SD-72: the sum of `line_net_value` (price times quantity) less every seller-funded discount, each taken once. Per order this is the seller-revenue value of D1.1; only the place of the subtraction moves from the line to the order. `occasions.build_order_header` cites this entry in its `Basis:` line |
+
+### 11.5 Open after S1.5
+
+| Item | Owner | Needed by |
+|---|---|---|
+| The ledger has one R4 row, so the order part of R4 is not shown apart from the line part, as SD-77 does for R3 in a log line. Should the run report carry the order count? | Ecie, Ayes | S1.9a plan review |
+| The schema allows tier `none`, which the Stage 1 SPEC does not define; it may belong to the `benchmark_cut` role (SD-20). How `r5: false` skips R5 for that role is open too | Ecie, Ayes | S1.8a |
+| The CDNOW loader defines its own `MonthsInfo` with the same fields as SD-75; once S1.5 merges it can import `months.MonthsInfo` instead | Andre | S1.8c review |
+| No function runs the whole S1.5 order (SD-71) and calls `clean.apply_r5`. The S1.9b runner chains it, as Ayes answered in the review of pull request 16, so S1.5 does not grow after S1.4 | Ecie, Andre | S1.9b |
+| SD-73 stops the first `ato` load if one of the four unobserved seller-funded and card columns turns out to differ between the lines of an order (SD-64). The custodian is told to expect that stop, and it goes on the C1 preparation list of the Real Data Protocol | Ecie, with the custodian | C1, before the first `ato` load |
+| Section 9 (S1.8c) has no decision IDs, no status column and no sign-off table | Andre | Before the S1.8c decisions are initialled |
+| The "File identity" row of Section 9, and `stage1/loaders/cdnow.py`, refuse a `FileSpec.sha256` mismatch with `FileContentRefused` (exit 3); SD-56 makes it a `ConfigError` (exit 2). One of the two changes | Andre | Before the S1.8c decisions are initialled |
+
+### 11.6 Sign-off for S1.5
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ecie | Ecie | 1 Dec 2026 | none |
+| Ayes | | | |
+| Andre | | | |

@@ -3,25 +3,37 @@
 Every refusal the pipeline raises on purpose derives from ClvError and carries the exact
 message of build specification Section 4.5. The command line prints that message and exits
 with the class's code: 2 for a usage or configuration problem, 3 for a refusal and 4 for an
-integrity failure. No message contains a username, customer key, phone, email or address.
+integrity failure. No message contains a username, customer key, phone, email or address. A
+message can quote a file name, a sheet name or a status label, so every message passes through
+the log redactor as it is built.
 
 Basis: Table 3.3 (Accepted Formats); Table 3.4 (Required Fields); Table 3.13 (Integrity Rules
-Enforced by the Project Database); SD-2; SD-14; SD-30; SD-31.
+Enforced by the Project Database); SD-2; SD-14; SD-30; SD-31; SD-63.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
+from clvpipe.core.logs import redact
+
 REAL_DATA_PROTOCOL = "docs/process/REAL_DATA_PROTOCOL.md"
 
 
 class ClvError(Exception):
-    """Base of every named refusal; `message` is the exact text the command line prints."""
+    """Base of every named refusal; `message` is the exact text the command line prints.
+
+    The text is redacted as it is built: a run of 64 or more hexadecimal characters, an email
+    address or a Philippine mobile number inside a quoted name or label becomes a placeholder,
+    and so does the account folder of a home path, such as the one `PathRefused` quotes.
+
+    Basis: Section 4.5; 3.3.1; SD-33; SD-63; SD-68.
+    """
 
     exit_code = 5
 
     def __init__(self, message: str) -> None:
+        message = redact(message)
         super().__init__(message)
         self.message = message
 
@@ -89,12 +101,24 @@ class FileFormatRefused(ClvError):
 
 
 class FileContentRefused(ClvError):
-    """Text decoding, delimiter, header or archive problem; texts arrive with S1.3.
+    """Text decoding, delimiter, header or archive problem.
 
-    Basis: Table 3.3 (Accepted Formats); SD-2; SD-3.
+    `<file>` is the path relative to CLV_DATA_DIR, followed by `, sheet <name>` for a sheet.
+
+    Basis: Table 3.3 (Accepted Formats); SD-2; SD-3; SD-50; SD-51; SD-53; SD-62.
     """
 
     exit_code = 3
+    NOT_UTF8 = "The .csv file is not UTF-8 text. Re-export it as UTF-8 or as .xlsx."
+    NO_DELIMITER = "The .csv delimiter could not be determined. Use comma, semicolon or tab."
+    NO_HEADER = "No header row with every required field was found in the first 20 rows of {file}."
+    ARCHIVE_MEMBER = "The archive holds a file that is not accepted: {member}."
+    ARCHIVE_TOO_LARGE = "The archive is too large to read safely."
+    DUPLICATE_HEADER = "The header row of {file} names {header} more than once."
+    RAGGED_ROWS = (
+        "{n} rows of {file} do not hold as many cells as the header row (first rows: {rows})."
+        " Quote every cell that contains the delimiter, or export the file as .xlsx."
+    )
 
 
 class RequiredFieldMissing(ClvError):
