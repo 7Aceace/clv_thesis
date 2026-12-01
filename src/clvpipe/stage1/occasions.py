@@ -1,17 +1,20 @@
 """Line items to orders, R4 for orders, and orders to customer-day occasions.
 
 `build_order_header` groups the cleaned line items by `order_id` (Table 3.1). Its
-`value_minor` is the sum of the line values less the seller-funded discounts reported per
-order, taken once (D1.1, SD-4). `apply_r4_orders` removes an order at 0 or less after that
-subtraction under R4, before R5, and counts its lines in the one R4 ledger entry (SD-71).
-`build_occasions` groups the orders by customer and local calendar day (D1.5) and numbers
-the occasions by date, then customer. Log lines carry counts only, never a row value.
+`value_minor` is the sum of the line values less every seller-funded discount, each taken
+once, whatever its level (D1.1, SD-4, SD-72). `apply_r4_orders` removes an order at 0 or
+less after that subtraction under R4, before R5, and counts its lines in the one R4 ledger
+entry (SD-71). `build_occasions` groups the orders by customer and local calendar day (D1.5)
+and numbers the occasions by date, then customer. Log lines carry counts only, never a row
+value.
 
-The order of a run: `clean.apply_rules`, `build_order_header`, `apply_r4_orders`, coverage
-and complete months from the kept order dates (`months`), `clean.apply_r5`, the orders whose
-lines R5 kept, then `build_occasions`.
+The order of a run: coverage from the parsed order dates (`months.observed_dates`, SD-78),
+`clean.apply_rules`, `build_order_header`, `apply_r4_orders`, complete months,
+`clean.apply_r5`, the orders whose lines R5 kept, then `build_occasions`. The S1.9b runner
+chains them.
 
-Basis: Table 3.1; Section 3.2.3; Section 3.2.5; Stage 1 SPEC Section 4.6; D1.1; D1.5; D1.13; SD-4.
+Basis: Table 3.1; Section 3.2.3; Section 3.2.5; Stage 1 SPEC Section 4.6, which K-8 departs
+from; D1.1; D1.5; D1.13; SD-4; SD-72.
 """
 
 from __future__ import annotations
@@ -65,14 +68,15 @@ def build_order_header(li: pd.DataFrame, level_map: Mapping[str, str]) -> pd.Dat
 
     A discount field with level `order` repeats one value on every line of the order and is
     taken once; a field with level `line` is summed. A field the column map lacks is 0.
-    `value_minor` is the sum of `line_net_value` less the seller-funded fields of level
-    `order` (`SELLER_FUNDED`); a line-level seller discount is already inside the line value
-    (FRAMES.md rule 7). `is_discounted` is 1 when any of the five fields is nonzero. Every
-    line of an order must name one customer and one order time, and every line must hold the
-    same value of an order-level field; otherwise the order is refused (SD-73). Orders at 0
-    or less are kept here; `apply_r4_orders` removes them.
+    `value_minor` is the sum of `line_net_value`, which is price times quantity (FRAMES.md
+    rule 7), less each seller-funded field (`SELLER_FUNDED`) as taken, whatever its level.
+    `is_discounted` is 1 when any of the five fields is nonzero. Every line of an order must
+    name one customer and one order time, and every line must hold the same value of an
+    order-level field; otherwise the order is refused (SD-73). Orders at 0 or less are kept
+    here; `apply_r4_orders` removes them.
 
-    Basis: Table 3.1; Stage 1 SPEC Section 4.6; Section 1.4; D1.1; D1.13; SD-4; SD-72; SD-73.
+    Basis: Table 3.1; Stage 1 SPEC Section 4.6 with K-8; Section 1.4; D1.1; D1.13; SD-4;
+    SD-72; SD-73.
     """
     if li.empty:
         return _empty(
@@ -103,15 +107,16 @@ def build_order_header(li: pd.DataFrame, level_map: Mapping[str, str]) -> pd.Dat
                     "level order repeats one value on every line (SD-73)",
                 )
             taken = cells.groupby(li["order_id"]).first()
-            if field in SELLER_FUNDED:
-                subtract = subtract + taken
         elif level == "line":
             taken = cells.groupby(li["order_id"]).sum()
         elif level is None and not cells.any():
             taken = pd.Series(0, index=out.index, dtype="int64")
         else:
             raise IntegrityFailure("order_header", f"{field} holds values but has level {level!r}")
-        out[MINOR_COLUMNS[field]] = taken.reindex(out.index).astype("int64")
+        taken = taken.reindex(out.index).astype("int64")
+        if field in SELLER_FUNDED:
+            subtract = subtract + taken
+        out[MINOR_COLUMNS[field]] = taken
     out["value_minor"] = out["line_total"].astype("int64") - subtract
     out["is_discounted"] = (out[list(MINOR_COLUMNS.values())] > 0).any(axis=1).astype("int64")
     out = out.reset_index()

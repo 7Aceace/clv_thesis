@@ -1,13 +1,14 @@
 """Coverage, complete months, L and the tier of a dataset.
 
-`coverage` finds the date range a dataset covers from its config (D1.4). `complete_months`
+`coverage` finds the date range a dataset covers from its config (D1.4); for an observed
+basis it reads `observed_dates`, every parsed order date before cleaning (SD-78). `complete_months`
 lists the months whose first and last day both lie inside that range, in the source's local
 time (D1.14); their number is L. `tier` turns L into the split tier. `months_info` holds
 all of it in one `MonthsInfo`, the value S1.6 and S1.7 read (H-11), and `record_months`
 writes it into the file's `dataset` row (SD-37). R5 removes the rows dated outside the
 complete months through `clean.apply_r5`.
 
-Basis: Section 3.2.5; Stage 1 SPEC Section 4.7; D1.4; D1.14; H-11; SD-37.
+Basis: Section 3.2.5; Stage 1 SPEC Section 4.7; D1.4; D1.14; H-11; SD-37; SD-78.
 """
 
 from __future__ import annotations
@@ -18,6 +19,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal, NamedTuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import pandas as pd
 
 from clvpipe.core import db
 from clvpipe.core.config import DatasetConfig
@@ -41,6 +44,19 @@ class Coverage(NamedTuple):
     basis: Basis
 
 
+def observed_dates(frame: pd.DataFrame) -> list[date]:
+    """Return the distinct local order dates of every parsed `order_timestamp`, oldest first.
+
+    The caller passes the canonical frame that intake returns, before R1 to R4, so cleaning
+    cannot narrow an observed coverage. An empty timestamp, which only a row that R1 removes
+    can hold, is passed over.
+
+    Basis: D1.4; FRAMES.md rule 3; SD-52; SD-78.
+    """
+    stamps = frame["order_timestamp"].dropna()
+    return sorted({date.fromisoformat(str(ts)[:10]) for ts in stamps})
+
+
 def coverage(
     cfg: DatasetConfig,
     order_dates: Iterable[date],
@@ -51,12 +67,18 @@ def coverage(
 
     Declared coverage runs from the earliest `declared_start` to the latest `declared_end` of
     the files; intake has already refused a gap between them (SD-16). Observed coverage runs
-    from the first to the last order date, so the caller passes the dates of the line items
-    that cleaning kept. Published coverage is the range the source publishes, passed by its
-    loader.
+    from the first to the last order date, so the caller passes `observed_dates` of the
+    canonical frame, before cleaning (SD-78). Published coverage is the range the source
+    publishes, passed by its loader; a published basis without it, or a published range for
+    another basis, is refused.
 
-    Basis: Stage 1 SPEC Section 4.7; D1.4; SD-16.
+    Basis: Stage 1 SPEC Section 4.7; D1.4; SD-16; SD-78.
     """
+    if published is not None and cfg.coverage_basis != "published":
+        raise IntegrityFailure(
+            "coverage",
+            f"{cfg.dataset_id} has {cfg.coverage_basis} coverage but was given a published range",
+        )
     if cfg.coverage_basis == "declared":
         starts = [f.declared_start for f in cfg.files if f.declared_start is not None]
         ends = [f.declared_end for f in cfg.files if f.declared_end is not None]
@@ -69,7 +91,9 @@ def coverage(
             raise IntegrityFailure("coverage", f"{cfg.dataset_id} has no order dates to observe")
         return Coverage(min(days), max(days), "observed")
     if published is None:
-        raise ValueError(f"{cfg.dataset_id}: published coverage needs the published range")
+        raise IntegrityFailure(
+            "coverage", f"{cfg.dataset_id} has published coverage but no published range"
+        )
     return Coverage(published[0], published[1], "published")
 
 
@@ -189,10 +213,18 @@ def record_months(conn: sqlite3.Connection, info: MonthsInfo) -> None:
 
 
 def _local_day(value: date, zone: ZoneInfo) -> date:
+    """Return the local calendar day of a date, or of a time with a zone converted to `zone`.
+
+    Basis: D1.14; Stage 1 SPEC Section 4.7.
+    """
     if isinstance(value, datetime):
         return (value.astimezone(zone) if value.tzinfo else value).date()
     return value
 
 
 def _next_month(month: date) -> date:
+    """Return the first day of the month after the one that starts on `month`.
+
+    Basis: Section 3.2.5 (complete months).
+    """
     return date(month.year + month.month // 12, month.month % 12 + 1, 1)

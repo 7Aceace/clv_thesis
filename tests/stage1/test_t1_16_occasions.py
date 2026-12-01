@@ -14,7 +14,6 @@ last test runs the S1.2 export through the loader, cleaning, R5 and the occasion
 from __future__ import annotations
 
 import logging
-from datetime import date
 
 import pandas as pd
 import pytest
@@ -24,6 +23,7 @@ from synthetic import shopee_like
 from clvpipe.core import config
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage1 import features, loaders, months, occasions
+from clvpipe.stage1.loaders import cdnow
 
 KEY_A = "a" * 64
 KEY_B = "b" * 64
@@ -50,21 +50,9 @@ INTS = [
     "card_discount_value",
 ]
 ALL_ORDER = dict.fromkeys(occasions.DISCOUNT_FIELDS, "order")
-# The occasions columns of the CDNOW loader (FRAMES.md Section 3 on feature/s1.8c), so S1.7
-# reads one frame shape from both.
-OCCASION_COLUMNS = [
-    "occasion_id",
-    "customer_key",
-    "occasion_date",
-    "value_minor",
-    "n_orders",
-    "n_orders_discounted",
-    "platform_voucher_minor",
-    "seller_voucher_minor",
-    "bundle_discount_minor",
-    "coin_cashback_minor",
-    "card_discount_minor",
-]
+# The occasions columns of the CDNOW loader on main, so S1.7 reads one frame shape from both
+# (SD-74).
+OCCASION_COLUMNS = list(cdnow._OCCASION_COLUMNS)
 
 
 def _lines(*rows: dict) -> pd.DataFrame:
@@ -116,15 +104,18 @@ def test_t1_16_an_order_level_voucher_repeated_on_three_lines_counts_once() -> N
     assert o["value_minor"] == 2000
 
 
-def test_t1_16_a_line_level_discount_is_summed_and_not_subtracted_again() -> None:
-    levels = {**ALL_ORDER, "seller_voucher_value": "line"}
+def test_t1_16_a_line_level_seller_discount_is_summed_and_subtracted_once() -> None:
+    levels = {**ALL_ORDER, "seller_voucher_value": "line", "platform_voucher_value": "line"}
     oh = _header(
-        _row("O1", "2024-03-01T10:00:00", 500, seller_voucher_value=50),
-        _row("O1", "2024-03-01T10:00:00", 700, seller_voucher_value=70),
+        _row("O1", "2024-03-01T10:00:00", 500, seller_voucher_value=50, platform_voucher_value=9),
+        _row("O1", "2024-03-01T10:00:00", 700, seller_voucher_value=70, platform_voucher_value=9),
         levels=levels,
     )
-    # A line-level seller discount is already inside line_net_value (FRAMES.md rule 7).
-    assert (oh.iloc[0]["seller_voucher_minor"], oh.iloc[0]["value_minor"]) == (120, 1200)
+    # line_net_value is price times quantity (FRAMES.md rule 7), so every seller-funded field
+    # is subtracted at the order, whatever its level (SD-72); a platform voucher never is.
+    o = oh.iloc[0]
+    assert (o["seller_voucher_minor"], o["platform_voucher_minor"]) == (120, 18)
+    assert o["value_minor"] == 1200 - 120
 
 
 def test_t1_16_seller_funded_order_discounts_are_subtracted_once() -> None:
@@ -350,12 +341,13 @@ def test_t1_16_the_s1_2_export_gives_its_planted_occasions(synthetic_cfg, make_c
         config.load_column_map(synthetic_cfg.column_map),
         config.load_status_map(synthetic_cfg.status_map),
     )
+    # Observed coverage reads every parsed order date, before cleaning (SD-78).
+    cfg = make_cfg("synthetic_obs", "synthetic", coverage_basis="observed")
+    days = months.observed_dates(batch.frame)
     ledger: list = []
     li = clean.apply_rules(batch.frame, ledger)
     oh = occasions.build_order_header(li, li.attrs["money_levels"])
     li, oh = occasions.apply_r4_orders(li, oh, ledger)
-    cfg = make_cfg("synthetic_obs", "synthetic", coverage_basis="observed")
-    days = [date.fromisoformat(d) for d in oh["order_date"]]
     complete = months.complete_months(months.coverage(cfg, days), cfg.timezone)
     assert complete == manifest["complete_months"]
     li = clean.apply_r5(li, ledger, complete)

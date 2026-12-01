@@ -4,7 +4,11 @@ This file states two contracts that cross from S1.3 to S1.4, S1.5 and the loader
 
 ## 1. The canonical frame (S1.3 to S1.4)
 
-`stage1.loaders.<name>.load(cfg)` returns a `CanonicalBatch` whose `frame` is the canonical frame. It holds one row for every export line whose mapped cells are not all empty. Nothing in it is cleaned: rules R1 to R4 of S1.4 remove rows, and each removal is counted in the ledger.
+For loaders that use shared intake, `stage1.loaders.<name>.load(cfg)` returns a
+`CanonicalBatch` whose `frame` is the canonical frame. It holds one row for every export line
+whose mapped cells are not all empty. Nothing in it is cleaned: rules R1 to R4 of S1.4 remove
+rows, and each removal is counted in the ledger. CDNOW's separate occasions contract is in
+Section 3.
 
 | Column | Type in memory | Values |
 |---|---|---|
@@ -32,11 +36,11 @@ Rules of the frame:
 
 1. The columns come in the order above, and every one is always present. A recommended field that the column map lacks, or that some file lacks, is an all-null column, and its dependent is listed in `report.features_disabled` (build specification Section 4.3).
 2. No frame has a `username` column or any column outside this table. The column names contain none of the personal-data words that T1.14 checks.
-3. Text columns hold Python `None` for a missing value, so `customer_key is None` is the R1 test. `Int64` columns hold `pd.NA`. In a row whose `order_id` or `customer_key` is `None`, the other required fields may be empty too (`None` or `pd.NA`), because R1 removes that row before any other rule reads it (SD-52). In every other row the required fields are filled.
+3. Text columns hold Python `None` for a missing value, so `customer_key is None` is the R1 test. `Int64` columns hold `pd.NA`. In a row whose `order_id` or `customer_key` is `None`, the other required fields may be empty too (`None` or `pd.NA`), because R1 removes that row before any other rule reads it (SD-52). In every other row the required fields are filled; an empty `quantity` or `line_net_value` that reaches R4 is refused (SD-76).
 4. `frame.attrs["money_levels"]` maps each money column that the column map resolves to `line` or `order`. S1.5 takes an `order` value once per order, not once per line.
-5. Exact duplicates of a canonical line stay in the frame, including those from two exports whose date ranges overlap. R3 removes them, and `_src_file` lets R3 count duplicates inside one file apart from duplicates across files.
-6. `line_no` is assigned after R3, as the 1-based rank within `order_id` ordered by (`_src_file`, `_src_sheet`, `_src_row`). The three helper columns are never written to a table.
-7. Money follows SD-4. `line_net_value` holds deal price times quantity minus line-level seller-funded discounts; seller-funded discounts reported per order are subtracted once in `order_header.value_minor` (S1.5). The S1.5 plan review accepts or rejects SD-4 (H-10), and the Shopee column map follows that answer.
+5. Exact duplicates of a canonical line stay in the frame, including those from two exports whose date ranges overlap. R3 removes them, and `_src_file` lets R3 count duplicates inside one file apart from duplicates across files: R3 keeps one ledger row, and a counts-only log line gives the split (SD-77).
+6. `line_no` is assigned after R4, as the 1-based rank within `order_id` ordered by (`_src_file`, `_src_sheet`, `_src_row`); S1.4 moved it from after R3 (SD-69). The three helper columns are never written to a table.
+7. Money follows SD-4 and SD-72. `line_net_value` holds deal price times quantity. Every seller-funded discount is subtracted once in `order_header.value_minor` (S1.5), whatever its level: a field of level `order` once per order, a field of level `line` as the sum of its lines. K-8 records how this departs from the Stage 1 SPEC.
 
 ## 2. The field report
 
@@ -54,7 +58,7 @@ Rules of the frame:
 
 ## 3. The loader protocol (S1.3 to S1.8)
 
-Every loader module `stage1/loaders/<name>.py` exposes
+Every loader module that uses shared intake exposes
 
 ```python
 def load(cfg: DatasetConfig, *, config_dir: Path | None = None) -> CanonicalBatch
@@ -64,26 +68,37 @@ def load(cfg: DatasetConfig, *, config_dir: Path | None = None) -> CanonicalBatc
 
 | Name | Job |
 |---|---|
-| `CanonicalBatch(frame, report)` | the return value of every loader |
+| `CanonicalBatch(frame, report)` | the return value of loaders that use shared intake |
 | `Loader` | the protocol above |
 | `intake(cfg, column_map, status_map)` | the shared sequence: custodian guard, dataset key, declared-coverage check, export files, `formats.read_export` for each file, `canonical.to_canonical` |
 | `check_declared_coverage(cfg)` | refuses declared ranges that leave a gap (SD-16) |
 | `get_loader(cfg)` | returns the `load` of the module named by `cfg.loader` |
 
-A public loader (S1.8) reads its maps with `config.load_column_map` and `config.load_status_map`, calls `intake`, and adds only what its source needs, such as the benchmark cut of `orii_bench`. It registers its module name in the `_MODULES` table of `stage1/loaders/__init__.py`. Until then `get_loader` refuses that loader with a `ConfigError` that names S1.8. CDNOW bypasses intake and cleaning, and still returns a `CanonicalBatch`.
+A public loader (S1.8) reads its maps with `config.load_column_map` and `config.load_status_map`, calls `intake`, and adds only what its source needs, such as the benchmark cut of `orii_bench`. It registers its module name in the `_MODULES` table of `stage1/loaders/__init__.py`. Until then `get_loader` refuses that loader with a `ConfigError` that names S1.8.
+
+CDNOW is the exception: it bypasses canonical intake and cleaning and returns a frozen
+`CdnowBatch(occasions, months)`. Its `occasions` frame follows c44: one row per customer-day,
+with `occasion_id` assigned after sorting by (`occasion_date`, `customer_key`), hashed
+`customer_key`, midnight `occasion_date`, integer `value_minor`, raw-row `n_orders`,
+`n_orders_discounted`, and the five discount sums. CDNOW has no `line_item` or
+`order_header` rows; S1.7 writes `orders` and `holdout_orders` from these occasions. Its
+`MonthsInfo` records the 18 complete published months from 1997-01 through 1998-06, tier
+`gate`, and coverage 1997-01-01 through 1998-06-30. The CDNOW loader verifies the configured
+file hash before parsing, uses the dataset key and shared username hashing for sample IDs,
+and does not build RFM-T or holdout statistics; S1.7 calls `rfm_t` for the gate split.
 
 ## 4. To agree
 
 | Item | Increment | When |
 |---|---|---|
 | The columns, types and missing-value forms of Section 1 | S1.4 | S1.4 plan review, 26 Nov |
-| SD-4 and the meaning of `money_levels` | S1.5 | S1.5 plan review (H-10); answered in S1.5 by SD-4 accepted, SD-71 and SD-72 (`DECISIONS.md` Section 10) |
+| SD-4 and the meaning of `money_levels` | S1.5 | S1.5 plan review (H-10); answered in S1.5 by SD-4 accepted, SD-71, SD-72 and K-8 in `DECISIONS.md` |
 | The loader protocol of Section 3 | S1.8a, S1.8b, S1.8c | S1.3 pull request review |
-| The order header frame, the occasions frame and `MonthsInfo` of Section 5 (H-11) | S1.5 | S1.5 pull request review; Andre (S1.6, S1.8c) and Ayes (S1.7) confirm |
+| The order header frame, the occasions frame and `MonthsInfo` of Section 5 (H-11) | S1.5 | S1.5 pull request review; the S1.6, S1.7 and S1.8c drivers confirm. S1.7 accepts it with the value range of SD-74 |
 
 ## 5. The S1.5 frames (S1.5 to S1.6, S1.7 and S1.8c)
 
-Hand-off H-11 asks for the frames that S1.5 produces in this file, as H-07 did for the canonical frame. They come from `stage1/occasions.py` and `stage1/months.py`, in the order of a run given in `occasions.py`: R1 to R4, `build_order_header`, `apply_r4_orders`, coverage and complete months from the kept order dates, R5, the orders whose lines R5 kept, and `build_occasions`.
+Hand-off H-11 asks for the frames that S1.5 produces in this file, as H-07 did for the canonical frame. They come from `stage1/occasions.py` and `stage1/months.py`, in the order of a run given in `occasions.py` (SD-71): coverage from every parsed order date (`months.observed_dates`, SD-78), R1 to R4, `build_order_header`, `apply_r4_orders`, complete months, R5, the orders whose lines R5 kept, and `build_occasions`. The S1.9b runner chains them.
 
 ### 5.1 The order header frame
 
@@ -96,7 +111,7 @@ Hand-off H-11 asks for the frames that S1.5 produces in this file, as H-07 did f
 | `order_ts` | text | `YYYY-MM-DDTHH:MM:SS`, local time, the one order time of the order's lines |
 | `order_date` | text | `YYYY-MM-DD`, the first ten characters of `order_ts` |
 | `n_lines` | `int64` | 1 or more |
-| `value_minor` | `int64` | the sum of `line_net_value` less the seller-funded discounts of level `order`, taken once (SD-4, SD-72); 0 or less only before `apply_r4_orders` |
+| `value_minor` | `int64` | the sum of `line_net_value` less every seller-funded discount, each taken once, of either level (SD-4, SD-72, K-8); 0 or less only before `apply_r4_orders` |
 | `platform_voucher_minor`, `seller_voucher_minor`, `bundle_discount_minor`, `coin_cashback_minor`, `card_discount_minor` | `int64` | 0 or more: a field of level `order` taken once, of level `line` summed, missing from the map 0 |
 | `is_discounted` | `int64` | 1 when any of the five is above 0, else 0 |
 
@@ -114,7 +129,7 @@ Hand-off H-11 asks for the frames that S1.5 produces in this file, as H-07 did f
 | `n_orders_discounted` | `int64` | those with `is_discounted`, 0 to `n_orders` |
 | the five `_minor` discount columns | `int64` | sums over the orders |
 
-S1.6's `rfm_t` reads `customer_key`, `occasion_date` and `value_minor`. S1.7 splits these rows into `orders` and `holdout_orders`; the `occasion_id` is fixed before the split, so it is unique across the main and sealed files.
+The CDNOW loader's occasions share these columns and types but not this value range: their `value_minor` may be 0, because SD-66 keeps CDNOW's zero-value purchases (SD-74). S1.6's `rfm_t` reads `customer_key`, `occasion_date` and `value_minor`. S1.7 splits these rows into `orders` and `holdout_orders`; the `occasion_id` is fixed before the split, so it is unique across the main and sealed files.
 
 ### 5.3 `MonthsInfo`
 

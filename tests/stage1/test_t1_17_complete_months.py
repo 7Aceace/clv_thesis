@@ -12,6 +12,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import UTC, date, datetime
 
+import pandas as pd
 import pytest
 from helpers import files
 from openpyxl import load_workbook
@@ -123,8 +124,32 @@ def test_t1_17_published_coverage_comes_from_the_caller(make_cfg) -> None:
     span = (date(1997, 1, 1), date(1998, 6, 30))
     got = months.coverage(cfg, [], published=span)
     assert got == months.Coverage(*span, "published")
-    with pytest.raises(ValueError, match="published"):
+    # A refusal from the error table, not an unexpected error (SD-78).
+    with pytest.raises(IntegrityFailure, match="published"):
         months.coverage(cfg, [])
+
+
+def test_t1_17_a_published_range_for_another_basis_is_refused(make_cfg) -> None:
+    cfg = make_cfg("synthetic_t17", "synthetic", coverage_basis="observed")
+    with pytest.raises(IntegrityFailure, match="published"):
+        months.coverage(cfg, [date(2024, 1, 1)], published=(date(1997, 1, 1), date(1998, 6, 30)))
+
+
+def test_t1_17_observed_dates_read_every_parsed_order_time() -> None:
+    # Every parsed timestamp counts, a removed status on the first day included; an empty
+    # timestamp, which only a row for R1 holds, is passed over (SD-78, SD-52).
+    frame = pd.DataFrame(
+        {
+            "order_timestamp": [
+                "2024-03-31T23:59:00",
+                None,
+                "2024-01-01T00:05:00",
+                "2024-02-10T12:00:00",
+            ],
+            "order_status": ["completed", None, "removed", "completed"],
+        }
+    )
+    assert months.observed_dates(frame) == [date(2024, 1, 1), date(2024, 2, 10), date(2024, 3, 31)]
 
 
 def test_t1_17_months_info_holds_coverage_months_and_tier() -> None:
