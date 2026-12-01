@@ -23,7 +23,8 @@ from clvpipe.core import config
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage1 import clean, loaders
 
-SCHEMA = Path(__file__).resolve().parents[2] / "docs" / "stages" / "stage1" / "schema.sql"
+# The schema that ships and runs, not its copy under docs/.
+SCHEMA = Path(__file__).resolve().parents[2] / "src" / "clvpipe" / "core" / "schema" / "stage1.sql"
 KEY_A = "a" * 64
 KEY_B = "b" * 64
 
@@ -227,6 +228,23 @@ def test_t1_15_line_no_ranks_kept_lines_within_each_order() -> None:
     assert out["line_no"].dtype == "int64"
 
 
+def test_t1_15_line_no_has_no_gap_where_r4_removes_a_middle_line() -> None:
+    """SD-69: an order whose lines are kept, removed by R4 and kept is numbered 1 and 2."""
+    order = "250120CCC001"
+    lines = [
+        _line((0, 2), order_id=order),
+        _line((0, 3), order_id=order, sku_id="SKU-2", quantity=0),
+        _line((0, 4), order_id=order, sku_id="SKU-3"),
+    ]
+    ledger: list = []
+    out = clean.apply_rules(_frame(lines), ledger)
+    assert ledger[3].rows_removed == 1
+    got = dict(
+        zip(zip(out["_src_file"], out["_src_row"], strict=True), out["line_no"], strict=True)
+    )
+    assert got == {(0, 2): 1, (0, 4): 2}
+
+
 def test_t1_15_line_no_follows_source_order_not_frame_order() -> None:
     df = _planted_frame().iloc[::-1].reset_index(drop=True)
     out = clean.apply_rules(df, [])
@@ -276,6 +294,31 @@ def test_t1_15_the_log_holds_counts_only(caplog: pytest.LogCaptureFixture) -> No
     assert "R1_unattributed" in text
     for value in (KEY_A, KEY_B, "250115AAA001", "SKU-1"):
         assert value not in text
+
+
+def test_t1_15_r3_log_splits_duplicates_within_and_across_files(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """SD-77: (0, 9) repeats a line of file 0; (1, 2) repeats a line of file 0 in file 1."""
+    with caplog.at_level(logging.INFO, logger="clvpipe.stage1.clean"):
+        clean.apply_rules(_planted_frame(), [])
+    assert "R3_duplicate: 1 within one file, 1 across files" in caplog.text
+
+
+@pytest.mark.parametrize("field", ["quantity", "line_net_value"])
+def test_t1_15_an_empty_value_at_r4_is_refused_with_a_count(field: str) -> None:
+    """SD-76: R1 keeps these rows, so R4 must not pass an empty value on to the write."""
+    lines = [
+        _line((0, 2)),
+        _line((0, 3), order_id="250121DDD001", **{field: pd.NA}),
+        _line((0, 4), order_id="250121DDD002", **{field: pd.NA}),
+    ]
+    ledger: list = []
+    with pytest.raises(IntegrityFailure, match="R4_non_positive") as refusal:
+        clean.apply_rules(_frame(lines), ledger)
+    assert "2 rows" in str(refusal.value)
+    assert "250121DDD001" not in str(refusal.value)
+    assert ledger == []
 
 
 def test_t1_15_r5_hook_removes_rows_outside_complete_months() -> None:
@@ -343,7 +386,13 @@ def _workbook_rows(folder: Path) -> list[dict[str, object]]:
 
 
 def _expected_removals(rows: list[dict[str, object]]) -> dict[str, int]:
-    """What each rule must remove, counted from the export cells alone."""
+    """What each rule must remove, counted from the export cells alone.
+
+    This reference is not the rules restated. R3 compares the whole export row, unmapped
+    columns included, where `clean` compares the canonical line; R4 reads Deal Price, where
+    `clean` reads the line value. Both agree at seed 7, and if the builder ever made them
+    differ, the comparison with the ledger would fail loudly, not pass.
+    """
 
     def text(row: dict[str, object], col: str) -> str:
         return str(row[col] or "").strip()

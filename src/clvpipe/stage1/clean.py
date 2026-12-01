@@ -8,7 +8,7 @@ outside_months needs the complete months, so S1.5 calls `apply_r5` once they are
 `check_ledger` is the integrity check for the finished ledger. Log lines carry rule names and
 counts only, never a row value.
 
-Basis: Section 3.2.3 (Data Cleaning); Table 3.1; Stage 1 SPEC Section 4.5; H-09.
+Basis: Section 3.2.3 (Data Cleaning); Table 3.1; Stage 1 SPEC Section 4.5; H-09; SD-76; SD-77.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import logging
 from collections.abc import Callable, Iterable, Sequence
 from typing import NamedTuple
 
+import numpy as np
 import pandas as pd
 
 from clvpipe.core.errors import IntegrityFailure
@@ -101,18 +102,23 @@ def apply_rules(df: pd.DataFrame, ledger: list[LedgerEntry]) -> pd.DataFrame:
 
     The input frame is not changed. The result has a fresh index and a `line_no` column, the
     1-based rank of each line within its order in source order (FRAMES.md rule 6). The ledger
-    must be empty, so that no run records a rule twice.
+    must be empty, so that no run records a rule twice. A row that reaches R4 with an empty
+    quantity or line value is refused before any entry is added.
 
-    Basis: Section 3.2.3; Table 3.1; Stage 1 SPEC Section 4.5; FRAMES.md rule 6; H-09; SD-69;
-    SD-70.
+    Basis: Section 3.2.3; Table 3.1; Stage 1 SPEC Section 4.5; FRAMES.md rules 5 and 6; H-09;
+    SD-69; SD-70; SD-76; SD-77.
     """
     if ledger:
         raise IntegrityFailure(CHECK, f"apply_rules needs an empty ledger, not {len(ledger)} rows")
     out = df.reset_index(drop=True)
     entries = []
     for seq, (rule, removes) in enumerate(RULES, start=1):
+        if rule == "R4_non_positive":
+            _refuse_empty_values(out)
         mask = removes(out).to_numpy(dtype=bool)
         entries.append(_record(rule, seq, len(out), int(mask.sum())))
+        if rule == "R3_duplicate":
+            _log_r3_split(out, mask)
         out = out.loc[~mask].reset_index(drop=True)
     out = _with_line_no(out)
     out.attrs = dict(df.attrs)
@@ -170,6 +176,35 @@ def check_ledger(ledger: Sequence[LedgerEntry], rows_written: int) -> None:
 def _record(rule: str, seq: int, rows_in: int, rows_removed: int) -> LedgerEntry:
     log.info("%s removed %d of %d rows", rule, rows_removed, rows_in)
     return LedgerEntry(rule, seq, rows_in, rows_removed)
+
+
+def _refuse_empty_values(df: pd.DataFrame) -> None:
+    """Refuse rows that reach R4 with an empty quantity or line value, by count only.
+
+    Basis: FRAMES.md rule 3; SD-52; SD-76.
+    """
+    empty = int(df[["quantity", "line_net_value"]].isna().any(axis=1).sum())
+    if empty:
+        raise IntegrityFailure(
+            "R4_non_positive", f"{empty} rows reach R4 with an empty quantity or line value"
+        )
+
+
+def _log_r3_split(df: pd.DataFrame, removed: np.ndarray) -> None:
+    """Log how many R3 duplicates repeat a line of their own file and how many another's.
+
+    A duplicate is within one file when the copy that R3 keeps has the same `_src_file`.
+
+    Basis: FRAMES.md rule 5; SD-77.
+    """
+    line = [c for c in df.columns if c not in SOURCE_ORDER and c != "line_no"]
+    ordered = df.loc[_source_order(df)]
+    kept_file = ordered.groupby(line, dropna=False, sort=False)["_src_file"].transform("first")
+    duplicate = pd.Series(removed, index=df.index).loc[ordered.index]
+    within = int((duplicate & ordered["_src_file"].eq(kept_file)).sum())
+    log.info(
+        "R3_duplicate: %d within one file, %d across files", within, int(duplicate.sum()) - within
+    )
 
 
 def _source_order(df: pd.DataFrame) -> pd.Index:

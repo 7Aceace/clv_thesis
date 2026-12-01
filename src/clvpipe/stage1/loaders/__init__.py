@@ -1,8 +1,8 @@
 """Dataset loaders: one module per source, one protocol, one shared intake sequence.
 
-Every loader follows `Loader`: `load(cfg) -> CanonicalBatch`. The Shopee loader runs
-`intake` with its own maps; the public loaders of S1.8 call the same `intake` with theirs and
-add only what their source needs.
+The Shopee loader runs `intake` with its own maps; public loaders call the same `intake` with
+theirs and add only what their source needs. CDNOW bypasses intake and returns its occasions
+batch.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import os
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import pandas as pd
 
@@ -23,9 +23,15 @@ from clvpipe.core.errors import ConfigError, CoverageGap, FileFormatRefused
 from clvpipe.stage1 import canonical, formats
 from clvpipe.stage1.canonical import FieldReport
 
+if TYPE_CHECKING:
+    from clvpipe.stage1.loaders.cdnow import CdnowBatch
+
 log = logging.getLogger(__name__)
 
-_MODULES = {"shopee": "clvpipe.stage1.loaders.shopee"}  # S1.8 adds the public loaders
+_MODULES = {
+    "shopee": "clvpipe.stage1.loaders.shopee",
+    "cdnow": "clvpipe.stage1.loaders.cdnow",
+}
 
 
 @dataclass
@@ -45,7 +51,9 @@ class Loader(Protocol):
     Basis: Section 7.5; H-08.
     """
 
-    def __call__(self, cfg: DatasetConfig, *, config_dir: Path | None = None) -> CanonicalBatch: ...
+    def __call__(
+        self, cfg: DatasetConfig, *, config_dir: Path | None = None
+    ) -> CanonicalBatch | CdnowBatch: ...
 
 
 def get_loader(cfg: DatasetConfig) -> Loader:

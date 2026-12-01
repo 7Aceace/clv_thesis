@@ -1,0 +1,13 @@
+dataset_id: cdnow
+role: gate
+loader: cdnow
+source: "CDNOW 1/10th systematic sample, 2,357 of 23,570 customers, Fader and Hardie (2001)"
+currency: USD
+minor_unit_exp: 2
+timezone: America/New_York
+coverage_basis: published
+files:
+  - path: public/cdnow/raw/CDNOW_sample.txt
+    sha256: "6fae10155c0b0ba363c2c386e30f77990d22328220efd862a5edd1443420d94a"
+column_map: null
+status_map: null

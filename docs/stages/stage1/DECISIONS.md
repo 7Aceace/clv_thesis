@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1, S1.3 and S1.4
+# Stage 1 decisions recorded in S1.1, S1.3, S1.8c and S1.4
 
-This file records every decision that S1.1 (Foundation), S1.3 (Intake) and S1.4 (Cleaning) depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, and Section 9 is S1.4. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, and Section 10 is S1.4. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -172,12 +172,11 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 |---|---|---|
 | The level of the four seller-funded and card columns, on an export with nonzero values, and the format of one date cell of the seller's export (SD-64) | Ayes, with the custodian | The first `ato` load; the Joenel export |
 | SD-4 accepted or rejected (H-10) | Ecie | S1.5 plan review |
-| The canonical frame contract of `FRAMES.md` (H-07) and the loader protocol (H-08) | Ecie, Andre | S1.4 plan review; S1.3 pull request. For R1 to R4, S1.4 accepts the contract with SD-69 (Section 9) |
-
+| The canonical frame contract of `FRAMES.md` (H-07) and the loader protocol (H-08) | Ecie, Andre | S1.4 plan review; S1.3 pull request. For R1 to R4, S1.4 accepts the contract with SD-69 (Section 10) |
 | The S1.9a report writer passes its text through `core.logs.redact` (SD-63, H-15) | Ecie | S1.9a plan review |
 | Each seller's preference on being named (thesis Section 3.3.4), recorded where the report and deck writers can read it | Ecie | Before any document names a seller |
 | Pakistan header, `created_at` format and status values confirmed (T1.24) | Ecie | S1.8 |
-| The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review; proposed as SD-70 (Section 9) |
+| The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review; proposed as SD-70 (Section 10) |
 
 ### 8.6 Sign-off for S1.3
 
@@ -187,20 +186,33 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 | Andre | | | |
 | Ecie | | | |
 
-## 9. Decisions recorded in S1.4 (30 November 2026)
+## 9. CDNOW loader decisions (S1.8c)
 
-Ecie recorded each choice below on 30 November 2026, as driver of S1.4 (pull request 15). They close the way Section 1 describes, with the S1.4 pull request and the sign-off table of Section 9.2. Ayes answers SD-69 because it changes the S1.3 contract of `FRAMES.md` (H-07), and SD-70 because Ayes's T1.10 test passes the ledger (H-09).
+| Choice | Decision | Why | Affects |
+|---|---|---|---|
+| Return contract | `load(cfg)` returns a frozen `CdnowBatch` containing c44 `occasions` and published `MonthsInfo`, not a canonical frame or loader-owned RFM-T/holdout statistics | CDNOW is already a transaction-level customer-day source; S1.7 builds the gate split with `rfm_t` | CDNOW loader; S1.7 |
+| File identity | Before parsing, compare the configured file's bytes with `FileSpec.sha256` using `core.hashing.sha256_file`; refuse mismatch with `FileContentRefused` (exit 3). T1.25 asserts the published 2,357-customer count because the configured hash identifies the exact file | No CDNOW-specific refusal class is needed, and a count refusal would duplicate the byte-level identity check | CDNOW loader; T1.25 |
+| Customer keys | Call `keys.ensure_key(cfg)` and `pseudonymize.hash_usernames` for sample IDs, using the ordinary per-dataset HMAC key | The sample identifier is not personal data, but the shared 64-hex key format keeps schema and integrity rules uniform | CDNOW loader; S1.7 |
+| Order tables | CDNOW writes no `line_item` or `order_header` rows; S1.7 builds `orders` and `holdout_orders` from occasions | The source provides purchases but no line-item or order-header representation | S1.7 |
+| Configured source | Read only `cfg.files[0]` through `core.paths.raw_paths`; use `public/cdnow/raw/CDNOW_sample.txt` and the readme's 1/10th sample description | A single config path keeps CDNOW consistent with the public data layout and removes environment/home-folder overrides | CDNOW config and loader |
+| Parse refusals | `FileContentRefused` covers invalid layout; `ParseFailure` covers unparseable dates and amounts | These are the existing c45 refusal classes with the correct exit code | CDNOW loader |
 
-### 9.1 New decisions for gaps in the S1.4 contract
+## 10. Decisions recorded in S1.4 (30 November 2026)
+
+Ecie recorded each choice below as driver of S1.4 (pull request 15): SD-69 and SD-70 on 30 November 2026, and SD-76 and SD-77 on 1 December 2026 from Ayes's answers at the review of that day. They close the way Section 1 describes, with the S1.4 pull request and the sign-off table of Section 10.2. Ayes decides SD-69 because it changes the S1.3 contract of `FRAMES.md` (H-07), and SD-70 because Ayes's T1.10 test passes the ledger (H-09). SD-71 to SD-75 are S1.5 (pull request 16).
+
+### 10.1 New decisions for gaps in the S1.4 contract
 
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
-| SD-69 | `line_no` is assigned after R4, not after R3 as `FRAMES.md` rule 6 first said, as the 1-based rank within `order_id` in source order (`_src_file`, `_src_sheet`, `_src_row`). `FRAMES.md` rule 6 now says so | Numbering after R4 gives each order's written lines the numbers 1, 2, 3 without a gap. R5 removes whole orders, because every line of an order has one timestamp, so no later rule opens a gap | `stage1/clean.py`; `FRAMES.md` rule 6; H-07; the `line_item` key (`order_id`, `line_no`) | Accepted |
-| SD-70 | The cleaning ledger is a plain `list` of `LedgerEntry(rule, seq, rows_in, rows_removed)`, a named tuple whose `rows_out` is `rows_in - rows_removed`. `apply_rules` refuses a ledger that already holds entries and adds its four entries only after every rule has run; `apply_r5` adds entry 5; `check_ledger` refuses entries out of order, rows that do not chain, and a last `rows_out` that differs from the line items written | It fits the T1.10 test of S1.3, which passes `[]`, and the insert loop of CORE_INTERFACE.md Section 4, which unpacks four values. A run that fails halfway leaves the ledger empty | `stage1/clean.py`; H-09; S1.5 (R5); S1.7 or S1.9b (the write) | Accepted |
+| SD-69 | `line_no` is assigned after R4, not after R3 as `FRAMES.md` rule 6 first said, as the 1-based rank within `order_id` in source order (`_src_file`, `_src_sheet`, `_src_row`). `FRAMES.md` rule 6 now says so | Numbering after R4 gives each order's kept lines the numbers 1, 2, 3 without a gap, also when R4 removes a line in the middle of an order (T1.15 `line_no_has_no_gap_where_r4_removes_a_middle_line`). Every later removal takes whole orders: S1.5 removes an order under R4 with all its lines (SD-71), and R5 removes whole orders because `build_order_header` refuses an order whose lines hold more than one order time (SD-73, S1.5, pull request 16). So no later rule opens a gap | `stage1/clean.py`; `FRAMES.md` rule 6; H-07; the `line_item` key (`order_id`, `line_no`) | Proposed; Ayes decides |
+| SD-70 | The cleaning ledger is a plain `list` of `LedgerEntry(rule, seq, rows_in, rows_removed)`, a named tuple whose `rows_out` is `rows_in - rows_removed`. `apply_rules` refuses a ledger that already holds entries and adds its four entries only after every rule has run. When S1.5 removes orders under R4 (SD-71), it replaces the R4 entry with `LedgerEntry._replace`, because a named tuple cannot change, and it does so before `apply_r5`, which adds entry 5 and checks that the ledger ends at R4 with the frame's row count. `check_ledger` refuses entries out of order, rows that do not chain, and a last `rows_out` that differs from the line items written | It fits the T1.10 test of S1.3, which passes `[]`, and the insert loop of CORE_INTERFACE.md Section 4, which unpacks four values. A run that fails halfway leaves the ledger empty. The schema keeps one row per rule, so the order-level R4 removals of S1.5 join the one R4 entry | `stage1/clean.py`; H-09; S1.5 (R4 for orders, R5); S1.7 (the write, SD-7) | Proposed; Ayes decides |
+| SD-76 | When a row reaches R4 with an empty `quantity` or `line_net_value`, `apply_rules` raises `IntegrityFailure` (check `R4_non_positive`) with the count of such rows and no row value, before it adds any ledger entry | `FRAMES.md` rule 3 and SD-52 fill the required fields of every row that R1 keeps, so an empty value at R4 is a loader fault. R4 cannot tell an empty value from a positive one, and the NOT NULL check of `line_item` would only refuse it at the write, later and without a count | `stage1/clean.py`; T1.15 | Accepted; Ayes preferred it at the review of 1 December 2026 |
+| SD-77 | R3 keeps one ledger row. One counts-only log line splits its removals: `R3_duplicate: <n> within one file, <m> across files`. A duplicate is within one file when the copy that R3 keeps comes from the same `_src_file` | The schema keeps one ledger row per rule, and `FRAMES.md` rule 5 asks that R3 can count duplicates inside one file apart from those across files. A field of the S1.9a run report can carry the split if the report needs it | `stage1/clean.py`; `FRAMES.md` rule 5; S1.9a | Accepted; Ayes answered at the review of 1 December 2026 |
 
 These answer two items of Section 8.5: the frame contract (H-07), for R1 to R4, with SD-69; and the ledger object (H-09) with SD-70.
 
-### 9.2 Sign-off for S1.4
+### 10.2 Sign-off for S1.4
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
