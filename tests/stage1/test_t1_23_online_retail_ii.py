@@ -3,16 +3,15 @@ non-product count (D1.11).
 
 Most tests write a small workbook with the two sheet names of the UCI file into a temporary
 data folder, so CI covers the loader without the public file. The last tests read the
-downloaded file (marker `public_data`) and skip with a message when it is absent. They link or
-copy it into a temporary data folder, so the dataset key is written there and never beside
-the real file.
+downloaded file (marker `public_data`) through the `orii_real_file` fixture of
+`tests/stage1/conftest.py`, which links or copies it into a temporary data folder, so the
+dataset key is written there and never beside the real file, and skips with a message when
+the file is absent.
 """
 
 from __future__ import annotations
 
 import logging
-import os
-import shutil
 from datetime import date, datetime
 from pathlib import Path
 
@@ -154,28 +153,12 @@ def test_t1_23_stage1_intake_prints_the_report_of_the_batch(data_dirs) -> None:
     assert "Files read: 2" in text
 
 
-# -- the downloaded file (public_data) -------------------------------------------------------
-
-_REAL = Path(os.environ.get("CLV_DATA_DIR", str(Path.home() / "thesis-data"))) / SOURCE
-
-
-@pytest.fixture
-def real_file(data_dirs) -> Path:
-    """Place the downloaded workbook in the temporary data folder, or skip."""
-    if not _REAL.is_file():
-        pytest.skip(f"Online Retail II is not downloaded: {_REAL}")
-    target = data_dirs.data / SOURCE
-    target.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        target.symlink_to(_REAL)
-    except OSError:
-        shutil.copyfile(_REAL, target)
-    return target
+# -- the downloaded file (public_data, fixture `orii_real_file` in conftest.py) --------------
 
 
 @pytest.mark.public_data
 @pytest.mark.slow
-def test_t1_23_intake_reads_1067371_raw_rows(real_file) -> None:
+def test_t1_23_intake_reads_1067371_raw_rows(orii_real_file) -> None:
     cfg = load_dataset_config("online_retail_ii")
     batch = orii.load(cfg)
     assert len(batch.frame) == 1_067_371

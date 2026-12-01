@@ -20,7 +20,14 @@ from clvpipe.core import config, guard
 from clvpipe.core.config import BenchmarkCut, DatasetConfig
 from clvpipe.stage1.loaders import CanonicalBatch, intake
 
-__all__ = ["NON_PRODUCT_CODES", "NON_PRODUCT_PREFIXES", "OnlineRetailBatch", "load"]
+__all__ = [
+    "NON_PRODUCT_CODES",
+    "NON_PRODUCT_PREFIXES",
+    "OnlineRetailBatch",
+    "apply_cut",
+    "is_non_product",
+    "load",
+]
 
 log = logging.getLogger(__name__)
 
@@ -83,7 +90,7 @@ def apply_cut(frame: pd.DataFrame, cut: BenchmarkCut) -> tuple[pd.DataFrame, int
     A row without an order timestamp, which only a row for R1 can be (SD-52), stays for R1.
     The result has a fresh index and the frame's `attrs`.
 
-    Basis: D1.16; SD-10; SD-52; SD-79.
+    Basis: Table 3.2; D1.16; SD-10; SD-52; SD-79.
     """
     day = frame["order_timestamp"].str.slice(0, 10)
     inside = day.isna() | day.between(cut.start.isoformat(), cut.end.isoformat())
@@ -99,7 +106,7 @@ def load(cfg: DatasetConfig, *, config_dir: Path | None = None) -> OnlineRetailB
     coverage see only the cut. The field report describes the rows read, before the cut;
     `rows_outside_cut` reconciles the two.
 
-    Basis: Section 3.2.1.3; Section 7.5; Table 3.3; D1.2; D1.11; D1.16; SD-79; SD-80; SD-81.
+    Basis: Section 3.2.1.3; Section 7.5; Tables 3.2 and 3.3; D1.2; D1.11; D1.16; SD-79 to SD-81.
     """
     guard.ensure_custodian(cfg)
     column_map = config.load_column_map(str(cfg.column_map), config_dir)
