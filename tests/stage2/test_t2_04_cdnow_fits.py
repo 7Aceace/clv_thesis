@@ -7,7 +7,8 @@ import pandas as pd
 import pytest
 import yaml
 
-from clvpipe.stage2.fit import fit_mle
+from clvpipe.stage2 import fit
+from clvpipe.stage2.fit import fit_map
 
 
 def _cdnow_calibration_frame(path: Path) -> pd.DataFrame:
@@ -70,27 +71,50 @@ def test_t2_04_cdnow_flat_prior_fits_match_published_parameters() -> None:
             "pareto_nbd",
             published["pareto_nbd"],
             [
-                {"r": 0.5533, "alpha": 10.5773, "s": 0.6064, "beta": 11.6736},
                 {"r": 0.45, "alpha": 9.0, "s": 0.7, "beta": 12.0},
+                {"r": 0.80, "alpha": 14.0, "s": 0.40, "beta": 8.0},
             ],
         ),
         (
             "bg_nbd",
             published["bg_nbd"],
             [
-                {"r": 0.243, "alpha": 4.414, "a": 0.793, "b": 2.426},
                 {"r": 0.30, "alpha": 5.0, "a": 1.0, "b": 3.0},
+                {"r": 0.50, "alpha": 7.0, "a": 0.50, "b": 2.0},
             ],
         ),
     ]
 
     tolerance = published["parameter_tolerance_relative"]
     for model, published_model, starts in cases:
-        fit = fit_mle(model, data, starts)
-        assert fit["converged"] is True
-        assert len(fit["starts"]) == len(starts)
+        result = fit_map(model, data, starts)
+        assert result["converged"] is True
+        assert len(result["starts"]) == len(starts)
         for name in starts[0]:
-            assert fit["params"][name] == pytest.approx(
+            assert result["params"][name] == pytest.approx(
                 published_model[name],
                 rel=tolerance,
             )
+
+
+def test_t2_04_flat_prior_map_matches_mle(monkeypatch: pytest.MonkeyPatch) -> None:
+    data = {"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]}
+    starts = [
+        {"r": 0.3, "alpha": 5.0, "a": 1.0, "b": 3.0},
+        {"r": 0.5, "alpha": 7.0, "a": 0.5, "b": 2.0},
+    ]
+    expected = {
+        "params": starts[1],
+        "loglik": -4.0,
+        "converged": True,
+        "starts": [],
+    }
+
+    def flat_prior_mle(model: str, supplied_data: object, supplied_starts: object) -> dict:
+        assert model == "bg_nbd"
+        assert supplied_data is data
+        assert supplied_starts is starts
+        return expected
+
+    monkeypatch.setattr(fit, "fit_mle", flat_prior_mle)
+    assert fit_map("bg_nbd", data, starts) is expected

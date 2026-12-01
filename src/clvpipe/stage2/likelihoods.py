@@ -353,8 +353,9 @@ def fit_mle(
                 _negative_loglik,
                 np.log(initial),
                 args=(loglik_fn, x, t_x, t_cal),
-                method="L-BFGS-B",
+                method="Nelder-Mead",
                 bounds=bounds,
+                options={"xatol": 1e-7, "fatol": 1e-2, "maxiter": 2000},
             )
         except (FloatingPointError, OverflowError, RuntimeError, ValueError) as exc:
             attempts.append(_FitAttempt(initial_params, None, False, -1, str(exc)))
