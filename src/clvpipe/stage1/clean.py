@@ -83,7 +83,10 @@ def r3_duplicate(df: pd.DataFrame) -> pd.Series:
 def r4_non_positive(df: pd.DataFrame) -> pd.Series:
     """Rows with a quantity at or below 0, or a line value at or below 0.
 
-    Basis: Section 3.2.3; Table 3.1; Stage 1 SPEC Section 4.5 (R4).
+    This is the line part of R4. S1.5 removes whole orders at 0 or less after SD-4 under the
+    same rule and ledger entry (`occasions.apply_r4_orders`, SD-71).
+
+    Basis: Section 3.2.3; Table 3.1; Stage 1 SPEC Section 4.5 (R4); SD-71.
     """
     bad = (df["quantity"] <= 0) | (df["line_net_value"] <= 0)
     return bad.fillna(False).astype(bool)
