@@ -219,3 +219,42 @@ These answer two items of Section 8.5: the frame contract (H-07), for R1 to R4, 
 | Ecie | | | |
 | Ayes | | | |
 | Andre | | | |
+
+## 12. Decisions recorded in S1.8a (1 December 2026)
+
+Ecie recorded each choice below on 1 December 2026, as driver of S1.8a (branch `feature/s1.8a-online-retail-ii`). They close the way Section 1 describes, with the S1.8a pull request and the sign-off table at the end of this section. Section 11 is S1.5 (pull request 16), which merges first; if it does not, this section takes number 11. D1.11 and D1.16 leave the Section 6 list once this branch is updated from main after S1.5.
+
+### 12.1 Stage 1 SPEC decisions
+
+| ID | Question | Choice | Why | Affects | Status |
+|---|---|---|---|---|---|
+| D1.11 | Are non-product codes in Online Retail II kept? | The recommended default: keep the lines in Stage 1 and count them for the report. SD-81 lists the codes and SD-80 carries the count | The four generic cleaning rules do not name them, and keeping them keeps comparisons with published work honest; Stage 3 revisits them for the benchmark | `loaders/online_retail_ii.py`; the S1.9a report | Accepted |
+| D1.16 | How is the Online Retail II clustering benchmark cut kept away from the sealed holdout? | The recommended default: a separate dataset `orii_bench` from the same file, 1 December 2010 to 9 December 2011, R5 off, no split, no models. It reads the "Year 2010-2011" sheet (SD-79) | The cut overlaps the sealed holdout of `online_retail_ii` (C-07); its own dataset ID, key and files keep the two apart (SD-10, SD-20) | `config/datasets/orii_bench.yaml`; the loader; S1.7; S1.9b | Accepted |
+
+### 12.2 New decisions for gaps in the S1.8a contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-79 | `orii_bench` reads the "Year 2010-2011" sheet only. The loader applies `benchmark_cut` right after intake, before cleaning: it keeps the rows whose local order date lies between `start` and `end`, both days whole, keeps a row without an order timestamp for R1 (SD-52), and counts the rows it leaves out. The field report still describes every row read; the count reconciles the two | The two sheets overlap: the first runs to 9 December 2010 and the second starts on 1 December 2010, so cutting both gives 564,433 rows, 22,523 of them from the first sheet, beside the 541,909 rows Kumar cites. The second sheet holds 541,910 rows, all inside the cut. The ledger schema allows the rule names R1 to R5 only, so the cut is not a ledger row; applied before cleaning, it leaves the ledger and observed coverage (SD-78) on the cut alone | `config/datasets/orii_bench.yaml`; `online_retail_ii.apply_cut`; the S1.9a report | Accepted |
+| SD-80 | `online_retail_ii.load` returns an `OnlineRetailBatch`, a dataclass that subclasses `CanonicalBatch` with `non_product_lines` and `rows_outside_cut`. One log line gives both counts and the dataset ID, never a code. `FieldReport` gains no field | `stage1 intake` and the loader protocol (H-08) read a `CanonicalBatch`; a subclass keeps both working, where a second return value would break `batch.report`. A `FieldReport` field would change the S1.3 contract | `loaders/online_retail_ii.py`; S1.9a, which reads the two counts | Accepted |
+| SD-81 | A non-product line has one of these stock codes: `POST`, `DOT`, `C2`, `C3`, `M`, `m`, `D`, `S`, `B`, `BANK CHARGES`, `ADJUST`, `ADJUST2`, `AMAZONFEE`, `PADS`, `CRUK`, `TEST001`, `TEST002`, `GIFT`, or a code that starts with `gift_0001_`. The `DCGS` gift sets and `SP1002` are products | These are postage, carriage, fees, manual and adjustment lines, samples, test lines and gift vouchers. The 62 codes that are not five digits with an optional letter suffix include the `DCGS` gift sets and `SP1002`, which are sold items | `online_retail_ii.NON_PRODUCT_CODES`, `NON_PRODUCT_PREFIXES` | Accepted |
+| SD-82 | A dataset of role `benchmark_cut` has tier `none`, whatever its number of complete months. `months.tier` gains the rule when S1.5 is on main | `orii_bench` has no split and no models, so no tier applies; its twelve complete months would read `too_short`, which suggests a split was weighed. The schema allows `none` (Table 3.12, `dataset.tier`) | `months.tier` (S1.5); the `dataset` row of `orii_bench` | Proposed; coded after S1.5 merges |
+
+`r5: false` and `split: false` need no new code here: the S1.9b runner skips `clean.apply_r5` for such a config, and `check_ledger` accepts a ledger that ends at R4; S1.7 builds no split for it. This answers the S1.5 open item on tier `none` and `r5: false` for `benchmark_cut`.
+
+### 12.3 Open after S1.8a
+
+| Item | Owner | Needed by |
+|---|---|---|
+| L = 24 and tier `short` for `online_retail_ii`: its observed coverage runs from 2009-12-01 to 2011-12-09, and the check runs once `months.py` is on main | Ecie | S1.8a, after S1.5 merges |
+| The calibration (December 2009 to November 2010) and holdout (December 2010 to November 2011) of `online_retail_ii` come from the split builder | Ayes | S1.7 |
+| The S1.9a report shows `non_product_lines`, `rows_outside_cut`, and the `orii_bench` row count beside the 541,909 rows Kumar cites | Ecie | S1.9a |
+| The S1.9b runner skips R5 and the split for a `benchmark_cut` dataset | Ecie, Andre | S1.9b |
+
+### 12.4 Sign-off for S1.8a
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ecie | Ecie | 1 Dec 2026 | none |
+| Ayes | | | |
+| Andre | | | |

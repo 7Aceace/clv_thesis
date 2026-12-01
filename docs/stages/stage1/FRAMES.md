@@ -76,6 +76,8 @@ def load(cfg: DatasetConfig, *, config_dir: Path | None = None) -> CanonicalBatc
 
 A public loader (S1.8) reads its maps with `config.load_column_map` and `config.load_status_map`, calls `intake`, and adds only what its source needs, such as the benchmark cut of `orii_bench`. It registers its module name in the `_MODULES` table of `stage1/loaders/__init__.py`. Until then `get_loader` refuses that loader with a `ConfigError` that names S1.8.
 
+The Online Retail II loader (S1.8a) serves `online_retail_ii` and `orii_bench`. It returns an `OnlineRetailBatch`, a subclass of `CanonicalBatch` with two counts: `non_product_lines`, the frame's lines with a non-product stock code (D1.11, SD-81), and `rows_outside_cut`, the rows that the `orii_bench` cut leaves out (D1.16, SD-79). The frame is the canonical frame of Section 1, cut to the benchmark days for `orii_bench`; the field report describes every row read, before the cut (SD-80).
+
 CDNOW is the exception: it bypasses canonical intake and cleaning and returns a frozen
 `CdnowBatch(occasions, months)`. Its `occasions` frame follows c44: one row per customer-day,
 with `occasion_id` assigned after sorting by (`occasion_date`, `customer_key`), hashed
