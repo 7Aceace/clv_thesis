@@ -21,7 +21,7 @@ from helpers import files
 
 from clvpipe.core import hashing
 from clvpipe.core.config import DatasetConfig, load_dataset_config
-from clvpipe.stage1 import commands
+from clvpipe.stage1 import commands, months
 from clvpipe.stage1.loaders import _MODULES, CanonicalBatch, get_loader
 from clvpipe.stage1.loaders import online_retail_ii as orii
 
@@ -176,8 +176,16 @@ def real_file(data_dirs) -> Path:
 @pytest.mark.public_data
 @pytest.mark.slow
 def test_t1_23_intake_reads_1067371_raw_rows(real_file) -> None:
-    batch = orii.load(load_dataset_config("online_retail_ii"))
+    cfg = load_dataset_config("online_retail_ii")
+    batch = orii.load(cfg)
     assert len(batch.frame) == 1_067_371
     assert sum(f["rows_read"] for f in batch.report.files) == 1_067_371
     assert batch.rows_outside_cut == 0
-    assert batch.non_product_lines > 0
+    assert batch.non_product_lines == 5_932
+    # Observed coverage from every parsed date (SD-78): 2009-12-01 to 2011-12-09, so L = 24
+    # and the short tier, with complete months December 2009 to November 2011.
+    cov = months.coverage(cfg, months.observed_dates(batch.frame))
+    info = months.months_info(cov, cfg.timezone, role=cfg.role)
+    assert (cov.start, cov.end) == (date(2009, 12, 1), date(2011, 12, 9))
+    assert (info.L, info.tier) == (24, "short")
+    assert (info.first_complete_month, info.last_complete_month) == ("2009-12", "2011-11")

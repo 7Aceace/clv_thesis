@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import os
 import shutil
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from clvpipe.core.config import load_dataset_config
+from clvpipe.stage1 import months
 from clvpipe.stage1.loaders import online_retail_ii as orii
 
 SOURCE = "public/online_retail_ii/raw/online_retail_II.xlsx"
@@ -39,8 +41,14 @@ def real_file(data_dirs) -> Path:
 @pytest.mark.public_data
 @pytest.mark.slow
 def test_t1_25_orii_bench_row_count_beside_kumar(real_file) -> None:
-    batch = orii.load(load_dataset_config("orii_bench"))
+    cfg = load_dataset_config("orii_bench")
+    batch = orii.load(cfg)
     assert len(batch.frame) == 541_910
     assert batch.rows_outside_cut == 0
     # One row more than Kumar's one-year file; the note and the S1.9a report name the gap.
     assert len(batch.frame) - KUMAR_ROWS == 1
+    # The cut covers 2010-12-01 to 2011-12-09: twelve complete months and no tier (SD-82).
+    cov = months.coverage(cfg, months.observed_dates(batch.frame))
+    info = months.months_info(cov, cfg.timezone, role=cfg.role)
+    assert (cov.start, cov.end) == (date(2010, 12, 1), date(2011, 12, 9))
+    assert (info.L, info.tier) == (12, "none")
