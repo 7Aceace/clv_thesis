@@ -525,15 +525,16 @@ def test_t2_03_fit_mle_continues_after_a_failed_start(monkeypatch: pytest.Monkey
     assert fit["converged"] is True
 
 
-def test_t2_03_fit_mle_uses_nelder_mead_with_documented_tolerances(
+def test_t2_03_fit_mle_uses_l_bfgs_b_over_log_parameters(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     params = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
     data = pd.DataFrame({"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]})
 
     def return_initial(objective, initial, args, **kwargs):
-        assert kwargs["method"] == "Nelder-Mead"
-        assert kwargs["options"] == {"xatol": 1e-7, "fatol": 1e-2, "maxiter": 2000}
+        assert kwargs["method"] == "L-BFGS-B"
+        assert kwargs["bounds"] == [(-20.0, 20.0)] * 4
+        assert np.all(np.asarray(initial) < 20.0)
         return OptimizeResult(
             x=initial,
             fun=objective(initial, *args),
