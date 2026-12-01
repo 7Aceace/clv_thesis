@@ -14,13 +14,14 @@ last test runs the S1.2 export through the loader, cleaning, R5 and the occasion
 from __future__ import annotations
 
 import logging
+import sqlite3
 
 import pandas as pd
 import pytest
 from helpers import files
 from synthetic import shopee_like
 
-from clvpipe.core import config
+from clvpipe.core import config, db
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage1 import features, loaders, months, occasions
 from clvpipe.stage1.loaders import cdnow
@@ -145,9 +146,21 @@ def test_t1_16_is_discounted_follows_any_nonzero_discount_field(field: str) -> N
     assert oh.set_index("order_id")["is_discounted"].to_dict() == {"O1": 1, "O2": 0, "O3": 0}
 
 
+def _schema_columns(table: str) -> list[str]:
+    """The columns of `table` in the shipped Stage 1 schema, in declared order."""
+    conn = sqlite3.connect(":memory:")
+    try:
+        db.migrate(conn, [1])
+        return [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]
+    finally:
+        conn.close()
+
+
 def test_t1_16_order_header_columns_follow_the_schema() -> None:
+    # Read from the schema that ships, not from occasions.ORDER_HEADER_COLUMNS, so a change to
+    # either side fails here; the writer adds run_id.
     oh = _header(_row("O1", "2024-03-01T23:58:00", 500))
-    assert list(oh.columns) == list(occasions.ORDER_HEADER_COLUMNS)
+    assert list(oh.columns) == [c for c in _schema_columns("order_header") if c != "run_id"]
     o = oh.iloc[0]
     assert (o["order_ts"], o["order_date"]) == ("2024-03-01T23:58:00", "2024-03-01")
     assert oh["value_minor"].dtype == "int64"

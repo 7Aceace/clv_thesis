@@ -198,7 +198,18 @@ def build_occasions(oh: pd.DataFrame) -> pd.DataFrame:
 def _empty(
     columns: tuple[str, ...], *, text: tuple[str, ...], dates: tuple[str, ...] = ()
 ) -> pd.DataFrame:
+    """Return a frame with no rows and the columns and types of a full one.
+
+    An empty input still hands S1.6 and S1.7 the frame shape of `FRAMES.md` Section 5.
+
+    Basis: H-11; SD-74.
+    """
+
     def dtype(c: str) -> str:
+        """Return the in-memory type of column `c`: text, a zone-less date, or `int64`.
+
+        Basis: SD-74; FRAMES.md Section 5.
+        """
         return "object" if c in text else "datetime64[ns]" if c in dates else "int64"
 
     return pd.DataFrame({c: pd.Series(dtype=dtype(c)) for c in columns})
