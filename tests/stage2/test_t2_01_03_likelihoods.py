@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +12,10 @@ from scipy import integrate, stats
 from scipy.optimize import OptimizeResult
 from scipy.special import gammainc, hyp2f1
 
+from clvpipe.core import paths
+from clvpipe.core.config import load_dataset_config
+from clvpipe.stage1.features import rfm_t
+from clvpipe.stage1.loaders.cdnow import load as load_cdnow
 from clvpipe.stage2 import likelihoods
 from clvpipe.stage2.likelihoods import (
     expected_m,
@@ -104,17 +107,20 @@ def test_cdnow_calibration_frame_uses_stage1_time_names(tmp_path: Path) -> None:
 
 @pytest.mark.public_data
 def test_t2_01_published_cdnow_loglikelihoods() -> None:
-    path = (
-        Path(os.environ["CLV_CDNOW_SAMPLE"])
-        if os.getenv("CLV_CDNOW_SAMPLE")
-        else Path.home() / "thesis-data" / "public" / "cdnow" / "CDNOW_sample.txt"
-    )
-    if not path.is_file():
-        pytest.skip(f"CDNOW public data is unavailable: {path}")
+    cfg = load_dataset_config("cdnow")
+    sources = paths.raw_paths(cfg)
+    if len(sources) != 1 or not sources[0].is_file():
+        pytest.skip("CDNOW public data is unavailable")
+    batch = load_cdnow(cfg)
+    occasions = batch.occasions
 
     published_path = Path(__file__).parents[2] / "config" / "constants" / "published.yaml"
     published = yaml.safe_load(published_path.read_text(encoding="utf-8"))["cdnow"]
-    data = _cdnow_calibration_frame(path)
+    data = rfm_t(
+        occasions,
+        pd.Timestamp("1997-09-30"),
+        minor_unit_exp=cfg.minor_unit_exp,
+    )
     assert len(data) == published["sample"]["customers"]
     assert int((data["x"] == 0).sum()) == published["sample"]["zero_repeat_calibration"]
 
@@ -634,4 +640,4 @@ def test_t2_03_fit_mle_uses_best_finite_start_when_none_converge(
     assert fit["converged"] is False
     for name, value in second.items():
         assert fit["params"][name] == pytest.approx(value)
-    assert fit["loglik"] == pytest.approx(-5.0)
+    assert fit["loglik"] == pytest.approx(-10.0)

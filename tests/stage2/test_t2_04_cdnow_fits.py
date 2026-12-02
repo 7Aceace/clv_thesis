@@ -6,8 +6,9 @@ import pandas as pd
 import pytest
 import yaml
 
+from clvpipe.core import paths
 from clvpipe.core.config import load_dataset_config
-from clvpipe.core.errors import ClvError
+from clvpipe.stage1.features import rfm_t
 from clvpipe.stage1.loaders.cdnow import load as load_cdnow
 from clvpipe.stage2.fit import build_gate_models, fit_map
 from clvpipe.stage2.likelihoods import fit_mle
@@ -30,16 +31,10 @@ def test_t2_04_every_gate_model_variable_is_halfflat() -> None:
 def _cdnow_calibration_frame() -> pd.DataFrame:
     cfg = load_dataset_config("cdnow")
     batch = load_cdnow(cfg)
-    occasions = batch.occasions.loc[batch.occasions["occasion_date"] <= pd.Timestamp("1997-09-30")]
-    grouped = occasions.groupby("customer_key", sort=True)["occasion_date"].agg(
-        first="min", last="max", occasions="nunique"
-    )
-    return pd.DataFrame(
-        {
-            "x": grouped["occasions"].to_numpy() - 1,
-            "t_x": (grouped["last"] - grouped["first"]).dt.days.to_numpy() / 7.0,
-            "t_cal": (pd.Timestamp("1997-09-30") - grouped["first"]).dt.days.to_numpy() / 7.0,
-        }
+    return rfm_t(
+        batch.occasions,
+        pd.Timestamp("1997-09-30"),
+        minor_unit_exp=cfg.minor_unit_exp,
     )
 
 
@@ -63,10 +58,11 @@ def _five_starts(model: str) -> list[dict[str, float]]:
 
 @pytest.mark.public_data
 def test_t2_05_cdnow_map_and_mle_match_published_values() -> None:
-    try:
-        data = _cdnow_calibration_frame()
-    except ClvError as exc:
-        pytest.skip(f"CDNOW public data is unavailable: {exc}")
+    cfg = load_dataset_config("cdnow")
+    sources = paths.raw_paths(cfg)
+    if len(sources) != 1 or not sources[0].is_file():
+        pytest.skip("CDNOW public data is unavailable")
+    data = _cdnow_calibration_frame()
 
     published_path = Path(__file__).parents[2]
     published = yaml.safe_load(

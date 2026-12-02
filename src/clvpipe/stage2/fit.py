@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -13,6 +14,30 @@ _MAP_MODELS = {
     "pareto_nbd": (("r", "alpha", "s", "beta"), ParetoNBDModel, ll_pareto_nbd),
     "bg_nbd": (("r", "alpha", "a", "b"), BetaGeoModel, ll_bgnbd),
 }
+
+
+@dataclass(frozen=True)
+class _MapAttempt:
+    params: dict[str, float]
+    loglik: float
+    success: bool
+    status: int
+    message: str
+    max_log_gradient: float
+
+
+def _gate_model(
+    model: str, data: Mapping[str, object] | pd.DataFrame
+) -> tuple[object, pd.DataFrame]:
+    """Build the gate model selected for both MAP validation and fitting."""
+    if model not in _MAP_MODELS:
+        raise ValueError("model must be 'pareto_nbd' or 'bg_nbd'")
+    frame = _pymc_calibration_data(data)
+    names, model_class, _ = _MAP_MODELS[model]
+    flat = Prior("HalfFlat")
+    fitted_model = model_class(model_config={name: flat for name in names})
+    fitted_model.build_model(frame)
+    return fitted_model, frame
 
 
 def _pymc_calibration_data(
@@ -38,16 +63,40 @@ def build_gate_models(
 ) -> dict[str, object]:
     """Build the two Stage 2 gate models with HalfFlat priors.
 
-    Basis: Stage 2 SPEC Sections 3.2.2.2 and 4.2; C-13; T2.04.
+    Basis: manuscript §3.2.1.3 and Stage 2 SPEC 4.2; C-13; T2.04.
     """
-    frame = _pymc_calibration_data(data)
-    flat = Prior("HalfFlat")
     models: dict[str, object] = {}
-    for model, (names, model_class, _) in _MAP_MODELS.items():
-        fitted_model = model_class(model_config={name: flat for name in names})
-        fitted_model.build_model(frame)
-        models[model] = fitted_model
+    for model in _MAP_MODELS:
+        models[model], _ = _gate_model(model, data)
     return models
+
+
+def _mean_loglik_gradient(
+    loglik_fn,
+    params: dict[str, float],
+    names: tuple[str, ...],
+    frame: pd.DataFrame,
+) -> float:
+    """Return the max finite-difference gradient of mean log-likelihood in log parameters."""
+    x = frame["frequency"].to_numpy(dtype=float)
+    t_x = frame["recency"].to_numpy(dtype=float)
+    t_cal = frame["T"].to_numpy(dtype=float)
+    log_params = np.log([params[name] for name in names])
+    epsilon = 1e-6
+    gradient: list[float] = []
+    for index in range(len(names)):
+        forward = log_params.copy()
+        backward = log_params.copy()
+        forward[index] += epsilon
+        backward[index] -= epsilon
+        try:
+            forward_ll = float(loglik_fn(*np.exp(forward), x, t_x, t_cal)) / len(x)
+            backward_ll = float(loglik_fn(*np.exp(backward), x, t_x, t_cal)) / len(x)
+        except (FloatingPointError, OverflowError, RuntimeError, ValueError):
+            return np.inf
+        gradient.append((forward_ll - backward_ll) / (2 * epsilon))
+    max_gradient = float(np.max(np.abs(gradient)))
+    return max_gradient if np.isfinite(max_gradient) else np.inf
 
 
 def fit_map(
@@ -57,39 +106,87 @@ def fit_map(
 ) -> dict[str, object]:
     """Fit a gate transaction model by MAP with HalfFlat priors.
 
-    Basis: Stage 2 SPEC Sections 3.2.2.2 and 4.2; C-13; T2.04.
+    Basis: manuscript §3.2.1.3 and Stage 2 SPEC 4.2; C-13; D2.12; T2.04.
     """
-    del starts
     if model not in _MAP_MODELS:
         raise ValueError("model must be 'pareto_nbd' or 'bg_nbd'")
-
+    if len(starts) < 2:
+        raise ValueError("at least two starting points are required")
     names, _, loglik_fn = _MAP_MODELS[model]
-    frame = _pymc_calibration_data(data)
-    fitted_model = build_gate_models(data)[model]
-
-    posterior = fitted_model.fit(frame, method="map", progressbar=False)
-    params = {
-        name: float(np.asarray(posterior["posterior"][name].values).reshape(-1)[0])
-        for name in names
-    }
-    loglik = float(
-        loglik_fn(
-            *[params[name] for name in names],
-            frame["frequency"].to_numpy(),
-            frame["recency"].to_numpy(),
-            frame["T"].to_numpy(),
+    attempts: list[_MapAttempt] = []
+    for index, start in enumerate(starts):
+        if set(start) != set(names):
+            raise ValueError(
+                f"start {index} must contain exactly these parameters: {', '.join(names)}"
+            )
+        fitted_model, frame = _gate_model(model, data)
+        try:
+            posterior = fitted_model.fit(
+                frame,
+                method="map",
+                progressbar=False,
+                map_kwargs={"initvals": dict(start)},
+            )
+            params = {
+                name: float(np.asarray(posterior["posterior"][name].values).reshape(-1)[0])
+                for name in names
+            }
+            if not np.isfinite(list(params.values())).all():
+                raise ValueError("MAP returned non-finite parameters")
+            loglik = float(
+                loglik_fn(
+                    *[params[name] for name in names],
+                    frame["frequency"].to_numpy(),
+                    frame["recency"].to_numpy(),
+                    frame["T"].to_numpy(),
+                )
+            )
+            if not np.isfinite(loglik):
+                raise ValueError("MAP returned a non-finite log-likelihood")
+        except (FloatingPointError, OverflowError, RuntimeError, ValueError) as exc:
+            attempts.append(
+                _MapAttempt(
+                    dict(start),
+                    float("-inf"),
+                    False,
+                    -1,
+                    str(exc),
+                    np.inf,
+                )
+            )
+            continue
+        max_gradient = _mean_loglik_gradient(loglik_fn, params, names, frame)
+        success = bool(np.isfinite(max_gradient) and max_gradient < 1e-4)
+        attempts.append(
+            _MapAttempt(
+                params,
+                loglik,
+                success,
+                0 if success else 1,
+                "MAP gradient check passed" if success else "MAP gradient check failed",
+                max_gradient,
+            )
         )
-    )
-    attempt = {
-        "params": params,
-        "loglik": loglik,
-        "success": True,
-        "status": 0,
-        "message": "MAP converged",
-    }
+
+    usable = [attempt for attempt in attempts if np.isfinite(attempt.loglik)]
+    if not usable:
+        raise RuntimeError("all fit_map starts returned non-finite log-likelihoods")
+    best = max(usable, key=lambda attempt: attempt.loglik)
     return {
-        "params": params,
-        "loglik": loglik,
-        "converged": True,
-        "starts": [attempt],
+        "params": best.params,
+        "loglik": best.loglik,
+        "converged": bool(best.success),
+        "starts": [
+            {
+                "params": attempt.params,
+                "loglik": None if attempt.loglik == float("-inf") else attempt.loglik,
+                "success": attempt.success,
+                "status": attempt.status,
+                "message": attempt.message,
+                "max_log_gradient": None
+                if not np.isfinite(attempt.max_log_gradient)
+                else attempt.max_log_gradient,
+            }
+            for attempt in attempts
+        ],
     }

@@ -301,7 +301,7 @@ def _negative_loglik(log_params, loglik_fn, x, t_x, t_cal):
     if not np.isfinite(parameters).all() or np.any(parameters <= 0):
         return np.inf
     try:
-        value = -float(loglik_fn(*parameters, x, t_x, t_cal))
+        value = -float(loglik_fn(*parameters, x, t_x, t_cal)) / len(x)
     except ValueError:
         return np.inf
     return value if np.isfinite(value) else np.inf
@@ -380,7 +380,7 @@ def fit_mle(
         attempts.append(
             _FitAttempt(
                 dict(zip(names, (float(value) for value in parameters), strict=True)),
-                float(-result.fun),
+                float(-result.fun * len(x)),
                 bool(result.success),
                 int(result.status),
                 str(result.message),

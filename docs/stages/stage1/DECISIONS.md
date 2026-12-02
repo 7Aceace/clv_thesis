@@ -88,7 +88,6 @@ These stay open and are listed here so that no one builds on an unrecorded answe
 | Short-tier selection versus the sealed boundary | Group (N5) | Before Tue 1 Dec |
 | SD-9 versus C-35: when the raw export of the local dataset is deleted | Group | Before C1, Mon 30 Nov |
 | K-5 (location of `require_gate`) and K-6 (form of the code hash) | Ayes and Andre | S2.1c plan review |
-| C-01: BG/NBD CDNOW log-likelihood, -9582.4 in the source and -9682.4 in `docs/ApprovedThesis.pdf` p. 77 | Andre (PDF check) | Before S2.1c |
 | Rebuilding a main file after `SchemaDriftError`, or one left half-built by a killed process: `run_context` opens it with `create=True` and refuses it, so a rerun cannot start until the file is removed. The Stage 1 runner needs to own that rebuild (SD-8) | Ayes | S1.9b |
 
 ## 7. Sign-off
@@ -99,6 +98,12 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 |---|---|---|---|
 | Ayes | Ayes | 24 Nov 2026 | none |
 | Andre | | | |
+
+## 12. C-01 closed for S2.1 (2 December 2026)
+
+| Item | Choice | Evidence | Status |
+|---|---|---|---|
+| C-01 | The BG/NBD CDNOW calibration log-likelihood is `-9582.4`, not `-9682.4` | Manuscript §3.2.1.3, PDF p. 77; `config/constants/published.yaml` and `docs/ApprovedThesis.pdf` settled this value | Closed 2 December 2026 |
 | Ecie | | | |
 
 ## 8. Decisions recorded in S1.3 (25 November 2026)
