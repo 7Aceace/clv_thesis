@@ -177,6 +177,7 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 | Each seller's preference on being named (thesis Section 3.3.4), recorded where the report and deck writers can read it | Ecie | Before any document names a seller |
 | Pakistan header, `created_at` format and status values confirmed (T1.24) | Ecie | S1.8 |
 | The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review; proposed as SD-70 (Section 10) |
+| SD-68 asks the custodian to keep export file, sheet and archive names free of personal data, because no pattern can tell a person's name or a street address typed into a file name from an ordinary name, so no check in the code catches it. Before the first load of each seller export, the custodian reads every file, sheet and archive member name and renames any that holds a buyer's name, phone, email or address. It goes on the C1 preparation list of the Real Data Protocol, beside the SD-73 item of Section 11.5. Added on 2 December 2026, when Ecie accepted SD-68; it needs no code, no test and no schema change, and costs the custodian a few minutes per export | Ecie, with the custodian | C1, before the first `ato` load and the first Joenel load |
 
 ### 8.6 Sign-off for S1.3
 
