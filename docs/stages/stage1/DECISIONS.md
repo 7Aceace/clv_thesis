@@ -362,6 +362,6 @@ Ecie recorded each choice below on 2 December 2026, as driver of S1.8b (branch `
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ecie | | | |
+| Ecie | Ecie | 2 Dec 2026 | none |
 | Ayes | | | |
 | Andre | | | |
