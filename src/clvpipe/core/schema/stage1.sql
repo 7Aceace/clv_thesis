@@ -4,8 +4,9 @@
 -- Money columns ending _minor, and line_item money columns, hold INTEGER minor units.
 -- Money columns ending _amt hold currency units as REAL (model boundary).
 -- Dates are TEXT YYYY-MM-DD; timestamps are naive local TEXT YYYY-MM-DDTHH:MM:SS.
--- Occasion values and customer amounts may be zero only in the gate dataset (SD-99): 3.2.1.3
--- keeps the published CDNOW sample whole, and 3.2.3 keeps zero values out of every other one.
+-- value_minor of orders and holdout_orders, and v1_amt and monetary_conv of customer_calib
+-- and customer_full, may be zero only in the gate dataset (SD-99): 3.2.1.3 keeps the
+-- published CDNOW sample whole, and 3.2.3 keeps zero values out of every other dataset.
 
 CREATE TABLE schema_version (
     stage       INTEGER PRIMARY KEY CHECK (stage BETWEEN 1 AND 4),

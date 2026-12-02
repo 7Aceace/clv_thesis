@@ -193,6 +193,29 @@ def test_t1_02_zero_value_only_for_gate(main, gate_main):
     gate_main.execute(CALIB_SQL, ("gate", CUSTOMER, 0.0, 0.0, RUN_ID))
 
 
+def test_t1_02_zero_value_update_is_allowed_for_gate(gate_main):
+    """An update to zero is accepted in the gate dataset, in all four tables.
+
+    Basis: 3.2.1.3; SD-66; SD-99.
+    """
+    _insert_gate_or_selection_split(gate_main, "gate", "gate")
+    for table in ("orders", "holdout_orders"):
+        gate_main.execute(OCCASION_SQL.format(table), (1, CUSTOMER, 100, RUN_ID))
+    gate_main.execute(FULL_SQL, (CUSTOMER, 1.0, 1.0, RUN_ID))
+    gate_main.execute(CALIB_SQL, ("gate", CUSTOMER, 1.0, 1.0, RUN_ID))
+
+    for table, columns in (
+        ("orders", ("value_minor",)),
+        ("holdout_orders", ("value_minor",)),
+        ("customer_full", ("v1_amt", "monetary_conv")),
+        ("customer_calib", ("v1_amt", "monetary_conv")),
+    ):
+        for column in columns:
+            gate_main.execute(f"UPDATE {table} SET {column} = 0")  # noqa: S608
+            stored = gate_main.execute(f"SELECT {column} FROM {table}").fetchall()  # noqa: S608
+            assert stored == [(0,)], (table, column)
+
+
 def test_t1_02_non_completed_status_rejected(main):
     with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
         _insert_line(main, order_status="cancelled")
