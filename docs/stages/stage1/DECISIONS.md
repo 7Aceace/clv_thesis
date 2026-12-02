@@ -98,7 +98,7 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 24 Nov 2026 | none |
-| Andre | | | |
+| Andre | Andre | 1 Dec 2026 | none |
 | Ecie | | | |
 
 ## 8. Decisions recorded in S1.3 (25 November 2026)
