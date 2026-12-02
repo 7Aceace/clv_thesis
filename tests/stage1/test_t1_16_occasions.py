@@ -181,7 +181,12 @@ def test_t1_16_a_field_the_map_lacks_counts_as_0() -> None:
         ),
         (
             [_row("O1", "2024-03-01T10:00:00", 5), _row("O1", "2024-03-02T10:00:00", 5)],
-            "order time",
+            "more than one local day",
+        ),
+        (
+            # Twenty seconds apart but across midnight: the rule is the day, not a gap.
+            [_row("O1", "2024-03-31T23:59:50", 5), _row("O1", "2024-04-01T00:00:10", 5)],
+            "more than one local day",
         ),
         (
             [
@@ -195,6 +200,40 @@ def test_t1_16_a_field_the_map_lacks_counts_as_0() -> None:
 def test_t1_16_an_order_whose_lines_disagree_is_refused(rows: list, words: str) -> None:
     with pytest.raises(IntegrityFailure, match=words):
         _header(*rows)
+
+
+@pytest.mark.parametrize(
+    "times",
+    [
+        ("2024-03-01T10:02:00", "2024-03-01T10:00:00"),
+        ("2024-03-01T10:00:00", "2024-03-01T10:02:00"),
+    ],
+)
+def test_t1_16_an_order_with_two_times_on_one_day_takes_the_earliest(times: tuple) -> None:
+    # Online Retail II stamps some invoice lines a minute or two apart (SD-73, revised).
+    oh = _header(_row("O1", times[0], 500), _row("O1", times[1], 700), _row("O2", times[1], 9))
+    o = oh.set_index("order_id").loc["O1"]
+    assert (o["order_ts"], o["order_date"]) == ("2024-03-01T10:00:00", "2024-03-01")
+    assert (o["n_lines"], o["value_minor"]) == (2, 1200)
+
+
+def test_t1_16_orders_with_two_times_are_logged_as_counts(caplog) -> None:
+    with caplog.at_level(logging.INFO, logger="clvpipe.stage1.occasions"):
+        _header(
+            _row("O1", "2024-03-01T10:00:00", 5),
+            _row("O1", "2024-03-01T10:02:00", 5),
+            _row("O2", "2024-03-01T11:00:00", 5),
+            _row("O2", "2024-03-01T11:00:30", 5),
+            _row("O3", "2024-03-01T12:00:00", 5),
+        )
+    assert "2 orders hold more than one time on one day; largest gap 120 s" in caplog.text
+    assert "O1" not in caplog.text and "O2" not in caplog.text
+
+
+def test_t1_16_an_order_with_one_time_logs_no_gap(caplog) -> None:
+    with caplog.at_level(logging.INFO, logger="clvpipe.stage1.occasions"):
+        _header(_row("O1", "2024-03-01T10:00:00", 5), _row("O1", "2024-03-01T10:00:00", 5))
+    assert "0 orders hold more than one time on one day; largest gap 0 s" in caplog.text
 
 
 def test_t1_16_a_discount_with_values_but_no_level_is_refused() -> None:

@@ -10,12 +10,13 @@ dataset key is written there, and skips with a message when the file is absent.
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 
 import pytest
 
 from clvpipe.core.config import load_dataset_config
-from clvpipe.stage1 import months
+from clvpipe.stage1 import clean, months, occasions
 from clvpipe.stage1.loaders import online_retail_ii as orii
 
 KUMAR_ROWS = 541_909
@@ -35,3 +36,18 @@ def test_t1_25_orii_bench_row_count_beside_kumar(orii_real_file) -> None:
     info = months.months_info(cov, cfg.timezone, role=cfg.role)
     assert (cov.start, cov.end) == (date(2010, 12, 1), date(2011, 12, 9))
     assert (info.L, info.tier) == (12, "none")
+
+
+@pytest.mark.public_data
+@pytest.mark.slow
+def test_t1_25_orii_bench_invoices_become_one_order_each(orii_real_file, caplog) -> None:
+    # 30 invoices of the cut stamp their lines up to one minute apart on one day; each is one
+    # order at its earliest time, and the last order day is 9 December 2011 (SD-73, revised).
+    cfg = load_dataset_config("orii_bench")
+    batch = orii.load(cfg)
+    li = clean.apply_rules(batch.frame, [])
+    with caplog.at_level(logging.INFO, logger="clvpipe.stage1.occasions"):
+        oh = occasions.build_order_header(li, batch.frame.attrs["money_levels"])
+    assert len(oh) == 18_532
+    assert "30 orders hold more than one time on one day; largest gap 60 s" in caplog.text
+    assert oh["order_date"].max() == "2011-12-09"

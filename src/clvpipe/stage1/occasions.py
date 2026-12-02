@@ -63,6 +63,40 @@ R4 = "R4_non_positive"  # the name in clean.RULE_NAMES (S1.4)
 _INTS = ["n_lines", "value_minor", *MINOR_COLUMNS.values(), "is_discounted"]
 
 
+def _check_one_customer_and_day(li: pd.DataFrame) -> None:
+    """Refuse an order whose lines name more than one customer or fall on more than one day.
+
+    Lines of one order may carry different times on one local day: Online Retail II stamps 64
+    invoices up to two minutes apart. Every later step reads only an order's date or month
+    (occasions, R5, the splits, `rfm_t`), so one day per order keeps whole orders together
+    under R5 (SD-69) and on one side of every cutoff. One counts-only log line gives the
+    number of orders with more than one time and the largest gap inside one order, so two
+    orders that share an ID on one day stay visible. A timestamp is local naive text, so its
+    first ten characters are its local day.
+
+    Basis: Table 3.1; Section 3.2.5; D1.5; D1.14; SD-69; SD-73.
+    """
+    customers = li["customer_key"].groupby(li["order_id"]).nunique(dropna=False)
+    spread = int((customers > 1).sum())
+    if spread:
+        raise IntegrityFailure("order_header", f"{spread} orders hold more than one customer")
+    day = li["order_timestamp"].str.slice(0, 10)
+    spread = int((day.groupby(li["order_id"]).nunique(dropna=False) > 1).sum())
+    if spread:
+        raise IntegrityFailure(
+            "order_header", f"{spread} orders hold lines on more than one local day"
+        )
+    stamp = pd.to_datetime(li["order_timestamp"], format="%Y-%m-%dT%H:%M:%S")
+    grouped = stamp.groupby(li["order_id"])
+    several = int((grouped.nunique() > 1).sum())
+    gap = int((grouped.max() - grouped.min()).max().total_seconds())
+    log.info(
+        "order_header: %d orders hold more than one time on one day; largest gap %d s",
+        several,
+        gap,
+    )
+
+
 def build_order_header(li: pd.DataFrame, level_map: Mapping[str, str]) -> pd.DataFrame:
     """Group cleaned line items into orders, one row per `order_id`, sorted by `order_id`.
 
@@ -71,9 +105,10 @@ def build_order_header(li: pd.DataFrame, level_map: Mapping[str, str]) -> pd.Dat
     `value_minor` is the sum of `line_net_value`, which is price times quantity (FRAMES.md
     rule 7), less each seller-funded field (`SELLER_FUNDED`) as taken, whatever its level.
     `is_discounted` is 1 when any of the five fields is nonzero. Every line of an order must
-    name one customer and one order time, and every line must hold the same value of an
-    order-level field; otherwise the order is refused (SD-73). Orders at 0 or less are kept
-    here; `apply_r4_orders` removes them.
+    name one customer and fall on one local day, and every line must hold the same value of
+    an order-level field; otherwise the order is refused (SD-73). `order_ts` is the earliest
+    time of the order's lines. Orders at 0 or less are kept here; `apply_r4_orders` removes
+    them.
 
     Basis: Table 3.1; Stage 1 SPEC Section 4.6 with K-8; Section 1.4; D1.1; D1.13; SD-4;
     SD-72; SD-73.
@@ -82,14 +117,11 @@ def build_order_header(li: pd.DataFrame, level_map: Mapping[str, str]) -> pd.Dat
         return _empty(
             ORDER_HEADER_COLUMNS, text=("order_id", "customer_key", "order_ts", "order_date")
         )
+    _check_one_customer_and_day(li)
     by_order = li.groupby("order_id", sort=True)
-    for column, words in (("customer_key", "customer"), ("order_timestamp", "order time")):
-        spread = int((by_order[column].nunique(dropna=False) > 1).sum())
-        if spread:
-            raise IntegrityFailure("order_header", f"{spread} orders hold more than one {words}")
     out = by_order.agg(
         customer_key=("customer_key", "first"),
-        order_ts=("order_timestamp", "first"),
+        order_ts=("order_timestamp", "min"),
         n_lines=("order_id", "size"),
         line_total=("line_net_value", "sum"),
     )

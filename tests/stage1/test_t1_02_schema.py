@@ -71,6 +71,24 @@ def main(synthetic_cfg):
     conn.close()
 
 
+@pytest.fixture
+def gate_main(data_dirs, make_cfg):
+    """The main file of a gate dataset, the one role that may hold a zero value (SD-99)."""
+    cfg = make_cfg(
+        "gate_t1",
+        "gate",
+        loader="cdnow",
+        coverage_basis="published",
+        files=[{"path": "public/gate_t1/raw/sample.txt", "sha256": "0" * 64}],
+        column_map=None,
+        status_map=None,
+    )
+    conn = db.open_main(cfg, create=True)
+    _insert_run(conn, cfg.dataset_id)
+    yield conn
+    conn.close()
+
+
 def test_t1_02_strict_rejects_text_in_integer_column(main):
     with pytest.raises(sqlite3.IntegrityError, match="cannot store TEXT value in INTEGER column"):
         _insert_order(main, order_id="O2", n_lines="three")
@@ -88,20 +106,20 @@ def test_t1_02_non_positive_line_value_rejected(main):
             _insert_line(main, line_net_value=value)
 
 
-def test_t1_02_zero_first_purchase_features_are_allowed(main):
-    main.execute(
+def test_t1_02_zero_first_purchase_features_are_allowed(gate_main):
+    gate_main.execute(
         "INSERT INTO split (split_id, tier, calib_start, calib_end, skipped,"
         " skipped_reason, run_id)"
         " VALUES ('selection', 'long', '2024-01-01', '2024-12-31', 1, 'test', ?)",
         (RUN_ID,),
     )
-    main.execute(
+    gate_main.execute(
         "INSERT INTO customer_calib (split_id, customer_key, x, t_x, t_cal, m_x_amt, v1_amt,"
         " recency_conv, frequency_conv, monetary_conv, run_id)"
         " VALUES ('selection', ?, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 1, 0.0, ?)",
         (CUSTOMER, RUN_ID),
     )
-    main.execute(
+    gate_main.execute(
         "INSERT INTO customer_full (customer_key, x, t_x, t_cal, m_x_amt, v1_amt, recency_conv,"
         " frequency_conv, monetary_conv, run_id)"
         " VALUES (?, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 1, 0.0, ?)",
@@ -110,12 +128,92 @@ def test_t1_02_zero_first_purchase_features_are_allowed(main):
 
     for customer, v1_amt, monetary_conv in (("b" * 64, -1.0, 0.0), ("c" * 64, 0.0, -1.0)):
         with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
-            main.execute(
+            gate_main.execute(
                 "INSERT INTO customer_full (customer_key, x, t_x, t_cal, m_x_amt, v1_amt,"
                 " recency_conv, frequency_conv, monetary_conv, run_id)"
                 " VALUES (?, 0, 0.0, 1.0, 0.0, ?, 0.0, 1, ?, ?)",
                 (customer, v1_amt, monetary_conv, RUN_ID),
             )
+
+
+OCCASION_SQL = (
+    "INSERT INTO {} (occasion_id, customer_key, occasion_date, value_minor, n_orders,"
+    " n_orders_discounted, run_id) VALUES (?, ?, '2024-03-01', ?, 1, 0, ?)"
+)
+FULL_SQL = (
+    "INSERT INTO customer_full (customer_key, x, t_x, t_cal, m_x_amt, v1_amt, recency_conv,"
+    " frequency_conv, monetary_conv, run_id) VALUES (?, 0, 0.0, 1.0, 0.0, ?, 0.0, 1, ?, ?)"
+)
+CALIB_SQL = (
+    "INSERT INTO customer_calib (split_id, customer_key, x, t_x, t_cal, m_x_amt, v1_amt,"
+    " recency_conv, frequency_conv, monetary_conv, run_id)"
+    " VALUES (?, ?, 0, 0.0, 1.0, 0.0, ?, 0.0, 1, ?, ?)"
+)
+
+
+def _insert_gate_or_selection_split(conn: sqlite3.Connection, split_id: str, tier: str) -> None:
+    conn.execute(
+        "INSERT INTO split (split_id, tier, calib_start, calib_end, skipped, skipped_reason,"
+        " run_id) VALUES (?, ?, '2024-01-01', '2024-12-31', 1, 'test', ?)",
+        (split_id, tier, RUN_ID),
+    )
+
+
+def test_t1_02_zero_value_only_for_gate(main, gate_main):
+    """A zero value is refused in every dataset except the gate one, by insert and by update.
+
+    Basis: 3.2.1.3; 3.2.3; SD-66; SD-99.
+    """
+    refused = "allowed only for role gate"
+    _insert_gate_or_selection_split(main, "selection", "long")
+    for table in ("orders", "holdout_orders"):
+        with pytest.raises(sqlite3.IntegrityError, match=refused):
+            main.execute(OCCASION_SQL.format(table), (1, CUSTOMER, 0, RUN_ID))
+        main.execute(OCCASION_SQL.format(table), (1, CUSTOMER, 100, RUN_ID))
+        with pytest.raises(sqlite3.IntegrityError, match=refused):
+            main.execute(f"UPDATE {table} SET value_minor = 0")  # noqa: S608
+    for v1_amt, monetary in ((0.0, 1.0), (1.0, 0.0)):
+        with pytest.raises(sqlite3.IntegrityError, match=refused):
+            main.execute(FULL_SQL, (CUSTOMER, v1_amt, monetary, RUN_ID))
+        with pytest.raises(sqlite3.IntegrityError, match=refused):
+            main.execute(CALIB_SQL, ("selection", CUSTOMER, v1_amt, monetary, RUN_ID))
+    main.execute(FULL_SQL, (CUSTOMER, 1.0, 1.0, RUN_ID))
+    main.execute(CALIB_SQL, ("selection", CUSTOMER, 1.0, 1.0, RUN_ID))
+    for table in ("customer_full", "customer_calib"):
+        for column in ("v1_amt", "monetary_conv"):
+            with pytest.raises(sqlite3.IntegrityError, match=refused):
+                main.execute(f"UPDATE {table} SET {column} = 0.0")  # noqa: S608
+
+    _insert_gate_or_selection_split(gate_main, "gate", "gate")
+    for table in ("orders", "holdout_orders"):
+        gate_main.execute(OCCASION_SQL.format(table), (1, CUSTOMER, 0, RUN_ID))
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            gate_main.execute(OCCASION_SQL.format(table), (2, "b" * 64, -1, RUN_ID))
+    gate_main.execute(FULL_SQL, (CUSTOMER, 0.0, 0.0, RUN_ID))
+    gate_main.execute(CALIB_SQL, ("gate", CUSTOMER, 0.0, 0.0, RUN_ID))
+
+
+def test_t1_02_zero_value_update_is_allowed_for_gate(gate_main):
+    """An update to zero is accepted in the gate dataset, in all four tables.
+
+    Basis: 3.2.1.3; SD-66; SD-99.
+    """
+    _insert_gate_or_selection_split(gate_main, "gate", "gate")
+    for table in ("orders", "holdout_orders"):
+        gate_main.execute(OCCASION_SQL.format(table), (1, CUSTOMER, 100, RUN_ID))
+    gate_main.execute(FULL_SQL, (CUSTOMER, 1.0, 1.0, RUN_ID))
+    gate_main.execute(CALIB_SQL, ("gate", CUSTOMER, 1.0, 1.0, RUN_ID))
+
+    for table, columns in (
+        ("orders", ("value_minor",)),
+        ("holdout_orders", ("value_minor",)),
+        ("customer_full", ("v1_amt", "monetary_conv")),
+        ("customer_calib", ("v1_amt", "monetary_conv")),
+    ):
+        for column in columns:
+            gate_main.execute(f"UPDATE {table} SET {column} = 0")  # noqa: S608
+            stored = gate_main.execute(f"SELECT {column} FROM {table}").fetchall()  # noqa: S608
+            assert stored == [(0,)], (table, column)
 
 
 def test_t1_02_non_completed_status_rejected(main):
