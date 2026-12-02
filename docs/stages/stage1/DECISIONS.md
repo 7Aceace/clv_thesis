@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5 and S1.8a
+# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5, S1.8a and S1.9a
 
-This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, and Section 12 is S1.8a. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, Section 12 is S1.8a, and Section 14 is S1.9a (Section 13 is S1.8b, pull request 21). Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -173,7 +173,7 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 | The level of the four seller-funded and card columns, on an export with nonzero values, and the format of one date cell of the seller's export (SD-64) | Ayes, with the custodian | The first `ato` load; the Joenel export |
 | SD-4 accepted or rejected (H-10) | Ecie | Closed in S1.5: accepted with SD-71 and SD-72, Ayes to confirm |
 | The canonical frame contract of `FRAMES.md` (H-07) and the loader protocol (H-08) | Ecie, Andre | S1.4 plan review; S1.3 pull request. For R1 to R4, S1.4 accepts the contract with SD-69 (Section 10) |
-| The S1.9a report writer passes its text through `core.logs.redact` (SD-63, H-15) | Ecie | S1.9a plan review |
+| The S1.9a report writer passes its text through `core.logs.redact` (SD-63, H-15) | Ecie | S1.9a plan review. Answered in S1.9a: H-15 in Section 14 |
 | Each seller's preference on being named (thesis Section 3.3.4), recorded where the report and deck writers can read it | Ecie | Before any document names a seller |
 | Pakistan header, `created_at` format and status values confirmed (T1.24) | Ecie | S1.8 |
 | The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review; proposed as SD-70 (Section 10) |
@@ -263,7 +263,7 @@ H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section
 
 | Item | Owner | Needed by |
 |---|---|---|
-| The ledger has one R4 row, so the order part of R4 is not shown apart from the line part, as SD-77 does for R3 in a log line. Should the run report carry the order count? | Ecie, Ayes | S1.9a plan review |
+| The ledger has one R4 row, so the order part of R4 is not shown apart from the line part, as SD-77 does for R3 in a log line. Should the run report carry the order count? | Ecie, Ayes | S1.9a plan review. Answered in S1.9a by SD-93: the runner passes it in `extras` |
 | The schema allows tier `none`, which the Stage 1 SPEC does not define; it may belong to the `benchmark_cut` role (SD-20). How `r5: false` skips R5 for that role is open too | Ecie, Ayes | Answered in S1.8a by SD-82 and the note under it |
 | The CDNOW loader defines its own `MonthsInfo` with the same fields as SD-75; once S1.5 merges it can import `months.MonthsInfo` instead | Andre | S1.8c review |
 | No function runs the whole S1.5 order (SD-71) and calls `clean.apply_r5`. The S1.9b runner chains it, as Ayes answered in the review of pull request 16, so S1.5 does not grow after S1.4 | Ecie, Andre | S1.9b |
@@ -306,16 +306,51 @@ Ecie recorded each choice below on 1 December 2026, as driver of S1.8a (branch `
 | Item | Owner | Needed by |
 |---|---|---|
 | The calibration (December 2009 to November 2010) and holdout (December 2010 to November 2011) of `online_retail_ii` come from the split builder | Ayes | S1.7 |
-| The S1.9a report shows `non_product_lines`, `rows_outside_cut`, and the `orii_bench` row count beside the 541,909 rows Kumar cites | Ecie | S1.9a |
+| The S1.9a report shows `non_product_lines`, `rows_outside_cut`, and the `orii_bench` row count beside the 541,909 rows Kumar cites | Ecie | S1.9a: the report shows them from `extras` (SD-90); the runner passes them (S1.9b, Section 14.2) |
 | The S1.9b runner skips R5 and the split for a `benchmark_cut` dataset | Ecie, Andre | S1.9b |
 | `DatasetConfig` ties role `benchmark_cut` one-to-one to a non-null `benchmark_cut`, `split: false` and `r5: false`. Today `core/config.py` only refuses those settings for other roles, so a `benchmark_cut` role with no cut loads with no cut and `rows_outside_cut` 0, and one with `split: true` would reach the `split.tier` CHECK at the write. The rule belongs in core (S1.1), raised in the review of pull request 18 | Ayes | S1.9b |
-| The S1.9a report gives the non-product lines kept after R4 beside the lines read (SD-80) | Ecie | S1.9a |
-| The S1.9a report explains the `orii_bench` count against Kumar: 541,910 raw rows against 541,909, and 392,687 lines after R1 to R4 against Kumar's 397,884 valid records. R3 removes 5,194 exact duplicates; with them added back the count is 397,881, 3 short of Kumar. Kumar does not state its cleaning rules, so the report says the gap is consistent with Kumar keeping duplicates, not that Kumar keeps them | Ecie | S1.9a |
+| The S1.9a report gives the non-product lines kept after R4 beside the lines read (SD-80) | Ecie | S1.9a: through `extras` (SD-90); the runner passes the count (S1.9b, Section 14.2) |
+| The S1.9a report explains the `orii_bench` count against Kumar: 541,910 raw rows against 541,909, and 392,687 lines after R1 to R4 against Kumar's 397,884 valid records. R3 removes 5,194 exact duplicates; with them added back the count is 397,881, 3 short of Kumar. Kumar does not state its cleaning rules, so the report says the gap is consistent with Kumar keeping duplicates, not that Kumar keeps them | Ecie | S1.9a: the report carries the counts; the explanation goes into the G1 evidence pack (Section 14.2) |
 
 ### 12.4 Sign-off for S1.8a
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 1 Dec 2026 | none |
+| Ayes | | | |
+| Andre | | | |
+
+## 14. Decisions recorded in S1.9a (2 December 2026)
+
+Ecie recorded each choice below on 2 December 2026, as driver of S1.9a (branch `feature/s1.9a-report-writer`). Section 13 is S1.8b (pull request 21). They close the way Section 1 describes, with the S1.9a pull request and the sign-off table at the end of this section. The split builder (S1.7) and the Stage 1 runner (S1.9b) are not on main, so S1.9a builds and tests the writer against main files that the tests fill through the schema; every choice is Proposed until Ayes, who drives the runner, confirms it at the review. Section 1 says code waits for a Proposed decision. Here the driver approved the code against these proposals on 2 December 2026, so that the writer is ready when the runner lands two days before the code freeze; if Ayes objects to one at the review, the code changes with it before the merge. SD-88 to SD-95 answer the S1.9a plan-review items of Sections 8.5, 11.5 and 12.3.
+
+### 14.1 New decisions for gaps in the S1.9a contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| H-15 | Every text the report writer produces passes through `core.logs.redact`: `to_json` redacts the canonical JSON text and `to_markdown` the Markdown text, before either is written | SD-63 asks for it, and it is the second line of defence after SD-89 and SD-90: a hash, an email address, a Philippine mobile number or a home-folder name that reached a report would be masked. A clean report needs no masking, which T1.26 checks | `stage1/report.py`; T1.26 | Proposed; Ayes confirms |
+| SD-88 | `report.write_report(conn, cfg, *, run_id, extras=None) -> tuple[Path, Path]` writes `stage1_run.json` and `stage1_run.md` in `paths.reports_dir(cfg)` and records them as artifacts of kind `report_json` and `report_md` under `run_id`, with paths relative to the dataset folder (`reports/stage1_run.json`). The report is built before any file is written, so a refusal leaves no file. `build_report`, `to_json` and `to_markdown` are public, so the runner and `stage1 report` reuse them. The task card names `write_report(conn, cfg)`; `run_id` is added because `record_artifact` needs the run that writes the files, and the report names that run | The file names follow the help text of `stage1 report` ("print reports/stage1_run.md"). Recording both files as artifacts gives each report a size and SHA-256 in the run's record (Table 3.12, `artifact`; 3.2.11). Building first keeps a half-written report out of the folder | `stage1/report.py`; S1.9b runner; T1.26 | Proposed; Ayes confirms |
+| SD-89 | A hash appears in a report as its first 12 characters: the sealed file's SHA-256 (`sealed_sha256_prefix`) and the configuration's (`config_sha256_prefix`). The 40-character Git commit appears in full | The task card asks for the sealed file's hash, and T1.26 forbids any 64-hex string in a report. Twelve characters identify a file among a project's few artifacts and match the field report of `stage1 intake` (SD-15, `HASH_PREFIX`). The full hash stays in the `split` and `run` rows | `stage1/report.py`; T1.26 | Proposed; Ayes confirms |
+| SD-90 | `extras` carries what only the loader knows. A key is a lower-case name; a value is a count (an integer of 0 or more, not a boolean), a label of at most 200 characters, or a mapping of labels to counts. Anything else is refused with `ValueError` before a file is written. The runner passes, for example, `non_product_lines` and `rows_outside_cut` (SD-80), the field report's `status_counts`, `case_fold_collisions` and `money_cells_rounded`, and the R4 order count (SD-93) | The values of SD-80, the Kumar figures of Section 12.3 and the Pakistan status counts of Section 13 live on the loader's batch, not in a table, and `write_report` reads only the main file. A keyword argument with a strict type rule carries them without a schema change in both schema copies before the freeze, and the type rule keeps any customer-level value out | `stage1/report.py`; S1.9b runner; T1.26 | Proposed; Ayes confirms |
+| SD-91 | `share_x0` appears as a decimal string with four places, such as `0.4000`; no other float appears in a report | `canonical_json` writes floats in hexadecimal form (`0x1.999999999999ap-2`) so that bytes are exact; a fixed decimal string keeps the bytes deterministic and readable. Four places resolve one customer in ten thousand. The stored value keeps full precision | `stage1/report.py`; T1.26 | Proposed; Ayes confirms |
+| SD-92 | A report on a dataset of role `local` shows `source` as `null` in JSON and "withheld (local dataset)" in Markdown, and names the dataset by its ID only | The source text of a seller's config can name the seller, and Section 3.3.4 leaves naming a seller to the seller's preference, which is still open (Section 8.5). Withholding it in every local report is safe whatever the preference turns out to be | `stage1/report.py`; T1.26 | Proposed; Ayes confirms |
+| SD-93 | The report shows the ledger's single R4 row as stored. When the runner passes `r4_orders_removed` in `extras`, the report shows it under "Loader counts" | This answers the Section 11.5 item on the order part of R4. The ledger keeps one row per rule (SD-70), and S1.5 adds the order removals to that row (SD-71), so the order count can only come from the runner, which holds it when it calls R4 for orders | `stage1/report.py`; S1.9b runner | Proposed; Ayes and Ecie confirm |
+| SD-94 | S1.9a holds the writer-level part of T1.26 (`tests/stage1/test_t1_26_report.py`) and T1.28 (`tests/stage1/test_t1_28_crosscheck.py`, with `report.crosscheck` in `stage1/report.py`). S1.9b adds the end-to-end synthetic run of T1.26 and T1.27, and wires the `stage1 report` and `stage1 crosscheck` commands, which stay placeholders here | The task card lists T1.26 to T1.28 and one test file; Ecie's member plan gives S1.9a "Part of T1.26 to T1.28". T1.27 compares two full Stage 1 runs, which need the runner; the T1.26 end-to-end run needs it too. T1.28 is the "report script" of Table 3.13 and needs only main files, so it belongs with the writer. Leaving the commands to S1.9b keeps this branch off `stage1/commands.py`, which the runner rewrites | `stage1/report.py`; tests; S1.9b | Proposed; Ayes confirms |
+| SD-95 | A main file holds one Stage 1 build. `build_report` refuses a file whose Stage 1 tables (`cleaning_ledger`, `order_header`, `line_item`, `orders`, `split`, `customer_calib`, `customer_full`, `holdout_actual`) hold rows of more than one run, with `IntegrityFailure` (`report_one_build`). The raw rows are the `rows_in` of that build's first ledger row, the rows R1 receives. A file before any build gives empty sections and `raw_rows` null | Counts that mixed two builds would describe no run. Every Stage 1 table carries `run_id`, so one query finds the builds. The rows R1 receives are the rows read from the export (FRAMES.md rule 3), and for `online_retail_ii` they give the 1,067,371 the code walkthrough asks the report to show | `stage1/report.py`; S1.9b runner; T1.26 | Proposed; Ayes confirms |
+
+### 14.2 Open after S1.9a
+
+| Item | Owner | Needed by |
+|---|---|---|
+| The card's "Reports exist for synthetic, online_retail_ii, orii_bench, cdnow (and pakistan)": the runner builds each main file and calls `write_report` inside `run_context` with the run's ID. This needs `stage1/splits.py` (S1.7), which is not on main | Ayes (S1.7, S1.9b), with Ecie and Andre | Before the G1 evidence pack |
+| The runner passes `extras`: `non_product_lines` and `rows_outside_cut` (SD-80), the non-product lines kept after R4, the field report's counts, `r4_orders_removed` (SD-93), and for `pakistan` the status counts of Section 13 | Ayes, with Ecie | S1.9b |
+| The T1.26 end-to-end synthetic run and T1.27, and the `stage1 report` and `stage1 crosscheck` commands (SD-94) | Ayes | S1.9b |
+| The `orii_bench` explanation against Kumar (Section 12.3) goes into the G1 evidence pack and the deck beside the report's counts; the report carries the counts only | Ecie | G1 evidence pack |
+
+### 14.3 Sign-off for S1.9a
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ecie | Ecie | 2 Dec 2026 | none |
 | Ayes | | | |
 | Andre | | | |
