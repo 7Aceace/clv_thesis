@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5 and S1.8a
+# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5, S1.8a and S1.8b
 
-This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, and Section 12 is S1.8a. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, Section 12 is S1.8a, and Section 13 is S1.8b. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -175,7 +175,7 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 | The canonical frame contract of `FRAMES.md` (H-07) and the loader protocol (H-08) | Ecie, Andre | S1.4 plan review; S1.3 pull request. For R1 to R4, S1.4 accepts the contract with SD-69 (Section 10) |
 | The S1.9a report writer passes its text through `core.logs.redact` (SD-63, H-15) | Ecie | S1.9a plan review |
 | Each seller's preference on being named (thesis Section 3.3.4), recorded where the report and deck writers can read it | Ecie | Before any document names a seller |
-| Pakistan header, `created_at` format and status values confirmed (T1.24) | Ecie | S1.8 |
+| Pakistan header, `created_at` format and status values confirmed (T1.24) | Ecie | S1.8. In S1.8b the header and the `created_at` format are confirmed and the 17 status values are listed (Section 13); their mapping is SD-85 and SD-86 |
 | The ledger object of `apply_rules(df, ledger)`; the T1.10 R3 test passes a list until then (H-09) | Ecie | S1.4 plan review; proposed as SD-70 (Section 10) |
 
 ### 8.6 Sign-off for S1.3
@@ -317,5 +317,51 @@ Ecie recorded each choice below on 1 December 2026, as driver of S1.8a (branch `
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 1 Dec 2026 | none |
+| Ayes | | | |
+| Andre | | | |
+
+## 13. Decisions recorded in S1.8b (2 December 2026)
+
+Ecie recorded each choice below on 2 December 2026, as driver of S1.8b (branch `feature/s1.8b-pakistan-loader`). They close the way Section 1 describes, with the S1.8b pull request and the sign-off table at the end of this section. S1.8b builds on S1.3 (pull request 6) for intake and the `pakistan` maps, and on S1.5 (pull request 16) for `months.py`. The task card asks for the status values to be listed first and for a group decision before they are mapped, so the mapping (SD-85, SD-86) and the Table 3.7 correction (SD-84) are Proposed and wait for the group (N5).
+
+### 13.1 Stage 1 SPEC decisions
+
+| ID | Question | Choice | Why | Affects | Status |
+|---|---|---|---|---|---|
+| D1.2 (Pakistan) | Which Pakistan statuses count as completed? | Listed, not yet mapped. The downloaded file holds 17 raw values, listed with their counts under SD-85. The default keeps `complete` and `received`; SD-85 proposes where the other 15 go, and SD-86 how the empty status is treated | Stage 1 SPEC Section 5 and the task card: list the raw values first, then map them by a group decision. An unmapped value stops the load (Table 3.4) | `config/status_maps/pakistan.yaml`; T1.24 | Proposed; the group decides (N5) |
+
+### 13.2 New decisions for gaps in the S1.8b contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-83 | `pakistan.list_statuses(path, cfg, *, config_dir=None) -> list[tuple[str, int]]` reads one export file through `formats.read_export` with the dataset's column map and returns every raw status value with its row count. A value is trimmed as intake trims it, an empty status is listed as `""`, rows whose mapped cells are all blank are skipped (SD-51), and the list runs from the largest count down, then by value, the order of `UnmappedStatus` (SD-53). Its log line holds the number of values and rows only. The task card names `list_statuses(path)`; `cfg` is added because the Table 3.3 reader needs the column map and checks the file hash (SD-56) | Reading through the same reader as intake means the list holds exactly the values intake would map, after the same header search, UTF-8 check and hash check. A status is a platform label, not personal data, but the log still holds counts only (Section 4.5) | `stage1/loaders/pakistan.py`; T1.24 | Accepted |
+| SD-84 | The Pakistan row of Table 3.7 is corrected from the data. The downloaded file (SHA-256 `aa1344e8...`) has order dates from 1 July 2016 to 28 August 2018, so observed coverage (D1.4, SD-78) gives the complete months July 2016 to July 2018, L = 25, tier `short`. Table 3.7 gives March 2016 to August 2018 and L = 30. August 2018 is partial, as Stage 1 SPEC Section 5 foresees (L = 29 for that alone), and the file also starts four months after March 2016. The code follows the data; the Table 3.7 row needs a manuscript conflict entry, whose C number the group assigns. With L = 25, the reporting split that S1.7 builds would have a 13-month calibration (July 2016 to July 2017) and a 12-month holdout (August 2017 to July 2018) | Stage 1 SPEC Section 5 asks for the Table 3.7 row to be "confirmed or corrected" at load. Every month from July 2016 to August 2018 holds orders (8,837 rows in July 2016, 11,896 in August 2018), so no month is lost to a quiet day. The March 2016 start describes a different extract than the file whose hash the config records | Table 3.7 (manuscript); S1.7 split; the S1.9a report; T1.24 | Proposed; the group decides and enters the conflict |
+| SD-85 | The status map of `pakistan` keeps the D1.2 default, `completed: [complete, received]`, and lists under `removed` every other non-empty value of the downloaded file: `canceled` (201,249 rows), `order_refunded` (59,529), `refund` (8,050), `cod` (2,859), `paid` (1,159), `closed` (494), `payment_review` (57), `pending` (48), `processing` (33), `holded` (31), `fraud` (10), `pending_paypal` (7), `\N` (4) and `exchange` (4). `complete` has 233,685 rows and `received` 77,290, so 310,975 of the 584,524 rows read stay as completed. Not applied yet: `config/status_maps/pakistan.yaml` keeps only the two default values until the group decides | Only `complete` and `received` say that the buyer has the goods. `cod`, `paid`, `processing`, `pending`, `payment_review`, `holded` and `pending_paypal` are orders whose outcome the file does not show, so counting them could count purchases that were later cancelled (Table 3.4: an unknown status must not enter x). `refund`, `order_refunded`, `closed` and `exchange` are after-sale states, and `\N` is a database null marker that carries no status. `cod` and `paid` are the two values where the choice changes the most rows | `config/status_maps/pakistan.yaml`; T1.24 | Proposed; the group decides (N5) |
+| SD-86 | 15 rows of the downloaded file have an empty status cell. Intake refuses them with `ParseFailure` (`Could not parse order_status in 15 rows of Pakistan Largest Ecommerce Dataset.csv`) before the status map is read, because the reader turns an empty cell into no value and a status map cannot name one. Proposed: the status map gains an option that sends an empty status to `removed`, set only in `pakistan.yaml`, so R2 removes those rows and the ledger counts them, and every other map keeps the refusal. The options not taken: dropping the rows in the loader before intake, which removes rows outside the ledger; and keeping the refusal, which stops every Pakistan load | Nothing is dropped silently (SD-17), and a row without a status is not a completed purchase. The change touches `core/config.py` (`StatusMap`) and `stage1/canonical.py`, so its owner is Ayes (S1.1, S1.3) with Ecie | `core/config.py`; `stage1/canonical.py`; `config/status_maps/pakistan.yaml`; T1.12; T1.24 | Proposed; the group decides, then Ayes and Ecie |
+| SD-87 | `pakistan.load` returns a `PakistanBatch`, a dataclass that subclasses `CanonicalBatch` with `months`, the `MonthsInfo` of the dataset computed right after intake from `months.observed_dates` of the frame. One log line gives the coverage dates, L and the tier. `FieldReport` gains no field | The task card asks the loader to report the first and last dates and L. Computing them from the frame before cleaning follows SD-78, and a subclass keeps the loader protocol and `stage1 intake` unchanged, as SD-80 does for Online Retail II. The S1.9b runner reaches the same values through the same functions | `stage1/loaders/pakistan.py`; T1.24 | Accepted |
+
+### 13.3 Kit inconsistency found in S1.8b
+
+| ID | Inconsistency | Resolution |
+|---|---|---|
+| K-9 | The task card lists `config/datasets/pakistan.yaml` among the files S1.8b creates, but S1.0 committed it (pull request 8). The card also names `list_statuses(path)` | S1.8b checks the config against the downloaded file and leaves it unchanged: the hash, file name, role, zone and coverage basis are right. `list_statuses` takes `cfg` as well (SD-83) |
+
+### 13.4 Open after S1.8b
+
+| Item | Owner | Needed by |
+|---|---|---|
+| The status mapping of SD-85, with `cod` and `paid` as the values to settle | Group (N5) | Before a Pakistan load and the S1.9a Pakistan report |
+| The empty status of SD-86: the group chooses an option, then the `StatusMap` option and its use in `canonical.py`, with a T1.12 test | Group (N5); then Ayes, with Ecie | Before a Pakistan load |
+| The Table 3.7 Pakistan row (SD-84): L = 25, July 2016 to July 2018, entered as a manuscript conflict with a C number | Group | Before the G1 evidence pack and the defense deck |
+| T1.24 `the_downloaded_file_covers_july_2016_to_august_2018` is a strict expected failure until SD-85 and SD-86 are applied. Once a load passes it reports an unexpected pass, and the marker is removed | Ecie | With the SD-85 and SD-86 change |
+| The Pakistan reporting split from L = 25 | Ayes | S1.7 |
+| The S1.9a report lists the 17 status values with their counts and the mapping chosen | Ecie | S1.9a |
+| Whether Pakistan stays in scope. The code freeze is Friday 4 December at 18:00, and Pakistan is the first item cut when a must-have is late (timeline, cut order). If SD-85 and SD-86 are not applied by Thursday 3 December, the branch merges with the listing and the findings, and the defense states the Pakistan run as not done | Group (N5) | Thursday 3 December |
+
+### 13.5 Sign-off for S1.8b
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ecie | | | |
 | Ayes | | | |
 | Andre | | | |

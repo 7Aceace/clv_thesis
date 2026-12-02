@@ -744,7 +744,9 @@ def test_local_dataset_refused_before_any_file_or_key_is_opened(local_cfg, data_
     assert not data_dirs.secrets.exists()
 
 
-def test_loader_without_a_module_is_a_config_error(data_dirs, make_cfg):
+def test_loader_without_a_module_is_a_config_error(data_dirs, make_cfg, monkeypatch):
+    # Every loader name has a module since S1.8b, so the registry entry is taken out here.
+    monkeypatch.delitem(loaders._MODULES, "pakistan")
     cfg = make_cfg("cd_t1", "synthetic", loader="pakistan")
     with pytest.raises(ConfigError) as refusal:
         loaders.get_loader(cfg)

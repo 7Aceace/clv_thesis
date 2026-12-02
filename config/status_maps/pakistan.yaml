@@ -1,5 +1,6 @@
-# Pakistan statuses (D1.2): the default keeps complete and received. The full list of raw
-# values comes from the UnmappedStatus refusal of the first load (T1.24, S1.8); each value
-# is then added under completed or removed.
+# Pakistan statuses (D1.2): the default keeps complete and received. S1.8b listed the raw
+# values of the downloaded file on 2 December 2026 with `pakistan.list_statuses` (T1.24):
+# 17 values, the empty one and the text \N included. The group maps each value under
+# completed or removed (SD-85, SD-86); until then a load of the downloaded file stops.
 completed: ["complete", "received"]
 removed: []
