@@ -27,7 +27,7 @@ from clvpipe.core.config import DatasetConfig
 from clvpipe.core.errors import IntegrityFailure
 
 Basis = Literal["declared", "observed", "published"]
-Tier = Literal["long", "short", "too_short", "gate"]
+Tier = Literal["long", "short", "too_short", "gate", "none"]
 
 LONG_MIN = 36
 SHORT_MIN = 24
@@ -127,16 +127,19 @@ def tier(n_months: int, *, role: str | None = None) -> Tier:
     """Return the split tier for L complete months.
 
     Long from 36 months, short from 24 to 35, too short below 24; CDNOW (role `gate`) is the
-    gate tier whatever its length. The reporting calibration holds L - 12 months and the
-    selection calibration L - 24, so these bounds keep each calibration at twelve months or
-    more.
+    gate tier whatever its length, and a benchmark cut (role `benchmark_cut`), which has no
+    split and no models, has tier `none`. The reporting calibration holds L - 12 months and
+    the selection calibration L - 24, so these bounds keep each calibration at twelve months
+    or more.
 
-    Basis: Section 3.2.5; Stage 1 SPEC Section 4.7.
+    Basis: Section 3.2.5; Stage 1 SPEC Section 4.7; Table 3.12 (`dataset.tier`); D1.16; SD-82.
     """
     if n_months < 0:
         raise ValueError(f"the number of complete months must be 0 or more, not {n_months}")
     if role == "gate":
         return "gate"
+    if role == "benchmark_cut":
+        return "none"
     if n_months >= LONG_MIN:
         return "long"
     if n_months >= SHORT_MIN:

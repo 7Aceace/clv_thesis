@@ -1,0 +1,24 @@
+# The clustering benchmark cut of Online Retail II (D1.16, SD-10, C-07): a separate dataset
+# from the same file, so the cut never meets the sealed holdout of online_retail_ii. It reads
+# the "Year 2010-2011" sheet only, because the first sheet repeats 1 to 9 December 2010
+# (SD-79). The loader keeps 1 December 2010 to 9 December 2011 and counts the rest. R5 is off
+# and there is no split, so no model is fitted to it.
+dataset_id: orii_bench
+role: benchmark_cut
+loader: online_retail_ii
+source: "UCI Machine Learning Repository, Online Retail II (dataset 502), sheet Year 2010-2011"
+currency: GBP
+minor_unit_exp: 2
+timezone: Europe/London
+coverage_basis: observed
+files:
+  - path: public/online_retail_ii/raw/online_retail_II.xlsx
+    sheets: ["Year 2010-2011"]
+    sha256: "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980"
+column_map: online_retail_ii
+status_map: online_retail_ii
+split: false
+r5: false
+benchmark_cut:
+  start: 2010-12-01
+  end: 2011-12-09
