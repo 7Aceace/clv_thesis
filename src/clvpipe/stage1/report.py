@@ -43,9 +43,10 @@ HASH_PREFIX = 12
 SHARE_DECIMALS = 4
 LABEL_MAX = 200
 SPLIT_ORDER = ("selection", "reporting", "adversarial", "gate")
-# Stage 1 tables whose rows carry the run that built them; one file holds one build.
+# Stage 1 data tables whose rows carry the run that built them; one file holds one build.
+# The cleaning ledger is not one of them: a rerun keeps the ledger rows of earlier runs, and
+# `_ledger` reads only the rows of the report's build (SD-8, SD-95).
 BUILD_TABLES = (
-    "cleaning_ledger",
     "order_header",
     "line_item",
     "orders",
@@ -138,11 +139,12 @@ def _is_label(value: object) -> bool:
 
 
 def _build_run(conn: sqlite3.Connection, cfg: DatasetConfig) -> str | None:
-    """Return the one run that built the file's Stage 1 tables, or None before any build.
+    """Return the one run that built the file's Stage 1 data tables, or None when they are empty.
 
     Rows of two runs in one file would make every count mix two builds, so they are refused.
+    The cleaning ledger is left out: it keeps the rows of earlier runs (SD-8).
 
-    Basis: Table 3.12; 3.2.11; SD-95.
+    Basis: Table 3.12; 3.2.11; SD-8; SD-95.
     """
     # The table names are the fixed BUILD_TABLES, never input.
     union = " UNION ".join(f"SELECT run_id FROM {table}" for table in BUILD_TABLES)  # noqa: S608
@@ -284,18 +286,21 @@ def build_report(
 ) -> dict[str, object]:
     """Return the Stage 1 report of the main file as one plain dictionary.
 
-    The raw rows are the rows R1 receives, the first `rows_in` of the ledger. `extras` carries
+    The ledger is the build's, or `run_id`'s when R1 to R4 left no data rows; ledger rows of
+    earlier runs are not shown. The raw rows are the rows R1 receives, the first `rows_in` of
+    that ledger. `extras` carries
     the counts and labels that only the loader knows, such as the non-product lines of Online
     Retail II or the status counts of the field report; anything else is refused.
 
     Basis: Section 3.2.3; Section 3.2.5; Section 3.3.5; Tables 3.1, 3.7, 3.12 and 3.13; T1.26;
-    SD-80; SD-88 to SD-95.
+    SD-8; SD-80; SD-88 to SD-95.
     """
     checked = _check_extras(extras)
     dataset = _dataset(conn, cfg)
     run = _run(conn, run_id)
     build = _build_run(conn, cfg)
-    ledger = _ledger(conn, build)
+    # A build whose rows R1 to R4 all removed has no data rows; its ledger is the run's own.
+    ledger = _ledger(conn, build or run_id)
     return {
         "dataset": dataset,
         "run": run,

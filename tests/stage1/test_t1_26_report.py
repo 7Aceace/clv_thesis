@@ -309,17 +309,66 @@ def test_t1_26_a_public_dataset_report_names_its_source(built) -> None:
     assert json.loads(_texts(cfg)[0])["dataset"]["source"] == cfg.source
 
 
+def _older_ledger(conn: sqlite3.Connection, cfg: DatasetConfig) -> None:
+    """Ledger rows of an earlier run, which a rerun keeps (SD-8, SD-95)."""
+    _insert_run(conn, cfg, OTHER_RUN)
+    with db.transaction(conn):
+        conn.executemany(
+            "INSERT INTO cleaning_ledger (run_id, rule, seq, rows_in, rows_removed, rows_out)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                (OTHER_RUN, "R1_unattributed", 1, 500, 50, 450),
+                (OTHER_RUN, "R2_status", 2, 450, 40, 410),
+            ],
+        )
+
+
 def test_t1_26_a_file_with_two_stage1_builds_is_refused(built) -> None:
     conn, cfg = built
     _insert_run(conn, cfg, OTHER_RUN)
     with db.transaction(conn):
         conn.execute(
-            "INSERT INTO cleaning_ledger (run_id, rule, seq, rows_in, rows_removed, rows_out)"
-            " VALUES (?, 'R1_unattributed', 1, 4, 0, 4)",
-            (OTHER_RUN,),
+            "INSERT INTO orders (occasion_id, customer_key, occasion_date, value_minor,"
+            " n_orders, n_orders_discounted, run_id) VALUES (99, ?, '2024-05-01', 800, 1, 0, ?)",
+            (_key(99), OTHER_RUN),
         )
     with pytest.raises(IntegrityFailure, match="report_one_build"):
         report.write_report(conn, cfg, run_id=RUN_ID)
+
+
+def test_t1_26_a_rerun_reports_only_its_own_ledger(built) -> None:
+    conn, cfg = built
+    _older_ledger(conn, cfg)
+    report.write_report(conn, cfg, run_id=RUN_ID)
+    data = json.loads(_texts(cfg)[0])
+    assert [row["rule"] for row in data["cleaning_ledger"]] == [
+        "R1_unattributed",
+        "R2_status",
+        "R3_duplicate",
+        "R4_non_positive",
+    ]
+    assert data["raw_rows"] == 19
+    assert 500 not in [row["rows_in"] for row in data["cleaning_ledger"]]
+
+
+def test_t1_26_a_build_with_no_rows_left_still_shows_its_ledger(synthetic_cfg) -> None:
+    conn = db.open_main(synthetic_cfg, create=True)
+    _older_ledger(conn, synthetic_cfg)
+    _insert_run(conn, synthetic_cfg, RUN_ID)
+    with db.transaction(conn):
+        conn.executemany(
+            "INSERT INTO cleaning_ledger (run_id, rule, seq, rows_in, rows_removed, rows_out)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            [(RUN_ID, "R1_unattributed", 1, 3, 2, 1), (RUN_ID, "R2_status", 2, 1, 1, 0)],
+        )
+    data = report.build_report(conn, synthetic_cfg, run_id=RUN_ID)
+    conn.close()
+    assert [(row["rule"], row["rows_out"]) for row in data["cleaning_ledger"]] == [
+        ("R1_unattributed", 1),
+        ("R2_status", 0),
+    ]
+    assert data["raw_rows"] == 3
+    assert data["counts"]["line_items"] == 0
 
 
 def test_t1_26_an_unknown_run_is_refused(built) -> None:
