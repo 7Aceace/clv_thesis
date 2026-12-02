@@ -5,12 +5,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 import yaml
+from pymc_extras.prior import Prior
 
 from clvpipe.core import paths
 from clvpipe.core.config import load_dataset_config
 from clvpipe.stage1.features import rfm_t
 from clvpipe.stage1.loaders.cdnow import load as load_cdnow
-from clvpipe.stage2.fit import build_gate_models, fit_map
+from clvpipe.stage2.fit import build, build_gate_models, fit_map
 from clvpipe.stage2.likelihoods import fit_mle
 
 
@@ -26,6 +27,26 @@ def test_t2_04_every_gate_model_variable_is_halfflat() -> None:
     for model in build_gate_models(data).values():
         names = {type(rv.owner.op).__name__ for rv in model.model.free_RVs}
         assert names == {"HalfFlatRV"}
+
+
+def test_s2_1b_build_accepts_model_data_and_parameter_priors() -> None:
+    data = pd.DataFrame(
+        {
+            "x": [0, 1, 3],
+            "t_x": [0.0, 2.0, 12.0],
+            "t_cal": [26.0, 26.0, 26.0],
+        }
+    )
+    priors = {
+        "r": Prior("HalfFlat"),
+        "alpha": Prior("HalfFlat"),
+        "s": Prior("HalfFlat"),
+        "beta": Prior("HalfFlat"),
+    }
+
+    model = build("pareto_nbd", data, priors)
+
+    assert {type(rv.owner.op).__name__ for rv in model.model.free_RVs} == {"HalfFlatRV"}
 
 
 def _cdnow_calibration_frame() -> pd.DataFrame:
@@ -57,7 +78,7 @@ def _five_starts(model: str) -> list[dict[str, float]]:
 
 
 @pytest.mark.public_data
-def test_t2_05_cdnow_map_and_mle_match_published_values() -> None:
+def test_s2_1b_cdnow_map_and_mle_match_published_values() -> None:
     cfg = load_dataset_config("cdnow")
     sources = paths.raw_paths(cfg)
     if len(sources) != 1 or not sources[0].is_file():

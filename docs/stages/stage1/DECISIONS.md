@@ -98,12 +98,6 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 |---|---|---|---|
 | Ayes | Ayes | 24 Nov 2026 | none |
 | Andre | | | |
-
-## 12. C-01 closed for S2.1 (2 December 2026)
-
-| Item | Choice | Evidence | Status |
-|---|---|---|---|
-| C-01 | The BG/NBD CDNOW calibration log-likelihood is `-9582.4`, not `-9682.4` | Manuscript §3.2.1.3, PDF p. 77; `config/constants/published.yaml` and `docs/ApprovedThesis.pdf` settled this value | Closed 2 December 2026 |
 | Ecie | | | |
 
 ## 8. Decisions recorded in S1.3 (25 November 2026)
@@ -283,3 +277,9 @@ H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section
 | Ecie | Ecie | 1 Dec 2026 | none |
 | Ayes | | | |
 | Andre | | | |
+
+## 12. C-01 closed for S2.1 (2 December 2026)
+
+| Item | Choice | Evidence | Status |
+|---|---|---|---|
+| C-01 | The BG/NBD CDNOW calibration log-likelihood is `-9582.4`, not `-9682.4` | Manuscript §3.2.1.3, PDF p. 77; Environment with the settled C-01 #5; `config/constants/published.yaml` | Closed 2 December 2026 |

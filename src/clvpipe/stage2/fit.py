@@ -29,20 +29,51 @@ class _MapAttempt:
 def _gate_model(
     model: str, data: Mapping[str, object] | pd.DataFrame
 ) -> tuple[object, pd.DataFrame]:
-    """Build the gate model selected for both MAP validation and fitting."""
+    """Build the gate model selected for both MAP validation and fitting.
+
+    Basis: C-13; H-18; T2.04.
+    """
     if model not in _MAP_MODELS:
         raise ValueError("model must be 'pareto_nbd' or 'bg_nbd'")
     frame = _pymc_calibration_data(data)
-    names, model_class, _ = _MAP_MODELS[model]
-    flat = Prior("HalfFlat")
-    fitted_model = model_class(model_config={name: flat for name in names})
-    fitted_model.build_model(frame)
+    names = _MAP_MODELS[model][0]
+    fitted_model = build(
+        model,
+        data,
+        priors={name: Prior("HalfFlat") for name in names},
+    )
     return fitted_model, frame
+
+
+def build(
+    model: str,
+    data: Mapping[str, object] | pd.DataFrame,
+    priors: Mapping[str, Prior],
+) -> object:
+    """Build a transaction model from its ID, calibration data and parameter priors.
+
+    Basis: manuscript §3.2.1.3; Stage 2 SPEC §4.2; H-18.
+    """
+    if model not in _MAP_MODELS:
+        raise ValueError("model must be 'pareto_nbd' or 'bg_nbd'")
+    names, model_class, _ = _MAP_MODELS[model]
+    if set(priors) != set(names):
+        raise ValueError(
+            f"priors for {model} must contain exactly these parameters: {', '.join(names)}"
+        )
+    frame = _pymc_calibration_data(data)
+    fitted_model = model_class(model_config=dict(priors))
+    fitted_model.build_model(frame)
+    return fitted_model
 
 
 def _pymc_calibration_data(
     data: Mapping[str, object] | pd.DataFrame,
 ) -> pd.DataFrame:
+    """Convert Stage 1 calibration names to the PyMC-Marketing input columns.
+
+    Basis: H-17; Stage 2 SPEC §4.2.
+    """
     try:
         frame = pd.DataFrame(data)
     except (TypeError, ValueError) as exc:
@@ -63,7 +94,7 @@ def build_gate_models(
 ) -> dict[str, object]:
     """Build the two Stage 2 gate models with HalfFlat priors.
 
-    Basis: manuscript §3.2.1.3 and Stage 2 SPEC 4.2; C-13; T2.04.
+    Basis: manuscript §3.2.1.3 and Stage 2 SPEC §4.2; C-13; T2.04.
     """
     models: dict[str, object] = {}
     for model in _MAP_MODELS:
@@ -77,7 +108,10 @@ def _mean_loglik_gradient(
     names: tuple[str, ...],
     frame: pd.DataFrame,
 ) -> float:
-    """Return the max finite-difference gradient of mean log-likelihood in log parameters."""
+    """Return the max finite-difference gradient of mean log-likelihood in log parameters.
+
+    Basis: D2.12.
+    """
     x = frame["frequency"].to_numpy(dtype=float)
     t_x = frame["recency"].to_numpy(dtype=float)
     t_cal = frame["T"].to_numpy(dtype=float)

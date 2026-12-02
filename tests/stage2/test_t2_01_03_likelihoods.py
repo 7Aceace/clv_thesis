@@ -474,6 +474,48 @@ def _simulate_bgnbd(
     return frequency, recency, np.full(n, t_cal)
 
 
+def _simulate_pareto_nbd(
+    n: int, params: dict[str, float], t_cal: float, seed: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    purchase_rate = rng.gamma(params["r"], 1 / params["alpha"], n)
+    dropout_rate = rng.gamma(params["s"], 1 / params["beta"], n)
+    frequency = np.zeros(n, dtype=np.int64)
+    recency = np.zeros(n)
+    for customer in range(n):
+        dropout_time = rng.exponential(1 / dropout_rate[customer])
+        time = 0.0
+        while True:
+            time += rng.exponential(1 / purchase_rate[customer])
+            if time > min(t_cal, dropout_time):
+                break
+            frequency[customer] += 1
+            recency[customer] = time
+    return frequency, recency, np.full(n, t_cal)
+
+
+def test_t2_03_fit_mle_recovers_pareto_nbd_and_improves_start() -> None:
+    truth = {"r": 1.6, "alpha": 7.0, "s": 0.8, "beta": 10.0}
+    x, t_x, t_cal = _simulate_pareto_nbd(20_000, truth, 52.0, seed=13)
+    data: dict[str, object] = {"x": x, "t_x": t_x, "t_cal": t_cal}
+    starts = [
+        {"r": 0.8, "alpha": 12.0, "s": 0.4, "beta": 6.0},
+        {"r": 0.5, "alpha": 12.0, "s": 0.4, "beta": 6.0},
+        {"r": 1.5, "alpha": 5.0, "s": 1.2, "beta": 15.0},
+        {"r": 2.0, "alpha": 10.0, "s": 0.6, "beta": 8.0},
+        {"r": 0.8, "alpha": 6.0, "s": 1.0, "beta": 12.0},
+    ]
+
+    fit = fit_mle("pareto_nbd", data, starts)
+    start_loglik = ll_pareto_nbd(**starts[0], x=x, t_x=t_x, t_cal=t_cal)
+
+    assert fit["converged"] is True
+    assert len(fit["starts"]) == len(starts)
+    assert fit["loglik"] > start_loglik
+    for name, value in truth.items():
+        assert fit["params"][name] == pytest.approx(value, rel=0.1)
+
+
 def test_t2_03_fit_mle_recovers_bgnbd_from_multiple_starts() -> None:
     truth = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
     data: dict[str, object] = dict(
