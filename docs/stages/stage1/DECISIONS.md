@@ -280,7 +280,7 @@ H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section
 |---|---|---|---|
 | Ecie | Ecie | 1 Dec 2026 | none |
 | Ayes | | | |
-| Andre | | | |
+| Andre | Andre | 2 Dec 2026 | none |
 
 ## 12. Decisions recorded in S1.8a (1 December 2026)
 
