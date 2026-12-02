@@ -67,9 +67,10 @@ The S1.1 contract leaves these points open. Each choice follows common engineeri
 | SD-42 | `migrate` splits each schema script into statements with `sqlite3.complete_statement` and refuses a script that holds a top-level `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` or `RELEASE`, before any statement runs: `Schema mismatch: the stage <n> script holds a transaction statement (<WORD>); migrate runs each script in one transaction`. The `BEGIN` and `END` of a trigger body are part of `CREATE TRIGGER` and pass | `migrate` runs a script inside one transaction so that a failure leaves no table behind. A `COMMIT` inside the script ends that transaction early, and the tables before it stay after a later failure | Every stage that adds a schema script (S2, S3, S4) | Closed |
 | SD-43 | `paths.key_path` is the only place that builds a key path. It returns the folder resolved and the file name as written, after checking the fully resolved path against the repository. `core.keys` uses it and keeps no copy | Two copies of the location could drift apart, so the path that was checked and the path that was written would differ. Keeping the name unresolved lets `core.keys` see a symbolic link at the key path and refuse it (SD-27, SD-29) | `core.keys`; anyone who calls `paths.key_path` | Closed |
 | SD-44 | `db.utc_now()` is public and is the one source of the SD-32 timestamp text. `core.db` and `core.registry` use it, and stage code that writes a `*_at` column calls it | One function fixes the format in one place, and Stage 2 and S1.9b need the same text | Everyone who writes a ledger time | Closed |
-| SD-66 | Zero-value customer-day occasions are valid RFM-T purchases. `v1_amt` and `monetary_conv` may be zero in `customer_calib` and `customer_full`; `m_x_amt` remains positive when `x > 0` | SPEC 5 counts every CDNOW row as a purchase. Dropping its eight zero-value first purchases would change the published customer and x=0 counts; the current CDNOW data has no zero-valued repeat purchase | S1.6; Stage 1 schema copies | Accepted |
+| SD-66 | Zero-value customer-day occasions are valid RFM-T purchases. `v1_amt` and `monetary_conv` may be zero in `customer_calib` and `customer_full`; `m_x_amt` remains positive when `x > 0` | SPEC 5 counts every CDNOW row as a purchase. Dropping its eight zero-value first purchases would change the published customer and x=0 counts; the current CDNOW data has no zero-valued repeat purchase | S1.6; Stage 1 schema copies | Closed |
+| SD-99 | A zero value is valid only in a dataset of role `gate`, and the database refuses it elsewhere. `value_minor >= 0` in `orders` and `holdout_orders`, and triggers before insert and update on `orders`, `holdout_orders`, `customer_calib` and `customer_full` abort a zero `value_minor`, `v1_amt` or `monetary_conv` unless the file's one `dataset` row has role `gate`. `rfm_t` keeps its merged signature. This limits SD-66 to the gate | The merged checks refuse CDNOW's eight zero-value first purchases in `orders`, so no CDNOW main file can be written. 3.2.1.3 keeps the published 2,357-customer sample whole, and 3.2.3 keeps empty values out of every other dataset. SD-71 and SD-74 already keep zero orders out of the research occasions, so an `allow_zero_value` keyword in `rfm_t` would repeat a check; a trigger holds it in the database whatever code writes | `core/schema/stage1.sql` and `docs/stages/stage1/schema.sql`; T1.02; `build_splits` (S1.7) | Accepted; Andre and Ecie initial it on pull request 23 |
 
-SD-66 carries the number SD-45 in pull request 11 and its commit; S1.3 holds SD-45 to SD-65 (Section 8.3).
+SD-66 carries the number SD-45 in pull request 11 and its commit; S1.3 holds SD-45 to SD-65 (Section 8.3). SD-99 limits SD-66 to the gate dataset. Ayes recorded SD-99 on 2 December 2026 (branch `fix/s1.1-zero-value-gate`, pull request 23), because S1.7 cannot write the CDNOW main file without it; it stands here because it changes the S1.1 schema.
 
 ## 5. Kit inconsistency found in S1.1
 
@@ -96,11 +97,11 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ayes | Ayes | 24 Nov 2026 | none |
+| Ayes | Ayes | 24 Nov 2026; SD-66 and SD-99 on 2 Dec 2026 | none |
 | Andre | Andre | 1 Dec 2026 | none |
 | Ecie | Ecie | 2 Dec 2026 | none |
 
-With all three rows initialled, every decision in Sections 2 to 4 is Closed except SD-66. SD-66 was added on 29 November 2026, after Ayes initialled this section on 24 November, so it stays Accepted until Ayes initials it.
+With all three rows initialled, every decision in Sections 2 to 4 is Closed except SD-99. SD-66 was added on 29 November 2026, after Ayes initialled this section on 24 November; Ayes initialled it on 2 December, which closes it. SD-99 is added on 2 December 2026, after Andre's row, and stays Accepted until the rows of Andre and Ecie name it.
 
 ## 8. Decisions recorded in S1.3 (25 November 2026)
 
