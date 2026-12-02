@@ -92,6 +92,18 @@ def test_t1_17_cdnow_is_the_gate_tier_whatever_its_length() -> None:
     assert months.tier(40, role="gate") == "gate"
 
 
+def test_t1_17_a_benchmark_cut_has_no_tier_whatever_its_length() -> None:
+    # orii_bench has no split and no models, so no tier applies (SD-82, D1.16).
+    assert months.tier(12, role="benchmark_cut") == "none"
+    assert months.tier(40, role="benchmark_cut") == "none"
+    info = months.months_info(
+        months.Coverage(date(2010, 12, 1), date(2011, 12, 9), "observed"),
+        "Europe/London",
+        role="benchmark_cut",
+    )
+    assert (info.L, info.tier) == (12, "none")
+
+
 def test_t1_17_a_negative_month_count_is_refused() -> None:
     with pytest.raises(ValueError, match="0 or more"):
         months.tier(-1)

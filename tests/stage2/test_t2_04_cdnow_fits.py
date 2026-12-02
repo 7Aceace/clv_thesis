@@ -9,6 +9,7 @@ from pymc_extras.prior import Prior
 
 from clvpipe.core import paths
 from clvpipe.core.config import load_dataset_config
+from clvpipe.core.errors import ConfigError
 from clvpipe.stage1.features import rfm_t
 from clvpipe.stage1.loaders.cdnow import load as load_cdnow
 from clvpipe.stage2.fit import build, build_gate_models, fit_map
@@ -80,7 +81,10 @@ def _five_starts(model: str) -> list[dict[str, float]]:
 @pytest.mark.public_data
 def test_s2_1b_cdnow_map_and_mle_match_published_values() -> None:
     cfg = load_dataset_config("cdnow")
-    sources = paths.raw_paths(cfg)
+    try:
+        sources = paths.raw_paths(cfg)
+    except ConfigError as exc:
+        pytest.skip(f"CDNOW public data folder is unavailable: {exc}")
     if len(sources) != 1 or not sources[0].is_file():
         pytest.skip("CDNOW public data is unavailable")
     data = _cdnow_calibration_frame()

@@ -14,6 +14,7 @@ from scipy.special import gammainc, hyp2f1
 
 from clvpipe.core import paths
 from clvpipe.core.config import load_dataset_config
+from clvpipe.core.errors import ConfigError
 from clvpipe.stage1.features import rfm_t
 from clvpipe.stage1.loaders.cdnow import load as load_cdnow
 from clvpipe.stage2 import likelihoods
@@ -108,7 +109,10 @@ def test_cdnow_calibration_frame_uses_stage1_time_names(tmp_path: Path) -> None:
 @pytest.mark.public_data
 def test_t2_01_published_cdnow_loglikelihoods() -> None:
     cfg = load_dataset_config("cdnow")
-    sources = paths.raw_paths(cfg)
+    try:
+        sources = paths.raw_paths(cfg)
+    except ConfigError as exc:
+        pytest.skip(f"CDNOW public data folder is unavailable: {exc}")
     if len(sources) != 1 or not sources[0].is_file():
         pytest.skip("CDNOW public data is unavailable")
     batch = load_cdnow(cfg)
@@ -511,6 +515,8 @@ def test_t2_03_fit_mle_recovers_pareto_nbd_and_improves_start() -> None:
 
     assert fit["converged"] is True
     assert len(fit["starts"]) == len(starts)
+    for attempt, start in zip(fit["starts"], starts, strict=True):
+        assert any(abs(attempt["params"][name] - start[name]) > 1e-6 for name in start)
     assert fit["loglik"] > start_loglik
     for name, value in truth.items():
         assert fit["params"][name] == pytest.approx(value, rel=0.1)

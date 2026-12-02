@@ -18,6 +18,11 @@ _MAP_MODELS = {
 
 @dataclass(frozen=True)
 class _MapAttempt:
+    """One MAP start: its parameters, log-likelihood and gradient-check outcome.
+
+    Basis: D2.12; T2.04.
+    """
+
     params: dict[str, float]
     loglik: float
     success: bool

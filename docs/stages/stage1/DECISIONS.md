@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4 and S1.5
+# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5 and S1.8a
 
-This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, and Section 11 is S1.5. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, and Section 12 is S1.8a. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -79,12 +79,12 @@ SD-66 carries the number SD-45 in pull request 11 and its commit; S1.3 holds SD-
 
 ## 6. Decisions still open after S1.1
 
-These stay open and are listed here so that no one builds on an unrecorded answer. The question of the unguarded `db.connect`, listed here before the review, is closed by SD-41. D1.1, D1.2, D1.3, D1.10 and D1.13 left this list in S1.3 (Section 8.1), and D1.4, D1.5 and D1.14 in S1.5; Section 8.5 lists what S1.3 leaves open.
+These stay open and are listed here so that no one builds on an unrecorded answer. The question of the unguarded `db.connect`, listed here before the review, is closed by SD-41. D1.1, D1.2, D1.3, D1.10 and D1.13 left this list in S1.3 (Section 8.1), D1.4, D1.5 and D1.14 in S1.5, and D1.11 and D1.16 in S1.8a; Section 8.5 lists what S1.3 leaves open.
 
 | Item | Owner | Needed by |
 |---|---|---|
 | D1.6, D1.8 | Ayes | S1.7, Thu 26 Nov |
-| D1.11, D1.12, D1.16 | Ecie and Andre, in their increments | Their increments |
+| D1.12 | Ecie and Andre, in their increments | Their increments |
 | Short-tier selection versus the sealed boundary | Group (N5) | Before Tue 1 Dec |
 | SD-9 versus C-35: when the raw export of the local dataset is deleted | Group | Before C1, Mon 30 Nov |
 | K-5 (location of `require_gate`) and K-6 (form of the code hash) | Ayes and Andre | S2.1c plan review |
@@ -97,7 +97,7 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 24 Nov 2026 | none |
-| Andre | | | |
+| Andre | Andre | 1 Dec 2026 | none |
 | Ecie | | | |
 
 ## 8. Decisions recorded in S1.3 (25 November 2026)
@@ -263,7 +263,7 @@ H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section
 | Item | Owner | Needed by |
 |---|---|---|
 | The ledger has one R4 row, so the order part of R4 is not shown apart from the line part, as SD-77 does for R3 in a log line. Should the run report carry the order count? | Ecie, Ayes | S1.9a plan review |
-| The schema allows tier `none`, which the Stage 1 SPEC does not define; it may belong to the `benchmark_cut` role (SD-20). How `r5: false` skips R5 for that role is open too | Ecie, Ayes | S1.8a |
+| The schema allows tier `none`, which the Stage 1 SPEC does not define; it may belong to the `benchmark_cut` role (SD-20). How `r5: false` skips R5 for that role is open too | Ecie, Ayes | Answered in S1.8a by SD-82 and the note under it |
 | The CDNOW loader defines its own `MonthsInfo` with the same fields as SD-75; once S1.5 merges it can import `months.MonthsInfo` instead | Andre | S1.8c review |
 | No function runs the whole S1.5 order (SD-71) and calls `clean.apply_r5`. The S1.9b runner chains it, as Ayes answered in the review of pull request 16, so S1.5 does not grow after S1.4 | Ecie, Andre | S1.9b |
 | SD-73 stops the first `ato` load if one of the four unobserved seller-funded and card columns turns out to differ between the lines of an order (SD-64). The custodian is told to expect that stop, and it goes on the C1 preparation list of the Real Data Protocol | Ecie, with the custodian | C1, before the first `ato` load |
@@ -278,7 +278,48 @@ H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section
 | Ayes | | | |
 | Andre | | | |
 
-## 12. C-01 closed for S2.1 (2 December 2026)
+## 12. Decisions recorded in S1.8a (1 December 2026)
+
+Ecie recorded each choice below on 1 December 2026, as driver of S1.8a (branch `feature/s1.8a-online-retail-ii`). They close the way Section 1 describes, with the S1.8a pull request and the sign-off table at the end of this section. S1.8a builds on S1.5 (pull request 16, Section 11) for `months.py`. D1.11 and D1.16 leave the Section 6 list, and SD-82 answers the S1.5 open item on tier `none` and `r5: false`.
+
+### 12.1 Stage 1 SPEC decisions
+
+| ID | Question | Choice | Why | Affects | Status |
+|---|---|---|---|---|---|
+| D1.11 | Are non-product codes in Online Retail II kept? | The recommended default: keep the lines in Stage 1 and count them for the report. SD-81 lists the codes and SD-80 carries the count | The four generic cleaning rules do not name them, and keeping them keeps comparisons with published work honest; Stage 3 revisits them for the benchmark | `loaders/online_retail_ii.py`; the S1.9a report | Accepted |
+| D1.16 | How is the Online Retail II clustering benchmark cut kept away from the sealed holdout? | The recommended default: a separate dataset `orii_bench` from the same file, 1 December 2010 to 9 December 2011, R5 off, no split, no models. It reads the "Year 2010-2011" sheet (SD-79) | The cut overlaps the sealed holdout of `online_retail_ii` (C-07); its own dataset ID, key and files keep the two apart (SD-10, SD-20) | `config/datasets/orii_bench.yaml`; the loader; S1.7; S1.9b | Accepted |
+
+### 12.2 New decisions for gaps in the S1.8a contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-79 | `orii_bench` reads the "Year 2010-2011" sheet only. The loader applies `benchmark_cut` right after intake, before cleaning: it keeps the rows whose local order date lies between `start` and `end`, both days whole, keeps a row without an order timestamp for R1 (SD-52), and counts the rows it leaves out. The field report still describes every row read; the count reconciles the two | The two sheets overlap: the first runs to 9 December 2010 and the second starts on 1 December 2010, so cutting both gives 564,433 rows, 22,523 of them from the first sheet, beside the 541,909 rows Kumar cites. The second sheet holds 541,910 rows, all inside the cut. The ledger schema allows the rule names R1 to R5 only, so the cut is not a ledger row; applied before cleaning, it leaves the ledger and observed coverage (SD-78) on the cut alone | `config/datasets/orii_bench.yaml`; `online_retail_ii.apply_cut`; the S1.9a report | Accepted |
+| SD-80 | `online_retail_ii.load` returns an `OnlineRetailBatch`, a dataclass that subclasses `CanonicalBatch` with `non_product_lines` and `rows_outside_cut`. One log line gives both counts and the dataset ID, never a code. `FieldReport` gains no field. The S1.9a report shows two non-product counts: the lines read, before R1 to R4 (`non_product_lines`; 5,932 for `online_retail_ii`, 2,951 for `orii_bench`), and the lines kept after R4 (2,828 and 1,539), which S1.9a or the S1.9b runner counts with `is_non_product` on the cleaned frame | `stage1 intake` and the loader protocol (H-08) read a `CanonicalBatch`; a subclass keeps both working, where a second return value would break `batch.report`. A `FieldReport` field would change the S1.3 contract. The read count reconciles with the raw file; the kept count is what the Stage 3 benchmark sees, so the report needs both | `loaders/online_retail_ii.py`; S1.9a and S1.9b, which read and count them | Accepted |
+| SD-81 | A non-product line has one of these stock codes: `POST`, `DOT`, `C2`, `C3`, `M`, `m`, `D`, `S`, `B`, `BANK CHARGES`, `ADJUST`, `ADJUST2`, `AMAZONFEE`, `PADS`, `CRUK`, `TEST001`, `TEST002`, `GIFT`, or a code that starts with `gift_0001_`. The `DCGS` gift sets and `SP1002` are products | These are postage, carriage, fees, manual and adjustment lines, samples, test lines and gift vouchers. The 62 codes that are not five digits with an optional letter suffix include the `DCGS` gift sets and `SP1002`, which are sold items. `PADS` ("PADS TO MATCH ALL CUSHIONS") is also sold, but 17 of its 19 lines carry a placeholder price of £0.001, which rounds to 0 minor units, so R4 removes most of them; it stays on the list as a placeholder line rather than a priced product | `online_retail_ii.NON_PRODUCT_CODES`, `NON_PRODUCT_PREFIXES` | Accepted |
+| SD-82 | A dataset of role `benchmark_cut` has tier `none`, whatever its number of complete months: `months.tier` returns `none` for that role, and `months_info` passes the role on | `orii_bench` has no split and no models, so no tier applies; its twelve complete months would read `too_short`, which suggests a split was weighed. The schema allows `none` (Table 3.12, `dataset.tier`) | `months.tier`, `months.Tier`; T1.17; the `dataset` row of `orii_bench` | Accepted |
+
+`r5: false` and `split: false` need no new code here: the S1.9b runner skips `clean.apply_r5` for such a config, and `check_ledger` accepts a ledger that ends at R4; S1.7 builds no split for it. This answers the S1.5 open item on tier `none` and `r5: false` for `benchmark_cut`.
+
+### 12.3 Open after S1.8a
+
+| Item | Owner | Needed by |
+|---|---|---|
+| The calibration (December 2009 to November 2010) and holdout (December 2010 to November 2011) of `online_retail_ii` come from the split builder | Ayes | S1.7 |
+| The S1.9a report shows `non_product_lines`, `rows_outside_cut`, and the `orii_bench` row count beside the 541,909 rows Kumar cites | Ecie | S1.9a |
+| The S1.9b runner skips R5 and the split for a `benchmark_cut` dataset | Ecie, Andre | S1.9b |
+| `DatasetConfig` ties role `benchmark_cut` one-to-one to a non-null `benchmark_cut`, `split: false` and `r5: false`. Today `core/config.py` only refuses those settings for other roles, so a `benchmark_cut` role with no cut loads with no cut and `rows_outside_cut` 0, and one with `split: true` would reach the `split.tier` CHECK at the write. The rule belongs in core (S1.1), raised in the review of pull request 18 | Ayes | S1.9b |
+| The S1.9a report gives the non-product lines kept after R4 beside the lines read (SD-80) | Ecie | S1.9a |
+| The S1.9a report explains the `orii_bench` count against Kumar: 541,910 raw rows against 541,909, and 392,687 lines after R1 to R4 against Kumar's 397,884 valid records. R3 removes 5,194 exact duplicates; with them added back the count is 397,881, 3 short of Kumar. Kumar does not state its cleaning rules, so the report says the gap is consistent with Kumar keeping duplicates, not that Kumar keeps them | Ecie | S1.9a |
+
+### 12.4 Sign-off for S1.8a
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ecie | Ecie | 1 Dec 2026 | none |
+| Ayes | | | |
+| Andre | | | |
+
+## 13. C-01 closed for S2.1 (2 December 2026)
 
 | Item | Choice | Evidence | Status |
 |---|---|---|---|

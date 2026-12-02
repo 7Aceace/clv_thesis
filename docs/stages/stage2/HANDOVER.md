@@ -9,8 +9,19 @@ Paths are relative to `src/clvpipe/`.
 
 | File | Job | Basis | Key functions | Tests | Increment | Status |
 |---|---|---|---|---|---|---|
-| `stage2/likelihoods.py` | Independent BG/NBD, Pareto/NBD, MBG/NBD and Gamma-Gamma likelihoods and forecasts; MLE fitting | Stage 2 SPEC §§4.1, 4.2; D2.12 | `ll_pareto_nbd`, `ll_bgnbd`, `ll_mbgnbd`, `ll_gamma_gamma`, `fit_mle` | T2.01-T2.03 | S2.1a | available on this branch |
-| `stage2/fit.py` | Shared model construction and MAP fitting for gate and later research fits | Manuscript §3.2.1.3; Stage 2 SPEC §4.2; C-13; D2.12; H-18 | `build`, `build_gate_models`, `fit_map` | T2.04; S2.1b checks | S2.1b | branch in review |
+| `stage2/likelihoods.py` | Our own log-likelihoods, P(alive), E[Y(t)] and E[M], in NumPy and SciPy; MLE fitting | Equations 4 to 8; Fader, Hardie and Lee (2005); Fader and Hardie (2013); D2.12 | `ll_bgnbd`, `ll_pareto_nbd`, `ll_mbgnbd`, `ll_gamma_gamma`, `p_alive_*`, `expected_y_*`, `expected_m`, `fit_mle` | T2.01 to T2.03, T2.12 | S2.1 | merged in `s2.1` for the likelihoods and `fit_mle` (S2.1a); `fit_mle` minimizes mean negative log-likelihood (D2.12); the forecast functions are planned |
+| `stage2/fit.py` | Builds PyMC-Marketing models with flat priors, fits by MAP with several starts, saves NetCDF, writes model_fit and model_param; require_gate() | 3.2.4, D2.2, D2.12; C-13; H-18 | `build(model, data, priors)`, `build_gate_models(data)`, `fit_map(model, data, starts)`, `require_gate()` | T2.04, T2.06, T2.10, T2.11; S2.1b checks | S2.1, S2.2 | `build`, `build_gate_models` and `fit_map` merged in `s2.1` (S2.1b); `build` supports `pareto_nbd` and `bg_nbd`, MBG/NBD arrives in S2.2; NetCDF, `model_fit`, `model_param` and `require_gate` planned |
+| `stage2/gate.py` | Runs the CDNOW implementation gate and writes gate_check, gate_pass | 3.2.2.2, D2.1, C-01, C-13 | `run_gate(cfg)` | T2.05 | S2.1 | planned |
+| `stage2/forecast.py` | Forecast rows from a fit: expected_purchases, expected_probability_alive, expected_customer_spend | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split)` | T2.12 | S2.3 | planned |
+| `stage2/metrics.py` | MAE, RMSE, Spearman, classification metrics | Equations 15, 16, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion` | T2.13, T2.15, T2.20 | S2.3, S2.4 | planned |
+| `stage2/baselines.py` | Persistence and hiatus baselines | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | planned |
+| `stage2/selection.py` | Applies the selection rule and writes the freeze row | 3.2.6, D2.9 | `select_and_freeze(dataset)` | T2.16, T2.17 | S2.3 | planned |
+| `stage2/holdout.py` | The only reader of the sealed file: checks the freeze and the hash, opens read-only | 3.2.5, 3.2.12, Table 3.13 | `open_reporting(id)`, `read_reporting_occasions(id)`, `read_customer_full(id)` | T2.18 | S2.4 | planned |
+| `stage2/report.py` | Aggregate Stage 2 report per dataset | 3.3.5 | `write_report(conn, cfg)` | T2.21 | S2.4 | planned |
+| `stage2/seasonality.py` | Adversarial expectations per month and the seasonality gap | 3.2.5, 3.2.9 | `seasonality_gap(dataset)` | T2.22, T2.23 | S2.5 | planned |
+| `stage2/deploy.py` | Full-window refit of the frozen family, horizons of 30 days, 90 days and 12 months | 3.2.6 | `deploy(dataset)` | T2.24, T2.26 | S2.6 | planned |
+| `stage2/clv.py` | Equation 9 CLV, independent of the library | 3.1.5, Equation 9, D2.8 | `clv(fit, gg_fit, data, months, d)` | T2.25 | S2.6 | planned |
+| `scripts/btydplus_check.R` | Maximum-likelihood cross-check in R | 3.2.4 | none | T2.28 | S2.7 | planned |
 
 ## 3. How to run
 
