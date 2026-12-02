@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +12,11 @@ from scipy import integrate, stats
 from scipy.optimize import OptimizeResult
 from scipy.special import gammainc, hyp2f1
 
+from clvpipe.core import paths
+from clvpipe.core.config import load_dataset_config
+from clvpipe.core.errors import ConfigError
+from clvpipe.stage1.features import rfm_t
+from clvpipe.stage1.loaders.cdnow import load as load_cdnow
 from clvpipe.stage2 import likelihoods
 from clvpipe.stage2.likelihoods import (
     expected_m,
@@ -104,17 +108,23 @@ def test_cdnow_calibration_frame_uses_stage1_time_names(tmp_path: Path) -> None:
 
 @pytest.mark.public_data
 def test_t2_01_published_cdnow_loglikelihoods() -> None:
-    path = (
-        Path(os.environ["CLV_CDNOW_SAMPLE"])
-        if os.getenv("CLV_CDNOW_SAMPLE")
-        else Path.home() / "thesis-data" / "public" / "cdnow" / "CDNOW_sample.txt"
-    )
-    if not path.is_file():
-        pytest.skip(f"CDNOW public data is unavailable: {path}")
+    cfg = load_dataset_config("cdnow")
+    try:
+        sources = paths.raw_paths(cfg)
+    except ConfigError as exc:
+        pytest.skip(f"CDNOW public data folder is unavailable: {exc}")
+    if len(sources) != 1 or not sources[0].is_file():
+        pytest.skip("CDNOW public data is unavailable")
+    batch = load_cdnow(cfg)
+    occasions = batch.occasions
 
     published_path = Path(__file__).parents[2] / "config" / "constants" / "published.yaml"
     published = yaml.safe_load(published_path.read_text(encoding="utf-8"))["cdnow"]
-    data = _cdnow_calibration_frame(path)
+    data = rfm_t(
+        occasions,
+        pd.Timestamp("1997-09-30"),
+        minor_unit_exp=cfg.minor_unit_exp,
+    )
     assert len(data) == published["sample"]["customers"]
     assert int((data["x"] == 0).sum()) == published["sample"]["zero_repeat_calibration"]
 
@@ -468,6 +478,50 @@ def _simulate_bgnbd(
     return frequency, recency, np.full(n, t_cal)
 
 
+def _simulate_pareto_nbd(
+    n: int, params: dict[str, float], t_cal: float, seed: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    purchase_rate = rng.gamma(params["r"], 1 / params["alpha"], n)
+    dropout_rate = rng.gamma(params["s"], 1 / params["beta"], n)
+    frequency = np.zeros(n, dtype=np.int64)
+    recency = np.zeros(n)
+    for customer in range(n):
+        dropout_time = rng.exponential(1 / dropout_rate[customer])
+        time = 0.0
+        while True:
+            time += rng.exponential(1 / purchase_rate[customer])
+            if time > min(t_cal, dropout_time):
+                break
+            frequency[customer] += 1
+            recency[customer] = time
+    return frequency, recency, np.full(n, t_cal)
+
+
+def test_t2_03_fit_mle_recovers_pareto_nbd_and_improves_start() -> None:
+    truth = {"r": 1.6, "alpha": 7.0, "s": 0.8, "beta": 10.0}
+    x, t_x, t_cal = _simulate_pareto_nbd(20_000, truth, 52.0, seed=13)
+    data: dict[str, object] = {"x": x, "t_x": t_x, "t_cal": t_cal}
+    starts = [
+        {"r": 0.8, "alpha": 12.0, "s": 0.4, "beta": 6.0},
+        {"r": 0.5, "alpha": 12.0, "s": 0.4, "beta": 6.0},
+        {"r": 1.5, "alpha": 5.0, "s": 1.2, "beta": 15.0},
+        {"r": 2.0, "alpha": 10.0, "s": 0.6, "beta": 8.0},
+        {"r": 0.8, "alpha": 6.0, "s": 1.0, "beta": 12.0},
+    ]
+
+    fit = fit_mle("pareto_nbd", data, starts)
+    start_loglik = ll_pareto_nbd(**starts[0], x=x, t_x=t_x, t_cal=t_cal)
+
+    assert fit["converged"] is True
+    assert len(fit["starts"]) == len(starts)
+    for attempt, start in zip(fit["starts"], starts, strict=True):
+        assert any(abs(attempt["params"][name] - start[name]) > 1e-6 for name in start)
+    assert fit["loglik"] > start_loglik
+    for name, value in truth.items():
+        assert fit["params"][name] == pytest.approx(value, rel=0.1)
+
+
 def test_t2_03_fit_mle_recovers_bgnbd_from_multiple_starts() -> None:
     truth = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
     data: dict[str, object] = dict(
@@ -522,6 +576,29 @@ def test_t2_03_fit_mle_continues_after_a_failed_start(monkeypatch: pytest.Monkey
     assert len(fit["starts"]) == 2
     assert fit["starts"][0]["success"] is False
     assert fit["starts"][0]["params"] == starts[0]
+    assert fit["converged"] is True
+
+
+def test_t2_03_fit_mle_uses_l_bfgs_b_over_log_parameters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    params = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
+    data = pd.DataFrame({"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]})
+
+    def return_initial(objective, initial, args, **kwargs):
+        assert kwargs["method"] == "L-BFGS-B"
+        assert kwargs["bounds"] == [(-20.0, 20.0)] * 4
+        assert np.all(np.asarray(initial) < 20.0)
+        return OptimizeResult(
+            x=initial,
+            fun=objective(initial, *args),
+            success=True,
+            status=0,
+            message="converged",
+        )
+
+    monkeypatch.setattr(likelihoods, "minimize", return_initial)
+    fit = fit_mle("bg_nbd", data, [params, params])
     assert fit["converged"] is True
 
 
@@ -611,4 +688,4 @@ def test_t2_03_fit_mle_uses_best_finite_start_when_none_converge(
     assert fit["converged"] is False
     for name, value in second.items():
         assert fit["params"][name] == pytest.approx(value)
-    assert fit["loglik"] == pytest.approx(-5.0)
+    assert fit["loglik"] == pytest.approx(-10.0)

@@ -110,7 +110,7 @@ Hand-off H-11 asks for the frames that S1.5 produces in this file, as H-07 did f
 |---|---|---|
 | `order_id` | text | as in the line items |
 | `customer_key` | text | the one key of the order's lines |
-| `order_ts` | text | `YYYY-MM-DDTHH:MM:SS`, local time, the one order time of the order's lines |
+| `order_ts` | text | `YYYY-MM-DDTHH:MM:SS`, local time, the earliest time of the order's lines, which all fall on one local day (SD-73) |
 | `order_date` | text | `YYYY-MM-DD`, the first ten characters of `order_ts` |
 | `n_lines` | `int64` | 1 or more |
 | `value_minor` | `int64` | the sum of `line_net_value` less every seller-funded discount, each taken once, of either level (SD-4, SD-72, K-8); 0 or less only before `apply_r4_orders` |

@@ -257,7 +257,7 @@ def test_s1_1_missing_data_folder_is_a_config_error(tmp_path, monkeypatch):
     with pytest.raises(ConfigError) as refusal:
         paths.data_dir()
     assert refusal.value.exit_code == 2
-    assert str(refusal.value) == (
+    assert str(refusal.value) == logs.redact(
         "Invalid configuration in environment: CLV_DATA_DIR: folder does not exist:"
         f" {absent.resolve()}"
     )
@@ -278,7 +278,7 @@ def test_s1_1_repo_root_needs_a_pyproject_of_clvpipe(tmp_path, monkeypatch):
     try:
         with pytest.raises(ConfigError) as refusal:
             paths.repo_root()
-        assert str(refusal.value) == (
+        assert str(refusal.value) == logs.redact(
             f"Invalid configuration in {(site / 'clvpipe').resolve().as_posix()}: repo_root:"
             " no pyproject.toml of clvpipe above the package; install with pip install -e ."
         )

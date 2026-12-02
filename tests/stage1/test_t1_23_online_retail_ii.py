@@ -20,7 +20,7 @@ from helpers import files
 
 from clvpipe.core import hashing
 from clvpipe.core.config import DatasetConfig, load_dataset_config
-from clvpipe.stage1 import commands, months
+from clvpipe.stage1 import clean, commands, months, occasions
 from clvpipe.stage1.loaders import _MODULES, CanonicalBatch, get_loader
 from clvpipe.stage1.loaders import online_retail_ii as orii
 
@@ -172,3 +172,19 @@ def test_t1_23_intake_reads_1067371_raw_rows(orii_real_file) -> None:
     assert (cov.start, cov.end) == (date(2009, 12, 1), date(2011, 12, 9))
     assert (info.L, info.tier) == (24, "short")
     assert (info.first_complete_month, info.last_complete_month) == ("2009-12", "2011-11")
+
+
+@pytest.mark.public_data
+@pytest.mark.slow
+def test_t1_23_every_invoice_becomes_one_order(orii_real_file, caplog) -> None:
+    # The loader, R1 to R4 and the order header on the downloaded file. 64 invoices stamp
+    # their lines up to two minutes apart on one day; each is one order at its earliest time
+    # (SD-73, revised 2 December 2026).
+    cfg = load_dataset_config("online_retail_ii")
+    batch = orii.load(cfg)
+    li = clean.apply_rules(batch.frame, [])
+    with caplog.at_level(logging.INFO, logger="clvpipe.stage1.occasions"):
+        oh = occasions.build_order_header(li, batch.frame.attrs["money_levels"])
+    assert len(oh) == li["order_id"].nunique() == 36_969
+    assert "64 orders hold more than one time on one day; largest gap 120 s" in caplog.text
+    assert (oh["order_date"] == oh["order_ts"].str.slice(0, 10)).all()

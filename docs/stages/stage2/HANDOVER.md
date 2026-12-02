@@ -1,0 +1,72 @@
+# Stage 2 Code Walkthrough and Handover
+
+This repository file records the Stage 2 code map, run instructions, test evidence,
+deviations and handover status. `DECISIONS.md` records choices used by the code.
+
+## 2. Code map
+
+Paths are relative to `src/clvpipe/`.
+
+| File | Job | Basis | Key functions | Tests | Increment | Status |
+|---|---|---|---|---|---|---|
+| `stage2/likelihoods.py` | Our own log-likelihoods, P(alive), E[Y(t)] and E[M], in NumPy and SciPy; MLE fitting | Equations 4 to 8; Fader, Hardie and Lee (2005); Fader and Hardie (2013); D2.12 | `ll_bgnbd`, `ll_pareto_nbd`, `ll_mbgnbd`, `ll_gamma_gamma`, `p_alive_*`, `expected_y_*`, `expected_m`, `fit_mle` | T2.01 to T2.03, T2.12 | S2.1 | merged in `s2.1` for the likelihoods and `fit_mle` (S2.1a); `fit_mle` minimizes mean negative log-likelihood (D2.12); the forecast functions are planned |
+| `stage2/fit.py` | Builds PyMC-Marketing models with flat priors, fits by MAP with several starts, saves NetCDF, writes model_fit and model_param; require_gate() | 3.2.4, D2.2, D2.12; C-13; H-18 | `build(model, data, priors)`, `build_gate_models(data)`, `fit_map(model, data, starts)`, `require_gate()` | T2.04, T2.06, T2.10, T2.11; S2.1b checks | S2.1, S2.2 | `build`, `build_gate_models` and `fit_map` merged in `s2.1` (S2.1b); `build` supports `pareto_nbd` and `bg_nbd`, MBG/NBD arrives in S2.2; NetCDF, `model_fit`, `model_param` and `require_gate` planned |
+| `stage2/gate.py` | Runs the CDNOW implementation gate and writes gate_check, gate_pass | 3.2.2.2, D2.1, C-01, C-13 | `run_gate(cfg)` | T2.05 | S2.1 | planned |
+| `stage2/forecast.py` | Forecast rows from a fit: expected_purchases, expected_probability_alive, expected_customer_spend | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split)` | T2.12 | S2.3 | planned |
+| `stage2/metrics.py` | MAE, RMSE, Spearman, classification metrics | Equations 15, 16, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion` | T2.13, T2.15, T2.20 | S2.3, S2.4 | planned |
+| `stage2/baselines.py` | Persistence and hiatus baselines | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | planned |
+| `stage2/selection.py` | Applies the selection rule and writes the freeze row | 3.2.6, D2.9 | `select_and_freeze(dataset)` | T2.16, T2.17 | S2.3 | planned |
+| `stage2/holdout.py` | The only reader of the sealed file: checks the freeze and the hash, opens read-only | 3.2.5, 3.2.12, Table 3.13 | `open_reporting(id)`, `read_reporting_occasions(id)`, `read_customer_full(id)` | T2.18 | S2.4 | planned |
+| `stage2/report.py` | Aggregate Stage 2 report per dataset | 3.3.5 | `write_report(conn, cfg)` | T2.21 | S2.4 | planned |
+| `stage2/seasonality.py` | Adversarial expectations per month and the seasonality gap | 3.2.5, 3.2.9 | `seasonality_gap(dataset)` | T2.22, T2.23 | S2.5 | planned |
+| `stage2/deploy.py` | Full-window refit of the frozen family, horizons of 30 days, 90 days and 12 months | 3.2.6 | `deploy(dataset)` | T2.24, T2.26 | S2.6 | planned |
+| `stage2/clv.py` | Equation 9 CLV, independent of the library | 3.1.5, Equation 9, D2.8 | `clv(fit, gg_fit, data, months, d)` | T2.25 | S2.6 | planned |
+| `scripts/btydplus_check.R` | Maximum-likelihood cross-check in R | 3.2.4 | none | T2.28 | S2.7 | planned |
+
+## 3. How to run
+
+Run the Stage 2 test suite from the repository root with the project environment active:
+
+```powershell
+python -m pytest -q -m "not local_data"
+```
+
+The CDNOW checks use the registered `cdnow` config and `CLV_DATA_DIR` layout. The loader
+verifies the configured SHA-256 before parsing the file.
+
+## 4. What the tests prove
+
+- T2.01 checks published CDNOW log-likelihoods from the configured public sample.
+- T2.02 checks the independent catalogue likelihoods against PyMC-Marketing and retains
+  numerical-integration checks.
+- T2.03 checks likelihood fitting, including synthetic BG/NBD and Pareto/NBD recovery;
+  the Pareto/NBD regression verifies that optimization leaves its initial point and
+  increases the independent log-likelihood.
+- T2.04 checks that every free gate-model variable has a `HalfFlat` prior.
+- The S2.1b fit check verifies published CDNOW MAP/MLE estimates and likelihoods. The
+  S2.1c T2.05 check owns the gate harness and `gate_pass` rows.
+
+## Deviation and dependency record
+
+- MLE minimizes mean negative log-likelihood over log parameters and restores the summed log-likelihood after optimization.
+- MAP fits use five fixed starts, pass each start through `map_kwargs={"initvals": start}`, keep the highest-LL point, and record a finite-difference independent mean-loglikelihood gradient for each start.
+- CDNOW calibration uses `stage1.features.rfm_t`; this is an S1.7 gap because the S1.7 split module is not merged.
+
+## 5. Panel questions
+
+- Why divide the MLE objective by customer count? It stabilizes optimizer scaling; reporting multiplies back to the summed log-likelihood.
+- Why record a MAP gradient when MAP is selected by highest likelihood? It makes optimizer status observable; the highest-LL point, not the illustrative gradient threshold alone, is selected.
+- How will later local-data fits reuse the same model implementation? Call `build(model, data, priors)` with their registered model ID, calibration data and chosen priors.
+
+## 6. Handover record
+
+- T2.05 is reserved for the S2.1c gate harness and its `gate_pass` rows.
+- The CDNOW fit check is an S2.1b check named `test_s2_1b_cdnow_map_and_mle_match_published_values`.
+- C-01 is recorded as `-9582.4` with the manuscript page and settled environment decision cited in Stage 1 `DECISIONS.md`.
+- H-18 records the reusable `build(model, data, priors)` interface and the MAP fit result contract.
+
+## 7. Explain-it-back check
+
+Before handing this increment over, explain how the independent likelihood is evaluated at
+the returned MAP parameters, why five starts are kept, and which S2.1c test owns the
+`gate_pass` result.
