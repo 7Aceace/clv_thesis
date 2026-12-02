@@ -1,9 +1,11 @@
 -- core/schema/stage1.sql
 -- Stage 1 schema for one dataset. Applied to the main file and the sealed file.
--- Basis: 3.2.12, Table 3.12, Table 3.13; D1.5, D1.6, D1.7, D1.15; SD-37.
+-- Basis: 3.2.12, Table 3.12, Table 3.13; D1.5, D1.6, D1.7, D1.15; SD-37, SD-66, SD-99.
 -- Money columns ending _minor, and line_item money columns, hold INTEGER minor units.
 -- Money columns ending _amt hold currency units as REAL (model boundary).
 -- Dates are TEXT YYYY-MM-DD; timestamps are naive local TEXT YYYY-MM-DDTHH:MM:SS.
+-- Occasion values and customer amounts may be zero only in the gate dataset (SD-99): 3.2.1.3
+-- keeps the published CDNOW sample whole, and 3.2.3 keeps zero values out of every other one.
 
 CREATE TABLE schema_version (
     stage       INTEGER PRIMARY KEY CHECK (stage BETWEEN 1 AND 4),
@@ -143,7 +145,7 @@ CREATE TABLE orders (
     customer_key            TEXT    NOT NULL
                             CHECK (length(customer_key) = 64 AND customer_key NOT GLOB '*[^0-9a-f]*'),
     occasion_date           TEXT    NOT NULL CHECK (occasion_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
-    value_minor             INTEGER NOT NULL CHECK (value_minor > 0),
+    value_minor             INTEGER NOT NULL CHECK (value_minor >= 0),
     n_orders                INTEGER NOT NULL CHECK (n_orders >= 1),
     n_orders_discounted     INTEGER NOT NULL CHECK (n_orders_discounted BETWEEN 0 AND n_orders),
     platform_voucher_minor  INTEGER NOT NULL DEFAULT 0 CHECK (platform_voucher_minor >= 0),
@@ -155,12 +157,26 @@ CREATE TABLE orders (
     UNIQUE (customer_key, occasion_date)
 ) STRICT;
 
+CREATE TRIGGER orders_zero_only_gate_insert
+BEFORE INSERT ON orders
+WHEN NEW.value_minor = 0 AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'orders: a zero value is allowed only for role gate');
+END;
+
+CREATE TRIGGER orders_zero_only_gate_update
+BEFORE UPDATE OF value_minor ON orders
+WHEN NEW.value_minor = 0 AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'orders: a zero value is allowed only for role gate');
+END;
+
 CREATE TABLE holdout_orders (
     occasion_id             INTEGER PRIMARY KEY CHECK (occasion_id >= 1),
     customer_key            TEXT    NOT NULL
                             CHECK (length(customer_key) = 64 AND customer_key NOT GLOB '*[^0-9a-f]*'),
     occasion_date           TEXT    NOT NULL CHECK (occasion_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
-    value_minor             INTEGER NOT NULL CHECK (value_minor > 0),
+    value_minor             INTEGER NOT NULL CHECK (value_minor >= 0),
     n_orders                INTEGER NOT NULL CHECK (n_orders >= 1),
     n_orders_discounted     INTEGER NOT NULL CHECK (n_orders_discounted BETWEEN 0 AND n_orders),
     platform_voucher_minor  INTEGER NOT NULL DEFAULT 0 CHECK (platform_voucher_minor >= 0),
@@ -171,6 +187,20 @@ CREATE TABLE holdout_orders (
     run_id                  TEXT    NOT NULL REFERENCES run (run_id),
     UNIQUE (customer_key, occasion_date)
 ) STRICT;
+
+CREATE TRIGGER holdout_orders_zero_only_gate_insert
+BEFORE INSERT ON holdout_orders
+WHEN NEW.value_minor = 0 AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'holdout_orders: a zero value is allowed only for role gate');
+END;
+
+CREATE TRIGGER holdout_orders_zero_only_gate_update
+BEFORE UPDATE OF value_minor ON holdout_orders
+WHEN NEW.value_minor = 0 AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'holdout_orders: a zero value is allowed only for role gate');
+END;
 
 CREATE TABLE split (
     split_id            TEXT    PRIMARY KEY CHECK (split_id IN ('selection', 'reporting', 'adversarial', 'gate')),
@@ -221,6 +251,20 @@ CREATE TABLE customer_calib (
     PRIMARY KEY (split_id, customer_key)
 ) STRICT;
 
+CREATE TRIGGER customer_calib_zero_only_gate_insert
+BEFORE INSERT ON customer_calib
+WHEN (NEW.v1_amt = 0 OR NEW.monetary_conv = 0) AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'customer_calib: a zero value is allowed only for role gate');
+END;
+
+CREATE TRIGGER customer_calib_zero_only_gate_update
+BEFORE UPDATE OF v1_amt, monetary_conv ON customer_calib
+WHEN (NEW.v1_amt = 0 OR NEW.monetary_conv = 0) AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'customer_calib: a zero value is allowed only for role gate');
+END;
+
 CREATE TABLE customer_full (
     customer_key    TEXT    PRIMARY KEY
                     CHECK (length(customer_key) = 64 AND customer_key NOT GLOB '*[^0-9a-f]*'),
@@ -236,6 +280,20 @@ CREATE TABLE customer_full (
     CHECK (x > 0 OR (t_x = 0 AND m_x_amt = 0)),
     CHECK (x = 0 OR m_x_amt > 0)
 ) STRICT;
+
+CREATE TRIGGER customer_full_zero_only_gate_insert
+BEFORE INSERT ON customer_full
+WHEN (NEW.v1_amt = 0 OR NEW.monetary_conv = 0) AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'customer_full: a zero value is allowed only for role gate');
+END;
+
+CREATE TRIGGER customer_full_zero_only_gate_update
+BEFORE UPDATE OF v1_amt, monetary_conv ON customer_full
+WHEN (NEW.v1_amt = 0 OR NEW.monetary_conv = 0) AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'customer_full: a zero value is allowed only for role gate');
+END;
 
 CREATE TABLE holdout_actual (
     split_id      TEXT    NOT NULL REFERENCES split (split_id),
