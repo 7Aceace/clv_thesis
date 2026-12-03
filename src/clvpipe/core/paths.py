@@ -216,3 +216,11 @@ def reports_dir(cfg: DatasetConfig) -> Path:
     Basis: 3.2.11; D1.15.
     """
     return assert_outside_repo(dataset_dir(cfg) / "reports")
+
+
+def artifacts_dir(cfg: DatasetConfig) -> Path:
+    """Return `<dataset folder>/artifacts`, the folder of the saved models.
+
+    Basis: 3.2.12; D1.15; SD-103.
+    """
+    return assert_outside_repo(dataset_dir(cfg) / "artifacts")

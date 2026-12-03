@@ -69,8 +69,9 @@ The S1.1 contract leaves these points open. Each choice follows common engineeri
 | SD-44 | `db.utc_now()` is public and is the one source of the SD-32 timestamp text. `core.db` and `core.registry` use it, and stage code that writes a `*_at` column calls it | One function fixes the format in one place, and Stage 2 and S1.9b need the same text | Everyone who writes a ledger time | Closed |
 | SD-66 | Zero-value customer-day occasions are valid RFM-T purchases. `v1_amt` and `monetary_conv` may be zero in `customer_calib` and `customer_full`; `m_x_amt` remains positive when `x > 0` | SPEC 5 counts every CDNOW row as a purchase. Dropping its eight zero-value first purchases would change the published customer and x=0 counts; the current CDNOW data has no zero-valued repeat purchase | S1.6; Stage 1 schema copies | Closed |
 | SD-99 | A zero value is valid only in a dataset of role `gate`, and the database refuses it elsewhere. `value_minor >= 0` in `orders` and `holdout_orders`, and triggers before insert and update on `orders`, `holdout_orders`, `customer_calib` and `customer_full` abort a zero `value_minor`, `v1_amt` or `monetary_conv` unless the file's one `dataset` row has role `gate`. `rfm_t` keeps its merged signature. This limits SD-66 to the gate | The merged checks refuse CDNOW's eight zero-value first purchases in `orders`, so no CDNOW main file can be written. 3.2.1.3 keeps the published 2,357-customer sample whole, and 3.2.3 keeps empty values out of every other dataset. SD-71 and SD-74 already keep zero orders out of the research occasions, so an `allow_zero_value` keyword in `rfm_t` would repeat a check; a trigger holds it in the database whatever code writes | `core/schema/stage1.sql` and `docs/stages/stage1/schema.sql`; T1.02; `build_splits` (S1.7) | Closed |
+| SD-103 | `artifact.kind` also accepts `model_file`, a fitted model that a run saves: a NetCDF file (Stage 2) or a joblib file (Stage 3). These files go to `<dataset folder>/artifacts`, which `paths.artifacts_dir(cfg)` returns | 3.2.12 records the path, size and SHA-256 of these files, and the four earlier kinds leave no place for them. Stages 2 and 3 need the same folder, and one function keeps it in one place | `core/schema/stage1.sql` and `docs/stages/stage1/schema.sql`; `core/paths.py`; T1.02; S2.2 (T2.10); Stage 3 | Accepted |
 
-SD-66 carries the number SD-45 in pull request 11 and its commit; S1.3 holds SD-45 to SD-65 (Section 8.3). SD-99 limits SD-66 to the gate dataset. Ayes recorded SD-99 on 2 December 2026 (branch `fix/s1.1-zero-value-gate`, pull request 23), because S1.7 cannot write the CDNOW main file without it; it stands here because it changes the S1.1 schema.
+SD-66 carries the number SD-45 in pull request 11 and its commit; S1.3 holds SD-45 to SD-65 (Section 8.3). SD-99 limits SD-66 to the gate dataset. Ayes recorded SD-99 on 2 December 2026 (branch `fix/s1.1-zero-value-gate`, pull request 23), because S1.7 cannot write the CDNOW main file without it; it stands here because it changes the S1.1 schema. Ayes recorded SD-103 on 3 December 2026 (branch `fix/s1.1-model-file-kind`, group decision G9) for the same reason: S2.2 cannot record a saved model without it.
 
 ## 5. Kit inconsistency found in S1.1
 
@@ -96,11 +97,11 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ayes | Ayes | 24 Nov 2026; SD-66 and SD-99 on 2 Dec 2026 | none |
+| Ayes | Ayes | 24 Nov 2026; SD-66 and SD-99 on 2 Dec 2026; SD-103 on 3 Dec 2026 | none |
 | Andre | Andre | 1 Dec 2026; SD-99 on 2 Dec 2026 | none |
 | Ecie | Ecie | 2 Dec 2026; SD-99 on 2 Dec 2026 | none |
 
-With all three rows initialled, every decision in Sections 2 to 4 is Closed. SD-66 was added on 29 November 2026, after Ayes initialled this section on 24 November; Ayes initialled it on 2 December, which closes it. SD-99 is added on 2 December 2026; Ecie and Andre initialled it the same day in comments on pull request 23.
+With all three rows initialled, every decision in Sections 2 to 4 is Closed, except SD-103. SD-66 was added on 29 November 2026, after Ayes initialled this section on 24 November; Ayes initialled it on 2 December, which closes it. SD-99 is added on 2 December 2026; Ecie and Andre initialled it the same day in comments on pull request 23. SD-103 is added on 3 December 2026 and stays Accepted until Andre and Ecie initial it.
 
 ## 8. Decisions recorded in S1.3 (25 November 2026)
 
