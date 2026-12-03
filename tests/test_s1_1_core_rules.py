@@ -301,6 +301,26 @@ def test_s1_1_folder_expands_to_its_export_files_in_name_order(synthetic_cfg, da
     assert {path.parent for path in found} == {raw.resolve()}
 
 
+def test_s1_1_artifacts_dir_is_in_the_dataset_folder(
+    synthetic_cfg, local_cfg, data_dirs, fake_repo, monkeypatch
+):
+    """Saved models go to `artifacts` in the dataset folder, never inside the repository.
+
+    Basis: 3.2.12; D1.15; SD-103.
+    """
+    public = data_dirs.data / "public" / "synthetic_t1" / "artifacts"
+    local = data_dirs.data / "local" / "local_t1" / "artifacts"
+    assert paths.artifacts_dir(synthetic_cfg) == public.resolve()
+    assert paths.artifacts_dir(local_cfg) == local.resolve()
+    assert not public.exists()
+
+    inside = fake_repo / "data"
+    inside.mkdir()
+    monkeypatch.setenv("CLV_DATA_DIR", str(inside))
+    with pytest.raises(PathRefused):
+        paths.artifacts_dir(synthetic_cfg)
+
+
 # Canonical JSON
 
 
@@ -712,6 +732,30 @@ def test_s1_1_record_artifact_stores_a_relative_path_size_and_hash(
         "reports/stage1_run.json",
         len(b'{"rows": 3}\n'),
         hashing.sha256_file(report),
+    )
+
+
+@pytest.mark.parametrize("name", ["pareto_nbd.nc", "churn.joblib"])
+def test_s1_1_record_artifact_stores_a_model_file(synthetic_cfg, fake_git, tmp_path, name):
+    """A fitted model is recorded with its path, size and SHA-256.
+
+    Basis: 3.2.12; Table 3.12 (Tables of the Project Database); SD-103.
+    """
+    base = tmp_path / "outputs"
+    model = base / "artifacts" / name
+    model.parent.mkdir(parents=True)
+    model.write_bytes(b"a fitted model")
+    with _run(synthetic_cfg, step="fit") as run:
+        registry.record_artifact(run.conn, run.run_id, model, "model_file", base)
+        row = run.conn.execute(
+            "SELECT run_id, kind, rel_path, size_bytes, sha256 FROM artifact"
+        ).fetchone()
+    assert row == (
+        run.run_id,
+        "model_file",
+        f"artifacts/{name}",
+        len(b"a fitted model"),
+        hashing.sha256_file(model),
     )
 
 

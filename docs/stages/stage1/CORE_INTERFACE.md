@@ -50,6 +50,7 @@ Every file is read with `yaml.safe_load` (SD-22).
 | `guarded_dataset(path: Path) -> str \| None` | The dataset whose guard covers `path`: `<id>` for a path under `data_dir()/local/<id>/`, the name without its suffix for a path in the secrets folder, an empty string for either folder itself, and `None` elsewhere. Neither folder needs to exist (SD-41) |
 | `raw_paths(cfg) -> list[Path]` | Each `FileSpec.path`; a folder expands to its own `.xlsx`, `.csv` and `.zip` files in name order, skipping names that start with `.` or `~$` (SD-25) |
 | `reports_dir(cfg) -> Path` | `dataset_dir/reports` |
+| `artifacts_dir(cfg) -> Path` | `dataset_dir/artifacts`, the folder of the saved models (SD-103) |
 | `assert_outside_repo(path: Path) -> Path` | The resolved path; raises `PathRefused` when it lies inside `repo_root()` |
 
 Every function that returns a data or secrets path passes it through `assert_outside_repo`. `data_dir()` and `secrets_dir()` read the environment on every call, so tests can swap folders.
@@ -127,7 +128,7 @@ class RunHandle:
 | `git_state() -> GitState` | Reads `git rev-parse HEAD` and `git status --porcelain`, untracked files included | `DirtyTreeError` when the folder is not a Git checkout (SD-31) |
 | `lib_versions() -> dict[str, str]` | Versions of `python`, `sqlite` and the packages of Stage 1 SPEC Section 11; a missing package is `absent` | |
 | `run_context(cfg, *, stage, step, increment, resolved_config, seed, allow_dirty=False) -> Iterator[RunHandle]` | Opens the main file (`create=True`), inserts the run row with status `running` and commits at once. When the step returns, a transaction it left open is committed and the row set to `succeeded`; if the step raises, or that `COMMIT` fails, the open transaction rolls back, the row is set to `failed` with the class name, and the error is re-raised | `DirtyTreeError` on a dirty tree without `allow_dirty` |
-| `record_artifact(conn, run_id, path, kind, base) -> None` | Records `path` relative to `base`, with forward slashes, its size and its SHA-256. `kind` is `source_file`, `sealed_file`, `report_json` or `report_md` | |
+| `record_artifact(conn, run_id, path, kind, base) -> None` | Records `path` relative to `base`, with forward slashes, its size and its SHA-256. `kind` is `source_file`, `sealed_file`, `report_json`, `report_md` or `model_file` (SD-103) | |
 
 ### 2.9 `core.logs`, `core.cli`, `clvpipe.__main__`
 
