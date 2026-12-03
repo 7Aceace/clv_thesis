@@ -4,27 +4,29 @@
 ledger and split rows) and returns one plain dictionary: the dataset row, the run, the raw rows,
 the cleaning ledger, the counts of line items, orders, occasions and customers, and the splits.
 No query returns a customer key, so no customer-level row can reach a report. Hashes appear as
-12-character prefixes, so no report holds a 64-hex string. `write_report` writes the JSON and
-Markdown files to the dataset's reports folder and records both as artifacts of the run. Every
-text passes through `core.logs.redact` before it is written. `crosscheck` opens each dataset's
-main file read-only and checks that it holds exactly one dataset row.
+12-character prefixes, so no report holds a 64-hex string. The loader's own counts come in
+through `extras`, which accepts a fixed list of names only, so no free text from a source file
+reaches a report. `write_report` builds both texts, then writes the JSON and Markdown files to
+the dataset's reports folder and records both as artifacts of the run. Every text value passes
+through `core.logs.redact` before it is serialised. `crosscheck` opens each dataset's main file
+read-only and checks that it holds exactly one dataset row.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import re
 import sqlite3
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 from clvpipe.core import db, guard, hashing, paths, registry
-from clvpipe.core.config import NAME_PATTERN, DatasetConfig
+from clvpipe.core.config import DatasetConfig, load_status_map
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.core.logs import redact
 
 __all__ = [
+    "EXTRA_NAMES",
     "HASH_PREFIX",
     "REPORT_JSON",
     "REPORT_MD",
@@ -41,7 +43,19 @@ REPORT_JSON = "stage1_run.json"
 REPORT_MD = "stage1_run.md"
 HASH_PREFIX = 12
 SHARE_DECIMALS = 4
-LABEL_MAX = 200
+# The names `extras` accepts (SD-90). Counts are integers of 0 or more; `status_counts` maps
+# status values of the dataset's own status map to counts; `status_map` names that map.
+COUNT_EXTRAS = (
+    "case_fold_collisions",
+    "money_cells_rounded",
+    "non_product_lines",
+    "non_product_lines_kept",
+    "r4_orders_removed",
+    "rows_outside_cut",
+)
+STATUS_COUNTS = "status_counts"
+STATUS_MAP = "status_map"
+EXTRA_NAMES = (*COUNT_EXTRAS, STATUS_COUNTS, STATUS_MAP)
 SPLIT_ORDER = ("selection", "reporting", "adversarial", "gate")
 # Stage 1 data tables whose rows carry the run that built them; one file holds one build.
 # The cleaning ledger is not one of them: a rerun keeps the ledger rows of earlier runs, and
@@ -64,6 +78,7 @@ _SPLIT_COLUMNS = (
     "holdout_end",
     "calib_months",
     "holdout_months",
+    "calib_ref",
     "peak_window",
     "peak_window_basis",
     "skipped",
@@ -94,32 +109,57 @@ def _share(value: float | None) -> str | None:
     return None if value is None else f"{value:.{SHARE_DECIMALS}f}"
 
 
-def _check_extras(extras: Mapping[str, object] | None) -> dict[str, object]:
-    """Return the loader's extra values, or refuse anything but counts and labels.
+def _check_extras(extras: Mapping[str, object] | None, cfg: DatasetConfig) -> dict[str, object]:
+    """Return the loader's extra values, or refuse any name or value outside the fixed list.
 
-    A key is a lower-case name. A value is a count (an integer of 0 or more, not a boolean), a
-    label of at most 200 characters, or a mapping of labels to counts, such as the status counts
-    of a field report. Floats, lists and deeper mappings are refused, so no customer-level
-    value can pass through.
+    The names are those of `EXTRA_NAMES`. A count is an integer of 0 or more. `status_counts`
+    maps status values to counts, and every value must be listed in the dataset's own status map
+    (`config/status_maps/<name>.yaml`), which is committed and reviewed. `status_map` must be the
+    name of that map. So no free text from a source file, such as a name, an address, a phone
+    number or a path, can reach a report, whatever the redactor would catch. A refusal names the
+    rule, never the value it refused.
 
-    Basis: Section 3.3.5; Table 3.13; SD-80; SD-90.
+    Basis: Section 3.3.1; Section 3.3.5; Table 3.13; SD-80; SD-90; H-15.
     """
     checked: dict[str, object] = {}
+    statuses: frozenset[str] | None = None
     for key, value in (extras or {}).items():
-        if not isinstance(key, str) or not re.fullmatch(NAME_PATTERN, key):
-            raise ValueError(f"extras.{key}: a key must match {NAME_PATTERN}")
-        if _is_count(value) or _is_label(value):
+        if key in COUNT_EXTRAS:
+            if not _is_count(value):
+                raise ValueError(f"extras.{key}: must be a count, an integer of 0 or more")
             checked[key] = value
-        elif isinstance(value, Mapping) and all(
-            _is_label(label) and _is_count(count) for label, count in value.items()
-        ):
+        elif key == STATUS_COUNTS:
+            if statuses is None:
+                statuses = _status_values(cfg)
+            if not isinstance(value, Mapping) or not all(
+                label in statuses and _is_count(count) for label, count in value.items()
+            ):
+                raise ValueError(
+                    f"extras.{STATUS_COUNTS}: every label must be a status value listed in the"
+                    " dataset's status map, and every value a count"
+                )
             checked[key] = {label: value[label] for label in sorted(value)}
+        elif key == STATUS_MAP:
+            if cfg.status_map is None or value != cfg.status_map:
+                raise ValueError(f"extras.{STATUS_MAP}: must be the dataset's status map name")
+            checked[key] = value
         else:
             raise ValueError(
-                f"extras.{key}: must be a count, a label of at most {LABEL_MAX} characters,"
-                " or a mapping of labels to counts"
+                "extras: a name outside the fixed list was refused; the names are "
+                + ", ".join(EXTRA_NAMES)
             )
     return checked
+
+
+def _status_values(cfg: DatasetConfig) -> frozenset[str]:
+    """Return every status value the dataset's status map lists; none without a map.
+
+    Basis: D1.2; SD-19; SD-90.
+    """
+    if cfg.status_map is None:
+        return frozenset()
+    status_map = load_status_map(cfg.status_map)
+    return frozenset((*status_map.completed, *status_map.removed))
 
 
 def _is_count(value: object) -> bool:
@@ -128,14 +168,6 @@ def _is_count(value: object) -> bool:
     Basis: SD-90.
     """
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
-
-
-def _is_label(value: object) -> bool:
-    """A label is text of at most 200 characters.
-
-    Basis: SD-90.
-    """
-    return isinstance(value, str) and len(value) <= LABEL_MAX
 
 
 def _build_run(conn: sqlite3.Connection, cfg: DatasetConfig) -> str | None:
@@ -232,16 +264,19 @@ def _ledger(conn: sqlite3.Connection, build: str | None) -> list[dict[str, objec
     return [dict(zip(keys, row, strict=True)) for row in rows]
 
 
-def _counts(conn: sqlite3.Connection) -> dict[str, object]:
+def _counts(conn: sqlite3.Connection, role: str) -> dict[str, object]:
     """Return the counts of line items, orders, occasions and customers, and the occasion range.
 
     Customers are counted over the occasions of the main file, which Rule S keeps on or before
-    the reporting cutoff.
+    the reporting cutoff. The gate dataset has occasions only (H-13), so it has no line-item or
+    order count rather than a count of 0.
 
-    Basis: Table 3.1; Section 3.2.5; Table 3.12; D1.5.
+    Basis: Table 3.1; Section 3.2.5; Table 3.12; D1.5; H-13.
     """
-    line_items = conn.execute("SELECT COUNT(*) FROM line_item").fetchone()[0]
-    orders = conn.execute("SELECT COUNT(*) FROM order_header").fetchone()[0]
+    line_items = orders = None
+    if role != "gate":
+        line_items = conn.execute("SELECT COUNT(*) FROM line_item").fetchone()[0]
+        orders = conn.execute("SELECT COUNT(*) FROM order_header").fetchone()[0]
     occasions, customers, first, last = conn.execute(
         "SELECT COUNT(*), COUNT(DISTINCT customer_key), MIN(occasion_date), MAX(occasion_date)"
         " FROM orders"
@@ -260,16 +295,22 @@ def _splits(conn: sqlite3.Connection) -> list[dict[str, object]]:
     """Return every split row in the order selection, reporting, adversarial, gate.
 
     `share_x0` is a four-place decimal string and the sealed file's hash a 12-character prefix.
+    `n_x0_calib` counts the customers with x = 0 in the split's calibration, from the
+    `customer_calib` rows of the main file; a calibration kept in the sealed file has none.
+    `calib_ref` names the split whose calibration an adversarial split reuses.
 
-    Basis: Section 3.2.5; Table 3.7; Table 3.12 (split); T1.21; T1.22; SD-89; SD-91.
+    Basis: Section 3.2.5; Table 3.7; Table 3.12 (split, customer_calib); T1.21; T1.22; SD-89;
+    SD-91; SD-100.
     """
     order = " ".join(f"WHEN '{name}' THEN {i}" for i, name in enumerate(SPLIT_ORDER))
     rows = conn.execute(
         f"SELECT {', '.join(_SPLIT_COLUMNS)} FROM split ORDER BY CASE split_id {order} END"  # noqa: S608
     )
+    zero = dict(conn.execute("SELECT split_id, SUM(x = 0) FROM customer_calib GROUP BY split_id"))
     out = []
     for row in rows:
         split = dict(zip(_SPLIT_COLUMNS, row, strict=True))
+        split["n_x0_calib"] = zero.get(split["split_id"])
         split["skipped"] = bool(split["skipped"])
         split["share_x0"] = _share(split["share_x0"])
         split["sealed_sha256_prefix"] = _prefix(split.pop("sealed_sha256"))
@@ -286,38 +327,67 @@ def build_report(
 ) -> dict[str, object]:
     """Return the Stage 1 report of the main file as one plain dictionary.
 
-    The ledger is the build's, or `run_id`'s when R1 to R4 left no data rows; ledger rows of
-    earlier runs are not shown. The raw rows are the rows R1 receives, the first `rows_in` of
-    that ledger. `extras` carries
-    the counts and labels that only the loader knows, such as the non-product lines of Online
-    Retail II or the status counts of the field report; anything else is refused.
+    `run_id` must be the run that built the data tables, or any recorded run when R1 to R4 left
+    no data rows, so the run section and the counts describe one run. The ledger is that run's;
+    ledger rows of earlier runs are not shown. The raw rows are the rows R1 receives, the first
+    `rows_in` of that ledger. `counts_through` is the reporting (or gate) cutoff: the counts
+    cover the main file, and the rows after the cutoff are sealed. `extras` carries the counts
+    that only the loader knows, by the fixed names of SD-90; anything else is refused.
 
     Basis: Section 3.2.3; Section 3.2.5; Section 3.3.5; Tables 3.1, 3.7, 3.12 and 3.13; T1.26;
     SD-8; SD-80; SD-88 to SD-95.
     """
-    checked = _check_extras(extras)
+    checked = _check_extras(extras, cfg)
     dataset = _dataset(conn, cfg)
     run = _run(conn, run_id)
     build = _build_run(conn, cfg)
-    # A build whose rows R1 to R4 all removed has no data rows; its ledger is the run's own.
-    ledger = _ledger(conn, build or run_id)
+    if build is not None and build != run_id:
+        raise IntegrityFailure(
+            "report_run",
+            f"the report run is not the run that built the main file of {cfg.dataset_id}",
+        )
+    # The ledger is the run's own; with no data rows left, R1 to R4 removed every row.
+    ledger = _ledger(conn, run_id)
+    splits = _splits(conn)
+    cutoff = [s["calib_end"] for s in splits if s["split_id"] in ("reporting", "gate")]
     return {
         "dataset": dataset,
         "run": run,
         "raw_rows": ledger[0]["rows_in"] if ledger else None,
         "cleaning_ledger": ledger,
-        "counts": _counts(conn),
-        "splits": _splits(conn),
+        "counts": _counts(conn, dataset["role"]),
+        "counts_through": cutoff[0] if cutoff else None,
+        "splits": splits,
         "extras": checked,
     }
 
 
+def _redacted(value: object) -> object:
+    """Return the value with every text, keys included, passed through the redactor.
+
+    JSON escapes each backslash, so a Windows path no longer matches the redactor's pattern
+    once it is serialised; each text is therefore redacted before `canonical_json`.
+
+    Basis: 3.3.1; SD-63; SD-68; H-15.
+    """
+    if isinstance(value, str):
+        return redact(value)
+    if isinstance(value, Mapping):
+        return {redact(str(key)): _redacted(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_redacted(item) for item in value]
+    return value
+
+
 def to_json(data: Mapping[str, object]) -> bytes:
-    """Return the report as canonical JSON text, passed through the redactor, with a newline.
+    """Return the report as canonical JSON text, redacted, with a newline.
+
+    Every text value is redacted before serialisation; the serialised text passes the
+    redactor once more as a second line of defence.
 
     Basis: 3.2.11; 3.3.1; SD-63; SD-88; H-15.
     """
-    text = hashing.canonical_json(data).decode("utf-8")
+    text = hashing.canonical_json(_redacted(data)).decode("utf-8")
     return (redact(text) + "\n").encode("utf-8")
 
 
@@ -351,6 +421,7 @@ _SPLIT_HEADER = (
     "Months",
     "Peak window",
     "Customers in calibration",
+    "x = 0 in calibration",
     "New in holdout",
     "share_x0",
     "Sealed SHA-256",
@@ -360,19 +431,23 @@ _SPLIT_HEADER = (
 def _split_row(split: Mapping[str, object]) -> list[object]:
     """One Markdown row per split; a skipped split gives its reason and empty cells.
 
-    Basis: Section 3.2.5; Table 3.7.
+    Basis: Section 3.2.5; Table 3.7; SD-100.
     """
     if split["skipped"]:
         reason = f"skipped: {split['skipped_reason']}"
         return [split["split_id"], split["tier"], reason] + [""] * (len(_SPLIT_HEADER) - 3)
+    calibration = f"{split['calib_start']} to {split['calib_end']}"
+    if split["calib_ref"] is not None:
+        calibration += f", reused from {split['calib_ref']}"
     return [
         split["split_id"],
         split["tier"],
-        f"{split['calib_start']} to {split['calib_end']}",
+        calibration,
         f"{_cell(split['holdout_start'])} to {_cell(split['holdout_end'])}",
         f"{_cell(split['calib_months'])} + {_cell(split['holdout_months'])}",
         split["peak_window"],
         split["n_customers_calib"],
+        split["n_x0_calib"],
         split["n_new_in_holdout"],
         split["share_x0"],
         split["sealed_sha256_prefix"],
@@ -382,7 +457,7 @@ def _split_row(split: Mapping[str, object]) -> list[object]:
 def to_markdown(data: Mapping[str, object]) -> str:
     """Return the report as Markdown, passed through the redactor.
 
-    Basis: Section 3.3.5; Table 3.7; SD-63; SD-88; H-15.
+    Basis: Section 3.3.5; Table 3.7; Rule S (Table 3.13); H-13; SD-63; SD-88; H-15.
     """
     ds, run, counts = data["dataset"], data["run"], data["counts"]
     source = ds["source"] if ds["source"] is not None else "withheld (local dataset)"
@@ -422,6 +497,20 @@ def to_markdown(data: Mapping[str, object]) -> str:
         ],
     )
     lines += ["", "## Counts", ""]
+    through = data["counts_through"]
+    if through is not None:
+        lines += [
+            f"The counts cover the main file: rows dated on or before {through}, the reporting"
+            " cutoff. Rows after it are in the sealed file and are not counted here.",
+            "",
+        ]
+    else:
+        lines += [
+            "The counts cover the main file. This dataset has no split, so none is sealed.",
+            "",
+        ]
+    if ds["role"] == "gate":
+        lines += ["The gate dataset has occasions only, so it has no line items or orders.", ""]
     lines += _table(
         ("Count", "Value"),
         [
@@ -456,19 +545,21 @@ def write_report(
 ) -> tuple[Path, Path]:
     """Write `reports/stage1_run.json` and `reports/stage1_run.md` and record both as artifacts.
 
-    The report is built before any file is written, so a refusal leaves no report behind. Both
-    files are recorded under `run_id` with paths relative to the dataset folder. The run that
-    writes the report is the run it names.
+    The report and both of its texts are built before any file is written, so a refusal or a
+    failure leaves no report behind. Both files are recorded under `run_id` with paths relative
+    to the dataset folder. The run that writes the report is the run it names and the run that
+    built the main file (SD-95); only the Stage 1 runner calls it, once per run.
 
     Basis: 3.2.11; Section 3.3.5; Table 3.12 (artifact); T1.26; SD-88.
     """
     guard.ensure_custodian(cfg)
     data = build_report(conn, cfg, run_id=run_id, extras=extras)
     folder = paths.reports_dir(cfg)
+    json_text, md_text = to_json(data), to_markdown(data).encode("utf-8")
     folder.mkdir(parents=True, exist_ok=True)
     json_path, md_path = folder / REPORT_JSON, folder / REPORT_MD
-    json_path.write_bytes(to_json(data))
-    md_path.write_bytes(to_markdown(data).encode("utf-8"))
+    json_path.write_bytes(json_text)
+    md_path.write_bytes(md_text)
     base = paths.dataset_dir(cfg)
     registry.record_artifact(conn, run_id, json_path, "report_json", base)
     registry.record_artifact(conn, run_id, md_path, "report_md", base)
