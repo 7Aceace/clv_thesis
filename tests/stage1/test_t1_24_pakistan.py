@@ -15,13 +15,14 @@ import logging
 from datetime import date
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from helpers import files
 
 from clvpipe.core import hashing
 from clvpipe.core.config import DatasetConfig, load_dataset_config
 from clvpipe.core.errors import UnmappedStatus
-from clvpipe.stage1 import commands
+from clvpipe.stage1 import commands, months, splits
 from clvpipe.stage1.loaders import _MODULES, CanonicalBatch, get_loader, pakistan
 
 HEADER = [
@@ -226,6 +227,32 @@ def test_t1_24_stage1_intake_prints_the_report_of_the_batch(data_dirs) -> None:
 
 
 # -- the downloaded file (public_data, fixture `pakistan_real_file` in conftest.py) ----------
+
+
+def test_t1_24_the_observed_dates_give_the_split_that_s1_7_builds() -> None:
+    """SD-84 with S1.7: the dates of the downloaded file give L = 25 and one reporting split.
+
+    The first and last order dates are those SD-84 records for the downloaded file. The months
+    and the windows come from the functions the S1.9b runner calls, so the test does not need
+    the file, whose load waits for SD-85 and SD-86.
+    """
+    cfg = load_dataset_config("pakistan")
+    cov = months.coverage(cfg, [date(2016, 7, 1), date(2018, 8, 28)])
+    info = months.months_info(cov, cfg.timezone, role=cfg.role)
+    assert (info.first_complete_month, info.last_complete_month) == ("2016-07", "2018-07")
+    assert (info.L, info.tier) == (25, "short")
+    plan = splits.plan_windows(info, cfg.role)
+    # The short tier has the reporting split alone: m_1 to m_13, then twelve months.
+    assert [
+        (w.split_id, w.calib_start, w.calib_end, w.holdout_start, w.holdout_end)
+        for w in plan.windows
+    ] == [("reporting", date(2016, 7, 1), date(2017, 7, 31), date(2017, 8, 1), date(2018, 7, 31))]
+    assert (plan.windows[0].calib_months, plan.windows[0].holdout_months) == (13, 12)
+    # July 2016 to July 2017 holds no whole calendar year, so P is undefined (SD-6, SD-98).
+    calib = list(pd.period_range("2016-07", "2017-07", freq="M"))
+    header = pd.DataFrame({"order_date": [f"{p}-15" for p in calib]})
+    peak = splits.peak_window(header, calib)
+    assert (peak.pair, peak.basis, peak.reason) == (None, {}, splits.NO_COMPLETE_YEAR)
 
 
 @pytest.mark.public_data
