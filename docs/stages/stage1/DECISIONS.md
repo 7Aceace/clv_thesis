@@ -391,7 +391,7 @@ Ayes recorded each choice below on 2 December 2026, as driver of S1.7 (branch `f
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 2 Dec 2026 | none |
-| Andre | | | |
+| Andre | Andre, filled in by Ayes at Andre's request | 3 Dec 2026 | none |
 | Ecie | Ecie | 3 Dec 2026 | none |
 
-The gate-month sentence of SD-97 answers the objection of Andre on pull request 25. It is added on 3 December 2026, after the initials of Ecie.
+The gate-month sentence of SD-97 answers the objection of Andre on pull request 25. It is added on 3 December 2026, after the initials that Ecie gave in a comment on that pull request. Andre approves the fixes of both findings, so the row of Andre replaces the objection, and Ecie accepts the new sentence. Ayes records both answers here on 3 December 2026 at their request.
