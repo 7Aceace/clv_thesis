@@ -432,5 +432,5 @@ Answered in the review of pull request 22 (3 December 2026): `stage1 report` wri
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 2 Dec 2026 | none |
-| Ayes | | | |
+| Ayes |  Ayes | 3 Dec 2026 | none |
 | Andre | Andre | 3 Dec 2026 | none |
