@@ -86,6 +86,25 @@ def test_gate_window_is_fixed() -> None:
     )  # fmt: skip
 
 
+@pytest.mark.parametrize(
+    ("first", "last"),
+    [
+        ("2020-01", "2020-12"),
+        ("1997-02", "1998-06"),
+        ("1997-01", "1998-05"),
+        ("1997-01", "1998-07"),
+        ("1997-02", "1998-07"),
+    ],
+)
+def test_gate_months_must_be_the_cdnow_window(first: str, last: str) -> None:
+    """The fixed gate window needs the months January 1997 to June 1998, and no others.
+
+    Basis: 3.2.1.3; Table 3.7 (Calibration and Holdout Windows); SD-97.
+    """
+    with pytest.raises(ValueError, match="1997-01 to 1998-06"):
+        plan_windows(months_info(first, last, tier="gate"), "gate")
+
+
 def test_too_short_and_none_have_no_windows() -> None:
     """A too-short dataset and a dataset of tier none get no split and no cutoff.
 

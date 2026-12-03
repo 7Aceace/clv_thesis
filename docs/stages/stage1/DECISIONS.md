@@ -353,7 +353,7 @@ Ayes recorded each choice below on 2 December 2026, as driver of S1.7 (branch `f
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
 | SD-96 | A skipped adversarial row keeps its calibration at m_1 to the reporting cutoff, with `calib_months = L - 12`, no holdout dates and `skipped_reason = "peak_crosses_holdout_boundary"` | `split.calib_start` and `split.calib_end` are NOT NULL, and a skipped row holds no holdout dates; the reporting calibration is the one the split would start from | `adversarial_plan`; the `split` row | Accepted |
-| SD-97 | For tier `gate`, the cutoff after which rows go to the sealed file is the gate calibration end, 1997-09-30 | Stage 1 SPEC 4.8 seals the CDNOW holdout, 1997-10-01 to 1998-06-30. The last day of m_(L-12) would be 1997-06-30 for L = 18 and would put three calibration months in the sealed file | `plan_windows`; `build_splits`; `assert_rule_s` | Accepted |
+| SD-97 | For tier `gate`, the cutoff after which rows go to the sealed file is the gate calibration end, 1997-09-30. The window is fixed, so a gate dataset whose complete months are not exactly January 1997 to June 1998 is refused before a split or a sealed file is written | Stage 1 SPEC 4.8 seals the CDNOW holdout, 1997-10-01 to 1998-06-30. The last day of m_(L-12) would be 1997-06-30 for L = 18 and would put three calibration months in the sealed file. With other months, the fixed window does not fit the data, and rows can go to the wrong file | `plan_windows`; `build_splits`; `assert_rule_s` | Accepted |
 | SD-98 | When P is undefined, `peak_window_basis` is `{}`: no pair is stored, not even (Dec, Jan) | 3.2.5 defines P over the complete calendar years inside the reporting calibration; with none, a lone (Dec, Jan) average describes a peak the rule never computes | `peak_window`; `split.peak_window_basis` | Accepted |
 | SD-100 | The adversarial row of the main file holds no `n_customers_calib`, `n_new_in_holdout` or `share_x0`; its sealed copy holds the two counts. `assert_rule_s` refuses a main row that holds one | The adversarial calibration can run past the reporting cutoff, so its counts come from sealed occasions. Keeping them empty for every P is one rule with no exception | `build_splits`; `assert_rule_s`; T1.21; T1.22; the S1.9a report, which shows `n/a` | Accepted |
 | SD-101 | The full window of a benchmark cut ends on the last day of the cut, 9 December 2011 for `orii_bench`, not on the last day of m_L | 3.2.5 sets the cut to 9 December 2011 "so that record counts match the published studies", and R5 is off for it (D1.16). The last day of m_L is 30 November 2011 and would leave nine days out of `customer_full` | `build_splits`; Stage 3 benchmark | Accepted |
@@ -383,6 +383,7 @@ Ayes recorded each choice below on 2 December 2026, as driver of S1.7 (branch `f
 | The core check that ties role `benchmark_cut` to its settings (Section 12.3). S1.7 reads the tier, and refuses a benchmark cut without its dates | Ayes | S1.9b |
 | `ensure_key` finds existing customer keys in `order_header` only, which CDNOW leaves empty, so a lost CDNOW key would be replaced without a refusal (SD-28) | Ayes | S1.9b |
 | No step records the sealed file as an artifact of the run | Ayes | S1.9b |
+| `SplitResult.sealed.rows` holds holdout row counts. S1.9b uses them in its checks alone and never logs, prints or reports them (SD-7) | Ayes | S1.9b |
 | T1.27 compares two runs in separate folders, because a rerun in one file keeps the earlier ledger rows (SD-8) | Ayes | S1.9b |
 
 ### 15.6 Sign-off for S1.7
@@ -391,4 +392,6 @@ Ayes recorded each choice below on 2 December 2026, as driver of S1.7 (branch `f
 |---|---|---|---|
 | Ayes | Ayes | 2 Dec 2026 | none |
 | Andre | | | |
-| Ecie | | | |
+| Ecie | Ecie | 3 Dec 2026 | none |
+
+The gate-month sentence of SD-97 answers the objection of Andre on pull request 25. It is added on 3 December 2026, after the initials of Ecie.

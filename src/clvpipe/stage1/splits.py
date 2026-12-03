@@ -123,7 +123,11 @@ class StageOneFrames:
 class SealedSummary:
     """What the sealed file holds, checked while its writer was open.
 
-    Basis: Table 3.13 (Integrity Rules Enforced by the Project Database); D1.6.
+    `rows` counts holdout rows, so no caller logs, prints or reports it (SD-7); it serves the
+    checks of the run alone. `max_dates_ok` is True in every summary: a sealed row dated on or
+    before the cutoff raises `SealedWriteRefused`, and no summary is returned.
+
+    Basis: Table 3.13 (Integrity Rules Enforced by the Project Database); D1.6; SD-7.
     """
 
     rows: dict[str, int]
@@ -653,10 +657,17 @@ def _insert_ledger(
 def _copy_run(source: sqlite3.Connection, target: sqlite3.Connection, run_id: str) -> None:
     """Copy the run row as it stands, so the sealed rows name the run that wrote them.
 
+    The values are read and written by column name, never by position.
+
     Basis: 3.2.11; Table 3.12 (Tables of the Project Database); SD-102.
     """
-    row = source.execute("SELECT * FROM run WHERE run_id = ?", (run_id,)).fetchone()
-    target.execute(f"INSERT INTO run VALUES ({', '.join('?' * len(row))})", row)  # noqa: S608
+    columns = [row[1] for row in target.execute("PRAGMA table_info(run)")]
+    names, marks = ", ".join(columns), ", ".join("?" * len(columns))
+    row = source.execute(
+        f"SELECT {names} FROM run WHERE run_id = ?",  # noqa: S608
+        (run_id,),
+    ).fetchone()
+    target.execute(f"INSERT INTO run ({names}) VALUES ({marks})", row)  # noqa: S608
 
 
 def _count(conn: sqlite3.Connection, table: str, where: str) -> int:
@@ -690,9 +701,10 @@ def _checked_months(months: MonthsInfo, role: str) -> tuple[pd.Period, ...]:
     The months run without a gap from the first to the last complete month; a dataset with no
     complete month has neither and gives no month. The tier comes from S1.5; a tier that
     disagrees with L would give a calibration under twelve months. Tier gate belongs to role
-    gate alone, and tier none to role benchmark_cut alone.
+    gate alone, and tier none to role benchmark_cut alone. The gate window is fixed, so tier
+    gate also needs exactly the months of that window, January 1997 to June 1998.
 
-    Basis: Stage 1 SPEC 4.7; 3.2.5; 3.2.1.3; H-11; SD-75; SD-82.
+    Basis: Stage 1 SPEC 4.7; 3.2.5; 3.2.1.3; H-11; SD-75; SD-82; SD-97.
     """
     first, last = months.first_complete_month, months.last_complete_month
     if (first is None) != (last is None):
@@ -706,6 +718,9 @@ def _checked_months(months: MonthsInfo, role: str) -> tuple[pd.Period, ...]:
         raise ValueError(f"Unknown role {role!r}.")
     if (months.tier == "gate") != (role == "gate"):
         raise ValueError(f"The tier {months.tier!r} with role {role!r}: gate needs both.")
+    gate = tuple(pd.period_range(GATE_CALIBRATION[0], GATE_HOLDOUT[1], freq="M"))
+    if months.tier == "gate" and periods != gate:
+        raise ValueError(f"The gate months are {gate[0]} to {gate[-1]}, not {first} to {last}.")
     if (months.tier == "none") != (role == "benchmark_cut"):
         raise ValueError(f"The tier {months.tier!r} with role {role!r}: none needs both.")
     sized = months.tier in ("long", "short", "too_short")

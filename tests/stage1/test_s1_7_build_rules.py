@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from contextlib import closing
 from dataclasses import replace
 from datetime import date
@@ -332,6 +333,40 @@ def test_gate_takes_occasions_only(data_dirs, make_cfg, fake_git) -> None:
     stray = StageOneFrames(pd.DataFrame(), None, batch.occasions)
     with pytest.raises(IntegrityFailure, match="gate"):
         build(cfg, batch.months, stray, [])
+
+
+def test_wrong_gate_months_write_no_sealed_file(data_dirs, make_cfg, fake_git) -> None:
+    """A gate dataset of other months is refused before a sealed file or a main row is written.
+
+    Its occasions lie inside the months it names, so only the months themselves show the error.
+
+    Basis: 3.2.1.3; 3.2.5; SD-97.
+    """
+    batch = gate_batch([("a", "2020-01-05", 100), ("b", "2020-03-01", 200), ("b", "2020-11-01", 5)])
+    cfg = gate_cfg(make_cfg)
+    months = replace(
+        months_info("2020-01", "2020-12", tier="gate"), coverage_basis=cfg.coverage_basis
+    )
+    with pytest.raises(ValueError, match="1997-01 to 1998-06"):
+        build(cfg, months, StageOneFrames(None, None, batch.occasions), [])
+    assert not paths.sealed_path(cfg).exists()
+    assert _rows(cfg, "SELECT count(*) FROM split") == [(0,)]
+    assert _rows(cfg, "SELECT count(*) FROM orders") == [(0,)]
+
+
+def test_run_row_is_copied_by_column_name() -> None:
+    """The copied run row keeps each value under its own column, whatever the column order.
+
+    Basis: 3.2.11; Table 3.12 (Tables of the Project Database); SD-102.
+    """
+    with closing(sqlite3.connect(":memory:")) as source, closing(sqlite3.connect(":memory:")) as to:
+        source.execute("CREATE TABLE run (run_id TEXT, seed INTEGER, step TEXT, finished_at TEXT)")
+        source.execute("INSERT INTO run (run_id, seed, step) VALUES ('r1', 42, 'run')")
+        source.execute("INSERT INTO run (run_id, seed, step) VALUES ('r2', 43, 'other')")
+        to.execute("CREATE TABLE run (step TEXT, finished_at TEXT, run_id TEXT, seed INTEGER)")
+        splits._copy_run(source, to, "r1")
+        copied = to.execute("SELECT run_id, seed, step, finished_at FROM run").fetchall()
+    assert copied == [("r1", 42, "run", None)]
 
 
 def test_synthetic_export_splits_match_its_coverage(synthetic_cfg, fake_git) -> None:
