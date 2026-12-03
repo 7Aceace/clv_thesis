@@ -232,6 +232,13 @@ def test_t1_02_artifact_accepts_its_five_kinds_and_no_other(main):
         with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
             main.execute(sql, (RUN_ID, kind, f"other_{kind}.bin", "0" * 64))
 
+    # Refused words alone cannot show that no other kind is accepted, so the whole rule of the
+    # column in the built table is compared.
+    built = main.execute("SELECT sql FROM sqlite_master WHERE name = 'artifact'").fetchone()[0]
+    listed = ", ".join(f"'{kind}'" for kind in kinds)
+    rule = f"kind TEXT NOT NULL CHECK (kind IN ({listed})), rel_path TEXT"
+    assert rule in " ".join(built.split())
+
 
 def test_t1_02_non_completed_status_rejected(main):
     with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
