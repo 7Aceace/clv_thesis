@@ -433,4 +433,4 @@ Answered in the review of pull request 22 (3 December 2026): `stage1 report` wri
 |---|---|---|---|
 | Ecie | Ecie | 2 Dec 2026 | none |
 | Ayes | | | |
-| Andre | | | |
+| Andre | Andre | 3 Dec 2026 | none |
