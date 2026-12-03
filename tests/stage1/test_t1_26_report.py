@@ -1,9 +1,10 @@
 """T1.26: the Stage 1 report is aggregate-only, holds no 64-hex string and no customer-level row.
 
-S1.9a tests the writer on main files that each test fills by hand through the schema, because
-the split builder (S1.7) and the Stage 1 runner (S1.9b) are not on main yet. The end-to-end
-synthetic run of T1.26 joins this file with S1.9b. Every value is synthetic; customer keys are
-SHA-256 values of made-up names, so a test can look for them in the output.
+Most tests fill a main file by hand through the schema, so each one controls every row. The
+last two read main files that the split builder (S1.7, `build_splits`) writes from hand-made
+orders, through `tests/helpers/frames.py`. The end-to-end synthetic run of T1.26 joins this file
+with the Stage 1 runner (S1.9b). Every value is synthetic; customer keys are SHA-256 values of
+made-up names, so a test can look for them in the output.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import re
 import sqlite3
 
 import pytest
+from helpers.frames import build_orders, long_orders
 
 from clvpipe.core import db, guard, hashing, paths
 from clvpipe.core.config import DatasetConfig
@@ -394,3 +396,66 @@ def test_t1_26_a_file_before_any_build_gives_empty_sections(synthetic_cfg) -> No
     assert data["splits"] == []
     assert data["counts"]["line_items"] == 0
     assert data["counts"]["first_occasion"] is None
+
+
+# -- main files that the split builder writes (S1.7) -----------------------------------------
+
+
+def _report_of(cfg: DatasetConfig, run_id: str) -> tuple[dict, str]:
+    conn = db.open_main(cfg)
+    try:
+        report.write_report(conn, cfg, run_id=run_id)
+    finally:
+        conn.close()
+    json_text, md_text = _texts(cfg)
+    return json.loads(json_text), md_text
+
+
+def test_t1_26_a_report_on_a_build_of_the_split_builder(synthetic_cfg, fake_git) -> None:
+    result, run_id = build_orders(synthetic_cfg, long_orders(), "2020-01", "2022-12")
+    data, md = _report_of(synthetic_cfg, run_id)
+    conn = db.open_main(synthetic_cfg, readonly=True)
+    try:
+        main_lines = conn.execute("SELECT count(*) FROM line_item").fetchone()[0]
+        sealed_sha = conn.execute(
+            "SELECT sealed_sha256 FROM split WHERE split_id = 'reporting'"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    # The ledger runs R1 to R5, and the raw rows are the rows R1 received.
+    assert [row["seq"] for row in data["cleaning_ledger"]] == [1, 2, 3, 4, 5]
+    assert data["raw_rows"] == data["cleaning_ledger"][0]["rows_in"]
+    # The counts are those of the main file: the line items after the cutoff are sealed.
+    assert data["counts"]["line_items"] == main_lines
+    assert main_lines < data["cleaning_ledger"][-1]["rows_out"]
+    assert result.sealed is not None
+    # The long tier gives three splits; the reporting row names the sealed file by a prefix.
+    by_id = {split["split_id"]: split for split in data["splits"]}
+    assert list(by_id) == ["selection", "reporting", "adversarial"]
+    assert by_id["reporting"]["sealed_sha256_prefix"] == sealed_sha[:12]
+    # The adversarial row holds no counts in the main file (SD-100); the Markdown says n/a.
+    adversarial = by_id["adversarial"]
+    assert (adversarial["n_customers_calib"], adversarial["n_new_in_holdout"]) == (None, None)
+    assert any(line.startswith("| adversarial |") and "n/a" in line for line in md.splitlines())
+    assert not HEX64.search(json.dumps(data)) and not HEX64.search(md)
+
+
+def test_t1_26_a_rerun_of_the_split_builder_reports_its_own_run(synthetic_cfg, fake_git) -> None:
+    _, first = build_orders(synthetic_cfg, long_orders(), "2020-01", "2022-12")
+    _, second = build_orders(synthetic_cfg, long_orders()[:-1], "2020-01", "2022-12")
+    data, _ = _report_of(synthetic_cfg, second)
+    # The file keeps the ledger of both runs (SD-8); the report shows the second one alone.
+    conn = db.open_main(synthetic_cfg, readonly=True)
+    try:
+        runs = dict(
+            conn.execute("SELECT run_id, count(*) FROM cleaning_ledger GROUP BY run_id").fetchall()
+        )
+        raw = dict(conn.execute("SELECT run_id, rows_in FROM cleaning_ledger WHERE seq = 1"))
+    finally:
+        conn.close()
+    assert runs == {first: 5, second: 5}
+    # The second run has one order fewer, so its raw rows tell the two ledgers apart.
+    assert raw[second] == raw[first] - 1
+    assert data["run"]["run_id"] == second
+    assert len(data["cleaning_ledger"]) == 5
+    assert data["raw_rows"] == raw[second]
