@@ -107,6 +107,6 @@ Initials mean the member approves the deviation from G7: five tables now, and si
 
 | Member | Initials | Date | Status or objections |
 |---|---|---|---|
-| Ayes | | | Open |
+| Ayes | Ayes | 4 Dec 2026| none |
 | Andre | | | Open |
 | Ecie | | | Open |
