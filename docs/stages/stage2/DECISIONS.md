@@ -18,7 +18,7 @@ Initials mean the member accepts the S2.1b deviation from the SPEC default in D2
 |---|---|---|---|
 | Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection |
 | Ayes | Ayes | 4 Dec 2026 | none |
-| Andre | | | |
+| Andre | Andre | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection |
 
 ## S2.1c: the CDNOW gate (3 December 2026)
 
@@ -91,7 +91,7 @@ Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S
 | # | Decision | Why | Status |
 |---|---|---|---|
 | R1 | `customer_full_features` and two nullable columns of `model_param`, `r_hat` and `ess_bulk` (one value per parameter), go into `stage2.sql` with the six tables, before S1.9b saves the CDNOW file for the recorded gate run. Proposed columns of `customer_full_features`: those of the sealed `customer_full`, namely `customer_key` (key), `x`, `recency_conv`, `frequency_conv`, `monetary_conv` and `run_id`; they become final with the six tables | Any later change to `stage2.sql` makes files built before it refuse writing (`SchemaDriftError` in `core/db.py`), and a frozen file must not be rebuilt. The rows come later: `customer_full_features` in S2.6, `r_hat` and `ess_bulk` in S2.7 | Ayes proposes; Andre agrees (pull request 26, 4 Dec 2026); Ecie open |
-| R2 | `customer_full_features` stays empty until the dataset's `freeze` row exists. A trigger in `stage2.sql` refuses a row before that | Rule S (Master Specification): until a `freeze` row exists, the main file holds nothing derived from an occasion dated after the reporting cutoff. `customer_full` covers the full window, so its copy is such data, and it stays in the sealed file until the freeze (D1.6). After the freeze, Rule S allows the copy, as it allows the reporting-origin metrics (Stage 2 SPEC 4.6). S2.6 reads `customer_full` only through `stage2.holdout.read_customer_full()`, which needs the freeze row and a matching hash (SPEC 4.8). Open: a too-short dataset and `orii_bench` keep `customer_full` in the main file (D1.6), so S2.6 decides whether they need the copy | Andre asks (pull request 26, 4 Dec 2026); Ayes agrees (4 Dec 2026); Ecie open |
+| R2 | `customer_full_features` stays empty until the dataset's `freeze` row exists. A trigger in `stage2.sql` refuses a row before that | Rule S (Master Specification): until a `freeze` row exists, the main file holds nothing derived from an occasion dated after the reporting cutoff. `customer_full` covers the full window, so its copy is such data, and it stays in the sealed file until the freeze (D1.6). After the freeze, Rule S allows the copy, as it allows the reporting-origin metrics (Stage 2 SPEC 4.6). S2.6 reads `customer_full` only through `stage2.holdout.read_customer_full()`, which needs the freeze row and a matching hash (SPEC 4.8). Open: a too-short dataset and `orii_bench` keep `customer_full` in the main file (D1.6), so S2.6 decides whether they need the copy | Andre asks (pull request 26, 4 Dec 2026); Ayes agrees (4 Dec 2026); Andre agrees (4 Dec 2026), with S2.6 deciding whether those datasets need the copy; Ecie open |
 
 ### Sign-off for S2.1c
 
@@ -100,14 +100,14 @@ Initials mean the member accepts decisions 1 to 22 and the R check.
 | Member | Initials | Date | Status or objections (numbers) |
 |---|---|---|---|
 | Ayes | Ayes | 3 Dec 2026; new wording of 10 and 18 on 4 Dec 2026 | none |
-| Andre | | | Agrees to 11, 15, 20, 21 and 22, if "match" means comparison with the current values and code, and agrees to the S2.1c plan. Both by message through Ayes, 3 Dec 2026. Finds no reason to reject the reviewed changes; did not rerun the 14 R runs (pull request 26, 4 Dec 2026). Own initials to follow |
+| Andre | Andre | 4 Dec 2026 | Accepts decisions 1 to 22 and the R check. Did not independently rerun the 14 R path-error runs (pull request 26, 4 Dec 2026) |
 
 Initials mean the member accepts G1 to G7.
 
 | Member | Initials | Date | Status or objections (numbers) |
 |---|---|---|---|
 | Ayes | Ayes | 3 Dec 2026 | none |
-| Andre | | | No unconditional acceptance while the deviation from G7 and the D2.12 sign-off are open (pull request 26, 4 Dec 2026). Own initials to follow |
+| Andre | Andre | 4 Dec 2026 | Agrees to G1 to G7; the D2.12 and six-table deviation approvals are recorded with their conditions |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | none |
 
 Initials mean the member approves the deviation from G7: five tables now, and six before Stage 1 saves the CDNOW file for the recorded gate run.
@@ -115,5 +115,5 @@ Initials mean the member approves the deviation from G7: five tables now, and si
 | Member | Initials | Date | Status or objections |
 |---|---|---|---|
 | Ayes | Ayes | 4 Dec 2026 | none |
-| Andre | | | Chooses five tables now, with the firm condition (pull request 26, 4 Dec 2026). Own initials to follow |
-| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: the six tables go in before S1.9b saves the CDNOW file for the recorded gate run; a checklist item or a test enforces it; Andre's question on `customer_full_features` gets an answer |
+| Andre | Andre | 4 Dec 2026 | Approves five tables now; the six tables, `customer_full_features`, `r_hat` and `ess_bulk` go into `stage2.sql` before S1.9b saves the CDNOW file for the recorded gate run. `customer_full_features` stays empty until a freeze row exists, enforced by a trigger; S2.6 decides whether too-short datasets and `orii_bench` need the copy |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Conditions recorded: the six tables and R1 go in before S1.9b saves the CDNOW file for the recorded gate run (Stage 2 checklist); Andre's question on `customer_full_features` is answered by R1 and R2 |
