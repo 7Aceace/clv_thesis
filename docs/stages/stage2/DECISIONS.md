@@ -37,7 +37,7 @@ Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S
 | 7 | Must each Python fit be marked converged? | Yes | A close number from a failed fit proves nothing |
 | 8 | What identifies a `gate_check` row? | `fit_id, param`, with `log_lik` as one of the parameters. `model_fit` and `model_param` come first | Table 3.12 |
 | 9 | May a Stage 2 table link to the `split` table? | No. It stores `split_id` as plain text that the code checks | With the link, a Stage 1 rerun fails (tested) |
-| 10 | Who owns `stage2.sql`? (H-21) | Ayes. All defense tables go in together, after Andre sends the columns of the other tables | A table that is added later makes a used file refuse to open for writing (tested) |
+| 10 | Who owns `stage2.sql`? (H-21) | Ayes. All defense tables go in together, after Andre sends the columns of the other tables. If the columns are late, Ayes adds only the gate tables. The CDNOW file is then rebuilt and the gate runs again, which is safe only until the first dataset is frozen | A table that is added later makes a used file refuse to open for writing (tested) |
 | 11 | May a pass come from uncommitted code? | No. The pass saves its exact commit as a record. A hash of the relevant code decides if it is still valid: all of `core/` and `stage1/`, the package file, the gate and fit files of `stage2/`, and `cdnow.yaml`. Only `defense-50` needs the exact commit. The gate refuses CDNOW data built by older Stage 1 code | The newest run alone does not prove the current code. A change in a document does not force a rerun |
 | 12 | What are the two new errors? | `GateRefused` (exit 3) and `GateFailed` (exit 4) | Two drafts used different names |
 | 13 | What if the CDNOW file or its `gate` rows are missing? | Stop before the run starts and create nothing: `MainFileMissing` for no file, `IntegrityFailure` for no rows | Otherwise the run leaves an empty file behind |
@@ -45,7 +45,7 @@ Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S
 | 15 | Can saved gate rows be changed? | No. The database blocks edits, deletes and replacements. A pass needs all 30 rows and can go only to the newest gate run | A saved result stays true |
 | 16 | Where does T2.05 get its data? | It builds CDNOW in a temporary folder | The test needs S1.7 only, not S1.9b |
 | 17 | Is T2.05 marked `slow`? | Yes | The four fits take about 76 seconds; the limit is 60 |
-| 18 | What if the gap equals the limit? | It passes. No test checks exactly 1% | Rounding can push an exact tie either way |
+| 18 | What if the gap equals the limit? | It passes. One test proves it with made-up numbers that a computer stores exactly. No test checks exactly 1% of a published number | Rounding can push an exact tie with a published number either way |
 | 19 | Who checks the second copy of `stage2.sql`? | One Stage 2 test compares the two files | `core/db.py` stays unchanged |
 | 20 | Is the hash of `published.yaml` saved? | Yes, with the gate run. The pass stops counting if the published values change | It shows which published numbers were used |
 | 21 | What if Stage 1 runs again on CDNOW? | Run the gate again. The old pass stays in the file and stops counting, because each gate run stores the Stage 1 run it used | Without this rule the old pass is still accepted, even when the data changed (tested) |
@@ -81,9 +81,10 @@ Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S
 | Item | What S2.1c does | Why |
 |---|---|---|
 | Where the code hash is saved | In `gate_attempt`. `gate_pass` points to it by `attempt_id` | The seven values are saved before the fits start, and a failed run has them too |
-| G7 and decision 10 | Only the gate tables and the two fit tables are in `stage2.sql`. The other defense tables wait for their columns from Andre | The columns are not confirmed. The plan allows this; the cost is one rebuild of the CDNOW file and one new gate run |
+| G7 and decision 10 | Five of the 11 defense tables are in `stage2.sql`: `model_fit`, `model_param`, `gate_check`, `gate_attempt` and `gate_pass`. Six wait for their columns: `independence_check`, `forecast`, `validation_metric`, `classification_metric`, `freeze` and `seasonality_gap` | This is the late-columns case of decision 10. `gate_check` needs the two fit tables (decision 8). G7 has no such case, so this is a deviation from G7. It is open until all three members approve it in the table below. Proposed condition: the six tables go in before Stage 1 saves the CDNOW file for the recorded gate run (S1.9b). Nothing then needs a rebuild |
 | One more label | `model_fit.label` also accepts `gate` | The six fits of the gate are neither research fits nor deployment fits |
 | Name of the R result | `btydplus_cdnow.txt`, not `.csv`. The content is the same comma-separated text | `.gitignore` and the commit check refuse `.csv` files (CONTRIBUTING rule 1). Ayes decided this on 3 December 2026; Andre's answer is not recorded yet |
+| Text of decisions 10 and 18 | Changed after the review of 3 December 2026 | Decision 10 gets its late-columns case, which the shared decision document already holds. Decision 18 names its new test. Both rules stay the same |
 
 ### Sign-off for S2.1c
 
@@ -101,3 +102,11 @@ Initials mean the member accepts G1 to G7.
 | Ayes | Ayes | 3 Dec 2026 | none |
 | Andre | | | Assumed agreed for planning. Own initials to follow |
 | Ecie | | | Assumed agreed for planning. Own initials to follow |
+
+Initials mean the member approves the deviation from G7: five tables now, and six before Stage 1 saves the CDNOW file for the recorded gate run.
+
+| Member | Initials | Date | Status or objections |
+|---|---|---|---|
+| Ayes | | | Open |
+| Andre | | | Open |
+| Ecie | | | Open |

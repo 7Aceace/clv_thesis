@@ -17,7 +17,7 @@ ZERO_REPEAT <- 1411L
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) != 2) {
-  stop("usage: Rscript scripts/btydplus_check.R <CDNOW_sample.txt> <result.csv>", call. = FALSE)
+  stop("usage: Rscript scripts/btydplus_check.R <CDNOW_sample.txt> <result.txt>", call. = FALSE)
 }
 source_file <- args[1]
 result_file <- args[2]
@@ -27,6 +27,13 @@ for (package in c("BTYD", "BTYDplus")) {
   }
 }
 
+# R puts the path of a file in its own errors and warnings. Every step that opens a file runs
+# in here, so a problem stops the script with a fixed text that holds no path.
+without_path <- function(step, message) {
+  stop_here <- function(condition) stop(message, call. = FALSE)
+  tryCatch(step, warning = stop_here, error = stop_here)
+}
+
 sha256 <- function(path) {
   if (exists("sha256sum", envir = asNamespace("tools"), inherits = FALSE)) {
     return(unname(get("sha256sum", envir = asNamespace("tools"))(path)))
@@ -34,12 +41,23 @@ sha256 <- function(path) {
   if (requireNamespace("digest", quietly = TRUE)) {
     return(digest::digest(file = path, algo = "sha256"))
   }
-  sub(" .*$", "", system2("sha256sum", shQuote(path), stdout = TRUE))
+  value <- sub(" .*$", "", system2("sha256sum", shQuote(path), stdout = TRUE, stderr = FALSE))
+  if (!identical(grepl("^[0-9a-f]{64}$", value), TRUE)) stop("no SHA-256")
+  value
+}
+
+save_result <- function(lines, path) {
+  connection <- file(path, open = "wb")   # binary, so every system writes LF
+  on.exit(try(close(connection), silent = TRUE))
+  writeLines(lines, connection, sep = "\n")
+  flush(connection)
 }
 
 # The sample has five columns: two customer numbers, the date, the units and the value. The
 # second number is the customer of the 1/10th sample.
-raw <- read.table(source_file, colClasses = "character")
+raw <- without_path(
+  read.table(source_file, colClasses = "character"), "the CDNOW sample cannot be read"
+)
 if (ncol(raw) != 5) stop("the CDNOW sample must have five columns", call. = FALSE)
 elog <- data.frame(cust = raw[[2]], date = as.Date(raw[[3]], format = "%Y%m%d"))
 if (anyNA(elog$date)) stop("a date cannot be read", call. = FALSE)
@@ -81,11 +99,12 @@ for (again in 1:2) {
 if (bgnbd[1] != 1) stop("k must be 1 for BG/NBD", call. = FALSE)
 bgnbd_ll <- BTYDplus::bgcnbd.cbs.LL(bgnbd, cbs)
 
+raw_sha256 <- without_path(sha256(source_file), "the CDNOW sample has no SHA-256")
 number <- function(value) sprintf("%.17g", value)
 line <- function(section, model, name, value) paste(section, model, name, value, sep = ",")
 lines <- c(
   "section,model,name,value",
-  line("meta", "", "raw_sha256", sha256(source_file)),
+  line("meta", "", "raw_sha256", raw_sha256),
   line("meta", "", "customers", customers),
   line("meta", "", "zero_repeat", zero_repeat),
   line("meta", "", "R", paste(R.version$major, R.version$minor, sep = ".")),
@@ -96,7 +115,5 @@ lines <- c(
   line("estimate", "bg_nbd", c("r", "alpha", "a", "b"), number(bgnbd[2:5])),
   line("estimate", "bg_nbd", "log_lik", number(bgnbd_ll))
 )
-connection <- file(result_file, open = "wb")   # binary, so every system writes LF
-writeLines(lines, connection, sep = "\n")
-close(connection)
+without_path(save_result(lines, result_file), "the result cannot be written")
 cat(lines, sep = "\n")

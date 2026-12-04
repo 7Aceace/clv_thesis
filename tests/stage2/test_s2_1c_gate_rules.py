@@ -2,7 +2,7 @@
 
 Every test uses made-up numbers in a temporary Git repository and a temporary data folder.
 
-Basis: decisions 4, 7, 9, 11, 13, 14, 15, 19, 21 and 22 of S2.1c.
+Basis: decisions 4, 7, 9, 11, 13, 14, 15, 18, 19, 21 and 22 of S2.1c.
 """
 
 from __future__ import annotations
@@ -10,13 +10,15 @@ from __future__ import annotations
 import ast
 import hashlib
 import importlib.metadata
+import math
 import sqlite3
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from helpers.gate import OTHER_PURCHASES, REPO, GateWorld, exact_fits, make_world
+import yaml
+from helpers.gate import OTHER_PURCHASES, PARAMS, REPO, GateWorld, exact_fits, make_world
 
 from clvpipe.core import cli, db, registry
 from clvpipe.core.errors import GateFailed, GateRefused, IntegrityFailure, MainFileMissing
@@ -112,6 +114,51 @@ def test_s2_1c_a_fit_that_did_not_converge_fails_the_gate(world, index) -> None:
 
     assert world.query("SELECT count(*), sum(passed) FROM gate_check") == [(30, 30)]
     assert world.count("gate_pass") == 0
+
+
+# The limits
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_s2_1c_a_difference_equal_to_the_limit_passes(world, side) -> None:
+    # Made-up values that a computer stores exactly, so no rounding decides the answer: a
+    # published 4.0 with a limit of 25%, and a log-likelihood of -8.0 with a limit of 0.5.
+    path = world.config_dir / "constants" / "published.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    content["cdnow"].update(parameter_tolerance_relative=0.25, log_lik_tolerance=0.5)
+    for model, names in PARAMS.items():
+        content["cdnow"][model].update(dict.fromkeys(names, 4.0), log_lik=-8.0)
+    path.write_text(yaml.safe_dump(content), encoding="utf-8", newline="\n")
+
+    def run(value: float, loglik: float) -> None:
+        estimates = {
+            ("estimate", model, name): repr(loglik if name == "log_lik" else value)
+            for model, names in PARAMS.items()
+            for name in (*names, "log_lik")
+        }
+        world.write_btydplus(estimates)
+        world.commit()
+        world.use_fits(
+            [
+                replace(fit, params=dict.fromkeys(fit.params, value), loglik=loglik)
+                for fit in exact_fits(world.published)
+            ]
+        )
+        world.run()
+
+    value, loglik = 4.0 + side * 1.0, -8.0 + side * 0.5
+    run(value, loglik)
+    assert world.query(
+        "SELECT tolerance_kind, difference, count(*), sum(passed) FROM gate_check"
+        " GROUP BY tolerance_kind, difference ORDER BY tolerance_kind"
+    ) == [("absolute", side * 0.5, 6, 6), ("relative", side * 1.0, 24, 24)]
+    assert world.count("gate_pass") == 1
+
+    beyond = side * math.inf
+    with pytest.raises(GateFailed):
+        run(math.nextafter(value, beyond), math.nextafter(loglik, beyond))
+    assert world.query("SELECT count(*), sum(passed) FROM gate_check") == [(60, 30)]
+    assert world.count("gate_pass") == 1
 
 
 # The tables
