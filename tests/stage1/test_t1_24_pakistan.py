@@ -11,6 +11,7 @@ a message when the file is absent.
 
 from __future__ import annotations
 
+import importlib.util
 import logging
 import shutil
 from datetime import date
@@ -327,6 +328,29 @@ def test_t1_24_the_observed_dates_give_the_split_that_s1_7_builds() -> None:
     header = pd.DataFrame({"order_date": [f"{p}-15" for p in calib]})
     peak = splits.peak_window(header, calib)
     assert (peak.pair, peak.basis, peak.reason) == (None, {}, splits.NO_COMPLETE_YEAR)
+
+
+def test_t1_24_a_missing_public_file_skips_without_the_home_path(data_dirs) -> None:
+    # SD-106: the skip message names the file inside the data folder, never the full path,
+    # whose home folder holds the username. The conftest is loaded from its file, so the test
+    # does not depend on the module name pytest gives it.
+    spec = importlib.util.spec_from_file_location(
+        "stage1_conftest_under_test", Path(__file__).with_name("conftest.py")
+    )
+    assert spec is not None and spec.loader is not None
+    conftest = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(conftest)
+    missing = Path.home() / "no-such-data-folder" / conftest.PAKISTAN_SOURCE
+
+    with pytest.raises(pytest.skip.Exception) as caught:
+        conftest._place(missing, conftest.PAKISTAN_SOURCE, data_dirs, "The Pakistan dataset")
+
+    reason = caught.value.msg
+    assert reason == (
+        f"The Pakistan dataset is not downloaded: {conftest.PAKISTAN_SOURCE} under the data"
+        " folder (CLV_DATA_DIR, default ~/thesis-data)"
+    )
+    assert str(Path.home()) not in reason
 
 
 @pytest.mark.public_data

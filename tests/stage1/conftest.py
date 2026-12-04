@@ -4,7 +4,8 @@
 folder of `data_dirs`, linked or copied, so the dataset key is written there and never beside
 the real file. T1.23 and T1.25 read the Online Retail II workbook, and T1.24 the Pakistan CSV,
 under the marker `public_data`; without the file they skip with a message, as CONTRIBUTING
-Section 5 asks.
+Section 5 asks. The message names the file by its path inside the data folder, never by its
+full path, which holds the home folder and so the machine's username (SD-106).
 """
 
 from __future__ import annotations
@@ -23,9 +24,16 @@ PAKISTAN_REAL = _DATA_DIR / PAKISTAN_SOURCE
 
 
 def _place(real: Path, source: str, data_dirs, name: str) -> Path:
-    """Link or copy a downloaded public file into the temporary data folder, or skip."""
+    """Link or copy a downloaded public file into the temporary data folder, or skip.
+
+    The skip message gives `source`, the path inside the data folder, and not `real`, whose
+    home folder holds the username (SD-106; CONTRIBUTING Section 5).
+    """
     if not real.is_file():
-        pytest.skip(f"{name} is not downloaded: {real}")
+        pytest.skip(
+            f"{name} is not downloaded: {source} under the data folder"
+            " (CLV_DATA_DIR, default ~/thesis-data)"
+        )
     target = data_dirs.data / source
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
