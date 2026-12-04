@@ -1,9 +1,9 @@
-﻿# Stage 2 decisions for S2.1
+# Stage 2 decisions
 
 | Item | Choice | Why | Status |
 |---|---|---|---|
 | H-17 API | Public likelihood and forecast functions use the Stage 1 calibration names `x`, `t_x` and `t_cal`; `fit_mle` accepts the same keys and lives in `stage2.likelihoods` | The S2.1c gate consumes the `customer_calib` frame | Agreed 29 November 2026 |
-| D2.1 CDNOW gate tolerances | MAP and MLE parameters are accepted at relative tolerance `1%`; independent log-likelihood values are accepted at absolute tolerance `0.5` | `config/constants/published.yaml` records the settled gate thresholds and uses manuscript Â§3.2.1.3 | Closed 2 December 2026 |
+| D2.1 CDNOW gate tolerances | MAP and MLE parameters are accepted at relative tolerance `1%`; independent log-likelihood values are accepted at absolute tolerance `0.5` | `config/constants/published.yaml` records the settled gate thresholds and uses manuscript §3.2.1.3 | Closed 2 December 2026 |
 | D2.2 Estimation method (C-23) | MAP under `HalfFlat` priors (equal to MLE) for the gate, research fits, selection and reporting by 4 December. MCMC with the same priors for the frozen model in S2.7, falling back to the library defaults with a sensitivity note if sampling fails | Meets the defense schedule, keeps the point estimates comparable with BTYDplus, and still delivers the credible intervals Section 3.2.4 promises | Closed 2 December 2026 |
 | D2.12 Convergence and multiple starts | SPEC default: five starts per MAP fit (default start plus four from seeded perturbations); keep the highest LL; if no start converges, mark the model non-converged and exclude it from selection for that split. S2.1b keeps the exclusion rule: `converged` is `False` when the kept start fails the check below, and S2.3b excludes such a model (H-22). **S2.1b deviation, open for sign-off (sign-off table below):** `fit_map` and `fit_mle` take the starts from the caller, and the CDNOW gate passes five fixed starts; seeded perturbation of the default start arrives with S2.2. `fit_map` forwards each start as `map_kwargs={"initvals": start}`, keeps the highest-LL start whatever its status, and records for each start the maximum absolute gradient of the independent mean log-likelihood in log parameters. A start has succeeded when that gradient is below `1e-4`; this is the threshold the code uses, and `converged` comes from it. `fit_mle` keeps the highest-LL start among those that converged under L-BFGS-B, and the highest-LL finite start when none did; the two selection rules differ as they stand, and S2.2 aligns them or records why not | Pareto/NBD likelihoods are flat near the maximum (Section 3.2.2.2) and can stall; several starts protect the gate while keeping per-start optimizer evidence | Pending group sign-off |
 | H-18 fit API | `build(model, data, priors)` builds a model with the supplied per-parameter priors; `fit_mle` supports `pareto_nbd`, `bg_nbd` and `mbg_nbd`, while `fit_map` supports `pareto_nbd` and `bg_nbd` using the shared `_gate_model()` and `HalfFlat` priors. Parameter keys match `published.yaml`; every fit result includes `params`, `loglik`, `converged` and per-start records. MAP reports the independent log-likelihood at its returned highest-LL point, with gradient and status evidence for every start | A shared build interface lets later research fits use the same model implementation as the gate | Agreed 2 December 2026 |
@@ -16,6 +16,104 @@ Initials mean the member accepts the S2.1b deviation from the SPEC default in D2
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ecie | | | |
-| Ayes | | | |
-| Andre | | | |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection |
+| Ayes | Ayes | 4 Dec 2026 | none |
+| Andre | Andre | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection |
+
+## S2.1c: the CDNOW gate (3 December 2026)
+
+Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S2.1c". The sign-off table at the end of this section shows who agrees.
+
+### Decisions of Ayes and Andre
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Where does `require_gate` live? (H-19, K-5) | In `gate.py`. The fit command of S2.2 calls it first | A change in `fit.py` cancels the saved pass |
+| 2 | Where does the gate get its data? (H-20) | From the saved CDNOW file, split `gate` | The check runs on the same data that Stage 1 saves |
+| 3 | Which datasets does it block? | Every dataset except CDNOW, synthetic too. Tests make a pass in their own temporary folder | The SPEC says "any non-CDNOW dataset" |
+| 4 | How do two files make one code hash? (H-19, K-6) | Read Windows line endings as Linux ones, hash each file, then hash the sorted list of paths and hashes | Windows and Linux give the same hash |
+| 5 | Which rows must pass? (K-7) | All 30: 10 from MAP, 10 from `fit_mle`, 10 from R | MAP and R are the two checks of the thesis; `fit_mle` is the extra one |
+| 6 | Which starting points? | The five fixed ones of D2.12, kept in `gate.py` | They match `main`, and `fit.py` does not change |
+| 7 | Must each Python fit be marked converged? | Yes | A close number from a failed fit proves nothing |
+| 8 | What identifies a `gate_check` row? | `fit_id, param`, with `log_lik` as one of the parameters. `model_fit` and `model_param` come first | Table 3.12 |
+| 9 | May a Stage 2 table link to the `split` table? | No. It stores `split_id` as plain text that the code checks | With the link, a Stage 1 rerun fails (tested) |
+| 10 | Who owns `stage2.sql`? (H-21) | Ayes. All defense tables go in together, after Andre sends the columns of the other tables. If the columns are late, Ayes adds only the gate tables. The CDNOW file is then rebuilt and the gate runs again, which is safe only until the first dataset is frozen | A table that is added later makes a used file refuse to open for writing (tested) |
+| 11 | May a pass come from uncommitted code? | No. The pass saves its exact commit as a record. A hash of the relevant code decides if it is still valid: all of `core/` and `stage1/`, the package file, the gate and fit files of `stage2/`, and `cdnow.yaml`. Only `defense-50` needs the exact commit. The gate refuses CDNOW data built by older Stage 1 code | The newest run alone does not prove the current code. A change in a document does not force a rerun |
+| 12 | What are the two new errors? | `GateRefused` (exit 3) and `GateFailed` (exit 4) | Two drafts used different names |
+| 13 | What if the CDNOW file or its `gate` rows are missing? | Stop before the run starts and create nothing: `MainFileMissing` for no file, `IntegrityFailure` for no rows | Otherwise the run leaves an empty file behind |
+| 14 | What if the CDNOW file has no Stage 2 tables? | `GateRefused`, with the text "no pass recorded" | It is clearer than a database error |
+| 15 | Can saved gate rows be changed? | No. The database blocks edits, deletes and replacements. A pass needs all 30 rows and can go only to the newest gate run | A saved result stays true |
+| 16 | Where does T2.05 get its data? | It builds CDNOW in a temporary folder | The test needs S1.7 only, not S1.9b |
+| 17 | Is T2.05 marked `slow`? | Yes | The four fits take about 76 seconds; the limit is 60 |
+| 18 | What if the gap equals the limit? | It passes. One test proves it with made-up numbers that a computer stores exactly. No test checks exactly 1% of a published number | Rounding can push an exact tie with a published number either way |
+| 19 | Who checks the second copy of `stage2.sql`? | One Stage 2 test compares the two files | `core/db.py` stays unchanged |
+| 20 | Is the hash of `published.yaml` saved? | Yes, with the gate run. The pass stops counting if the published values change | It shows which published numbers were used |
+| 21 | What if Stage 1 runs again on CDNOW? | Run the gate again. The old pass stays in the file and stops counting, because each gate run stores the Stage 1 run it used | Without this rule the old pass is still accepted, even when the data changed (tested) |
+| 22 | Which pass counts? | Only the newest gate run. If it failed, stopped or is still running, no older pass counts. Seven values are worked out again from the current files and data, and must equal the saved ones: model code, relevant code, published values, R result, library versions, Stage 1 run, CDNOW numbers. Each fit on another dataset saves which pass allowed it | The rule refuses the old pass in every change and failure case tested |
+
+### The R check (BTYDplus)
+
+| Item | Decision | Why |
+|---|---|---|
+| How it runs | Once, in R, outside the Python environment. The gate only reads the saved result. `environment.yml` and the lock file stay unchanged | The gate needs no R on the other laptops |
+| Who | Ayes writes the script and Andre reviews it | Andre wrote `fit_mle`, so another person writes the check |
+| Where | Script: `scripts/btydplus_check.R`. Result: `config/constants/btydplus_cdnow.txt`, in Git | Every laptop and the online checks can read the result |
+| Functions | Pareto/NBD: `BTYD::pnbd.EstimateParameters`. BG/NBD: `BTYDplus::bgcnbd.EstimateParameters(k = 1)` | BTYDplus has no maximum-likelihood fit of Pareto/NBD; its own CDNOW demo uses BTYD |
+| What the result holds | 10 numbers, the R and package versions, the raw-file hash and the two counts (2,357 and 1,411) | The gate refuses a result that is missing, incomplete or from another input |
+| Limits | Those of D2.1: 1% for a parameter and 0.5 for a log-likelihood | Same limits for all 30 numbers |
+| Tests | T2.28 moves from S2.7 to S2.1c, and `test_t2_05_gate_refuses_without_btydplus_result` is new | The check belongs to the gate |
+| Stays in S2.7 | The R run on Online Retail II, and the sampling intervals | Neither is part of the CDNOW gate |
+
+### Group decisions that S2.1c follows
+
+| # | Decision |
+|---|---|
+| G1 | BTYDplus, with BTYD for Pareto/NBD, is the second check of the gate and counts toward the pass (thesis, PDF p. 77) |
+| G2 | The thesis wording becomes "BTYDplus together with BTYD" in 3.2.1.3, 3.2.4 and 3.2.11; the spelling "BYTDplus" and the BG/NBD log-likelihood (-9582.4, not -9682.4; C-01) are fixed |
+| G3 | Ayes does the R check in S2.1c, and Andre reviews it |
+| G4 | The gate uses the five fixed starting points; seeded ones come with S2.2 (D2.12) |
+| G5 | The limits 1% and 0.5 and MAP under flat priors stand (D2.1, D2.2) |
+| G6 | `gate_pass` is an addition to Table 3.12. S2.1c adds `gate_attempt` beside it, for decision 22 |
+| G7 | Ayes adds all Stage 2 defense tables at once (H-21) |
+
+### Differences to know
+
+| Item | What S2.1c does | Why |
+|---|---|---|
+| Where the code hash is saved | In `gate_attempt`. `gate_pass` points to it by `attempt_id` | The seven values are saved before the fits start, and a failed run has them too |
+| G7 and decision 10 | Five of the 11 defense tables are in `stage2.sql`: `model_fit`, `model_param`, `gate_check`, `gate_attempt` and `gate_pass`. Six wait for final columns. Andre proposes columns for `independence_check`, `forecast`, `validation_metric` and `classification_metric` (pull request 26, 3 December 2026). Ayes still proposes `freeze` and `seasonality_gap`. Andre also asks when `customer_full_features` comes | This is the late-columns case of decision 10. `gate_check` needs the two fit tables (decision 8). G7 has no such case, so this is a deviation from G7. It is open until all three members approve it in the table below. Firm condition (Andre, 4 December 2026): the six tables go in before Stage 1 saves the CDNOW file for the recorded gate run (S1.9b). Nothing then needs a rebuild |
+| One more label | `model_fit.label` also accepts `gate` | The six fits of the gate are neither research fits nor deployment fits |
+| Name of the R result | `btydplus_cdnow.txt`, not `.csv`. The content is the same comma-separated text | `.gitignore` and the commit check refuse `.csv` files (CONTRIBUTING rule 1). Ayes decided this on 3 December 2026, and Andre accepts it (pull request 26, 4 December 2026) |
+| Text of decisions 10 and 18 | Changed after the review of 3 December 2026 | Decision 10 gets its late-columns case, which the shared decision document already holds. Decision 18 names its new test. Both rules stay the same |
+
+### Added after the review of pull request 26 (4 December 2026)
+
+| # | Decision | Why | Status |
+|---|---|---|---|
+| R1 | `customer_full_features` and two nullable columns of `model_param`, `r_hat` and `ess_bulk` (one value per parameter), go into `stage2.sql` with the six tables, before S1.9b saves the CDNOW file for the recorded gate run. Proposed columns of `customer_full_features`: those of the sealed `customer_full`, namely `customer_key` (key), `x`, `recency_conv`, `frequency_conv`, `monetary_conv` and `run_id`; they become final with the six tables | Any later change to `stage2.sql` makes files built before it refuse writing (`SchemaDriftError` in `core/db.py`), and a frozen file must not be rebuilt. The rows come later: `customer_full_features` in S2.6, `r_hat` and `ess_bulk` in S2.7 | Ayes proposes; Andre agrees (pull request 26, 4 Dec 2026); Ecie agrees, filled in by Ayes at Ecie's request (pull request 26, 4 Dec 2026) |
+| R2 | `customer_full_features` stays empty until the dataset's `freeze` row exists. A trigger in `stage2.sql` refuses a row before that | Rule S (Master Specification): until a `freeze` row exists, the main file holds nothing derived from an occasion dated after the reporting cutoff. `customer_full` covers the full window, so its copy is such data, and it stays in the sealed file until the freeze (D1.6). After the freeze, Rule S allows the copy, as it allows the reporting-origin metrics (Stage 2 SPEC 4.6). S2.6 reads `customer_full` only through `stage2.holdout.read_customer_full()`, which needs the freeze row and a matching hash (SPEC 4.8). A too-short dataset and `orii_bench` keep `customer_full` in the main file (D1.6), so S2.6 decides whether they need the copy and records the answer here | Andre asks (pull request 26, 4 Dec 2026); Ayes agrees (4 Dec 2026); Andre agrees (4 Dec 2026), with S2.6 deciding whether those datasets need the copy; Ecie agrees with the same condition, filled in by Ayes at Ecie's request (pull request 26, 4 Dec 2026) |
+
+### Sign-off for S2.1c
+
+Initials mean the member accepts decisions 1 to 22 and the R check.
+
+| Member | Initials | Date | Status or objections (numbers) |
+|---|---|---|---|
+| Ayes | Ayes | 3 Dec 2026; new wording of 10 and 18 on 4 Dec 2026 | none |
+| Andre | Andre | 4 Dec 2026 | Accepts decisions 1 to 22 and the R check. Did not independently rerun the 14 R path-error runs (pull request 26, 4 Dec 2026) |
+
+Initials mean the member accepts G1 to G7.
+
+| Member | Initials | Date | Status or objections (numbers) |
+|---|---|---|---|
+| Ayes | Ayes | 3 Dec 2026 | none |
+| Andre | Andre | 4 Dec 2026 | Agrees to G1 to G7; the D2.12 and six-table deviation approvals are recorded with their conditions |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | none |
+
+Initials mean the member approves the deviation from G7: five tables now, and six before Stage 1 saves the CDNOW file for the recorded gate run.
+
+| Member | Initials | Date | Status or objections |
+|---|---|---|---|
+| Ayes | Ayes | 4 Dec 2026 | none |
+| Andre | Andre | 4 Dec 2026 | Approves five tables now; the six tables, `customer_full_features`, `r_hat` and `ess_bulk` go into `stage2.sql` before S1.9b saves the CDNOW file for the recorded gate run. `customer_full_features` stays empty until a freeze row exists, enforced by a trigger; S2.6 decides whether too-short datasets and `orii_bench` need the copy |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Conditions recorded: the six tables and R1 go in before S1.9b saves the CDNOW file for the recorded gate run (Stage 2 checklist); Andre's question on `customer_full_features` is answered by R1 and R2 |
