@@ -14,7 +14,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 
 - [ ] T2.01 to T2.06 written first, then passing
 - [ ] python -m clvpipe stage2 gate --dataset cdnow prints the full table with pass marks
-- [ ] The six other defense tables are in stage2.sql before S1.9b saves the CDNOW file for the recorded gate run (firm condition of the deviation from G7)
+- [ ] The six other defense tables, customer_full_features, and r_hat and ess_bulk in model_param are in stage2.sql before S1.9b saves the CDNOW file for the recorded gate run (firm condition of the deviation from G7; R1)
 - [ ] gate_pass row written with the code hash and commit
 - [ ] T2.28 passes, and the BTYDplus result is stored in config/constants/btydplus_cdnow.txt (moved from S2.7, G1 and G3)
 - [ ] Increment note; HANDOVER code map updated; tag s2.1
@@ -52,6 +52,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 ### S2.6 Deployment refit and CLV (Could for the defense; Must for G2)
 
 - [ ] D2.8 closed with a cited discount-rate source
+- [ ] customer_full_features gets rows only after the freeze row exists, and a trigger refuses earlier rows (Rule S; R2)
 - [ ] T2.24 to T2.26 pass
 - [ ] Every deployment figure labelled “unvalidated deployment forecast”
 - [ ] Increment note; tag s2.6
