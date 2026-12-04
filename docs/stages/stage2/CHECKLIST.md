@@ -53,6 +53,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 
 - [ ] D2.8 closed with a cited discount-rate source
 - [ ] customer_full_features gets rows only after the freeze row exists, and a trigger refuses earlier rows (Rule S; R2)
+- [ ] DECISIONS.md records whether a too-short dataset and orii_bench need the copy in customer_full_features (condition of Ecie's yes on R2)
 - [ ] T2.24 to T2.26 pass
 - [ ] Every deployment figure labelled “unvalidated deployment forecast”
 - [ ] Increment note; tag s2.6
