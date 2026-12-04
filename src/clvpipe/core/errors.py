@@ -282,3 +282,27 @@ class IntegrityFailure(ClvError):
 
     def __init__(self, check: str, detail: str) -> None:
         super().__init__(f"Integrity check failed: {check}: {detail}")
+
+
+class GateRefused(ClvError):
+    """The CDNOW gate cannot start, or no valid pass allows a fit.
+
+    Basis: 3.2.1.3; Stage 2 SPEC 4.2; decisions 11 to 14 and 22 of S2.1c.
+    """
+
+    exit_code = 3
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"CDNOW gate refused: {reason}")
+
+
+class GateFailed(ClvError):
+    """A number of the CDNOW gate is outside its limit, or a fit did not converge.
+
+    Basis: 3.2.1.3; D2.1; decisions 5, 7 and 12 of S2.1c.
+    """
+
+    exit_code = 4
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"CDNOW gate failed: {reason}")

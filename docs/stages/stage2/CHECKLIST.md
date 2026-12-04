@@ -14,12 +14,15 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 
 - [ ] T2.01 to T2.06 written first, then passing
 - [ ] python -m clvpipe stage2 gate --dataset cdnow prints the full table with pass marks
+- [ ] The six other defense tables, customer_full_features, and r_hat and ess_bulk in model_param are in stage2.sql before S1.9b saves the CDNOW file for the recorded gate run (firm condition of the deviation from G7; R1)
 - [ ] gate_pass row written with the code hash and commit
+- [ ] T2.28 passes, and the BTYDplus result is stored in config/constants/btydplus_cdnow.txt (moved from S2.7, G1 and G3)
 - [ ] Increment note; HANDOVER code map updated; tag s2.1
 
 ### S2.2 Research fits (Must, 1 Dec)
 
 - [ ] D2.3, D2.4, D2.12 closed
+- [ ] fit_map and fit_mle keep their best start by the same rule, or DECISIONS.md records why not, before research fits are used for selection (condition of the D2.12 sign-off)
 - [ ] Fits for online_retail_ii (and pakistan if ready) with converged status recorded
 - [ ] MBG/NBD trigger recorded before the first fit of each dataset
 - [ ] Independence check stored per split
@@ -49,15 +52,17 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 ### S2.6 Deployment refit and CLV (Could for the defense; Must for G2)
 
 - [ ] D2.8 closed with a cited discount-rate source
+- [ ] customer_full_features gets rows only after the freeze row exists, and a trigger refuses earlier rows (Rule S; R2)
+- [ ] DECISIONS.md records whether a too-short dataset and orii_bench need the copy in customer_full_features (condition of Andre and Ecie on R2)
 - [ ] T2.24 to T2.26 pass
 - [ ] Every deployment figure labelled “unvalidated deployment forecast”
 - [ ] Increment note; tag s2.6
 
 ### S2.7 MCMC intervals and cross-checks (after the defense)
 
-- [ ] T2.27, T2.28 pass
+- [ ] T2.27 passes
 - [ ] R-hat and ESS recorded for every MCMC fit
-- [ ] BTYDplus comparison CSV stored under reports/
+- [ ] BTYDplus comparison CSV of Online Retail II stored under reports/
 - [ ] Increment note; tag s2.7
 
 ## C. Real data (custodian, RD)

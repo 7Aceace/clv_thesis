@@ -1,0 +1,17 @@
+section,model,name,value
+meta,,raw_sha256,6fae10155c0b0ba363c2c386e30f77990d22328220efd862a5edd1443420d94a
+meta,,customers,2357
+meta,,zero_repeat,1411
+meta,,R,4.3.3
+meta,,BTYD,2.4.3
+meta,,BTYDplus,1.2.0
+estimate,pareto_nbd,r,0.5533710252302021
+estimate,pareto_nbd,alpha,10.579519634436453
+estimate,pareto_nbd,s,0.6059073817727193
+estimate,pareto_nbd,beta,11.658116182064031
+estimate,pareto_nbd,log_lik,-9594.9761825506048
+estimate,bg_nbd,r,0.24259671553321552
+estimate,bg_nbd,alpha,4.4136589266927695
+estimate,bg_nbd,a,0.79298686905789151
+estimate,bg_nbd,b,2.4261642758551658
+estimate,bg_nbd,log_lik,-9582.4292067562037
