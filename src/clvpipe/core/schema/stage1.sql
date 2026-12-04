@@ -1,6 +1,6 @@
 -- core/schema/stage1.sql
 -- Stage 1 schema for one dataset. Applied to the main file and the sealed file.
--- Basis: 3.2.12, Table 3.12, Table 3.13; D1.5, D1.6, D1.7, D1.15; SD-37, SD-66, SD-99.
+-- Basis: 3.2.12, Table 3.12, Table 3.13; D1.5, D1.6, D1.7, D1.15; SD-37, SD-66, SD-99, SD-103.
 -- Money columns ending _minor, and line_item money columns, hold INTEGER minor units.
 -- Money columns ending _amt hold currency units as REAL (model boundary).
 -- Dates are TEXT YYYY-MM-DD; timestamps are naive local TEXT YYYY-MM-DDTHH:MM:SS.
@@ -76,7 +76,8 @@ CREATE TABLE artifact (
     artifact_id  INTEGER PRIMARY KEY,
     run_id       TEXT    NOT NULL REFERENCES run (run_id),
     kind         TEXT    NOT NULL
-                 CHECK (kind IN ('source_file', 'sealed_file', 'report_json', 'report_md')),
+                 CHECK (kind IN ('source_file', 'sealed_file', 'report_json', 'report_md',
+                                 'model_file')),
     rel_path     TEXT    NOT NULL,
     size_bytes   INTEGER NOT NULL CHECK (size_bytes >= 0),
     sha256       TEXT    NOT NULL CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),

@@ -216,6 +216,30 @@ def test_t1_02_zero_value_update_is_allowed_for_gate(gate_main):
             assert stored == [(0,)], (table, column)
 
 
+def test_t1_02_artifact_accepts_its_five_kinds_and_no_other(main):
+    """A saved model file is one of the five kinds of artifact, and no other kind is accepted.
+
+    Basis: 3.2.12; Table 3.12 (Tables of the Project Database); SD-103.
+    """
+    sql = "INSERT INTO artifact (run_id, kind, rel_path, size_bytes, sha256) VALUES (?, ?, ?, 1, ?)"
+    kinds = ("source_file", "sealed_file", "report_json", "report_md", "model_file")
+    for kind in kinds:
+        main.execute(sql, (RUN_ID, kind, f"{kind}.bin", "0" * 64))
+    stored = main.execute("SELECT kind FROM artifact ORDER BY artifact_id").fetchall()
+    assert stored == [(kind,) for kind in kinds]
+
+    for kind in ("model_files", "MODEL_FILE", "model", ""):
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            main.execute(sql, (RUN_ID, kind, f"other_{kind}.bin", "0" * 64))
+
+    # Refused words alone cannot show that no other kind is accepted, so the whole rule of the
+    # column in the built table is compared.
+    built = main.execute("SELECT sql FROM sqlite_master WHERE name = 'artifact'").fetchone()[0]
+    listed = ", ".join(f"'{kind}'" for kind in kinds)
+    rule = f"kind TEXT NOT NULL CHECK (kind IN ({listed})), rel_path TEXT"
+    assert rule in " ".join(built.split())
+
+
 def test_t1_02_non_completed_status_rejected(main):
     with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
         _insert_line(main, order_status="cancelled")
