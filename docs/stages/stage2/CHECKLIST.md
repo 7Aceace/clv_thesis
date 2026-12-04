@@ -14,7 +14,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 
 - [ ] T2.01 to T2.06 written first, then passing
 - [ ] python -m clvpipe stage2 gate --dataset cdnow prints the full table with pass marks
-- [ ] The six other defense tables are in stage2.sql before Stage 1 saves the CDNOW file for the recorded gate run (firm condition of the deviation from G7)
+- [ ] The six other defense tables are in stage2.sql before S1.9b saves the CDNOW file for the recorded gate run (firm condition of the deviation from G7)
 - [ ] gate_pass row written with the code hash and commit
 - [ ] T2.28 passes, and the BTYDplus result is stored in config/constants/btydplus_cdnow.txt (moved from S2.7, G1 and G3)
 - [ ] Increment note; HANDOVER code map updated; tag s2.1
@@ -22,6 +22,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 ### S2.2 Research fits (Must, 1 Dec)
 
 - [ ] D2.3, D2.4, D2.12 closed
+- [ ] fit_map and fit_mle keep their best start by the same rule, or DECISIONS.md records why not, before research fits are used for selection (condition of the D2.12 sign-off)
 - [ ] Fits for online_retail_ii (and pakistan if ready) with converged status recorded
 - [ ] MBG/NBD trigger recorded before the first fit of each dataset
 - [ ] Independence check stored per split

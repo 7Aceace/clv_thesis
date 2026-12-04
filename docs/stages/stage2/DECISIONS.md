@@ -16,7 +16,7 @@ Initials mean the member accepts the S2.1b deviation from the SPEC default in D2
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ecie | | | |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection |
 | Ayes | Ayes | 4 Dec 2026 | none |
 | Andre | | | |
 
@@ -101,7 +101,7 @@ Initials mean the member accepts G1 to G7.
 |---|---|---|---|
 | Ayes | Ayes | 3 Dec 2026 | none |
 | Andre | | | No unconditional acceptance while the deviation from G7 and the D2.12 sign-off are open (pull request 26, 4 Dec 2026). Own initials to follow |
-| Ecie | | | Assumed agreed for planning. Own initials to follow |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | none |
 
 Initials mean the member approves the deviation from G7: five tables now, and six before Stage 1 saves the CDNOW file for the recorded gate run.
 
@@ -109,4 +109,4 @@ Initials mean the member approves the deviation from G7: five tables now, and si
 |---|---|---|---|
 | Ayes | Ayes | 4 Dec 2026 | none |
 | Andre | | | Chooses five tables now, with the firm condition (pull request 26, 4 Dec 2026). Own initials to follow |
-| Ecie | | | Open |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: the six tables go in before S1.9b saves the CDNOW file for the recorded gate run; a checklist item or a test enforces it; Andre's question on `customer_full_features` gets an answer |
