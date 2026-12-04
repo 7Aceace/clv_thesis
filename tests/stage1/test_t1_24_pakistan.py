@@ -12,6 +12,7 @@ a message when the file is absent.
 from __future__ import annotations
 
 import logging
+import shutil
 from datetime import date
 from pathlib import Path
 
@@ -19,9 +20,9 @@ import pandas as pd
 import pytest
 from helpers import files
 
-from clvpipe.core import hashing
+from clvpipe.core import hashing, paths
 from clvpipe.core.config import DatasetConfig, load_dataset_config
-from clvpipe.core.errors import UnmappedStatus
+from clvpipe.core.errors import ConfigError, ParseFailure, UnmappedStatus
 from clvpipe.stage1 import commands, months, splits
 from clvpipe.stage1.loaders import _MODULES, CanonicalBatch, get_loader, pakistan
 
@@ -94,11 +95,26 @@ def _write(data_dirs, rows: list[list[str]]) -> Path:
     return files.write_csv(data_dirs.data / SOURCE, [HEADER, *rows, BLANK, BLANK])
 
 
-def _with_file(path: Path) -> DatasetConfig:
-    """The shipped `pakistan` config, with the hash of the CSV written at `path`."""
+def _with_file(path: Path, sha256: str | None = None) -> DatasetConfig:
+    """The shipped `pakistan` config, with the hash of the CSV written at `path`, or `sha256`."""
     data = load_dataset_config("pakistan").model_dump()
-    data["files"] = [{**data["files"][0], "sha256": hashing.sha256_file(path)}]
+    data["files"] = [{**data["files"][0], "sha256": sha256 or hashing.sha256_file(path)}]
     return DatasetConfig.model_validate(data)
+
+
+def _config_with_maps(tmp_path: Path, status_map: str, column_map: dict[str, str]) -> Path:
+    """A copy of the repository's config folder with `status_map` as the `pakistan` status map
+    and, in the `pakistan` column map, each text that `column_map` names replaced."""
+    folder = tmp_path / "config"
+    shutil.copytree(paths.repo_root() / "config", folder)
+    (folder / "status_maps" / "pakistan.yaml").write_text(status_map, encoding="utf-8")
+    columns = folder / "column_maps" / "pakistan.yaml"
+    text = columns.read_text(encoding="utf-8")
+    for old, new in column_map.items():
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    columns.write_text(text, encoding="utf-8")
+    return folder
 
 
 # -- config and registration -----------------------------------------------------------------
@@ -142,6 +158,26 @@ def test_t1_24_list_statuses_lists_every_raw_value_with_its_count(data_dirs) -> 
         ("\\N", 1),
         ("received", 1),
     ]
+
+
+def test_t1_24_list_statuses_reads_the_column_map_of_config_dir(data_dirs, tmp_path) -> None:
+    """SD-83: the status column is the one the column map in `config_dir` names."""
+    path = _write(data_dirs, [_line("100147443", "complete", "7/1/2016")])
+    folder = _config_with_maps(
+        tmp_path,
+        'completed: ["complete"]\nremoved: []\n',
+        {'{source: "status"}': '{source: "payment_method"}'},
+    )
+    assert pakistan.list_statuses(path, _with_file(path), config_dir=folder) == [("cod", 1)]
+
+
+def test_t1_24_list_statuses_checks_the_file_hash(data_dirs) -> None:
+    """SD-83: the listing reads through the Table 3.3 reader, which checks the file hash."""
+    path = _write(data_dirs, [_line("100147443", "complete", "7/1/2016")])
+    with pytest.raises(ConfigError) as caught:
+        pakistan.list_statuses(path, _with_file(path, sha256="0" * 64))
+    assert "files.0.sha256" in str(caught.value)
+    assert "does not match the bytes of" in str(caught.value)
 
 
 def test_t1_24_list_statuses_logs_counts_only(data_dirs, caplog: pytest.LogCaptureFixture) -> None:
@@ -209,12 +245,50 @@ def test_t1_24_an_unlisted_status_stops_the_load_with_every_value(data_dirs) -> 
     )
 
 
+def test_t1_24_dates_are_taken_before_cleaning(data_dirs, tmp_path: Path) -> None:
+    """SD-78: a row that R2 removes still sets the first and the last date.
+
+    Both maps come through `config_dir`; the status map sends `canceled` to removed. The first and
+    the last rows are canceled, so coverage taken after cleaning would run from July 2016 to
+    July 2018 instead.
+    """
+    path = _write(
+        data_dirs,
+        [
+            _line("100000001", "canceled", "3/1/2016"),
+            _line("100000002", "complete", "7/1/2016"),
+            _line("100000003", "received", "7/31/2018"),
+            _line("100000004", "canceled", "8/31/2018"),
+        ],
+    )
+    folder = _config_with_maps(
+        tmp_path,
+        'completed: ["complete", "received"]\nremoved: ["canceled"]\n',
+        {'{source: "category_name_1"}': '{source: "sku"}'},
+    )
+    batch = pakistan.load(_with_file(path), config_dir=folder)
+    # Both maps come from config_dir: the category is read from the sku column.
+    assert set(batch.frame["product_category"]) == {"kreations_YI 06-L"}
+    assert batch.frame["order_status"].tolist() == ["removed", "completed", "completed", "removed"]
+    info = batch.months
+    assert (info.coverage_start, info.coverage_end) == (date(2016, 3, 1), date(2018, 8, 31))
+    assert (info.first_complete_month, info.last_complete_month) == ("2016-03", "2018-08")
+    assert info.L == 30
+
+
 def test_t1_24_load_logs_dates_and_counts_only(data_dirs, caplog: pytest.LogCaptureFixture) -> None:
-    path = _write(data_dirs, [_line("100000001", "complete", "3/1/2016", customer="98765")])
+    path = _write(
+        data_dirs,
+        [
+            _line("100000001", "complete", "3/1/2016", customer="98765"),
+            _line("100000002", "complete", "8/30/2018", customer="98766"),
+        ],
+    )
     with caplog.at_level(logging.INFO, logger="clvpipe.stage1.loaders.pakistan"):
         pakistan.load(_with_file(path))
-    assert "pakistan: coverage 2016-03-01 to 2016-03-01, L = 0, tier too_short" in caplog.text
-    for value in ("98765", "100000001"):
+    # The first and the last date differ, so a line that printed one date twice would fail.
+    assert "pakistan: coverage 2016-03-01 to 2018-08-30, L = 29, tier short" in caplog.text
+    for value in ("98765", "98766", "100000001", "100000002"):
         assert value not in caplog.text
 
 
@@ -284,8 +358,10 @@ def test_t1_24_the_downloaded_file_holds_17_raw_status_values(pakistan_real_file
 @pytest.mark.public_data
 @pytest.mark.slow
 @pytest.mark.xfail(
+    raises=ParseFailure,
     strict=True,
-    reason="waits for the D1.2 mapping of the 17 raw values and the empty status (SD-85, SD-86)",
+    reason="waits for the D1.2 mapping of the 17 raw values and the empty status (SD-85, SD-86):"
+    " intake refuses the 15 empty status cells with ParseFailure",
 )
 def test_t1_24_the_downloaded_file_covers_july_2016_to_august_2018(pakistan_real_file) -> None:
     batch = pakistan.load(load_dataset_config("pakistan"))

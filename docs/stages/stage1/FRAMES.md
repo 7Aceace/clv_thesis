@@ -74,9 +74,11 @@ def load(cfg: DatasetConfig, *, config_dir: Path | None = None) -> CanonicalBatc
 | `check_declared_coverage(cfg)` | refuses declared ranges that leave a gap (SD-16) |
 | `get_loader(cfg)` | returns the `load` of the module named by `cfg.loader` |
 
-A public loader (S1.8) reads its maps with `config.load_column_map` and `config.load_status_map`, calls `intake`, and adds only what its source needs, such as the benchmark cut of `orii_bench`. It registers its module name in the `_MODULES` table of `stage1/loaders/__init__.py`. Until then `get_loader` refuses that loader with a `ConfigError` that names S1.8.
+A public loader (S1.8) reads its maps with `config.load_column_map` and `config.load_status_map`, calls `intake`, and adds only what its source needs, such as the benchmark cut of `orii_bench`. It registers its module name in the `_MODULES` table of `stage1/loaders/__init__.py`; `get_loader` refuses a loader name that is not there with a `ConfigError` (its message still names S1.8). Since S1.8b every loader that a dataset config names is registered: `shopee`, `online_retail_ii`, `pakistan` and `cdnow`.
 
 The Online Retail II loader (S1.8a) serves `online_retail_ii` and `orii_bench`. It returns an `OnlineRetailBatch`, a subclass of `CanonicalBatch` with two counts: `non_product_lines`, the frame's lines with a non-product stock code (D1.11, SD-81), and `rows_outside_cut`, the rows that the `orii_bench` cut leaves out (D1.16, SD-79). The frame is the canonical frame of Section 1, cut to the benchmark days for `orii_bench`; the field report describes every row read, before the cut (SD-80).
+
+The Pakistan loader (S1.8b) serves `pakistan`. It returns a `PakistanBatch`, a subclass of `CanonicalBatch` with `months`, the `MonthsInfo` of Section 5.3 computed from the frame right after intake, before cleaning (D1.4, SD-78, SD-87). The frame and the field report are those of Sections 1 and 2. `pakistan.list_statuses(path, cfg)` lists every raw status of one file with its count, through the same reader (SD-83).
 
 CDNOW is the exception: it bypasses canonical intake and cleaning and returns a frozen
 `CdnowBatch(occasions, months)`. Its `occasions` frame follows c44: one row per customer-day,
