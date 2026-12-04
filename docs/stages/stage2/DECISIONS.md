@@ -17,7 +17,7 @@ Initials mean the member accepts the S2.1b deviation from the SPEC default in D2
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | | | |
-| Ayes | | | |
+| Ayes | Ayes | 4 Dec 2026 | none |
 | Andre | | | |
 
 ## S2.1c: the CDNOW gate (3 December 2026)
@@ -81,9 +81,9 @@ Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S
 | Item | What S2.1c does | Why |
 |---|---|---|
 | Where the code hash is saved | In `gate_attempt`. `gate_pass` points to it by `attempt_id` | The seven values are saved before the fits start, and a failed run has them too |
-| G7 and decision 10 | Five of the 11 defense tables are in `stage2.sql`: `model_fit`, `model_param`, `gate_check`, `gate_attempt` and `gate_pass`. Six wait for their columns: `independence_check`, `forecast`, `validation_metric`, `classification_metric`, `freeze` and `seasonality_gap` | This is the late-columns case of decision 10. `gate_check` needs the two fit tables (decision 8). G7 has no such case, so this is a deviation from G7. It is open until all three members approve it in the table below. Proposed condition: the six tables go in before Stage 1 saves the CDNOW file for the recorded gate run (S1.9b). Nothing then needs a rebuild |
+| G7 and decision 10 | Five of the 11 defense tables are in `stage2.sql`: `model_fit`, `model_param`, `gate_check`, `gate_attempt` and `gate_pass`. Six wait for final columns. Andre proposes columns for `independence_check`, `forecast`, `validation_metric` and `classification_metric` (pull request 26, 3 December 2026). Ayes still proposes `freeze` and `seasonality_gap`. Andre also asks when `customer_full_features` comes | This is the late-columns case of decision 10. `gate_check` needs the two fit tables (decision 8). G7 has no such case, so this is a deviation from G7. It is open until all three members approve it in the table below. Firm condition (Andre, 4 December 2026): the six tables go in before Stage 1 saves the CDNOW file for the recorded gate run (S1.9b). Nothing then needs a rebuild |
 | One more label | `model_fit.label` also accepts `gate` | The six fits of the gate are neither research fits nor deployment fits |
-| Name of the R result | `btydplus_cdnow.txt`, not `.csv`. The content is the same comma-separated text | `.gitignore` and the commit check refuse `.csv` files (CONTRIBUTING rule 1). Ayes decided this on 3 December 2026; Andre's answer is not recorded yet |
+| Name of the R result | `btydplus_cdnow.txt`, not `.csv`. The content is the same comma-separated text | `.gitignore` and the commit check refuse `.csv` files (CONTRIBUTING rule 1). Ayes decided this on 3 December 2026, and Andre accepts it (pull request 26, 4 December 2026) |
 | Text of decisions 10 and 18 | Changed after the review of 3 December 2026 | Decision 10 gets its late-columns case, which the shared decision document already holds. Decision 18 names its new test. Both rules stay the same |
 
 ### Sign-off for S2.1c
@@ -92,21 +92,21 @@ Initials mean the member accepts decisions 1 to 22 and the R check.
 
 | Member | Initials | Date | Status or objections (numbers) |
 |---|---|---|---|
-| Ayes | Ayes | 3 Dec 2026 | none |
-| Andre | | | Agrees to 11, 15, 20, 21 and 22, if "match" means comparison with the current values and code, and agrees to the S2.1c plan. Both by message through Ayes, 3 Dec 2026. Own initials to follow |
+| Ayes | Ayes | 3 Dec 2026; new wording of 10 and 18 on 4 Dec 2026 | none |
+| Andre | | | Agrees to 11, 15, 20, 21 and 22, if "match" means comparison with the current values and code, and agrees to the S2.1c plan. Both by message through Ayes, 3 Dec 2026. Finds no reason to reject the reviewed changes; did not rerun the 14 R runs (pull request 26, 4 Dec 2026). Own initials to follow |
 
 Initials mean the member accepts G1 to G7.
 
 | Member | Initials | Date | Status or objections (numbers) |
 |---|---|---|---|
 | Ayes | Ayes | 3 Dec 2026 | none |
-| Andre | | | Assumed agreed for planning. Own initials to follow |
+| Andre | | | No unconditional acceptance while the deviation from G7 and the D2.12 sign-off are open (pull request 26, 4 Dec 2026). Own initials to follow |
 | Ecie | | | Assumed agreed for planning. Own initials to follow |
 
 Initials mean the member approves the deviation from G7: five tables now, and six before Stage 1 saves the CDNOW file for the recorded gate run.
 
 | Member | Initials | Date | Status or objections |
 |---|---|---|---|
-| Ayes | Ayes | 4 Dec 2026| none |
-| Andre | | | Open |
+| Ayes | Ayes | 4 Dec 2026 | none |
+| Andre | | | Chooses five tables now, with the firm condition (pull request 26, 4 Dec 2026). Own initials to follow |
 | Ecie | | | Open |

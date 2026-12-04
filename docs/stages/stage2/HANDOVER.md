@@ -82,7 +82,7 @@ needs no rerun.
 - MAP fits use five fixed starts, pass each start through `map_kwargs={"initvals": start}`, keep the highest-LL point, and record a finite-difference independent mean-loglikelihood gradient for each start.
 - The S2.1b fit check builds its CDNOW calibration with `stage1.features.rfm_t`, because it is older than the S1.7 split module. The gate of S2.1c reads the saved `customer_calib` rows.
 - The hash of the model code is saved in `gate_attempt`, and `gate_pass` points to it by `attempt_id`.
-- `stage2.sql` holds the gate and fit tables. The other six defense tables wait for their columns. This is a deviation from G7 and stays open until all three members approve it (`DECISIONS.md`, section S2.1c).
+- `stage2.sql` holds the gate and fit tables. The other six defense tables wait for final columns and go in before Stage 1 saves the CDNOW file for the recorded gate run. This is a deviation from G7 and stays open until all three members approve it (`DECISIONS.md`, section S2.1c).
 - The R script prints fixed texts for file problems, so no path of a laptop is shown.
 - T2.28 and the R script move from S2.7 to S2.1c (G1, G3).
 

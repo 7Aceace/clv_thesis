@@ -14,6 +14,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 
 - [ ] T2.01 to T2.06 written first, then passing
 - [ ] python -m clvpipe stage2 gate --dataset cdnow prints the full table with pass marks
+- [ ] The six other defense tables are in stage2.sql before Stage 1 saves the CDNOW file for the recorded gate run (firm condition of the deviation from G7)
 - [ ] gate_pass row written with the code hash and commit
 - [ ] T2.28 passes, and the BTYDplus result is stored in config/constants/btydplus_cdnow.txt (moved from S2.7, G1 and G3)
 - [ ] Increment note; HANDOVER code map updated; tag s2.1
