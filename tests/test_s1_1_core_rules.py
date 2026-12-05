@@ -400,7 +400,7 @@ def _assert_lost_key_refused(cfg) -> None:
 
 
 def test_s1_1_missing_key_refused_when_only_orders_hold_keys(synthetic_cfg, fake_git):
-    """The gate dataset writes occasions only, so `order_header` stays empty (SD-66).
+    """The gate dataset writes occasions only, so `order_header` stays empty (SD-102).
 
     Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-108.
     """

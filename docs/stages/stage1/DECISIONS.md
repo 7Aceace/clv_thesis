@@ -103,7 +103,7 @@ Each member initials every Accepted decision in Sections 2 to 5, or lists the ID
 | Andre | Andre | 1 Dec 2026; SD-99 on 2 Dec 2026; SD-103 on 3 Dec 2026 | none |
 | Ecie | Ecie | 2 Dec 2026; SD-99 on 2 Dec 2026 | none |
 
-With all three rows initialled, every decision in Sections 2 to 4 is Closed, except SD-103. SD-66 was added on 29 November 2026, after Ayes initialled this section on 24 November; Ayes initialled it on 2 December, which closes it. SD-99 is added on 2 December 2026; Ecie and Andre initialled it the same day in comments on pull request 23. SD-103 is added on 3 December 2026 and stays Accepted until Andre and Ecie initial it. SD-107 and SD-108 are added on 5 December 2026 and stay Accepted until all three members initial them.
+With all three rows initialled, every decision in Sections 2 to 4 is Closed, except SD-103, SD-107 and SD-108. SD-66 was added on 29 November 2026, after Ayes initialled this section on 24 November; Ayes initialled it on 2 December, which closes it. SD-99 is added on 2 December 2026; Ecie and Andre initialled it the same day in comments on pull request 23. SD-103 is added on 3 December 2026 and stays Accepted until Andre and Ecie initial it. SD-107 and SD-108 are added on 5 December 2026 and stay Accepted until all three members initial them.
 
 ## 8. Decisions recorded in S1.3 (25 November 2026)
 
