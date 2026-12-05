@@ -383,7 +383,7 @@ Answered in Ayes's recheck of pull request 21 (at 8576802, 4 December 2026): all
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 2 Dec 2026; SD-106 on 4 Dec 2026 | none |
-| Ayes | Ayes, for SD-83 and SD-87 | 4 Dec 2026 | none |
+| Ayes | Ayes, for SD-83, SD-87 and SD-106 | 4 Dec 2026; SD-106 recorded 5 Dec 2026 | none |
 | Andre | Andre | 4 Dec 2026 | none |
 
 ## 15. Decisions recorded in S1.7 (2 December 2026)
