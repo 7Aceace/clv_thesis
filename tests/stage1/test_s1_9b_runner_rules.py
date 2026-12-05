@@ -169,6 +169,36 @@ def test_s1_9b_linked_local_file_is_refused_without_its_name(
     assert refused.value.message.endswith(": a file in local/local_t9/raw/")
 
 
+@posix_only
+def test_s1_9b_linked_local_exact_file_is_refused_without_its_name(
+    data_dirs, make_cfg, fake_git, tmp_path
+):
+    """A config entry that names one local file is refused without that name as well.
+
+    The refusal names the folder of the entry only, so a name or address in the file name
+    never reaches the message.
+    """
+    name = "Jane Doe - 123 Main Street.xlsx"
+    entry = {
+        "path": f"local/local_t9/raw/{name}",
+        "declared_start": date(2024, 1, 1),
+        "declared_end": date(2025, 12, 31),
+    }
+    cfg = make_cfg("local_t9", "local", files=[entry])
+    folder = data_dirs.data / "local" / "local_t9" / "raw"
+    folder.mkdir(parents=True)
+    outside = tmp_path / "elsewhere.xlsx"
+    outside.write_bytes(b"made-up bytes")
+    (folder / name).symlink_to(outside)
+    guard._confirmed.add(cfg.dataset_id)  # a passed guard, as the custodian's terminal gives
+
+    with pytest.raises(PathRefused) as refused:
+        integrity.preflight(cfg, allow_dirty=False)
+    assert "Jane Doe" not in refused.value.message
+    assert "Main Street" not in refused.value.message
+    assert refused.value.message.endswith(": a file in local/local_t9/raw/")
+
+
 # Reruns and rebuilds (decision 3; SD-8; SD-108)
 
 

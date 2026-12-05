@@ -17,7 +17,7 @@ import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from clvpipe.core import config, db, guard, hashing, paths, registry
 from clvpipe.core.config import DatasetConfig
@@ -100,14 +100,18 @@ def _shown_source(cfg: DatasetConfig, spec_path: str, member: Path, joined: Path
     """Name a refused source file without the name of a local dataset's file.
 
     A local file is named by the custodian and can hold a person's name or address, so the
-    refusal names the config entry, which the repository already holds. A public file keeps
-    its path from the data folder.
+    refusal names only the folder of the config entry, also when the entry names one file.
+    A public file keeps its path from the data folder.
 
     Basis: 3.3.1; 3.3.3; SD-110.
     """
     if cfg.role != "local":
         return member.relative_to(paths.data_dir()).as_posix()
-    return spec_path if member == joined else f"a file in {spec_path}"
+    if member == joined:
+        folder = PurePosixPath(spec_path).parent.as_posix()
+    else:
+        folder = spec_path.rstrip("/")
+    return f"a file in {folder}/"
 
 
 def _sources_inside_data_folder(cfg: DatasetConfig) -> None:
