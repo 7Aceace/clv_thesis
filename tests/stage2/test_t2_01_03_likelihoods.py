@@ -224,6 +224,20 @@ def test_t2_02_customer_outputs_are_float64_arrays() -> None:
         assert output.shape == x.shape
 
 
+@pytest.mark.parametrize(
+    ("model", "params"),
+    [
+        (p_alive_pareto_nbd, (1.6, 7.0, 0.606, 11.0)),
+        (p_alive_bgnbd, (1.6, 7.0, 2.2, 3.1)),
+        (p_alive_mbgnbd, (1.6, 7.0, 2.2, 3.1)),
+        (ll_mbgnbd, (1.6, 7.0, 2.2, 3.1)),
+    ],
+)
+def test_t2_02_rejects_nonzero_recency_for_zero_repeats(model, params) -> None:
+    with pytest.raises(ValueError, match="t_x must be zero when x is zero"):
+        model(*params, x=[0, 0, 1], t_x=[0, 1, 0], t_cal=10)
+
+
 def test_t2_02_mbgnbd_alive_and_expected_purchases() -> None:
     params = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
     x = np.array([0.0, 3.0])
@@ -267,6 +281,41 @@ def test_t2_02_mbgnbd_alive_and_expected_purchases() -> None:
             t_cal=t_cal,
             t=future,
         )
+
+
+@pytest.mark.parametrize(
+    ("x", "t_x", "future", "a"),
+    [(0, 0.0, 12.0, 2.2), (3, 12.0, 12.0, 2.2), (1, 4.0, 40.0, 1.15)],
+)
+def test_t2_02_mbgnbd_forecast_matches_latent_probability_integral(
+    x: int, t_x: float, future: float, a: float
+) -> None:
+    r, alpha, b, t_cal = 1.6, 7.0, 3.1, 26.0
+    beta_density = stats.beta(a, b).pdf
+    shape = r + x
+    rate = alpha + t_cal
+
+    def alive_weight(p: float) -> float:
+        return beta_density(p) * (1 - p) ** (x + 1)
+
+    def dead_weight(p: float) -> float:
+        return beta_density(p) * p * (1 - p) ** x
+
+    alive_mass = integrate.quad(alive_weight, 0, 1, epsabs=1e-12)[0]
+    dead_mass = integrate.quad(dead_weight, 0, 1, epsabs=1e-12)[0]
+    denominator = alive_mass + dead_mass * (rate / (alpha + t_x)) ** shape
+
+    def future_weight(p: float) -> float:
+        # Integrate the conditional Poisson/dropout expectation over the gamma rate posterior.
+        expected_given_p = -np.expm1(-shape * np.log1p(p * future / rate)) / p
+        return alive_weight(p) * expected_given_p
+
+    numerator = integrate.quad(future_weight, 0, 1, epsabs=1e-12)[0]
+    params = {"r": r, "alpha": alpha, "a": a, "b": b, "x": x, "t_x": t_x, "t_cal": t_cal}
+    assert p_alive_mbgnbd(**params) == pytest.approx(alive_mass / denominator, rel=1e-9, abs=1e-9)
+    assert expected_y_mbgnbd(**params, t=future) == pytest.approx(
+        numerator / denominator, rel=1e-9, abs=1e-9
+    )
 
 
 def test_t2_02_pareto_nbd_alpha_ge_beta_matches_independent_integral() -> None:
