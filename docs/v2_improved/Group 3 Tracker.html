@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Group 3 Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: status first, then the date choice that drives every due time, then map, checklists, days, deliverables. */
+:root {
+  --bg: #eef1f4; --surface: #ffffff; --band: #f7f9fb; --ink: #17202b; --muted: #55616f; --line: #c2cbd5; --faint: #e3e8ee;
+  --ayes: #2a5ca3; --andre: #a44d1c; --ecie: #0f735f; --all: #55616f;
+  --wait: #8a5a00; --wait-bg: #fdf0d6; --late: #a8232f; --late-bg: #fbe4e5;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --tint: 11%;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1318; --surface: #171e26; --band: #131a21; --ink: #e3e8ee; --muted: #a0acb9; --line: #394655; --faint: #222c37;
+  --ayes: #7aa7ee; --andre: #ee9a64; --ecie: #46c6a5; --all: #a0acb9;
+  --wait: #f0c070; --wait-bg: #38290f; --late: #ff9da4; --late-bg: #41191d; --tint: 17%; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1318; --surface: #171e26; --band: #131a21; --ink: #e3e8ee; --muted: #a0acb9; --line: #394655; --faint: #222c37;
+  --ayes: #7aa7ee; --andre: #ee9a64; --ecie: #46c6a5; --all: #a0acb9;
+  --wait: #f0c070; --wait-bg: #38290f; --late: #ff9da4; --late-bg: #41191d; --tint: 17%; color-scheme: dark }
+:root {
+  --ayes-t: color-mix(in srgb, var(--ayes) var(--tint), var(--surface));
+  --andre-t: color-mix(in srgb, var(--andre) var(--tint), var(--surface));
+  --ecie-t: color-mix(in srgb, var(--ecie) var(--tint), var(--surface));
+  --all-t: color-mix(in srgb, var(--all) var(--tint), var(--surface));
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 10; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+header.wrap { padding-block: 34px 20px; display: grid; gap: 14px; }
+main.wrap { padding-block: 26px 70px; display: grid; gap: 52px; }
+main > *, section > * { min-width: 0; }
+section { display: grid; gap: 16px; scroll-margin-top: 130px; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.12; letter-spacing: -.015em; }
+h2 { font-size: 24px; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+h3 { font-size: 17px; line-height: 1.3; }
+p, li { max-width: 72ch; }
+.eyebrow, .small { font-size: 14px; color: var(--muted); }
+.lead { font-size: 18px; }
+code { font: .88em var(--mono); background: var(--faint); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* progress cells */
+.cells { display: flex; flex-wrap: wrap; gap: 5px; }
+.cell { --c: var(--all); font: 600 12px var(--mono); padding: 5px 7px; border-radius: 5px; border: 1.5px solid var(--c); color: var(--c); background: var(--surface); }
+.cell.full { background: var(--c); color: var(--surface); }
+.cell.half { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 38%, var(--surface)) 50%, var(--surface) 50%); color: var(--ink); }
+.ayes { --c: var(--ayes); --ct: var(--ayes-t); } .andre { --c: var(--andre); --ct: var(--andre-t); } .ecie { --c: var(--ecie); --ct: var(--ecie-t); } .all { --c: var(--all); --ct: var(--all-t); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); list-style: none; padding: 0; }
+.key li { display: inline-flex; gap: 7px; align-items: center; }
+.sw { width: 18px; height: 14px; border-radius: 3px; border: 1.5px solid var(--c); background: var(--surface); flex: none; }
+.sw.full { background: var(--c); } .sw.half { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 38%, var(--surface)) 50%, var(--surface) 50%); }
+
+/* sticky switch */
+.switch { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-block: 1px solid var(--line); }
+.switch .wrap { padding-block: 9px; display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; }
+.group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.group > span { font-size: 14px; color: var(--muted); }
+.group button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 13px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.group button:hover { border-color: var(--ink); }
+.group button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+
+/* date cards */
+.cards3 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
+.date { text-align: left; background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 10px; align-content: start; }
+.date.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.date .when { font-weight: 700; font-size: 21px; line-height: 1.2; }
+.date dl { margin: 0; display: grid; gap: 9px; } .date dt { font-size: 13.5px; color: var(--muted); } .date dd { margin: 0; }
+.pill { display: inline-block; justify-self: start; font-weight: 600; font-size: 13px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--band); }
+.pill.good { border-color: var(--ink); color: var(--ink); } .pill.warn { color: var(--wait); background: var(--wait-bg); border-color: transparent; }
+.note { max-width: none; background: var(--wait-bg); border-radius: 8px; padding: 13px 16px; } .note b { color: var(--wait); }
+
+/* map */
+figure { margin: 0; display: grid; gap: 10px; }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.scroll svg { display: block; width: 100%; min-width: 1060px; height: auto; }
+figcaption { font-size: 14.5px; color: var(--muted); max-width: 80ch; }
+svg text { font-family: var(--body); fill: var(--ink); }
+svg .bandr { fill: var(--band); stroke: var(--faint); } svg .bt { font-weight: 700; font-size: 14px; } svg .bm { fill: var(--muted); font-size: 13px; }
+svg .bx { fill: var(--surface); stroke: var(--c); stroke-width: 1.5; } svg .bar { fill: var(--c); }
+svg .merged .bx, svg .isdone .bx { fill: var(--ct); stroke-width: 1; }
+svg .cut .bx { stroke-dasharray: 5 4; } svg .gate .bx { stroke: var(--ink); stroke-width: 2; } svg .gate .bar { fill: var(--ink); }
+svg .out { opacity: .42; } svg .dim { opacity: .28; }
+svg .cd { font: 600 12px var(--mono); fill: var(--c); } svg .gate .cd { fill: var(--ink); }
+svg .ti { font-weight: 600; font-size: 13.5px; } svg .du { font: 400 12px var(--mono); fill: var(--muted); }
+svg .bg { fill: var(--faint); } svg .bgt { font-weight: 600; font-size: 11.5px; fill: var(--muted); }
+svg .waiting .bg { fill: var(--wait-bg); } svg .waiting .bgt { fill: var(--wait); }
+svg .late .bg { fill: var(--late-bg); } svg .late .bgt { fill: var(--late); }
+svg .isdone .bg { fill: var(--c); } svg .isdone .bgt { fill: var(--surface); }
+svg .ed { fill: none; stroke: var(--muted); stroke-width: 1.6; } svg .el { font-size: 12px; fill: var(--muted); }
+
+/* checklists */
+.lists { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.lists.one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1000px) { .lists { grid-template-columns: minmax(0, 1fr); } }
+.person { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 8px; display: grid; min-width: 0; }
+.person > .ph { padding: 14px 16px 12px; display: grid; gap: 3px; }
+.person .ph h3 { color: var(--c); font-size: 19px; }
+.tasks { list-style: none; padding: 0; display: grid; }
+.tasks li { max-width: none; border-top: 1px solid var(--faint); }
+.tasks label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 11px; padding: 11px 16px; cursor: pointer; }
+.tasks label:hover { background: var(--band); }
+.tasks input { width: 19px; height: 19px; margin: 3px 0 0; accent-color: var(--c); }
+.tasks .tt { font-weight: 600; line-height: 1.35; } .tasks .td { font-size: 14.5px; color: var(--muted); line-height: 1.45; }
+.tasks .meta { display: flex; flex-wrap: wrap; gap: 5px 8px; align-items: center; font-size: 13.5px; margin: 3px 0; }
+.due { font: 600 13px var(--mono); }
+.tagp { font-size: 12.5px; font-weight: 600; padding: 0 7px; border-radius: 4px; background: var(--faint); color: var(--muted); }
+.tagp.late { background: var(--late-bg); color: var(--late); } .tagp.merge { background: var(--ct); color: var(--c); }
+li.done .tt { text-decoration: line-through; color: var(--muted); } li.done .td { display: none; }
+li.later { opacity: .62; }
+.sub { font-weight: 600; font-size: 14px; color: var(--muted); padding: 10px 16px; border-top: 1px solid var(--faint); background: var(--band); }
+
+/* days */
+.days { display: grid; gap: 12px; }
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 12px; }
+.dayhead { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; } .dayhead strong { font-size: 18px; }
+.daycols { display: grid; gap: 14px 22px; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+@media (max-width: 900px) { .daycols { grid-template-columns: minmax(0, 1fr); } .daycol:empty { display: none; } }
+.daycol b { color: var(--c); } .daycol ul { list-style: none; padding: 0; display: grid; gap: 4px; margin-top: 4px; }
+.daycol li { font-size: 14.5px; line-height: 1.4; display: grid; grid-template-columns: 48px minmax(0, 1fr); } .daycol li span { font: 600 13px/1.55 var(--mono); color: var(--muted); }
+.daycol li.x { text-decoration: line-through; color: var(--muted); }
+
+table { border-collapse: collapse; width: 100%; font-size: 15px; } th, td { text-align: left; vertical-align: top; padding: 10px 13px; border-top: 1px solid var(--faint); }
+th { color: var(--muted); font-weight: 600; border-top: 0; } td:first-child { font-weight: 600; }
+.deliv { padding: 0 16px 16px; display: grid; gap: 8px; } .deliv ul { padding-left: 1.15em; display: grid; gap: 4px; font-size: 15px; } .deliv h4 { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+#save { font-size: 14px; color: var(--muted); }
+@media (max-width: 640px) { .switch .wrap { gap: 6px 14px; } .group > span { display: none; } .group button { padding: 4px 10px; } section { scroll-margin-top: 110px; } }
+</style>
+
+<header class="wrap">
+  <p class="eyebrow">Group 3 · CLV thesis · checked against GitHub on Wed 2 Dec 2026, 20:45 (main at <code>6789153</code>)</p>
+  <h1>Group 3 Tracker</h1>
+  <p class="lead"><b id="nDone">11</b> of the 20 required parts are on main. <span id="nRest">2 more are built and wait to merge. 7 are not started.</span></p>
+  <p class="lead"><b>Aim to freeze on Mon 7 Dec at 12:00.</b> Use Fri 4 Dec as the checkpoint for Stage 1 and the CDNOW gate. Wed 9 Dec works only if the defense moves, because every plan we have puts it on Tue 8 Dec.</p>
+  <div class="cells" id="cells" aria-label="The 20 required parts"></div>
+  <ul class="key"><li><span class="sw full all"></span>On main</li><li><span class="sw half all"></span>Built, waits to merge</li><li><span class="sw all"></span>Not started</li><li><span class="sw full ayes"></span>Ayes</li><li><span class="sw full andre"></span>Andre</li><li><span class="sw full ecie"></span>Ecie</li></ul>
+</header>
+
+<div class="switch"><div class="wrap">
+  <div class="group" id="planSw" role="group" aria-label="Deadline"><span>Deadline</span></div>
+  <div class="group" id="whoSw" role="group" aria-label="Member"><span>Show</span></div>
+  <span id="save"></span>
+</div></div>
+
+<main class="wrap">
+<section id="dates">
+  <h2>Which date can we meet?</h2>
+  <p>11 pull requests must still merge for the full scope, or 12 if the baselines get their own. In the last five days we merged 14, which is 2.8 a day. Our best day had 4. The button you pick changes every due time on this page.</p>
+  <div class="cards3" id="dateCards"></div>
+  <p class="note"><b>Why 4 Dec is no longer the plan:</b> our own rule of 28 Nov says to switch to 7 Dec at the first missed checkpoint. The Sun 29 Nov checkpoint was missed, because S1.3, S1.8c and S1.4 merged on 30 Nov and 1 Dec. The 7 Dec plan is also about two days behind: it wanted S1.9 and gate G1 by tonight. The merge guide still says 4 Dec, so please agree on one date.</p>
+</section>
+
+<section id="group">
+  <h2>Group checklist</h2>
+  <p>The first four items block other work. Please close them tonight.</p>
+  <div id="groupList"></div>
+</section>
+
+<section id="map">
+  <h2>Updated map</h2>
+  <figure>
+    <div class="scroll" id="mapBox"></div>
+    <figcaption>Arrows show only the work that is left, in the order it must happen. Boxes with a check mark are already on main. A yellow badge means built and waiting. No badge means not started. A box shows its due time for the deadline you picked. A box turns "Done" when someone ticks its task below.</figcaption>
+  </figure>
+</section>
+
+<section id="lists">
+  <h2>Checklist for each member</h2>
+  <p>Items are in the order they are due. "Merges" means the item ends with code on main.</p>
+  <div class="lists" id="memberLists"></div>
+</section>
+
+<section id="days">
+  <h2>Day by day</h2>
+  <p id="daysNote"></p>
+  <div class="days" id="dayList"></div>
+</section>
+
+<section id="deliverables">
+  <h2>Team deliverables</h2>
+  <div class="scroll" style="padding:0"><table>
+    <thead><tr><th>Deliverable</th><th>What proves it</th><th>Today</th></tr></thead>
+    <tbody>
+      <tr><td>Code on main</td><td>20 required parts merged, each with its tests and a tag</td><td>11 merged. Tags on GitHub: s1.2 and s1.8 only</td></tr>
+      <tr><td>Stage 1 runs with one command</td><td>Reports for synthetic, Online Retail II, its benchmark cut and CDNOW</td><td>Not yet. Needs S1.7, S1.9a and S1.9b</td></tr>
+      <tr><td>CDNOW gate</td><td>A <code>gate_pass</code> row and the printed table</td><td>The numbers pass: the worst gap is 0.17 percent and the limit is 1 percent. The row is not recorded, because S2.1c is not built</td></tr>
+      <tr><td>Gate G1 (Stage 1)</td><td>T1.01 to T1.28 on two laptops, the Ato Stage 1 run, tag <code>s1-g1</code></td><td>Late since 30 Nov</td></tr>
+      <tr><td>Stage 2 results</td><td>Fits, freeze row, accuracy numbers and a report for Online Retail II and Ato</td><td>Not started</td></tr>
+      <tr><td>Ato results</td><td>Reports stay on the custodian laptop. Allowed totals are copied by hand</td><td>Not started. Waits for tag s1.9</td></tr>
+      <tr><td>Decision log</td><td>Every decision has a choice, a date and three sets of initials</td><td>Blank initials remain in S1.3, S1.4, S1.5, S1.8a and D2.12</td></tr>
+      <tr><td>Gate G2-D (the freeze)</td><td>T2.01 to T2.21 on a fresh clone, tag <code>defense-50</code>, signed by Andre</td><td>Not started</td></tr>
+      <tr><td>Defense set</td><td>Deck, run sheet, timed rehearsal, offline demo, report copies on a USB drive</td><td>No deck is in the repository</td></tr>
+    </tbody></table></div>
+  <h2>Deliverables of each member</h2>
+  <div class="lists" id="deliv"></div>
+</section>
+
+<section id="checks">
+  <h2>Checkpoints for the 7 Dec plan</h2>
+  <p>Suggested. Check each one at the 21:00 meeting.</p>
+  <div class="scroll" style="padding:0"><table>
+    <thead><tr><th>When</th><th>We are on track if</th><th>If not</th></tr></thead>
+    <tbody>
+      <tr><td>Thu 3 Dec, 21:00</td><td>Both fixes, S1.7 and S1.9a are on main</td><td>The 4 Dec scope is off. Ecie stops work on Pakistan</td></tr>
+      <tr><td>Fri 4 Dec, 22:00</td><td>S1.9b and S2.1c are on main and <code>gate_pass</code> is recorded</td><td>Ayes and Andre fix the gate together on Sat morning</td></tr>
+      <tr><td>Sat 5 Dec, 21:00</td><td>G1 is signed and S2.2 is on main</td><td>Defend Stage 1 plus the gate. The kit allows this, but not Stage 1 alone</td></tr>
+      <tr><td>Sun 6 Dec, 22:00</td><td>S2.4b is on main and Ato Stage 2 has run</td><td>Show Online Retail II only. Make no claim about Philippine sellers without Ato numbers</td></tr>
+    </tbody></table></div>
+  <p>Two days are the tightest: Thu 3 Dec and Sun 6 Dec each need 4 merges, which equals our best day. Fri 4 Dec is the heaviest day for Ayes, with S1.9b, S2.1c and the gate run. A first review within 4 hours is what makes this work.</p>
+</section>
+
+<section id="after">
+  <h2>After the defense</h2>
+  <ul>
+    <li><b>By 13 Dec:</b> sort the panel feedback. S2.5 on Ato (Ayes) and S2.6, the 12-month CLV (Andre).</li>
+    <li><b>Gate G2, 20 Dec:</b> S2.7, the interval estimates and the R check (Andre). Joenel Stages 1 and 2 if the export arrives (Ayes).</li>
+    <li><b>By 3 Jan:</b> manuscript fixes by all three, including the Pakistan row of Table 3.7 and the CDNOW value of C-01.</li>
+    <li><b>Gate G3, 24 Jan 2027:</b> Stage 3, the customer groups (Ayes drives, Andre reviews).</li>
+    <li><b>Gate G4, 14 Mar 2027:</b> Stage 4, the dashboard and actions (Ecie drives, Ayes reviews).</li>
+  </ul>
+  <p class="small">Sources: GitHub main, branches, tags and pull requests 1 to 22 on 2 Dec 2026, 20:45. Recovery Schedule of 28 Nov. Member Paths of 23 Nov. S1.7 Merge Guide of 2 Dec. Timeline (doc 06), hand-off register (doc 27), gate lists in Stage 1 SPEC Section 9 and Stage 2 SPEC Section 8, and both DECISIONS files. Due times are proposals. The two fixes and S1.7 are read from Ayes's laptop, since they are not on GitHub yet.</p>
+</section>
+</main>
+
+<script>
+(function () {
+"use strict";
+var NAMES = { ayes: "Ayes", andre: "Andre", ecie: "Ecie", all: "Group" };
+var PLANS = {
+  a: { btn: "Fri 4 Dec", when: "Fri 4 Dec, 18:00", verdict: "Stage 1 and the gate only", cls: "warn",
+       rows: [["Finished by then", "All of Stage 1 and the CDNOW gate. Stage 2 results come after the defense."],
+              ["Merges needed", "6 in two days, or 3 a day. The full scope would need 11, or 5.5 a day, which is double our pace."],
+              ["Cost", "We do not meet gate G2-D. The adviser must accept a smaller scope."]] },
+  b: { btn: "Mon 7 Dec", when: "Mon 7 Dec, 12:00", verdict: "Recommended", cls: "good",
+       rows: [["Finished by then", "Everything required: both stages, Online Retail II and Ato."],
+              ["Merges needed", "11 in 4.5 days, or 2.4 a day. This is just under our pace."],
+              ["Cost", "No free day before the defense. Rehearsal is Mon 7 Dec, 14:00 to 18:00."]] },
+  c: { btn: "Wed 9 Dec", when: "Wed 9 Dec, 12:00", verdict: "Only if the defense moves to 10 Dec or later", cls: "warn",
+       rows: [["Finished by then", "Everything required, and time for the Pakistan listing."],
+              ["Merges needed", "11 in 6.5 days, or 1.7 a day, with Sun 6 Dec as a spare day."],
+              ["Cost", "It falls after Tue 8 Dec. If the defense stays, use 9 Dec for leftovers only."]] }
+};
+/* id, who, title, detail, due [4 Dec, 7 Dec, 9 Dec] as "day T time", opts */
+var T = [
+ ["g1","all","Choose one freeze date","This page suggests Mon 7 Dec, 12:00. Tell the adviser. Confirm that the defense is on Tue 8 Dec.",["2T22","2T22","2T22"]],
+ ["g2","all","Settle H-23: how does Online Retail II pick its model?","It is a short dataset, so it picks with the same months that we keep sealed. Suggested: the freeze row lists every candidate fit and the rule first. Then the file opens, and the result is marked flagged_same_data = 1. Blocks S2.3b. Due since 1 Dec.",["2T22","2T22","2T22"]],
+ ["g3","all","Share the work again (N5)","Suggested: Ecie reviews S2.2, S2.3a and S2.4b first, and builds the two simple baselines of S2.3a. Without this, Ayes builds four more parts, runs Ato twice and reviews five pull requests.",["2T22","2T22","2T22"]],
+ ["g7","all","Decide if the repository stays public","It opens without a login today. The kit asks for a private one, and a status note on main names a seller under NDA.",["2T22","2T22","2T22"]],
+ ["g4","all","Settle the scope (N5) and SD-84 to SD-86","Suggested: S2.5 and S2.6 wait until after the defense. Pakistan (PR 21) merges with its status list only, unless the group settles SD-84 to SD-86.",["3T21","3T21","3T21"]],
+ ["g5","all","Close the Stage 2 decisions","D2.3 to D2.7 and D2.9 to D2.11, plus the empty D2.12 sign-off table. Write them in docs/stages/stage2/DECISIONS.md. Blocks S2.2.",[null,"3T21","4T21"]],
+ ["g6","all","Decide when the raw Ato export is deleted","SD-9 and C-35 disagree. Needed before C1.",["4T18","4T21","5T21"]],
+ ["g8","all","Freeze the code and tag defense-50","All three sign. After this, only defense materials change.",["4T18","7T12","9T12"]],
+ ["g9","all","Timed dress rehearsal","Run from the defense-50 checkout with the network off. Copy the reports to a USB drive.",["6T18","7T18","9T18"]],
+
+ ["y1","ayes","Push the S1.1 fix (zero values, SD-99)","Branch fix/s1.1-zero-value-gate. Andre reviews and Ecie initials it. S1.7 needs this first.",["2T22","2T22","3T10"]],
+ ["y2","ayes","Send Ecie the S1.5 patch and close PR 14","The patch and PR text are ready. Section 15 of S1.7 replaces PR 14.",["2T22","2T22","3T10"]],
+ ["y3","ayes","Review and merge the S1.5 fix","Without it, no Online Retail II run works.",["3T12","3T12","3T18"],{m:"S1.5 fix"}],
+ ["y5","ayes","Answer Ecie's questions on PR 22","Confirm SD-88 to SD-95 and the split of T1.26 to T1.28 (SD-94).",["3T12","3T12","3T18"]],
+ ["y4","ayes","Open the S1.7 pull request","Merge main into the branch first. Then change the lines that say the two fixes are still waiting.",["3T13","3T13","3T21"]],
+ ["y7","ayes","Agree the S2.1c plan with Andre","K-5, K-6, K-7 and H-19 to H-21. Write the answers in DECISIONS.md before any code.",["3T21","3T21","4T21"]],
+ ["y6","ayes","Push the five missing tags","s1.3 on 4e825e6, s1.4 on b0d879d, s1.5 on 8ce4e6f, s1.6 on ef0f9fc, and s1.1 on its merge commit.",["3T21","3T21","4T21"]],
+ ["y15","ayes","Add your initials","Sections 10.2 (S1.4), 11.6 (S1.5) and 12.4 (S1.8a), and the D2.12 table. Section 10.2 comes with S1.7.",["4T12","4T12","4T21"]],
+ ["y8","ayes","Build S1.9b: one command that runs Stage 1","Also: skip R5 and the split for the benchmark cut, record the sealed file, guard the CDNOW key, and rebuild a half-made file.",["4T10","4T14","5T14"]],
+ ["y17","ayes","Review and merge PR 21 (Pakistan)","Only if every required item of the day is done.",[null,"4T12","4T21"],{s:1}],
+ ["y9","ayes","Build S2.1c: the gate harness","Compares each fitted value with the published one, then writes gate_check and gate_pass.",["4T11","4T17","5T18"]],
+ ["y10","ayes","Run Stage 1 on the four open datasets and record the gate","synthetic, online_retail_ii, orii_bench and cdnow. First move the CDNOW file into its raw folder. Run the gate with Andre.",["4T16:30","4T22","6T12"]],
+ ["y11","ayes","C1: run Ato Stage 1 (custodian only)","Do the drill and the file-name check first. Use a plain terminal with every assistant closed. Only totals leave the laptop.",["4T20","5T10","6T18"]],
+ ["y12","ayes","Build S2.3b: model choice and the freeze row","Tests first. Use a small fake metrics table until S2.3a is on main.",[null,"6T11","8T10"]],
+ ["y13","ayes","Build S2.4a: the sealed file reader","Agree with Andre what it returns (H-25) by Sat 5 Dec.",[null,"6T15","8T13"]],
+ ["y14","ayes","C2: run Ato Stage 2 (custodian only)","Fits, freeze, then accuracy numbers. Copy the allowed totals by hand for Ecie.",[null,"6T22","8T22"]],
+ ["y16","ayes","Prepare defense parts 1, 3, 6 and 8","The problem, Stage 1, selection and the sealed file, and what is left.",["5T21","7T14","9T14"]],
+
+ ["n1","andre","Review and merge the S1.1 fix","Check that both schema copies match. Comment your initials on SD-99.",["3T12","3T12","3T18"],{m:"S1.1 fix"}],
+ ["n2","andre","Confirm SD-73 on the S1.5 fix","One comment, or your objection.",["3T12","3T12","3T18"]],
+ ["n3","andre","Review S1.7 (splits.py)","Look hardest at SD-97, the CDNOW cutoff of 30 Sep 1997. Comment your initials for Section 15.6.",["3T16","3T16","4T10"]],
+ ["n4","andre","Review and merge PR 22 (S1.9a)","After Ecie's fix and after S1.7 is on main.",["3T20","3T20","4T18"],{m:"S1.9a"}],
+ ["n6","andre","Agree the S2.1c plan with Ayes","Where require_gate lives, how the code hash is made, and who owns stage2.sql.",["3T21","3T21","4T21"]],
+ ["n5","andre","Start S2.2 now and open a draft","You have no open branch today. Build on small fake tables until S1.7 lands. Add MBG/NBD and the seeded starts of D2.12.",[null,"3T21","4T21"]],
+ ["n15","andre","Finish your decision records","Initial 8.6, 10.2, 11.6, 12.4 and D2.12. Decide SD-68. Add IDs and a sign-off table to Section 9. Pick one error for a wrong CDNOW file hash. Remove the stray characters in the Stage 2 DECISIONS.md.",["4T12","4T12","4T21"]],
+ ["n7","andre","Review and merge S1.9b, then tag s1.9","C1 cannot start before this tag.",["4T12","4T18","5T18"],{m:"S1.9b"}],
+ ["n8","andre","Review and merge S2.1c, then tag s2.1","",["4T14","4T20","5T21"],{m:"S2.1c"}],
+ ["n9","andre","Sign gate G1 on a fresh clone, then tag s1-g1","Needs the evidence pack, the Ato run, and D1.1 to D1.16 recorded.",["5T12","5T12","7T12"]],
+ ["n10","andre","Finish S2.2: the fits on every dataset","Record the status of every fit. Ecie reviews first if the group agrees. Tag s2.2.",[null,"5T14","7T12"],{m:"S2.2"}],
+ ["n11","andre","Finish S2.3a: forecasts, MAE and RMSE","Start with the pure functions on Fri 4 Dec. Agree the column names with Ayes (H-22).",[null,"6T10","7T21"],{m:"S2.3a"}],
+ ["n12","andre","Review and merge S2.3b, then tag s2.3","",[null,"6T14","8T12"],{m:"S2.3b"}],
+ ["n13","andre","Review and merge S2.4a","",[null,"6T17","8T15"],{m:"S2.4a"}],
+ ["n14","andre","Finish S2.4b: accuracy numbers and the Stage 2 report","Write numbers only after the freeze row exists. Tag s2.4.",[null,"6T20","8T19"],{m:"S2.4b"}],
+ ["n16","andre","Run the tests on a fresh clone and sign the freeze","T2.01 to T2.21. For the 4 Dec scope: every Stage 1 test and T2.01 to T2.06, and G2-D stays unsigned.",["4T18","7T12","9T12"]],
+ ["n17","andre","Prepare defense parts 4 and 5","The CDNOW gate, then fits, forecasts and baselines.",["5T21","7T14","9T14"]],
+
+ ["e1","ecie","Decide SD-73 and push the S1.5 fix","Read every line of the patch first. It stays your code at the defense.",["3T10","3T10","3T15"]],
+ ["e3","ecie","Push the code fix on PR 22","In report.py, take cleaning_ledger out of BUILD_TABLES and read one run's ledger. Add the two new tests. Add Andre as reviewer.",["3T10","3T10","3T18"]],
+ ["e2","ecie","Initial SD-99 on the S1.1 fix","One comment, or your objection.",["3T12","3T12","3T18"]],
+ ["e4","ecie","Review and merge S1.7, then tag s1.7","Approve its plan in the pull request too. Comment your initials for Section 15.6.",["3T16","3T16","4T12"],{m:"S1.7"}],
+ ["e5","ecie","Update PR 22 from main and fix its conflict","Only DECISIONS.md conflicts. Section 14 goes between 13 and 15.",["3T18","3T18","4T15"]],
+ ["e6","ecie","Renumber PR 21 (Pakistan)","Section 13 becomes 16. First item to cut if a required item is late.",[null,"4T10","4T18"],{s:1}],
+ ["e7","ecie","Record D1.12 and the sellers' naming choice","G1 needs D1.1 to D1.16 recorded. S1.7 brings D1.6 and D1.8, so D1.12 is the only one still without an answer. Write the months, not the NDA text. Andre confirms.",["4T12","4T12","4T21"]],
+ ["e8","ecie","Sort out the second laptop for G1","Your 2 Dec run skipped the CDNOW test. Get the file, or agree that Andre's laptop is the second one.",["4T12","4T12","5T12"]],
+ ["e12","ecie","Deck outline","Use the eight parts of the run sheet.",["4T21","4T21","5T21"]],
+ ["e11","ecie","G1 evidence pack","Four Stage 1 reports, the test run on the second laptop, and the Table 3.7 rows.",["5T10","5T10","7T10"]],
+ ["e9","ecie","Build the two baselines of S2.3a","Persistence and hiatus (T2.14, T2.15). Only if the group agrees to share the work.",[null,"5T18","7T18"],{m:"Baselines"}],
+ ["e13","ecie","Deck draft 1","Use synthetic and Online Retail II results.",["5T21","6T12","7T21"]],
+ ["e10","ecie","First review of S2.2, S2.3a and S2.4b","Within 4 hours of each request. Only if the group agrees to share the work.",[null,"6T20","8T19"]],
+ ["e14","ecie","Final deck with the Ato totals","Every figure traces to a line in a report. Copy the Ato totals by hand.",["6T15","7T12","9T12"]],
+ ["e15","ecie","Prepare defense parts 2 and 7","Data, consent and privacy, then the Ato results.",["5T21","7T14","9T14"]]
+].map(function (r) { return { id: r[0], who: r[1], t: r[2], d: r[3], due: { a: r[4][0], b: r[4][1], c: r[4][2] }, m: (r[5] || {}).m, s: (r[5] || {}).s }; });
+var BY = {}; T.forEach(function (t) { BY[t.id] = t; });
+
+/* the 20 required parts: code, owner, state, task that finishes it */
+var PARTS = [["S1.0","all",2],["S1.1","ayes",2],["S1.2","ecie",2],["S1.3","ayes",2],["S1.4","ecie",2],["S1.5","ecie",2],["S1.6","andre",2],["S1.7","ayes",1,"e4"],["S1.8a","ecie",2],["S1.8c","andre",2],["S1.9a","ecie",1,"n4"],["S1.9b","ayes",0,"n7"],["S2.1a","andre",2],["S2.1b","andre",2],["S2.1c","ayes",0,"n8"],["S2.2","andre",0,"n10"],["S2.3a","andre",0,"n11"],["S2.3b","ayes",0,"n12"],["S2.4a","ayes",0,"n13"],["S2.4b","andre",0,"n14"]];
+
+var DELIV = {
+ ayes: { done: ["S1.0 repository, hooks and CI (PR 4, 7)", "S1.1 core library and database (PR 2, 3)", "S1.3 intake, fields and pseudonyms (PR 6, 12)"],
+   wait: ["S1.7 splits and sealed file: built, 461 tests pass, not pushed", "S1.1 fix (SD-99): built, not pushed"],
+   left: ["S1.9b Stage 1 runner", "S2.1c gate harness and the gate_pass row", "S2.3b selection and freeze row", "S2.4a sealed reader", "C1 and C2, the two Ato runs", "Defense parts 1, 3, 6 and 8 (13 of 25 minutes)"] },
+ andre: { done: ["S1.0 environment, published constants, C-01 (PR 5)", "S1.6 RFM-T (PR 11)", "S1.8c CDNOW loader (PR 13)", "S2.1a likelihoods (PR 9)", "S2.1b CDNOW fits (PR 17)"],
+   wait: [], left: ["S2.2 research fits", "S2.3a forecasts and error numbers", "S2.4b accuracy numbers and Stage 2 report", "Gate G1 signature on a fresh clone", "Gate G2-D signature on a fresh clone", "Defense parts 4 and 5 (7 of 25 minutes)"] },
+ ecie: { done: ["S1.0 papers, downloads and public configs (PR 8)", "S1.2 synthetic export (PR 10)", "S1.4 cleaning rules (PR 15)", "S1.5 orders, occasions, months (PR 16)", "S1.8a Online Retail II loader (PR 18)", "Sign-offs and SD-68 (PR 20)"],
+   wait: ["S1.9a report writer: PR 22, needs one code fix and a conflict fix", "S1.5 fix (SD-73): patch is ready, Ecie decides", "S1.8b Pakistan (optional): PR 21, needs a group decision"],
+   left: ["G1 evidence pack and Table 3.7 rows", "The two baselines of S2.3a, if the group agrees", "Defense deck, outline to final", "Defense parts 2 and 7 (5 of 25 minutes)"] }
+};
+
+/* ---------- state ---------- */
+var plan = "b", who = "every", ticks = {}, db = null, tail = {};
+try { plan = localStorage.getItem("g3plan") || plan; who = localStorage.getItem("g3who") || who; } catch (e) {}
+if (!PLANS[plan]) plan = "b";
+if (["every", "ayes", "andre", "ecie"].indexOf(who) < 0) who = "every";
+function keep(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function when(s) { if (!s) return null; var p = s.split("T"), h = p[1].split(":"); return new Date(2026, 11, +p[0], +h[0], +(h[1] || 0)); }
+var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function clock(d) { return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+function fmt(s) { var d = when(s); return d ? WD[d.getDay()] + " " + d.getDate() + " Dec, " + clock(d) : "After the defense"; }
+function isDone(id) { return !!ticks[id]; }
+function shown(w) { return who === "every" || who === w; }
+function order(list) { return list.slice().sort(function (x, y) { var a = when(x.due[plan]), b = when(y.due[plan]); return (a ? +a : 9e15) - (b ? +b : 9e15); }); }
+
+/* ---------- switches ---------- */
+function makeSwitch(host, opts, get, set) {
+  opts.forEach(function (o) { var b = el("button", "", o[1]); b.type = "button"; b.id = host.id + "-" + o[0]; b.onclick = function () { set(o[0]); all(); }; b.dataset.v = o[0]; host.appendChild(b); });
+}
+function paintSwitch() {
+  [["planSw", plan], ["whoSw", who]].forEach(function (p) { $(p[0]).querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === p[1])); }); });
+}
+makeSwitch($("planSw"), [["a", "Fri 4 Dec"], ["b", "Mon 7 Dec"], ["c", "Wed 9 Dec"]], null, function (v) { plan = v; keep("g3plan", v); });
+makeSwitch($("whoSw"), [["every", "Everyone"], ["ayes", "Ayes"], ["andre", "Andre"], ["ecie", "Ecie"]], null, function (v) { who = v; keep("g3who", v); });
+
+/* ---------- date cards ---------- */
+function paintCards() {
+  var h = $("dateCards"); h.replaceChildren();
+  Object.keys(PLANS).forEach(function (k) {
+    var p = PLANS[k], c = el("div", "date" + (k === plan ? " on" : "")); c.append(el("span", "when", p.when), el("span", "pill " + p.cls, p.verdict));
+    var dl = el("dl"); p.rows.forEach(function (r) { var w = el("div"); w.append(el("dt", "", r[0]), el("dd", "", r[1])); dl.append(w); }); c.append(dl); h.append(c);
+  });
+}
+
+/* ---------- checklists ---------- */
+function taskRow(t) {
+  var li = el("li", t.who); li.dataset.task = t.id;
+  var lab = el("label"), box = el("input"), body = el("div");
+  box.type = "checkbox"; box.id = "tick-" + t.id; box.checked = isDone(t.id); box.onchange = function () { tick(t.id, box.checked); };
+  body.append(el("div", "tt", t.t));
+  var meta = el("div", "meta"); meta.append(el("span", "due", fmt(t.due[plan])));
+  if (t.m) meta.append(el("span", "tagp merge", "Merges " + t.m));
+  if (t.s) meta.append(el("span", "tagp", "Optional"));
+  var d = when(t.due[plan]); if (d && d < new Date() && !isDone(t.id)) meta.append(el("span", "tagp late", "Late"));
+  body.append(meta); if (t.d) body.append(el("div", "td", t.d));
+  lab.append(box, body); li.append(lab);
+  if (!t.due[plan]) li.classList.add("later"); if (isDone(t.id)) li.classList.add("done");
+  return li;
+}
+function listInto(ul, tasks) { order(tasks).forEach(function (t) { ul.append(taskRow(t)); }); }
+function personCard(w) {
+  var mine = T.filter(function (t) { return t.who === w; }), now = mine.filter(function (t) { return t.due[plan]; }), later = mine.filter(function (t) { return !t.due[plan]; });
+  var c = el("div", "person " + w), ph = el("div", "ph"); ph.append(el("h3", "", NAMES[w]));
+  ph.append(el("div", "small", now.filter(function (t) { return isDone(t.id); }).length + " of " + now.length + " done for this deadline"));
+  var ul = el("ul", "tasks"); listInto(ul, now); c.append(ph, ul);
+  if (later.length) { c.append(el("div", "sub", "After the defense")); var u2 = el("ul", "tasks"); listInto(u2, later); c.append(u2); }
+  return c;
+}
+function paintLists() {
+  var h = $("memberLists"); h.replaceChildren(); h.className = "lists" + (who === "every" ? "" : " one");
+  ["ayes", "andre", "ecie"].filter(shown).forEach(function (w) { h.append(personCard(w)); });
+  var g = $("groupList"); g.replaceChildren(personCard("all"));
+}
+
+/* ---------- days ---------- */
+function paintDays() {
+  var h = $("dayList"); h.replaceChildren(); var days = {};
+  T.forEach(function (t) { var d = when(t.due[plan]); if (d) (days[d.getDate()] = days[d.getDate()] || []).push(t); });
+  $("daysNote").textContent = "For the " + PLANS[plan].when + " deadline. Crossed-out items are ticked.";
+  Object.keys(days).map(Number).sort(function (a, b) { return a - b; }).forEach(function (n) {
+    var date = new Date(2026, 11, n), box = el("div", "day"), head = el("div", "dayhead");
+    head.append(el("strong", "", WD[date.getDay()] + " " + n + " Dec"));
+    var ms = order(days[n]).filter(function (t) { return t.m; }).map(function (t) { return t.m; });
+    if (ms.length) head.append(el("span", "small", "On main by the end of the day: " + ms.join(", ")));
+    var cols = el("div", "daycols"), any = false; cols.style.setProperty("--n", who === "every" ? 4 : 2);
+    ["all", "ayes", "andre", "ecie"].forEach(function (w) {
+      if (w !== "all" && !shown(w)) return;
+      var items = order(days[n].filter(function (t) { return t.who === w; })); var c = el("div", "daycol " + w), ul = el("ul"); if (!items.length) { cols.append(c); return; } any = true; c.append(el("b", "", NAMES[w]));
+      items.forEach(function (t) { var li = el("li", isDone(t.id) ? "x" : ""); li.append(el("span", "", clock(when(t.due[plan]))), document.createTextNode(t.t)); ul.append(li); });
+      c.append(ul); cols.append(c);
+    });
+    box.append(head, cols); if (any) h.append(box);
+  });
+}
+
+/* ---------- deliverables ---------- */
+function paintDeliv() {
+  var h = $("deliv"); h.replaceChildren(); h.className = "lists" + (who === "every" ? "" : " one");
+  ["ayes", "andre", "ecie"].filter(shown).forEach(function (w) {
+    var c = el("div", "person " + w), ph = el("div", "ph"), b = el("div", "deliv"); ph.append(el("h3", "", NAMES[w])); c.append(ph, b);
+    [["Delivered", DELIV[w].done], ["Built, waits to merge", DELIV[w].wait], ["Still to deliver", DELIV[w].left]].forEach(function (g) {
+      if (!g[1].length) return; b.append(el("h4", "", g[0])); var ul = el("ul"); g[1].forEach(function (x) { ul.append(el("li", "", x)); }); b.append(ul);
+    });
+    h.append(c);
+  });
+}
+
+/* ---------- header cells ---------- */
+function paintCells() {
+  var h = $("cells"); h.replaceChildren(); var full = 0, half = 0;
+  PARTS.forEach(function (p) { var s = p[3] && isDone(p[3]) ? 2 : p[2]; if (s === 2) full++; if (s === 1) half++; var c = el("span", "cell " + p[1] + (s === 2 ? " full" : s === 1 ? " half" : ""), p[0]); c.title = p[0] + ": " + ["not started", "built, waits to merge", "on main"][s]; h.append(c); });
+  $("nDone").textContent = full;
+  var none = 20 - full - half;
+  $("nRest").textContent = half + (half === 1 ? " more is built and waits to merge. " : " more are built and wait to merge. ") + none + (none === 1 ? " is not started." : " are not started.");
+}
+
+/* ---------- map ---------- */
+var NS = "http://www.w3.org/2000/svg", BW = 200, BH = 88, GX = 216;
+function X(c) { return 22 + c * GX; }
+var RA = 136, RB = 252, RC = 478, RD = 606, RE = 728;
+var MB = [
+ [0, RA, "ayes", "S1.1 fix", ["Zero values only", "for CDNOW"], "n1", "Built", "waiting"],
+ [0, RB, "ecie", "S1.5 fix", ["Two times on one", "day are allowed"], "y3", "Patch", "waiting"],
+ [1, RA, "ayes", "S1.7", ["Splits, peak window,", "sealed file"], "e4", "Built", "waiting"],
+ [2, RA, "ayes", "S1.9b", ["One command that", "runs Stage 1"], "n7", "", "todo"],
+ [2, RB, "ecie", "S1.9a", ["Report writer,", "totals only"], "n4", "PR 22", "waiting"],
+ [3, RA, "ayes", "Runs", ["Stage 1 on four", "open datasets"], "y10", "", "todo"],
+ [4, RA, "ayes", "C1", ["Ato Stage 1 on the", "custodian laptop"], "y11", "", "todo"],
+ [5, RA, "andre", "Gate G1", ["Stage 1 signed on", "a fresh clone"], "n9", "Late", "gate late"],
+ [5, RB, "ecie", "S1.8b", ["Pakistan loader", "(cut first)"], "y17", "PR 21", "waiting cut"],
+ [0, RC, "ayes", "S2.1c", ["Gate harness and", "require_gate"], "n8", "", "todo"],
+ [1, RC, "ayes", "CDNOW gate", ["Numbers pass. Record", "the gate_pass row"], "y10", "", "gate"],
+ [2, RC, "andre", "S2.2", ["Fits on every", "dataset"], "n10", "", "todo"],
+ [3, RC, "andre", "S2.3a", ["Forecasts, MAE, RMSE,", "two baselines"], "n11", "", "todo"],
+ [4, RC, "ayes", "S2.3b", ["Model choice and", "the freeze row"], "n12", "", "todo"],
+ [5, RC, "ayes", "S2.4a", ["Sealed file reader,", "only after the freeze"], "n13", "", "todo"],
+ [5, RD, "andre", "S2.4b", ["Accuracy numbers,", "Stage 2 report"], "n14", "", "todo"],
+ [4, RD, "ayes", "C2", ["Ato Stage 2 on the", "custodian laptop"], "y14", "", "todo"],
+ [3, RD, "ecie", "Deck", ["Final deck, figures", "traced to reports"], "e14", "", "todo"],
+ [2, RD, "andre", "Gate G2-D", ["Code freeze,", "tag defense-50"], "g8", "", "gate"],
+ [1, RD, "all", "Rehearsal", ["Timed, offline,", "USB copies"], "g9", "", "todo"],
+ [0, RD, "all", "Defense", ["Tue 8 Dec in every", "plan so far"], null, "", "gate"],
+ [3, RE, "ayes", "S2.5", ["Seasonality gap", "(cut first)"], null, "After", "cut"],
+ [4, RE, "andre", "S2.6", ["12-month CLV", "(cut first)"], null, "After", "cut"]
+];
+var DONE1 = [["S1.0", "Groundwork", "all"], ["S1.1", "Core library", "ayes"], ["S1.2", "Synthetic data", "ecie"], ["S1.3", "Intake", "ayes"], ["S1.4", "Cleaning", "ecie"], ["S1.5", "Occasions", "ecie"], ["S1.6", "RFM-T", "andre"], ["S1.8a", "Online Retail II", "ecie"], ["S1.8c", "CDNOW loader", "andre"]];
+var DONE2 = [["S2.1a", "Likelihoods", "andre"], ["S2.1b", "CDNOW fits", "andre"]];
+function sv(tag, a, text) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); if (text != null) n.textContent = text; return n; }
+function edge(svg, pts, label, lx, ly) {
+  svg.append(sv("path", { class: "ed", d: "M" + pts.map(function (p) { return p.join(" "); }).join("L"), "marker-end": "url(#ar)" }));
+  if (label) svg.append(sv("text", { class: "el", x: lx, y: ly }, label));
+}
+function chip(svg, x, y, w, d) {
+  var g = sv("g", { class: "merged " + d[2] + (who !== "every" && d[2] !== who && d[2] !== "all" ? " dim" : "") });
+  g.append(sv("rect", { class: "bx", x: x, y: y, width: w, height: 48, rx: 6 }), sv("text", { class: "cd", x: x + 10, y: y + 19 }, "✓ " + d[0]), sv("text", { class: "ti", x: x + 10, y: y + 37, style: "font-size:12.5px" }, d[1])); svg.append(g);
+}
+function paintMap() {
+  var svg = sv("svg", { viewBox: "0 0 1324 950", role: "img", "aria-label": "Map of finished and remaining parts of Stages 1 and 2, from the two small fixes to the defense" });
+  var defs = sv("defs"), mk = sv("marker", { id: "ar", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 8, markerHeight: 8, orient: "auto" }); mk.append(sv("path", { d: "M0 0L8 4L0 8z", style: "fill:var(--muted)" })); defs.append(mk); svg.append(defs);
+  svg.append(sv("rect", { class: "bandr", x: 6, y: 6, width: 1312, height: 350, rx: 10 }), sv("text", { class: "bt", x: 22, y: 34 }, "STAGE 1 · CLEAN DATA"), sv("text", { class: "bm", x: 214, y: 34 }, "9 of 12 required parts are on main"));
+  DONE1.forEach(function (d, i) { chip(svg, 22 + i * 142.4, 50, 134, d); });
+  svg.append(sv("rect", { class: "bandr", x: 6, y: 404, width: 1312, height: 430, rx: 10 }), sv("text", { class: "bt", x: 22, y: 434 }, "STAGE 2 · VALUE AND VALIDATION"), sv("text", { class: "bm", x: 22, y: 454 }, "2 of 8 required parts are on main"));
+  DONE2.forEach(function (d, i) { chip(svg, X(4) + i * GX, 412, BW, d); });
+  var m = BH / 2;
+  function right(c, y) { edge(svg, [[X(c) + BW, y + m], [X(c + 1) - 2, y + m]]); }
+  function left(c, y) { edge(svg, [[X(c), y + m], [X(c - 1) + BW + 2, y + m]]); }
+  [0, 1, 2, 3, 4].forEach(function (c) { right(c, RA); right(c, RC); });
+  [5, 4, 3, 2, 1].forEach(function (c) { left(c, RD); });
+  edge(svg, [[X(0) + BW, RB + m], [X(0) + BW + 7, RB + m], [X(0) + BW + 7, RA + 70], [X(1) - 2, RA + 70]]);
+  edge(svg, [[X(2) + 100, RB], [X(2) + 100, RA + BH + 2]]);
+  edge(svg, [[X(3) + 70, RA + BH], [X(3) + 70, 371], [X(1) + 100, 371], [X(1) + 100, RC - 2]], "CDNOW file", X(1) + 108, 393);
+  edge(svg, [[X(3) + 130, RA + BH], [X(3) + 130, 388], [X(2) + 100, 388], [X(2) + 100, RC - 2]], "calibration tables", X(2) + 108, 466);
+  edge(svg, [[X(5) + 100, RC + BH], [X(5) + 100, RD - 2]]);
+  MB.forEach(function (b) {
+    var x = X(b[0]), y = b[1], t = b[5] ? BY[b[5]] : null, dn = t && isDone(t.id), cls = b[7];
+    var g = sv("g", { class: b[2] + " " + cls + (dn ? " isdone" : "") });
+    if (t && !t.due[plan]) g.classList.add("out");
+    if (who !== "every" && b[2] !== who && b[2] !== "all") g.classList.add("dim");
+    g.append(sv("rect", { class: "bx", x: x, y: y, width: BW, height: BH, rx: 6 }), sv("rect", { class: "bar", x: x, y: y + 5, width: 5, height: BH - 10, rx: 2 }));
+    g.append(sv("text", { class: "cd", x: x + 15, y: y + 20 }, b[3] + (b[2] === "all" ? "" : " · " + NAMES[b[2]])));
+    var badge = dn ? "Done" : b[6];
+    g.append(sv("text", { class: "ti", x: x + 15, y: y + 40 }, b[4][0]), sv("text", { class: "ti", x: x + 15, y: y + 57 }, b[4][1]));
+    var due = b[3] === "Defense" ? "See the date cards" : t ? (t.due[plan] ? fmt(t.due[plan]) : "After the defense") : "By 13 Dec";
+    g.append(sv("text", { class: "du", x: x + 15, y: y + 77 }, due));
+    if (badge) { var w = badge.length * 6.3 + 14; g.append(sv("rect", { class: "bg", x: x + BW - w - 6, y: y + 7, width: w, height: 17, rx: 8.5 }), sv("text", { class: "bgt", x: x + BW - w + 1, y: y + 19.5 }, badge)); }
+    svg.append(g);
+  });
+  [["Gate G2 · 20 Dec", "Stage 2 complete · Andre drives", "andre"], ["Gate G3 · 24 Jan 2027", "Stage 3, customer groups · Ayes drives", "ayes"], ["Gate G4 · 14 Mar 2027", "Stage 4, dashboard and actions · Ecie drives", "ecie"]].forEach(function (d, i) {
+    var x = 6 + i * 442, g = sv("g", { class: d[2] }); g.append(sv("rect", { class: "bx", x: x, y: 874, width: 428, height: 60, rx: 8 }), sv("rect", { class: "bar", x: x, y: 880, width: 5, height: 48, rx: 2 }), sv("text", { class: "cd", x: x + 18, y: 898, style: "font-size:13px" }, d[0]), sv("text", { class: "ti", x: x + 18, y: 919 }, d[1])); svg.append(g);
+  });
+  svg.append(sv("text", { class: "bt", x: 22, y: 862 }, "AFTER THE DEFENSE"));
+  $("mapBox").replaceChildren(svg);
+}
+
+/* ---------- saving ticks ---------- */
+function say(s) { $("save").textContent = s; }
+function localRead() { try { return JSON.parse(localStorage.getItem("g3ticks") || "{}") || {}; } catch (e) { return {}; } }
+function tick(id, on) {
+  ticks[id] = on; all();
+  var f = $("tick-" + id); if (f) f.focus({ preventScroll: true });
+  if (!db) { keep("g3ticks", JSON.stringify(ticks)); return; }
+  tail[id] = (tail[id] || Promise.resolve()).then(function () { return db.doc("ticks/" + id).set({ done: !!ticks[id], at: new Date().toISOString() }); })
+    .then(function () { say("Ticks are shared with the group"); }, function (e) {
+      ticks[id] = !on; all();
+      say(e && e.code === "invalid_argument" ? "You can read this page but not tick it. Ask Ayes for edit access." : "That tick did not save. Please try again.");
+    });
+}
+function all() { paintSwitch(); paintCells(); paintCards(); paintLists(); paintMap(); paintDays(); paintDeliv(); }
+
+ticks = localRead(); all();
+(async function () {
+  var got = null;
+  try { if (window.claude && window.claude.use) got = await window.claude.use("db"); } catch (e) { got = null; }
+  if (!got) { say("Ticks are saved in this browser only"); return; }
+  db = got; ticks = {}; say("Loading the group's ticks");
+  var timer = setTimeout(function () { say("Shared ticks can't be reached yet"); }, 10000);
+  db.collection("ticks").onSnapshot(function (snap) {
+    var next = {}; snap.docs.forEach(function (d) { var v = d.data(); if (v && v.done === true && BY[d.id]) next[d.id] = true; });
+    ticks = next; all();
+    if (!snap.metadata.fromCache) { clearTimeout(timer); say("Ticks are shared with the group"); }
+  }, function () { clearTimeout(timer); say("Shared ticks are not available now"); });
+})();
+})();
+</script>
+
+</body></html>
