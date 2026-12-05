@@ -230,6 +230,7 @@ def test_t2_02_customer_outputs_are_float64_arrays() -> None:
         (p_alive_pareto_nbd, (1.6, 7.0, 0.606, 11.0)),
         (p_alive_bgnbd, (1.6, 7.0, 2.2, 3.1)),
         (p_alive_mbgnbd, (1.6, 7.0, 2.2, 3.1)),
+        (ll_mbgnbd, (1.6, 7.0, 2.2, 3.1)),
     ],
 )
 def test_t2_02_rejects_nonzero_recency_for_zero_repeats(model, params) -> None:
