@@ -112,17 +112,32 @@ def load_key(cfg: DatasetConfig) -> bytes:
 
 
 def _main_holds_customer_keys(cfg: DatasetConfig) -> bool:
+    """Return True when any table of the main file with a `customer_key` column holds a row.
+
+    The gate dataset writes occasions only, so `order_header` alone would miss its keys;
+    every table with the column is checked, those of later stages included.
+
+    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-107.
+    """
     main = paths.main_path(cfg)
     if not main.exists():
         return False
     conn = db.connect(main, readonly=True)
     try:
-        table = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'order_header'"
-        ).fetchone()
-        if table is None:
-            return False
-        return conn.execute("SELECT EXISTS (SELECT 1 FROM order_header)").fetchone()[0] == 1
+        tables = [
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            )
+        ]
+        for table in tables:
+            columns = {row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')}
+            if "customer_key" not in columns:
+                continue
+            query = f'SELECT EXISTS (SELECT 1 FROM "{table}")'  # noqa: S608
+            if conn.execute(query).fetchone()[0] == 1:
+                return True
+        return False
     finally:
         conn.close()
 
@@ -133,7 +148,7 @@ def ensure_key(cfg: DatasetConfig) -> bytes:
     A missing key for a main file that already holds customer keys refuses, so a lost key
     is restored from backup instead of being replaced.
 
-    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28.
+    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-107.
     """
     guard.ensure_custodian(cfg)
     path = _key_path(cfg)
