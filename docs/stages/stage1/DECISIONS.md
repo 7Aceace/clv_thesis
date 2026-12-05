@@ -435,3 +435,44 @@ Answered in the review of pull request 22 (3 December 2026): `stage1 report` wri
 | Ecie | Ecie | 2 Dec 2026 | none |
 | Ayes |  Ayes | 3 Dec 2026 | none |
 | Andre | Andre | 3 Dec 2026 | none |
+
+## 17. Decisions recorded in S1.9b (5 December 2026)
+
+Ayes recorded each choice below on 5 December 2026, as driver of S1.9b (branch `feature/s1.9b-runner`), from the S1.9b plan that Ayes approved the same day. They close the way Section 1 describes, with the S1.9b pull request and the sign-off table at the end of this section. Numbering: SD-104 is the `#N/A` username decision of S1.8b (pull request 21); SD-105 is kept for the second decision that carries SD-103 (Section 16.1), once S1.9a renumbers it; SD-106 and SD-107 are the S1.1 fix that the runner relies on (Section 4, branch `fix/s1.1-key-and-cut`).
+
+### 17.1 New decisions for gaps in the S1.9b contract
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-108 | `pipeline.run(cfg, *, seed, allow_dirty=False, config_dir=None) -> RunOutcome` runs, in order: `integrity.preflight`; `db.clear_unusable_main` (SD-110); `run_context`; the loader; coverage from the loaded dates; R1 to R4; the order header; R4 on orders; the months; R5 only when `cfg.r5`, keeping the orders whose lines R5 kept; the occasions; `build_splits`; the recorded files (SD-109); `write_report` with the extras of SD-90; the post-run checks on a read-only connection (SD-111). The gate dataset arrives as occasions and skips every cleaning rule. A failed check raises `IntegrityFailure` (exit 4) and the run row says `failed`, so `RunOutcome.status` is `succeeded` whenever a value is returned. The resolved configuration holds the seed only as its command-line part, so `--allow-dirty` does not change the configuration hash; the run row records it | SD-71 sets the order; the pack's signature has no `config_dir`, which the loaders and `--config-dir` need (plan decision 5). `cfg.r5` has no reader before S1.9b: with R5 on, `orii_bench` keeps 375,660 lines in place of 392,687 | `stage1/pipeline.py`; T1.26; T1.27 | Accepted |
+| SD-109 | Each run records every source file as `source_file` and, when it writes one, the sealed file as `sealed_file`, both with paths relative to the data folder. The reports stay relative to the dataset folder (SD-88). `preflight` refuses a source file that resolves outside the data folder, such as a link elsewhere, with `PathRefused` (exit 3), which takes an optional reason for this case | Table 3.12 keeps the SHA-256 of every file a run reads or writes. `orii_bench` reads a file in the folder of `online_retail_ii`, so the dataset folder cannot be the base. A link elsewhere would record a file the data folder does not hold, and `record_artifact` cannot express its path (plan decision 4) | `stage1/pipeline.py`, `stage1/integrity.py`, `core/errors.py` | Accepted |
+| SD-110 | `db.clear_unusable_main(cfg)` runs before the run row. It opens an existing main file for writing first, so SQLite rolls back a transaction a killed process left in its journal. A usable file stays. A file with no rows beyond its schema and dataset row, an empty file among them, is removed. A file with other rows is renamed `<id>.sqlite.old-<UTC time>` and kept, and only while the key exists when it holds customer keys. A frozen file, a file of another dataset and a file that is not a database are refused and left unchanged | Without it, `run_context` refuses every such file and no rerun can start (Section 6). Keeping an old file costs disk space only; deleting data cannot be undone. A rebuild with a new key would re-key every customer (SD-28, SD-107) (plan decision 3) | `core/db.py`; S1.9b rule tests | Accepted |
+| SD-111 | The post-run checks, in order: `one_dataset_per_file`, `rule_s`, `sealed_hash`, `no_personal_columns`, `key_format`, `ledger_chain`, `report_clean`, `coverage_set`. Against pack Section 9.3: `ledger_chain` expects no rule for the gate dataset, R1 to R4 for a benchmark cut and R1 to R5 otherwise; `report_clean` checks the 12-character prefixes of SD-89, that the report on disk is the run's and that its bytes match the recorded artifacts; `no_personal_columns` skips SQLite's own tables; `coverage_set` is added. A check that cannot be evaluated fails with its reason | The gate run writes `sqlite_sequence`, whose column `name` would fail the check. SD-37 asks that coverage, months and tier be set once Stage 1 ends. SD-89 replaces the full hashes of the pack | `stage1/integrity.py`; S1.9b rule tests | Accepted |
+| SD-112 | `stage1 check` runs the post-run checks read-only on the newest build and prints one line each; without the split builder's summary, the ledger's last count is compared only when no sealed file exists. `stage1 report` prints `reports/stage1_run.md` only when the newest Stage 1 run succeeded and the file is the one that run recorded; otherwise it refuses (exit 4). `stage1 crosscheck` reads every `public/<id>/<id>.sqlite` read-only through its config, with `report.crosscheck` for the dataset rows (SD-94) and a check that every run row names the same dataset; local files are not opened, and the custodian checks a local file with `stage1 check` | A failed run leaves its report on disk (pack 9.7), and printing it would show a failed run's numbers as a result (3.3.5). `joenel` has no loadable config, and a public command should not open a local file (plan decisions 7 and 8) | `stage1/commands.py`, `stage1/integrity.py`; T1.28 | Accepted |
+| SD-113 | `preflight` refuses a run when the loader, source, currency, minor unit, time zone or coverage basis in the config differs from the dataset row of the existing main file, and names the fields | The dataset row keeps the values of the file's first run, so the report would show the old values. Setting the file aside and rerunning rebuilds it with the new ones | `stage1/integrity.py` | Accepted |
+| SD-114 | T1.27 runs Stage 1 twice, each in its own data folder, with the same export and the same key, and compares a content hash per table. It leaves out run IDs, times, `split.sealed_sha256` and `artifact.sha256`, the last two because they hash files that hold run IDs and times | With two keys every customer key differs. The pack's test would fail on correct code without the exclusions (plan decision 6) | T1.27 | Accepted |
+
+### 17.2 Answers to open items
+
+| Item | Answer |
+|---|---|
+| Section 6: rebuilding a main file after `SchemaDriftError`, or one left half-built | SD-110 |
+| Section 16.2: the runner calls `write_report` inside `run_context` with `extras` | Done as confirmed: only SD-90 names, never the counts of `SplitResult.sealed.rows` (SD-7) |
+| Section 16.2: the T1.26 end-to-end run, T1.27, and the `stage1 report` and `stage1 crosscheck` commands (SD-94) | Done; SD-112 and SD-114 |
+| Section 16.2: reports for synthetic, online_retail_ii, orii_bench, cdnow (and pakistan) | The runner builds them; the recorded runs happen on main after the merge |
+| The placeholder test `test_s1_1_placeholder_steps_exit_2` | Replaced by `test_s1_1_unknown_step_exits_2`, as Ayes approved (plan decision 1) |
+
+### 17.3 Open after S1.9b
+
+| Item | Owner | Needed by |
+|---|---|---|
+| SD-105: S1.9a renumbers its SD-103 (Section 16.1), cited in this file and in one comment of `tests/stage1/test_t1_26_report.py` | Ecie | Before the evidence pack |
+| The recorded runs of synthetic, online_retail_ii, cdnow and orii_bench on main, then `stage1 crosscheck` and the recorded gate run | Ayes, with Andre for the gate | After this merges; before G1 |
+
+### 17.4 Sign-off for S1.9b
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes |  |  |  |
+| Andre |  |  |  |
+| Ecie |  |  |  |
