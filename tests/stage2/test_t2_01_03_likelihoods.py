@@ -311,9 +311,7 @@ def test_t2_02_mbgnbd_forecast_matches_latent_probability_integral(
 
     numerator = integrate.quad(future_weight, 0, 1, epsabs=1e-12)[0]
     params = {"r": r, "alpha": alpha, "a": a, "b": b, "x": x, "t_x": t_x, "t_cal": t_cal}
-    assert p_alive_mbgnbd(**params) == pytest.approx(
-        alive_mass / denominator, rel=1e-9, abs=1e-9
-    )
+    assert p_alive_mbgnbd(**params) == pytest.approx(alive_mass / denominator, rel=1e-9, abs=1e-9)
     assert expected_y_mbgnbd(**params, t=future) == pytest.approx(
         numerator / denominator, rel=1e-9, abs=1e-9
     )
