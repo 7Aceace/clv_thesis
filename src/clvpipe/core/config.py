@@ -174,7 +174,7 @@ class DatasetConfig(_Frozen):
         A benchmark cut needs its date range and turns off both the split and R5, so its
         record counts match the published studies; any other role keeps both on and has no cut.
 
-        Basis: Section 4.1; D1.4; D1.16; SD-10; SD-20; SD-106.
+        Basis: Section 4.1; D1.4; D1.16; SD-10; SD-20; SD-107.
         """
         if self.loader != "cdnow":
             for name in ("column_map", "status_map"):

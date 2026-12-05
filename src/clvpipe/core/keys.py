@@ -117,7 +117,7 @@ def _main_holds_customer_keys(cfg: DatasetConfig) -> bool:
     The gate dataset writes occasions only, so `order_header` alone would miss its keys;
     every table with the column is checked, those of later stages included.
 
-    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-107.
+    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-108.
     """
     main = paths.main_path(cfg)
     if not main.exists():
@@ -148,7 +148,7 @@ def ensure_key(cfg: DatasetConfig) -> bytes:
     A missing key for a main file that already holds customer keys refuses, so a lost key
     is restored from backup instead of being replaced.
 
-    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-107.
+    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-108.
     """
     guard.ensure_custodian(cfg)
     path = _key_path(cfg)

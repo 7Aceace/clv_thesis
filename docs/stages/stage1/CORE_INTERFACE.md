@@ -22,7 +22,7 @@
 
 Pydantic v2 models with `extra="forbid"` and `frozen=True`: `DatasetConfig`, `FileSpec`, `ColumnMap`, `StatusMap`. The fields are those of build specification Sections 4.1 and 4.2, with these S1.1 rules added:
 
-* Role rules depend on `role` (SD-20). `split: false`, `r5: false` and `benchmark_cut` are allowed only for role `benchmark_cut`, and that role needs all three (SD-106). `sha256` is required for roles `benchmark`, `comparison`, `gate` and `benchmark_cut`. `declared_start` and `declared_end` are required for role `local`, whose `coverage_basis` must be `declared` (Section 4.1).
+* Role rules depend on `role` (SD-20). `split: false`, `r5: false` and `benchmark_cut` are allowed only for role `benchmark_cut`, and that role needs all three (SD-107). `sha256` is required for roles `benchmark`, `comparison`, `gate` and `benchmark_cut`. `declared_start` and `declared_end` are required for role `local`, whose `coverage_basis` must be `declared` (Section 4.1).
 * `column_map` and `status_map` are written in every file and may be `null` only for the `cdnow` loader.
 * `FileSpec.path` is relative to `CLV_DATA_DIR`: no drive, no leading `/` or `\`, no `..` part (SD-21). Each file checks `declared_start <= declared_end`. The contiguity check across files arrives in S1.3 (SD-16).
 * A derivation name in a column map is plain text here; S1.3 checks it against `stage1/derive.py` (SD-19). A status map needs at least one `completed` value.
@@ -70,7 +70,7 @@ Every function that returns a data or secrets path passes it through `assert_out
 |---|---|---|
 | `create_key(cfg) -> Path` | Writes 32 bytes from `secrets.token_bytes(32)` with mode `0o600`, creating the folder with `0o700`; never overwrites and never writes through a symbolic link | `KeyFileError` when the file or a link exists, the path is inside the repository (SD-27), or the file system cannot keep mode `0o600` (SD-29) |
 | `load_key(cfg) -> bytes` | Reads the key | `KeyFileError` when it is missing, a symbolic link, not exactly 32 bytes, or, on POSIX systems, readable by group or others (SD-29) |
-| `ensure_key(cfg) -> bytes` | Loads the key, or creates it while the main file is absent or none of its tables with a `customer_key` column holds a row (SD-28, SD-107) | `KeyFileError` when the key is missing but the main file already holds customer keys |
+| `ensure_key(cfg) -> bytes` | Loads the key, or creates it while the main file is absent or none of its tables with a `customer_key` column holds a row (SD-28, SD-108) | `KeyFileError` when the key is missing but the main file already holds customer keys |
 
 Each function calls `guard.ensure_custodian(cfg)` first.
 
