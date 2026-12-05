@@ -171,13 +171,23 @@ class DatasetConfig(_Frozen):
     def _role_rules(self) -> DatasetConfig:
         """Apply the rules that depend on the role and the loader.
 
-        Basis: Section 4.1; D1.4; D1.16; SD-10; SD-20.
+        A benchmark cut needs its date range and turns off both the split and R5, so its
+        record counts match the published studies; any other role keeps both on and has no cut.
+
+        Basis: Section 4.1; D1.4; D1.16; SD-10; SD-20; SD-107.
         """
         if self.loader != "cdnow":
             for name in ("column_map", "status_map"):
                 if getattr(self, name) is None:
                     raise ValueError(f"{name}: may be null only for the cdnow loader")
-        if self.role != "benchmark_cut":
+        if self.role == "benchmark_cut":
+            if self.benchmark_cut is None:
+                raise ValueError("benchmark_cut: is required for role benchmark_cut")
+            if self.split:
+                raise ValueError("split: must be false for role benchmark_cut")
+            if self.r5:
+                raise ValueError("r5: must be false for role benchmark_cut")
+        else:
             if not self.split:
                 raise ValueError("split: false is allowed only for role benchmark_cut")
             if not self.r5:

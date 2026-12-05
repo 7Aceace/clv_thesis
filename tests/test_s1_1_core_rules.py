@@ -200,6 +200,36 @@ def test_s1_1_role_rules_depend_on_the_role(make_cfg):
     assert cdnow.column_map is None
 
 
+def test_s1_1_benchmark_cut_needs_a_cut(make_cfg):
+    """A benchmark cut without its date range would keep the whole sheet as the benchmark.
+
+    Basis: Section 4.1; D1.16; SD-10; SD-107.
+    """
+    hashed = [{"path": "public/rules_t1/raw/", "sha256": SHA}]
+    with pytest.raises(ValidationError) as refusal:
+        make_cfg("rules_t1", "benchmark_cut", split=False, r5=False, files=hashed)
+    assert "benchmark_cut: is required for role benchmark_cut" in str(refusal.value)
+
+
+def test_s1_1_benchmark_cut_refuses_split_and_r5(make_cfg):
+    """A benchmark cut has no split and keeps R5 off, so its counts match the published studies.
+
+    Basis: Section 4.1; D1.16; SD-10; SD-107.
+    """
+    hashed = [{"path": "public/rules_t1/raw/", "sha256": SHA}]
+    cut_range = {"start": date(2010, 12, 1), "end": date(2011, 12, 9)}
+    cases = [
+        ({"r5": False}, "split: must be false for role benchmark_cut"),
+        ({"split": False}, "r5: must be false for role benchmark_cut"),
+    ]
+    for overrides, message in cases:
+        with pytest.raises(ValidationError) as refusal:
+            make_cfg(
+                "rules_t1", "benchmark_cut", benchmark_cut=cut_range, files=hashed, **overrides
+            )
+        assert message in str(refusal.value)
+
+
 def test_s1_1_status_value_belongs_to_one_list(tmp_path):
     with pytest.raises(ValidationError, match="removed: Cancelled is also listed under completed"):
         config.StatusMap(completed=("Completed", "Cancelled "), removed=(" Cancelled",))
@@ -360,6 +390,42 @@ def test_s1_1_ensure_key_refuses_a_lost_key_once_customers_are_keyed(synthetic_c
         " customer keys; restore the key from backup"
     )
     assert not paths.key_path(synthetic_cfg).exists()
+
+
+def _assert_lost_key_refused(cfg) -> None:
+    with pytest.raises(KeyFileError) as refusal:
+        keys.ensure_key(cfg)
+    assert "the key is missing but the main file already holds customer keys" in str(refusal.value)
+    assert not paths.key_path(cfg).exists()
+
+
+def test_s1_1_missing_key_refused_when_only_orders_hold_keys(synthetic_cfg, fake_git):
+    """The gate dataset writes occasions only, so `order_header` stays empty (SD-102).
+
+    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-108.
+    """
+    with _run(synthetic_cfg) as run, db.transaction(run.conn):
+        run.conn.execute(
+            "INSERT INTO orders (occasion_id, customer_key, occasion_date, value_minor,"
+            " n_orders, n_orders_discounted, run_id) VALUES (1, ?, '2024-03-01', 100, 1, 0, ?)",
+            ("b" * 64, run.run_id),
+        )
+    _assert_lost_key_refused(synthetic_cfg)
+
+
+def test_s1_1_missing_key_refused_when_only_customer_rows_hold_keys(synthetic_cfg, fake_git):
+    """A file whose order tables were emptied still keys its customers in `customer_full`.
+
+    Basis: 3.2.12 (keyed hash); 3.3.3; D1.9; SD-28; SD-108.
+    """
+    with _run(synthetic_cfg) as run, db.transaction(run.conn):
+        run.conn.execute(
+            "INSERT INTO customer_full (customer_key, x, t_x, t_cal, m_x_amt, v1_amt,"
+            " recency_conv, frequency_conv, monetary_conv, run_id)"
+            " VALUES (?, 1, 1.0, 2.0, 1.0, 1.0, 1.0, 2, 1.0, ?)",
+            ("c" * 64, run.run_id),
+        )
+    _assert_lost_key_refused(synthetic_cfg)
 
 
 @posix_only
