@@ -8,6 +8,7 @@ is stable, and leaves transactions to the caller (`isolation_level = None` with 
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 import sqlite3
 from collections.abc import Iterator, Sequence
@@ -21,8 +22,10 @@ from clvpipe.core.errors import (
     ConfigError,
     CustodianRefused,
     IntegrityFailure,
+    KeyFileError,
     MainFileMissing,
     SchemaDriftError,
+    StageFrozenError,
 )
 
 if TYPE_CHECKING:
@@ -34,6 +37,14 @@ CONNECT_REFUSED = (
     "the file belongs to a local dataset that has not passed the guard in this process"
 )
 TRANSACTION_WORDS = frozenset({"BEGIN", "COMMIT", "END", "ROLLBACK", "SAVEPOINT", "RELEASE"})
+NOT_A_DATABASE = "is not a SQLite database; move it out of the dataset folder by hand"
+KEY_NEEDED = (
+    "the main file holds customer keys from an older build but the key is missing;"
+    " restore the key from backup before the rebuild"
+)
+SET_ASIDE = "old"
+
+log = logging.getLogger(__name__)
 
 
 def utc_now() -> str:
@@ -357,3 +368,96 @@ def has_freeze(conn: sqlite3.Connection) -> bool:
     if table is None:
         return False
     return conn.execute("SELECT EXISTS (SELECT 1 FROM freeze)").fetchone()[0] == 1
+
+
+def _rows_in_any(conn: sqlite3.Connection, tables: Sequence[str]) -> bool:
+    # The names come from sqlite_master of this file, never from input.
+    return any(
+        conn.execute(f'SELECT EXISTS (SELECT 1 FROM "{table}")').fetchone()[0] == 1  # noqa: S608
+        for table in tables
+    )
+
+
+def _set_aside_name(path: Path) -> Path:
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    target = path.with_name(f"{path.name}.{SET_ASIDE}-{stamp}")
+    count = 1
+    while target.exists():
+        count += 1
+        target = path.with_name(f"{path.name}.{SET_ASIDE}-{stamp}-{count}")
+    return target
+
+
+def clear_unusable_main(cfg: DatasetConfig) -> Path | None:
+    """Make way for a Stage 1 rebuild of a main file that no run can open.
+
+    The file is first opened for writing, so SQLite rolls back a transaction that a killed
+    process left in its journal. A usable file stays as it is. A file with no data beyond its
+    schema and dataset row, an empty file among them, is removed. A file with data is renamed
+    to `<id>.sqlite.old-<UTC time>` and kept, and only while the key exists when it holds
+    customer keys, so the rebuild keys every customer as before. A frozen file, a file of
+    another dataset and a file that is not a database are refused and left unchanged. Returns
+    the new name of a file set aside, otherwise None.
+
+    Basis: 3.2.12; Table 3.13; D1.9; SD-8; SD-28; SD-110.
+    """
+    guard.ensure_custodian(cfg)
+    path = paths.main_path(cfg)
+    if not path.exists():
+        return None
+    try:
+        conn = connect(path, readonly=False)
+    except sqlite3.DatabaseError as exc:
+        raise IntegrityFailure(
+            "main_file", f"the main file of {cfg.dataset_id} {NOT_A_DATABASE}"
+        ) from exc
+    try:
+        try:
+            tables = [
+                row[0]
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'"
+                    " AND name NOT LIKE 'sqlite_%'"
+                )
+            ]
+        except sqlite3.DatabaseError as exc:
+            raise IntegrityFailure(
+                "main_file", f"the main file of {cfg.dataset_id} {NOT_A_DATABASE}"
+            ) from exc
+        if has_freeze(conn):
+            raise StageFrozenError(cfg.dataset_id)
+        expected = (cfg.dataset_id, cfg.role, "main")
+        if "dataset" in tables:
+            rows = conn.execute("SELECT dataset_id, role, file_kind FROM dataset").fetchall()
+            if rows and tuple(rows[0]) != expected:
+                raise IntegrityFailure(
+                    "dataset_identity", _identity_detail(tuple(rows[0]), expected)
+                )
+        try:
+            _verify_existing(conn, cfg, "main")
+        except (SchemaDriftError, IntegrityFailure):
+            pass
+        else:
+            return None
+        data_tables = [t for t in tables if t not in ("schema_version", "dataset")]
+        holds_data = _rows_in_any(conn, data_tables)
+        key_tables = [
+            t
+            for t in data_tables
+            if "customer_key" in {row[1] for row in conn.execute(f'PRAGMA table_info("{t}")')}
+        ]
+        holds_keys = _rows_in_any(conn, key_tables)
+    finally:
+        conn.close()
+    if not holds_data:
+        _remove_file(path)
+        log.warning(
+            "removed the main file of %s, which held no data, to rebuild it", cfg.dataset_id
+        )
+        return None
+    if holds_keys and not paths.key_path(cfg).exists():
+        raise KeyFileError(cfg.dataset_id, KEY_NEEDED)
+    target = _set_aside_name(path)
+    path.rename(target)
+    log.warning("set the old main file of %s aside as %s", cfg.dataset_id, target.name)
+    return target

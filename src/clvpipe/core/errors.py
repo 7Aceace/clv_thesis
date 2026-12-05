@@ -78,15 +78,22 @@ class KeyFileError(ClvError):
 
 
 class PathRefused(ClvError):
-    """A data or secrets path resolves inside the repository.
+    """A data or secrets path resolves inside the repository, or a source file outside the
+    data folder.
 
-    Basis: 3.2.12; 3.3.3.
+    Without `reason` the message is the repository refusal; the Stage 1 runner passes its own
+    reason for a source file that links out of the data folder.
+
+    Basis: 3.2.12; 3.3.3; SD-109.
     """
 
     exit_code = 3
 
-    def __init__(self, path: object) -> None:
-        super().__init__(f"Data paths must be outside the repository: {path}")
+    def __init__(self, path: object, *, reason: str | None = None) -> None:
+        if reason is None:
+            super().__init__(f"Data paths must be outside the repository: {path}")
+        else:
+            super().__init__(f"{reason}: {path}")
 
 
 class FileFormatRefused(ClvError):
