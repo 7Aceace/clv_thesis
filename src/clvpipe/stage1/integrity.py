@@ -3,7 +3,8 @@
 `preflight` refuses a run before anything is written. `check_main` returns one result per
 rule on a finished main file; the runner raises on the first failure, and `stage1 check`
 prints them all. `cross_dataset_report` finds every public main file and checks that each
-holds one dataset. No check opens a sealed file: `sealed_hash` reads its bytes only, and the
+holds one dataset. No check opens a sealed file as a database: `sealed_hash` hashes its bytes
+only, the one read outside `stage1.splits` and `stage2.holdout` that SD-112 allows, and the
 split builder checks its contents while it holds the writer (CONTRIBUTING rule 4; K-2).
 """
 
@@ -95,6 +96,20 @@ def _schema_identical() -> None:
         raise SchemaDriftError("core/schema/stage1.sql differs from docs/stages/stage1/schema.sql")
 
 
+def _shown_source(cfg: DatasetConfig, spec_path: str, member: Path, joined: Path) -> str:
+    """Name a refused source file without the name of a local dataset's file.
+
+    A local file is named by the custodian and can hold a person's name or address, so the
+    refusal names the config entry, which the repository already holds. A public file keeps
+    its path from the data folder.
+
+    Basis: 3.3.1; 3.3.3; SD-110.
+    """
+    if cfg.role != "local":
+        return member.relative_to(paths.data_dir()).as_posix()
+    return spec_path if member == joined else f"a file in {spec_path}"
+
+
 def _sources_inside_data_folder(cfg: DatasetConfig) -> None:
     """Refuse a source file that resolves outside the data folder, such as a link elsewhere.
 
@@ -110,7 +125,8 @@ def _sources_inside_data_folder(cfg: DatasetConfig) -> None:
         members = sorted(joined.iterdir()) if joined.is_dir() else [joined]
         for member in members:
             if member.exists() and not member.resolve().is_relative_to(root):
-                raise PathRefused(member.relative_to(base).as_posix(), reason=LINKED_SOURCE)
+                shown = _shown_source(cfg, spec.path, member, joined)
+                raise PathRefused(shown, reason=LINKED_SOURCE)
 
 
 def _check_existing_main(cfg: DatasetConfig) -> None:
@@ -207,8 +223,19 @@ def _one_dataset(conn: sqlite3.Connection, dataset_id: str) -> CheckResult:
     return CheckResult(name, True, f"{dataset_id} holds {dataset_id} only")
 
 
+def _dataset_rows(conn: sqlite3.Connection) -> int:
+    return conn.execute("SELECT COUNT(*) FROM dataset").fetchone()[0]
+
+
 def _rule_s(conn: sqlite3.Connection) -> CheckResult:
-    """Basis: 3.2.5; Table 3.13 (row 1); D1.6; SD-7; pack S1.7 Section 8.8."""
+    """Rule S of the split builder, on a file with its one dataset row.
+
+    Without that row the tier is unknown, so the rule cannot be evaluated (SD-112).
+
+    Basis: 3.2.5; Table 3.13 (row 1); D1.6; SD-7; SD-112; pack S1.7 Section 8.8.
+    """
+    if _dataset_rows(conn) != 1:
+        return CheckResult("rule_s", False, "could not be checked: no single dataset row")
     try:
         splits.assert_rule_s(conn)
     except (IntegrityFailure, RuleSViolation) as exc:
@@ -221,7 +248,10 @@ def _sealed_hash(
 ) -> CheckResult:
     """The sealed file's bytes hash to the value on the reporting or gate split row.
 
-    Basis: 3.2.5; 3.2.12; Table 3.13 (row 1); pack S1.9b Section 9.3.
+    The file is hashed as bytes and never opened as a database, and `core.sealed` is not
+    imported: the hash-only read that SD-112 records.
+
+    Basis: 3.2.5; 3.2.12; Table 3.13 (row 1); pack S1.9b Section 9.3; SD-112.
     """
     name = "sealed_hash"
     stored = sorted({row[0] for row in conn.execute("SELECT sealed_sha256 FROM split")} - {None})
@@ -363,6 +393,8 @@ def _coverage_set(conn: sqlite3.Connection) -> CheckResult:
         "SELECT coverage_start, coverage_end, n_complete_months, tier, first_complete_month,"
         " last_complete_month FROM dataset"
     ).fetchone()
+    if row is None:
+        return CheckResult("coverage_set", False, "the main file has no dataset row")
     names = ("coverage_start", "coverage_end", "n_complete_months", "tier")
     missing = [n for n, v in zip(names, row[:4], strict=True) if v is None]
     if row[2] and (row[4] is None or row[5] is None):

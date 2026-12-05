@@ -4,12 +4,13 @@ Most tests run Stage 1 on a CDNOW-format sample of nine made-up rows (`helpers.r
 takes about a second. No test sets CLV_CUSTODIAN or reads a real export.
 
 Basis: 3.2.1; 3.2.11; 3.2.12 (Tables 3.12 and 3.13); 3.3.5; D1.16; SD-8; SD-28; SD-37; SD-71;
-SD-88; SD-89; SD-107; SD-108; S1.9b plan decisions 3, 4, 7 and 8.
+SD-88; SD-89; SD-107; SD-108; SD-110; SD-112; S1.9b plan decisions 3, 4, 7 and 8.
 """
 
 from __future__ import annotations
 
 import os
+import sqlite3
 import subprocess
 import sys
 from contextlib import closing
@@ -20,7 +21,7 @@ import yaml
 from helpers.frames import freeze
 from helpers.runs import GATE_ID, gate_config, gate_sample, gate_yaml, synthetic_export
 
-from clvpipe.core import cli, db, hashing, keys, paths
+from clvpipe.core import cli, db, guard, hashing, keys, paths
 from clvpipe.core.errors import (
     DirtyTreeError,
     IntegrityFailure,
@@ -143,6 +144,29 @@ def test_s1_9b_linked_raw_file_is_refused(data_dirs, make_cfg, fake_git, tmp_pat
     with pytest.raises(PathRefused, match="sample.txt"):
         pipeline.run(cfg, seed=0)
     assert not paths.main_path(cfg).exists()
+
+
+@posix_only
+def test_s1_9b_linked_local_file_is_refused_without_its_name(
+    data_dirs, make_cfg, fake_git, tmp_path
+):
+    """A local file name is the custodian's and can hold a person's name or address.
+
+    The refusal names the config entry, which the repository already holds, never the file.
+    """
+    cfg = make_cfg("local_t9", "local")
+    folder = data_dirs.data / "local" / "local_t9" / "raw"
+    folder.mkdir(parents=True)
+    outside = tmp_path / "elsewhere.xlsx"
+    outside.write_bytes(b"made-up bytes")
+    (folder / "Jane Doe - 123 Main Street.xlsx").symlink_to(outside)
+    guard._confirmed.add(cfg.dataset_id)  # a passed guard, as the custodian's terminal gives
+
+    with pytest.raises(PathRefused) as refused:
+        integrity.preflight(cfg, allow_dirty=False)
+    assert "Jane Doe" not in refused.value.message
+    assert "Main Street" not in refused.value.message
+    assert refused.value.message.endswith(": a file in local/local_t9/raw/")
 
 
 # Reruns and rebuilds (decision 3; SD-8; SD-108)
@@ -342,6 +366,97 @@ def test_s1_9b_missing_coverage_fails_the_run(gate_cfg, monkeypatch):
     with pytest.raises(IntegrityFailure, match="coverage_set"):
         pipeline.run(gate_cfg, seed=0)
     assert _rows(gate_cfg, "SELECT status FROM run") == [("failed",)]
+
+
+def _plant_other_run(cfg, conn, run_id):
+    # A run of another dataset needs that dataset's row as its parent; keys go off to plant it.
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.execute(
+        "INSERT INTO run (run_id, dataset_id, stage, step, increment, status, git_commit,"
+        " git_dirty, allow_dirty, config_sha256, seed, lib_versions, started_at, finished_at)"
+        " VALUES (?, 'pooled_t9', 1, 'run', 'S1.9b', 'succeeded', ?, 0, 0, ?, 0, '{}',"
+        " '2026-12-05T00:00:00Z', '2026-12-05T00:01:00Z')",
+        ("e" * 32, "c" * 40, "f" * 64),
+    )
+
+
+def _plant_late_order(cfg, conn, run_id):
+    # The gate calibration ends on 1997-09-30; an order dated later breaks Rule S.
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.execute(
+        "INSERT INTO orders (occasion_id, customer_key, occasion_date, value_minor, n_orders,"
+        " n_orders_discounted, run_id) VALUES (999, ?, '1998-06-30', 100, 1, 0, ?)",
+        ("b" * 64, run_id),
+    )
+
+
+def _plant_sealed_byte(cfg, conn, run_id):
+    sealed = paths.sealed_path(cfg)
+    sealed.write_bytes(sealed.read_bytes() + b"\x00")
+
+
+def _plant_bad_key(cfg, conn, run_id):
+    # The schema's CHECK refuses a bad key in its own tables, so the plant adds a table.
+    conn.execute("CREATE TABLE planted_keys (customer_key TEXT)")
+    conn.execute("INSERT INTO planted_keys VALUES ('NOT-A-KEY')")
+
+
+def _plant_ledger_row(cfg, conn, run_id):
+    # The gate dataset has no cleaning rules, so any ledger row breaks the chain it expects.
+    conn.execute(
+        "INSERT INTO cleaning_ledger (run_id, rule, seq, rows_in, rows_removed, rows_out)"
+        " VALUES (?, 'R1_unattributed', 1, 10, 0, 10)",
+        (run_id,),
+    )
+
+
+def _plant_report_edit(cfg, conn, run_id):
+    md = paths.reports_dir(cfg) / "stage1_run.md"
+    md.write_text(md.read_text(encoding="utf-8") + "\nAn edit after the run.\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("check", "plant"),
+    [
+        ("one_dataset_per_file", _plant_other_run),
+        ("rule_s", _plant_late_order),
+        ("sealed_hash", _plant_sealed_byte),
+        ("key_format", _plant_bad_key),
+        ("ledger_chain", _plant_ledger_row),
+        ("report_clean", _plant_report_edit),
+    ],
+)
+def test_s1_9b_each_post_check_fails_when_its_rule_breaks(gate_cfg, check, plant):
+    """`check_main` reports each planted break under its own check and nowhere else.
+
+    `no_personal_columns` and `coverage_set` have their own tests above.
+    """
+    outcome = pipeline.run(gate_cfg, seed=0)
+    with closing(db.connect(paths.main_path(gate_cfg), readonly=False)) as conn:
+        plant(gate_cfg, conn, outcome.run_id)
+
+    with closing(db.connect(paths.main_path(gate_cfg), readonly=True)) as conn:
+        results = integrity.check_main(gate_cfg, conn, outcome.run_id, None, None)
+
+    assert [r.check for r in results if not r.passed] == [check], results
+
+
+def test_s1_9b_check_of_a_file_without_a_dataset_row_still_reports_every_check(gate_cfg, tmp_path):
+    """A check that cannot be evaluated fails with its reason; it never stops the others."""
+    bare = tmp_path / "bare.sqlite"
+    with closing(sqlite3.connect(bare)) as conn:
+        conn.executescript((db.SCHEMA_DIR / "stage1.sql").read_text(encoding="utf-8"))
+
+    with closing(db.connect(bare, readonly=True)) as conn:
+        results = integrity.check_main(gate_cfg, conn, None, None, None)
+
+    assert len(results) == 8
+    by_check = {r.check: r for r in results}
+    assert not by_check["one_dataset_per_file"].passed
+    assert not by_check["rule_s"].passed
+    assert "dataset row" in by_check["rule_s"].detail
+    assert not by_check["coverage_set"].passed
+    assert "dataset row" in by_check["coverage_set"].detail
 
 
 # Commands (decisions 1, 7 and 8)

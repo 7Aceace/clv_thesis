@@ -147,7 +147,7 @@ Every refusal derives from `ClvError`. For a `ClvError` the command line prints 
 | `ConfigError` | `Invalid configuration in <file>: <field>: <reason>` | 2 |
 | `CustodianRefused` | `Refused: <condition>. Local datasets run only from the custodian's plain terminal. See docs/process/REAL_DATA_PROTOCOL.md.` | 3 |
 | `KeyFileError` | `Key file problem for <dataset_id>: <reason>` | 3 |
-| `PathRefused` | `Data paths must be outside the repository: <path>`, or `<reason>: <path>` when a reason is given, as for a source file that links out of the data folder (SD-110) | 3 |
+| `PathRefused` | `Data paths must be outside the repository: <path>`, or `<reason>: <path>` when a reason is given, as for a source file that links out of the data folder; for a local dataset `<path>` is `a file in <config entry>`, never the file's name (SD-110) | 3 |
 | `FileFormatRefused` | `Legacy .xls files are not accepted. Re-export or save the file as .xlsx.` or `Upload an .xlsx or .csv export.` | 3 |
 | `FileContentRefused` | Texts of build specification Section 7.6 (S1.3) | 3 |
 | `RequiredFieldMissing` | `Required field missing: <field>. Map it in config/column_maps/<map>.yaml (Table 3.4).` | 3 |
