@@ -217,8 +217,9 @@ def p_alive_mbgnbd(r, alpha, a, b, x, t_x, t_cal):
 def expected_y_mbgnbd(r, alpha, a, b, x, t_x, t_cal, t):
     """Return expected future purchases during horizon ``t``.
 
-    Basis: conditional MBG/NBD process, checked by numerical integration in T2.02.
-    Comparison with the published correction remains open.
+    Basis: Batislam, Denizel and Filiztekin (2007), Eq. 6; Stage 2 SPEC Section 4.1.
+    Not yet checked against the Wagner and Hoppe (2008) erratum; T2.02 checks the
+    formula by numerical integration.
     """
     _check_positive(r=r, alpha=alpha, a=a, b=b)
     if a <= 1:
