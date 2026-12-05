@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5, S1.8a, S1.8b, S1.7 and S1.9a
+# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5, S1.8a, S1.8b, S1.7, S1.9a and C1
 
-This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, Section 12 is S1.8a, Section 13 closes C-01 for S2.1, Section 14 is S1.8b, Section 15 is S1.7, and Section 16 is S1.9a. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, Section 12 is S1.8a, Section 13 closes C-01 for S2.1, Section 14 is S1.8b, Section 15 is S1.7, Section 16 is S1.9a, and Section 18 is C1, the local data shown at the 50 percent defense; Section 17 is kept for S1.9b (pull request 31). Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -493,3 +493,29 @@ Answered in the review of pull request 22 (3 December 2026): `stage1 report` wri
 | Ecie | Ecie | 2 Dec 2026 | none |
 | Ayes |  Ayes | 3 Dec 2026 | none |
 | Andre | Andre | 3 Dec 2026 | none |
+
+## 18. Local data at the 50 percent defense (5 December 2026)
+
+Ayes recorded the choice below on 5 December 2026, as custodian (work pack C1), after the group agreed and then the sellers agreed that local results may be shown at the defense presentation. Section 17 and SD-109 to SD-115 are kept for S1.9b (pull request 31). The choice closes the way Section 1 describes, with its pull request and the sign-off table in Section 18.3.
+
+### 18.1 Decision
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-116 | At the 50 percent defense the panel may see the aggregate results of `ato` on the custodian's laptop, with its network off. Only `ato` is shown: `joenel` has no declared range yet (SD-58), and no viewer or other interface is built for the day. The Stage 1 run of `ato` happens before the day, under the Real Data Protocol and work pack C1, so nothing loads, cleans or rebuilds `ato` in front of the panel. On the day the custodian opens a plain terminal from the operating system, sets `CLV_CUSTODIAN=1` in that terminal only, and runs `stage1 report --dataset ato` and `stage1 check --dataset ato`, typing the dataset ID at the guard; the Stage 2 report of `ato` is shown the same way once it exists. Conditions: only the panel, under its NDA, and the three members are in the room; no photos, screenshots or recording; no file under `~/thesis-data/local/` or `~/thesis-secrets/` is opened except through these commands, and the sealed holdout file is never opened; no customer-level row, customer key, username, order ID or province reaches the screen, and the reports hold none. The live walk through every step runs on the synthetic export, which has the Shopee format and passes through the same loader, maps and rules as `ato`, and on Online Retail II, as the Defense Kit plans | The group agreed, and then the sellers, who control their buyers' data (thesis 3.3.1), agreed on 5 December 2026 that the panel may see the results at the defense presentation. Nothing leaves the laptop and only aggregates appear, as Master Specification Section 4.4 asks. The reports hold counts, dates and 12-character hash prefixes only (T1.26, SD-89), and no personal column reaches a frame (SD-67, SD-68). A first load of a seller export can stop on an unmapped status, on the date format of the export or on SD-73, and the Defense Kit forbids debugging in front of the panel, so the run happens before the day. The report names the dataset by its ID only (SD-92), and the ID points to the seller, so the slides follow each seller's naming preference (Section 8.5) | Defense Kit (23) Section 3, "Do not open any file under `~/thesis-data/local/` on the projector", and Section 6, rule 3, "Public data only on screen", for the defense day only; Real Data Protocol (22) Section 4, step 3, which copies figures by hand; work pack C1; the deck. The Word, PDF and text copies of the kit keep their wording until after the defense | Accepted |
+
+### 18.2 Open after SD-116
+
+| Item | Owner | Needed by |
+|---|---|---|
+| The Stage 1 run of `ato` (work pack C1): pull request 31 merged and tag `s1.9` first (H-16), then the drill and the file-name check | Ayes | Before the defense |
+| Each seller's written agreement to the defense presentation is kept with the signed NDA, outside the repository | Ayes | Before the defense |
+| The Defense Kit and the Real Data Protocol state SD-116 in their Word, PDF and text copies | Group | After the defense |
+
+### 18.3 Sign-off for SD-116
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes |  |  |  |
+| Andre |  |  |  |
+| Ecie |  |  |  |
