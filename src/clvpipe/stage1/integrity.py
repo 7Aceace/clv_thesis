@@ -98,10 +98,10 @@ def _schema_identical() -> None:
 def _sources_inside_data_folder(cfg: DatasetConfig) -> None:
     """Refuse a source file that resolves outside the data folder, such as a link elsewhere.
 
-    The run records each source file by its path from the data folder (SD-109), and a link
+    The run records each source file by its path from the data folder (SD-110), and a link
     elsewhere would record a file the data folder does not hold.
 
-    Basis: 3.2.11; 3.2.12; Table 3.12 (`artifact`); SD-109.
+    Basis: 3.2.11; 3.2.12; Table 3.12 (`artifact`); SD-110.
     """
     base = paths.data_dir()
     root = base.resolve()
@@ -119,7 +119,7 @@ def _check_existing_main(cfg: DatasetConfig) -> None:
     A file that cannot be read here, such as one with a hot journal or one that is not a
     database, is left to `db.clear_unusable_main`, which recovers or refuses it.
 
-    Basis: 3.2.5; C-25; SD-8; SD-37; SD-113.
+    Basis: 3.2.5; C-25; SD-8; SD-37; SD-114.
     """
     path = paths.main_path(cfg)
     if not path.exists():
@@ -163,7 +163,7 @@ def preflight(cfg: DatasetConfig, *, allow_dirty: bool) -> None:
     same config values.
 
     Basis: 3.2.11; 3.2.12; 3.3.3; Table 3.13; pack S1.9b Sections 9.2 and 9.3; SD-31;
-    SD-109; SD-113.
+    SD-110; SD-114.
     """
     guard.ensure_custodian(cfg)
     paths.data_dir()
@@ -246,7 +246,7 @@ def _no_personal_columns(conn: sqlite3.Connection) -> CheckResult:
 
     `sqlite_sequence`, which SQLite adds for an AUTOINCREMENT column, has a column `name`.
 
-    Basis: 3.3.1; Table 3.13 (row 4); pack S1.3 Section 7.9; SD-111.
+    Basis: 3.3.1; Table 3.13 (row 4); pack S1.3 Section 7.9; SD-112.
     """
     found = []
     for table in _tables(conn):
@@ -287,7 +287,7 @@ def _ledger_chain(
     R1 to R5. Without the sealed summary, as in `stage1 check`, the last count is compared
     with the main file only when no sealed file exists.
 
-    Basis: Table 3.13 (row 5); T1.15; D1.16; SD-70; SD-111.
+    Basis: Table 3.13 (row 5); T1.15; D1.16; SD-70; SD-112.
     """
     name = "ledger_chain"
     if run_id is None:
@@ -324,7 +324,7 @@ def _report_clean(cfg: DatasetConfig, conn: sqlite3.Connection, run_id: str | No
 
     A customer key is a 64-character hash, so this also keeps every key out (SD-89).
 
-    Basis: 3.3.5; Table 3.13; T1.26; SD-88; SD-89; SD-111.
+    Basis: 3.3.5; Table 3.13; T1.26; SD-88; SD-89; SD-112.
     """
     name = "report_clean"
     folder = paths.reports_dir(cfg)
@@ -357,7 +357,7 @@ def _coverage_set(conn: sqlite3.Connection) -> CheckResult:
 
     The first and last complete month may stay empty only when there is no complete month.
 
-    Basis: Table 3.12 (`dataset`); D1.4; SD-37; SD-111.
+    Basis: Table 3.12 (`dataset`); D1.4; SD-37; SD-112.
     """
     row = conn.execute(
         "SELECT coverage_start, coverage_end, n_complete_months, tier, first_complete_month,"
@@ -385,7 +385,7 @@ def check_main(
     run and are None in `stage1 check`. A rule that cannot be evaluated fails with its reason.
 
     Basis: Table 3.13 (Integrity Rules Enforced by the Project Database); 3.2.12; 3.3.5;
-    pack S1.9b Section 9.3; SD-37; SD-111.
+    pack S1.9b Section 9.3; SD-37; SD-112.
     """
     checks: list[tuple[str, Callable[[], CheckResult]]] = [
         ("one_dataset_per_file", lambda: _one_dataset(conn, cfg.dataset_id)),
@@ -412,9 +412,9 @@ def cross_dataset_report(data_dir: Path, config_dir: Path | None = None) -> list
 
     Each file is found by its folder, `public/<id>/<id>.sqlite`, and read through its config.
     `report.crosscheck` checks the dataset rows (SD-94); this adds the run rows. Local files
-    are not opened: the custodian checks them with `stage1 check` (SD-112).
+    are not opened: the custodian checks them with `stage1 check` (SD-113).
 
-    Basis: Table 3.13 (datasets never mix); 3.2.12; D1.15; T1.28; SD-94; SD-112.
+    Basis: Table 3.13 (datasets never mix); 3.2.12; D1.15; T1.28; SD-94; SD-113.
     """
     public = Path(data_dir) / "public"
     if not public.is_dir():

@@ -399,7 +399,7 @@ def clear_unusable_main(cfg: DatasetConfig) -> Path | None:
     another dataset and a file that is not a database are refused and left unchanged. Returns
     the new name of a file set aside, otherwise None.
 
-    Basis: 3.2.12; Table 3.13; D1.9; SD-8; SD-28; SD-110.
+    Basis: 3.2.12; Table 3.13; D1.9; SD-8; SD-28; SD-111.
     """
     guard.ensure_custodian(cfg)
     path = paths.main_path(cfg)

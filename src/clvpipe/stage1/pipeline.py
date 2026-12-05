@@ -4,7 +4,7 @@ The order is that of SD-71: load, coverage from the loaded dates, R1 to R4, the 
 R4 on orders, the months, R5, the occasions, then the split builder, which writes both files.
 The runner then records the source and sealed files, writes the report and runs the Table 3.13
 checks; a failed check fails the run. The gate dataset arrives as occasions, so it has no
-cleaning rules (SD-102). A benchmark cut stops at R4 (D1.16, SD-106).
+cleaning rules (SD-102). A benchmark cut stops at R4 (D1.16, SD-107).
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def _clean(cfg: DatasetConfig, config_dir: Path | None) -> _StageOne:
     only when the config keeps it on, and the orders keep only the lines R5 kept, which are
     all of an order's lines or none, since an order has one local day (SD-73).
 
-    Basis: 3.2.1.2; 3.2.3; 3.2.5; D1.4; D1.16; SD-71; SD-73; SD-80; SD-90; SD-93; SD-108.
+    Basis: 3.2.1.2; 3.2.3; 3.2.5; D1.4; D1.16; SD-71; SD-73; SD-80; SD-90; SD-93; SD-109.
     """
     batch = loaders.get_loader(cfg)(cfg, config_dir=config_dir)
     ledger: list[clean.LedgerEntry] = []
@@ -101,7 +101,7 @@ def _record_files(run: RunHandle, cfg: DatasetConfig, result: splits.SplitResult
     The data folder is the one base that holds both: `orii_bench` reads a file in the folder
     of `online_retail_ii`.
 
-    Basis: 3.2.11; 3.2.12; Table 3.12 (`artifact`); SD-109.
+    Basis: 3.2.11; 3.2.12; Table 3.12 (`artifact`); SD-110.
     """
     base = paths.data_dir()
     for source in paths.raw_paths(cfg):
@@ -125,7 +125,7 @@ def run(
     run row says `failed` and the files stay on disk for inspection.
 
     Basis: 3.2.1; 3.2.11; 3.2.12 (Table 3.13); 3.3.5; pack S1.9b Section 9.2; SD-71;
-    SD-108 to SD-111.
+    SD-109 to SD-112.
     """
     integrity.preflight(cfg, allow_dirty=allow_dirty)
     db.clear_unusable_main(cfg)

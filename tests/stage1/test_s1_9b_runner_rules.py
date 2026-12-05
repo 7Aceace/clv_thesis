@@ -4,7 +4,7 @@ Most tests run Stage 1 on a CDNOW-format sample of nine made-up rows (`helpers.r
 takes about a second. No test sets CLV_CUSTODIAN or reads a real export.
 
 Basis: 3.2.1; 3.2.11; 3.2.12 (Tables 3.12 and 3.13); 3.3.5; D1.16; SD-8; SD-28; SD-37; SD-71;
-SD-88; SD-89; SD-106; SD-107; S1.9b plan decisions 3, 4, 7 and 8.
+SD-88; SD-89; SD-107; SD-108; S1.9b plan decisions 3, 4, 7 and 8.
 """
 
 from __future__ import annotations
@@ -145,7 +145,7 @@ def test_s1_9b_linked_raw_file_is_refused(data_dirs, make_cfg, fake_git, tmp_pat
     assert not paths.main_path(cfg).exists()
 
 
-# Reruns and rebuilds (decision 3; SD-8; SD-107)
+# Reruns and rebuilds (decision 3; SD-8; SD-108)
 
 
 def test_s1_9b_rerun_replaces_the_build(gate_cfg):

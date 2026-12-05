@@ -84,7 +84,7 @@ class PathRefused(ClvError):
     Without `reason` the message is the repository refusal; the Stage 1 runner passes its own
     reason for a source file that links out of the data folder.
 
-    Basis: 3.2.12; 3.3.3; SD-109.
+    Basis: 3.2.12; 3.3.3; SD-110.
     """
 
     exit_code = 3

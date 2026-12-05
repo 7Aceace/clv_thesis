@@ -80,7 +80,7 @@ def _show(results: list[CheckResult]) -> None:
 def _run(args: argparse.Namespace) -> int:
     """Run Stage 1 for one dataset; the seed is the config's unless `--seed` gives one.
 
-    Basis: Section 4.6; pack S1.9b Section 9.5; SD-108.
+    Basis: Section 4.6; pack S1.9b Section 9.5; SD-109.
     """
     cfg = config.load_dataset_config(args.dataset, args.config_dir)
     seed = cfg.seed if args.seed is None else args.seed
@@ -96,7 +96,7 @@ def _check(args: argparse.Namespace) -> int:
     Without the split builder's summary, the ledger's last count is compared with the main
     file only when the dataset has no sealed file.
 
-    Basis: pack S1.9b Section 9.5; Table 3.13; SD-112.
+    Basis: pack S1.9b Section 9.5; Table 3.13; SD-113.
     """
     cfg = config.load_dataset_config(args.dataset, args.config_dir)
     with closing(db.open_main(cfg, readonly=True)) as conn:
@@ -112,7 +112,7 @@ def _report(args: argparse.Namespace) -> int:
     recorded; otherwise the step refuses, so a failed run's numbers never show as a result.
     Nothing is written (SD-88).
 
-    Basis: 3.3.5 (accurate reporting); pack S1.9b Section 9.5; SD-88; SD-112.
+    Basis: 3.3.5 (accurate reporting); pack S1.9b Section 9.5; SD-88; SD-113.
     """
     cfg = config.load_dataset_config(args.dataset, args.config_dir)
     with closing(db.open_main(cfg, readonly=True)) as conn:
@@ -145,7 +145,7 @@ def _report(args: argparse.Namespace) -> int:
 def _crosscheck(args: argparse.Namespace) -> int:
     """Check every public main file read-only for one dataset per file.
 
-    Basis: Table 3.13 (datasets never mix); T1.28; SD-94; SD-112.
+    Basis: Table 3.13 (datasets never mix); T1.28; SD-94; SD-113.
     """
     results = integrity.cross_dataset_report(paths.data_dir(), args.config_dir)
     if not results:
