@@ -104,7 +104,7 @@ Initials mean the member accepts R3.
 | Member | Initials | Date | Status or objections |
 |---|---|---|---|
 | Ayes | | | |
-| Andre | | | |
+| Andre | Andre | 5 Dec 2026 | none |
 | Ecie | | | |
 
 ### Sign-off for S2.1c
