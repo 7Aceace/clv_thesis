@@ -1,0 +1,333 @@
+# Stage 1 Checklist
+
+This file is the repository copy of the kit document "09 Stage 1 Checklist" (`docs/CLV_Kit_Documents_PDF_and_Word/pdf/09_Stage1_Checklist.pdf`). It is also the G1 evidence pack: the N6 message cites "docs/stages/stage1/CHECKLIST.md Section D" as the evidence of the gate (NOTIFICATIONS, event N6), and Andre signs the gate line here (HANDOVER_PROTOCOL Section 5).
+
+Tick a box only when its evidence exists. "Evidence" means a merged pull request, a passing test, a report file or a signed document. References: Stage 1 SPEC.md (SP), Master Spec (MS), WORKFLOW (WF), REAL_DATA_PROTOCOL (RD).
+
+Changes from the kit text: the local datasets are named by their dataset IDs, `ato` and `joenel`, and never by the sellers' names. Each box has a status and an evidence line. Every box starts as pending, with its evidence empty.
+
+## How to record evidence
+
+Write the evidence on the line under its box, then tick the box in the same pull request.
+
+| Kind of evidence | Format |
+|---|---|
+| Merged pull request | `PR <number>, merged <date>, commit <7-character hash>` |
+| Passing test | `<test ID or file>: <passed>/<total> on <laptop> at main <7-character hash>, <date>`; the log stays outside the repository if it shows a home path |
+| Report file of a public dataset | `public/<dataset_id>/reports/stage1_run.json` (and `.md`), relative to the data folder (`CLV_DATA_DIR`, default `~/thesis-data`); `run <run_id>`; `sha256 <first 12 hexadecimal characters>` of the report file, as the `artifact` row of kind `report_json` or `report_md` records it; `main <7-character hash>` |
+| Report of a local dataset (`ato`, `joenel`) | `read on the custodian laptop by the custodian on <date>; run <run_id>`. No path and no hash, and only the figures the NDA allows, transcribed by hand (RD Section 4) |
+| Signed document | `<document>, signed <date>, kept outside the repository by <owner>`. Never the document itself or its wording |
+| Decision | `DECISIONS.md` Section and ID, with the date of the third set of initials |
+
+Never write a full 64-character hash, a customer key, a username, an order ID, a home path or any customer-level value here (SD-89, CONTRIBUTING rule 1).
+
+## A. S1.0 Groundwork (all, Monday 23 November)
+
+### Repository and machines
+
+- [ ] Private GitHub repository created; all three members have write access
+  - Status: pending
+  - Evidence:
+- [ ] Branch protection on `main`: pull request required, one approval, approver is not the author, CI must pass
+  - Status: pending
+  - Evidence:
+- [ ] Kit committed: `README.md`, `CONTRIBUTING.md`, `docs/`, `.github/`, `.githooks/`, `pyproject.toml`, `environment.yml`
+  - Status: pending
+  - Evidence:
+- [ ] Each member ran `git config core.hooksPath .githooks` in their clone
+  - Status: pending
+  - Evidence:
+- [ ] Each member's workstation setup is installed in their clone and nothing from it appears in `git status`
+  - Status: pending
+  - Evidence:
+- [ ] Every development laptop runs Linux, macOS or WSL2 (MS 12)
+  - Status: pending
+  - Evidence:
+- [ ] `conda env create -f environment.yml` works; `conda-lock.yml` produced and committed
+  - Status: pending
+  - Evidence:
+- [ ] `python -c "import pymc_marketing; print(pymc_marketing.__version__)"` prints 1.5.0 on every laptop
+  - Status: pending
+  - Evidence:
+- [ ] `python -c "import sqlite3; print(sqlite3.sqlite_version)"` prints 3.37.0 or newer
+  - Status: pending
+  - Evidence:
+
+### Privacy boundary (MS 4.4)
+
+- [ ] Custodian laptop has an encrypted volume (BitLocker, FileVault or LUKS)
+  - Status: pending
+  - Evidence:
+- [ ] `~/thesis-data/public/`, `~/thesis-data/local/` and `~/thesis-secrets/` exist on the custodian laptop
+  - Status: pending
+  - Evidence:
+- [ ] `~/thesis-data/local/CANARY.txt` exists on the custodian laptop
+  - Status: pending
+  - Evidence:
+- [ ] Canary probes pass on every development laptop (workstation setup, Section "Canary probes")
+  - Status: pending
+  - Evidence:
+- [ ] `~/.config/clvpipe/blocked_env` exists on every laptop (written by the workstation setup)
+  - Status: pending
+  - Evidence:
+- [ ] Encrypted external backup drive prepared
+  - Status: pending
+  - Evidence:
+
+### Public data (SP 5)
+
+- [ ] `online_retail_II.xlsx` in `~/thesis-data/public/online_retail_ii/raw/`; SHA-256, URL and access date in the dataset config
+  - Status: pending
+  - Evidence:
+- [ ] Pakistan CSV in `~/thesis-data/public/pakistan/raw/`; SHA-256 and the licence text from the Kaggle page recorded
+  - Status: pending
+  - Evidence:
+- [ ] `CDNOW_sample.zip` and `CDNOW_master.zip` in `~/thesis-data/public/cdnow/raw/`; SHA-256 recorded
+  - Status: pending
+  - Evidence:
+
+### Published constants
+
+- [ ] Pareto/NBD CDNOW values re-read from the source PDF; page and table written in `config/constants/published.yaml`
+  - Status: pending
+  - Evidence:
+- [ ] BG/NBD CDNOW values re-read from Fader, Hardie and Lee (2005); C-01 log-likelihood confirmed or corrected
+  - Status: pending
+  - Evidence:
+- [ ] CDNOW counts (2,357 customers, 1,411 with x = 0) confirmed in the source
+  - Status: pending
+  - Evidence:
+
+### People and paperwork
+
+- [ ] NDA signed by `ato`; copy stored outside the repository
+  - Status: pending
+  - Evidence:
+- [ ] NDA signed by `joenel` (or its date recorded as pending)
+  - Status: pending
+  - Evidence:
+- [ ] Consent form and anonymization protocol written and signed (Section 3.3)
+  - Status: pending
+  - Evidence:
+- [ ] Retention period agreed with each seller (D1.12)
+  - Status: pending
+  - Evidence:
+- [ ] Each seller's preference on being named recorded (Section 3.3.4)
+  - Status: pending
+  - Evidence:
+- [ ] Export date range used by each seller recorded (D1.4)
+  - Status: pending
+  - Evidence:
+- [ ] Header row only (no data rows) received from `ato` and copied into `config/column_maps/shopee_order_report.yaml`
+  - Status: pending
+  - Evidence:
+- [ ] For each money column, line or order level confirmed with the seller on one multi-line order
+  - Status: pending
+  - Evidence:
+- [ ] Decisions D1.1 to D1.16 closed in SP 6
+  - Status: pending
+  - Evidence:
+
+## B. Increments
+
+### S1.1 Foundation
+
+- [ ] T1.01 to T1.07 written first and failing, then passing
+  - Status: pending
+  - Evidence:
+- [ ] `core/schema/stage1.sql` identical to `docs/stages/stage1/schema.sql`
+  - Status: pending
+  - Evidence:
+- [ ] Import contracts in `pyproject.toml`; `lint-imports` green
+  - Status: pending
+  - Evidence:
+- [ ] Increment note written; HANDOVER code map rows updated; tag `s1.1`
+  - Status: pending
+  - Evidence:
+
+### S1.2 Synthetic export builder
+
+- [ ] Every edge case in SP 8 present and listed in the builder's docstring
+  - Status: pending
+  - Evidence:
+- [ ] T1.08 passes
+  - Status: pending
+  - Evidence:
+- [ ] Increment note; tag `s1.2`
+  - Status: pending
+  - Evidence:
+
+### S1.3 Intake, canonical fields, pseudonymization
+
+- [ ] Column maps and status maps for Shopee, Online Retail II and Pakistan
+  - Status: pending
+  - Evidence:
+- [ ] T1.09 to T1.14 pass
+  - Status: pending
+  - Evidence:
+- [ ] Refusal messages match Table 3.3 word for word
+  - Status: pending
+  - Evidence:
+- [ ] Increment note; tag `s1.3`
+  - Status: pending
+  - Evidence:
+
+### S1.4 Cleaning rules and ledger
+
+- [ ] R1 to R4 in order; R5 hook in place
+  - Status: pending
+  - Evidence:
+- [ ] T1.15 passes
+  - Status: pending
+  - Evidence:
+- [ ] Increment note; tag `s1.4`
+  - Status: pending
+  - Evidence:
+
+### S1.5 Orders, occasions, complete months
+
+- [ ] T1.16 and T1.17 pass
+  - Status: pending
+  - Evidence:
+- [ ] Order-level money fields taken once per order
+  - Status: pending
+  - Evidence:
+- [ ] Increment note; tag `s1.5`
+  - Status: pending
+  - Evidence:
+
+### S1.6 RFM-T features
+
+- [ ] Library path and independent path agree (T1.18)
+  - Status: pending
+  - Evidence:
+- [ ] Worked example in HANDOVER Section 3 is a passing test
+  - Status: pending
+  - Evidence:
+- [ ] Increment note; tag `s1.6`
+  - Status: pending
+  - Evidence:
+
+### S1.7 Splits, peak window, sealing
+
+- [ ] T1.19 to T1.22 pass
+  - Status: pending
+  - Evidence:
+- [ ] Sealed file hash stored on the reporting split row
+  - Status: pending
+  - Evidence:
+- [ ] `open_sealed_writer` refuses once a freeze row exists
+  - Status: pending
+  - Evidence:
+- [ ] Increment note; tag `s1.7`
+  - Status: pending
+  - Evidence:
+
+### S1.8 Public loaders
+
+- [ ] Online Retail II: T1.23 passes; non-product codes counted (D1.11)
+  - Status: pending
+  - Evidence:
+- [ ] `orii_bench` config and its row count in the report (D1.16)
+  - Status: pending
+  - Evidence:
+- [ ] Pakistan: statuses listed; D1.2 mapping recorded; T1.24 passes
+  - Status: pending
+  - Evidence:
+- [ ] CDNOW: T1.25 passes
+  - Status: pending
+  - Evidence:
+- [ ] Increment note; tag `s1.8`
+  - Status: pending
+  - Evidence:
+
+### S1.9 Runner, report, integrity suite
+
+- [ ] `python -m clvpipe stage1 run --dataset <id>` works for `synthetic`, `online_retail_ii`, `orii_bench`, `cdnow` (and `pakistan`)
+  - Status: pending
+  - Evidence:
+- [ ] T1.26 to T1.28 pass
+  - Status: pending
+  - Evidence:
+- [ ] Reports contain no customer-level rows
+  - Status: pending
+  - Evidence:
+- [ ] Increment note; tag `s1.9`
+  - Status: pending
+  - Evidence:
+
+## C. Real data (custodian, RD)
+
+- [ ] `ato` Stage 1 run in a plain terminal with the guard confirmation
+  - Status: pending
+  - Evidence:
+- [ ] `ato` report read on the laptop; L, tier, split dates and P transcribed by hand where the NDA allows
+  - Status: pending
+  - Evidence:
+- [ ] Table 3.7 `ato` row confirmed or flagged
+  - Status: pending
+  - Evidence:
+- [ ] Load verified against the cleaning ledger; raw export deleted; encrypted backup confirmed
+  - Status: pending
+  - Evidence:
+
+## D. Gate G1 (Monday 30 November)
+
+- [ ] All items in SP 9 met
+  - Status: pending
+  - Evidence:
+- [ ] Gate review meeting held (HANDOVER_PROTOCOL Section 5)
+  - Status: pending
+  - Evidence:
+- [ ] Tag `s1-g1` on `main`, signed off by Andre
+  - Status: pending
+  - Evidence:
+- [ ] Gate notification sent (NOTIFICATIONS, event N6)
+  - Status: pending
+  - Evidence:
+
+### SP 9 items, one by one
+
+The first box of Section D holds when all eight hold.
+
+- [ ] 1. T1.01 to T1.28 pass on the custodian laptop and one other laptop (T1.23 to T1.25 need the public files)
+  - Status: pending
+  - Evidence:
+- [ ] 2. Stage 1 reports exist for `synthetic`, `online_retail_ii`, `orii_bench` and `cdnow` (and `pakistan` if ready), and match SP Section 5 or explain each difference
+  - Status: pending
+  - Evidence:
+- [ ] 3. The custodian has run `ato` under REAL_DATA_PROTOCOL; its report gives L, tier, split dates and P; the dates match Table 3.7 or the table is flagged for update
+  - Status: pending
+  - Evidence:
+- [ ] 4. T1.27 determinism holds on a second laptop
+  - Status: pending
+  - Evidence:
+- [ ] 5. The canary probes pass on every laptop used for development sessions
+  - Status: pending
+  - Evidence:
+- [ ] 6. Decisions D1.1 to D1.16 are recorded in SP Section 6; new manuscript conflicts are in the Master Spec register
+  - Status: pending
+  - Evidence:
+- [ ] 7. The raw `ato` export is deleted after its load is verified against the cleaning ledger, and the encrypted backup exists (Section 3.2.12 lifecycle)
+  - Status: pending
+  - Evidence:
+- [ ] 8. Andre signs off the merged `main`, tagged `s1-g1`
+  - Status: pending
+  - Evidence:
+
+### Table 3.7 rows
+
+The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed from the report cited in item 2, and for the local datasets by the custodian by hand (item 3), or the row is flagged for update. Empty until those reports exist. `synthetic`, `orii_bench` and `cdnow` are not in Table 3.7; their reports are cited in item 2 only.
+
+| Dataset | Complete months (L), tier | Selection origin | Reporting origin | Adversarial split (P) | Report cited | Confirmed or flagged |
+|---|---|---|---|---|---|---|
+| `ato` | | | | | | |
+| `joenel` | | | | | | |
+| `online_retail_ii` | | | | | | |
+| `pakistan` | | | | | | |
+
+### Gate signature
+
+| Role | Name | Date | Result |
+|---|---|---|---|
+| Gate signer | Andre | | |
