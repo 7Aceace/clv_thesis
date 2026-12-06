@@ -43,8 +43,8 @@ INCREMENT = "S2.1c"
 COMMAND = "python -m clvpipe stage2 gate --dataset cdnow"
 BTYDPLUS_FILE = Path("constants") / "btydplus_cdnow.txt"
 PUBLISHED_FILE = Path("constants") / "published.yaml"
-MODEL_FILES = ("fit.py", "likelihoods.py")
-STAGE2_FILES = ("__init__.py", "fit.py", "gate.py", "likelihoods.py")
+MODEL_FILES = ("fit.py", "likelihoods.py", "research.py")
+STAGE2_FILES = ("__init__.py", "fit.py", "gate.py", "likelihoods.py", "research.py")
 STAGE1_PATHS = ("src/clvpipe/core", "src/clvpipe/stage1", "config/datasets/cdnow.yaml")
 PARAMS = {
     "pareto_nbd": ("r", "alpha", "s", "beta"),
@@ -182,7 +182,7 @@ def _sha256_files(files: Sequence[Path]) -> str:
 
 
 def code_sha256() -> str:
-    """Return the hash of the model code, `stage2/fit.py` and `stage2/likelihoods.py`.
+    """Return the hash of the MAP, likelihood and research-fit implementation.
 
     Basis: Stage 2 SPEC 4.2; K-6; decision 4 of S2.1c.
     """
@@ -193,8 +193,8 @@ def code_sha256() -> str:
 def relevant_files() -> tuple[Path, ...]:
     """Return every file whose change can change the gate or the data it reads, in order.
 
-    These are all Python and SQL files of `core` and `stage1`, the package file, the four
-    Stage 2 files of the gate, and the CDNOW configuration.
+    These are all Python and SQL files of `core` and `stage1`, the package file, the five
+    Stage 2 files that determine the gate or research fit, and the CDNOW configuration.
 
     Basis: decision 11 of S2.1c.
     """

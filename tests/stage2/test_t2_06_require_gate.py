@@ -31,7 +31,7 @@ def test_t2_06_require_gate_refuses_without_gate_pass(world) -> None:
         world.require()
 
 
-@pytest.mark.parametrize("name", ["likelihoods.py", "fit.py"])
+@pytest.mark.parametrize("name", ["likelihoods.py", "fit.py", "research.py"])
 def test_t2_06_require_gate_refuses_when_code_hash_differs(world, name) -> None:
     world.run()
     before = gate.code_sha256()
