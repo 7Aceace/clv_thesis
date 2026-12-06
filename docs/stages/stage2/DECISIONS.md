@@ -103,7 +103,7 @@ Initials mean the member accepts R3.
 
 | Member | Initials | Date | Status or objections |
 |---|---|---|---|
-| Ayes | | | |
+| Ayes | Ayes | 6 Dec 2026 | none |
 | Andre | Andre | 5 Dec 2026 | none |
 | Ecie | | | |
 
