@@ -532,5 +532,5 @@ The choices below are those of Ayes, as driver of S1.9b (branch `feature/s1.9b-r
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes |  |  |  |
-| Andre |  |  |  |
+| Andre | Andre | 6 Dec 2026 | none |
 | Ecie |  |  |  |
