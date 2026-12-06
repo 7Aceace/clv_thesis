@@ -96,6 +96,20 @@ Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S
 | R1 | `customer_full_features` and two nullable columns of `model_param`, `r_hat` and `ess_bulk` (one value per parameter), go into `stage2.sql` with the six tables, before S1.9b saves the CDNOW file for the recorded gate run. Proposed columns of `customer_full_features`: those of the sealed `customer_full`, namely `customer_key` (key), `x`, `recency_conv`, `frequency_conv`, `monetary_conv` and `run_id`; they become final with the six tables | Any later change to `stage2.sql` makes files built before it refuse writing (`SchemaDriftError` in `core/db.py`), and a frozen file must not be rebuilt. The rows come later: `customer_full_features` in S2.6, `r_hat` and `ess_bulk` in S2.7 | Ayes proposes; Andre agrees (pull request 26, 4 Dec 2026); Ecie agrees, filled in by Ayes at Ecie's request (pull request 26, 4 Dec 2026) |
 | R2 | `customer_full_features` stays empty until the dataset's `freeze` row exists. A trigger in `stage2.sql` refuses a row before that | Rule S (Master Specification): until a `freeze` row exists, the main file holds nothing derived from an occasion dated after the reporting cutoff. `customer_full` covers the full window, so its copy is such data, and it stays in the sealed file until the freeze (D1.6). After the freeze, Rule S allows the copy, as it allows the reporting-origin metrics (Stage 2 SPEC 4.6). S2.6 reads `customer_full` only through `stage2.holdout.read_customer_full()`, which needs the freeze row and a matching hash (SPEC 4.8). A too-short dataset and `orii_bench` keep `customer_full` in the main file (D1.6), so S2.6 decides whether they need the copy and records the answer here | Andre asks (pull request 26, 4 Dec 2026); Ayes agrees (4 Dec 2026); Andre agrees (4 Dec 2026), with S2.6 deciding whether those datasets need the copy; Ecie agrees with the same condition, filled in by Ayes at Ecie's request (pull request 26, 4 Dec 2026) |
 
+### Added after the merge: the status of the Stage 1 run (5 December 2026)
+
+| # | Decision | Why | Status |
+|---|---|---|---|
+| R3 | The gate refuses the CDNOW data when the newest Stage 1 run in the file, or the run that built its split, did not succeed: it says `failed`, or it still says `running`. The refusal comes before the attempt row, as for data from older Stage 1 code (decision 11). `stage1_run_succeeded(conn)` in `gate.py` holds the rule | A Stage 1 run whose checks fail keeps its files for inspection (S1.9b), so its split stays in the file. Without this rule the gate passes 30 of 30 on that data (tested). Section 11 of the Stage 1 to Stage 2 contract says Stage 2 refuses a dataset whose latest Stage 1 run did not succeed. `require_gate` needs no change: the pass saves the Stage 1 run it used, so a later run that rewrites the split cancels it (decision 21) | Accepted (5 Dec 2026); closes when all three members initial below |
+
+Initials mean the member accepts R3.
+
+| Member | Initials | Date | Status or objections |
+|---|---|---|---|
+| Ayes | Ayes | 6 Dec 2026 | none |
+| Andre | Andre | 5 Dec 2026 | none |
+| Ecie | Ecie | 6 Dec 2026 | none |
+
 ### Sign-off for S2.1c
 
 Initials mean the member accepts decisions 1 to 22 and the R check.
