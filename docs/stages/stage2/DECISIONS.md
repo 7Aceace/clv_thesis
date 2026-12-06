@@ -105,7 +105,7 @@ Initials mean the member accepts R3.
 |---|---|---|---|
 | Ayes | Ayes | 6 Dec 2026 | none |
 | Andre | Andre | 5 Dec 2026 | none |
-| Ecie | | | |
+| Ecie | Ecie | 6 Dec 2026 | none |
 
 ### Sign-off for S2.1c
 
