@@ -718,6 +718,21 @@ def test_s2_1c_data_from_older_stage1_code_is_refused(world, relative) -> None:
     result = world.run()
     assert world.require().run_id == result.run_id
 
+    # A commit that this repository does not know is refused.
+    world.execute(
+        "UPDATE run SET git_commit = ? WHERE run_id = (SELECT run_id FROM split)", "f" * 40
+    )
+    with pytest.raises(GateRefused, match="Stage 1"):
+        world.run()
+
+    # So is data that Stage 1 built from uncommitted code.
+    world.stage1()
+    world.execute(
+        "UPDATE run SET allow_dirty = 1, git_dirty = 1 WHERE run_id = (SELECT run_id FROM split)"
+    )
+    with pytest.raises(GateRefused, match="Stage 1"):
+        world.run()
+
 
 def test_s2_1c_data_from_a_failed_stage1_run_is_refused(world) -> None:
     # A Stage 1 run whose checks fail keeps its files for inspection; the split stays in place.
@@ -764,21 +779,6 @@ def test_s2_1c_newest_stage1_run_must_have_succeeded(world, status) -> None:
     world.stage1()
     result = world.run()
     assert world.require().run_id == result.run_id
-
-    # A commit that this repository does not know is refused.
-    world.execute(
-        "UPDATE run SET git_commit = ? WHERE run_id = (SELECT run_id FROM split)", "f" * 40
-    )
-    with pytest.raises(GateRefused, match="Stage 1"):
-        world.run()
-
-    # So is data that Stage 1 built from uncommitted code.
-    world.stage1()
-    world.execute(
-        "UPDATE run SET allow_dirty = 1, git_dirty = 1 WHERE run_id = (SELECT run_id FROM split)"
-    )
-    with pytest.raises(GateRefused, match="Stage 1"):
-        world.run()
 
 
 # The command

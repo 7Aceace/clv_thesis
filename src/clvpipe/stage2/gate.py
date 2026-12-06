@@ -214,8 +214,7 @@ def stage1_run_succeeded(conn: sqlite3.Connection) -> bool:
     file. A newer run that failed or never finished also stops the gate, even when the split
     is that of an older run.
 
-    Basis: Section 11 of the Stage 1 to Stage 2 contract (`run` status); 3.2.11; decision 10
-    of the S1.9b plan.
+    Basis: Section 11 of the Stage 1 to Stage 2 contract (`run` status); 3.2.11; R3 of S2.1c.
     """
     newest = conn.execute(
         "SELECT status FROM run WHERE stage = 1 ORDER BY rowid DESC LIMIT 1"
@@ -517,7 +516,7 @@ def run_gate(
     The seven values are worked out again before the pass is saved.
 
     Basis: 3.2.1.3; 3.2.2.2; Stage 2 SPEC 4.2; D2.1; D2.12; C-01; C-13; decisions 2, 5, 7, 11,
-    13, 15 and 22 of S2.1c; decision 10 of the S1.9b plan.
+    13, 15 and 22 of S2.1c; R3 of S2.1c.
     """
     if cfg.dataset_id != DATASET:
         raise GateRefused(f"the gate runs on {DATASET} only, not on {cfg.dataset_id}")
