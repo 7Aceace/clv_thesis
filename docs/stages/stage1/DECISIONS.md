@@ -323,7 +323,7 @@ Ecie recorded each choice below on 1 December 2026, as driver of S1.8a (branch `
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 1 Dec 2026 | none |
-| Ayes | | | |
+| Ayes | Ayes | 6 Dec 2026 | none |
 | Andre | | | |
 
 ## 13. C-01 closed for S2.1 (2 December 2026)
@@ -516,6 +516,6 @@ Ayes recorded the choice below on 5 December 2026, as custodian (work pack C1), 
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ayes |  |  |  |
+| Ayes | Ayes | 6 Dec 2026 | none |
 | Andre |  |  |  |
 | Ecie |  |  |  |
