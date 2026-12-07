@@ -2,7 +2,7 @@
 
 Raised by: Ecie   Date: 2026-12-05, revised 2026-12-07 (twice)   Needed by: DEMO-UI, before any code merges; the frontend lock on Friday 11 December 2026, 18:00 (SC-1)
 
-Status: **Proposed.** No code for the demo viewer merges until this record holds the initials of all three members.
+Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and not yet merged.
 
 ## Question
 
@@ -10,9 +10,9 @@ May one member build a minimal, read-only, synthetic-only demo viewer for Stages
 
 ## Context
 
-The kit set the code freeze on Friday 4 December, the hard stop on Sunday 6 December and the defense on Tuesday 8 December (Master Specification Section 3; Timeline 06, Section 1). This record is an exception to Defense Kit Section 6, rule 1: "No code changes after Sunday 6 December, 18:00." (`23_Defense_Kit_Dec8.pdf`). The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 not yet initialled in the repository. SC-1 (`docs/kit_v3/SC-1_Defense_Dates_Decision.md`) proposes a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00; between the two, only `src/clvpipe/demo/`, `tests/demo/`, the UI-7 lines of `pyproject.toml` and documents may merge (`docs/kit_v3/06v3_Timeline_to_Dec16_Defense.md`, Section 2). This record depends on SC-1: if SC-1 is not initialled, option b has no window and falls back to option a.
+The kit set the code freeze on Friday 4 December, the hard stop on Sunday 6 December and the defense on Tuesday 8 December (Master Specification Section 3; Timeline 06, Section 1). This record is an exception to Defense Kit Section 6, rule 1: "No code changes after Sunday 6 December, 18:00." (`23_Defense_Kit_Dec8.pdf`). The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 initialled by all three on 7 December 2026 (pull request 38, not yet merged). SC-1 (`docs/kit_v3/SC-1_Defense_Dates_Decision.md`, pull request 38) proposes a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00; between the two, only `src/clvpipe/demo/`, `tests/demo/`, the UI-7 lines of `pyproject.toml` and documents may merge (SC-1, Decision, "What may merge in each period"). This record depends on SC-1: if SC-1 is not initialled, option b has no window and falls back to option a.
 
-The first two versions of this record set the deadlines "Sunday 6 December" and "Wednesday 9 December". Both belong to the 8 December plan and are withdrawn. SD-116 (branch `docs/c1-ato-at-defense`, not merged) says "no viewer or other interface is built for the day"; the amendment in Section "SD-116 amendment" below makes the two records agree.
+The first two versions of this record set the deadlines "Sunday 6 December" and "Wednesday 9 December". Both belong to the 8 December plan and are withdrawn. SD-116 (branch `docs/c1-ato-at-defense`, pull request 37, not merged) said "no viewer or other interface is built for the day". Its owner replaced that text with the amendment in Section "SD-116 amendment" below, word for word (`d221125`), and all three members initialled SD-116 as amended on 7 December 2026 (Section 18.3), so the two records agree.
 
 The dashboard of the thesis is Stage 4 increment S4.6, planned for 22 February to 7 March 2027 (Timeline 06, Section 4; `16_Stage4_Specification.pdf`, Sections 3 and 4.7). The demo viewer is not S4.6, not Figure 3.8, and does not replace either.
 
@@ -21,7 +21,7 @@ The dashboard of the thesis is Stage 4 increment S4.6, planned for 22 February t
 | Option | What it means in code | For | Against |
 |---|---|---|---|
 | a. No viewer | Nothing changes. The defense uses the demo script and the saved reports (`23v3_Defense_Kit_Dec16`, Section 3), and SD-116 stays as written | No risk to the locks, the deck or the gates | Results stay in a terminal and a Markdown report |
-| **b. Minimal synthetic viewer, merged by the frontend lock (proposed)** | New files under `src/clvpipe/demo/` and `tests/demo/`, and one import-contract change in `pyproject.toml` (UI-7). The viewer shows the Stage 1 report fields of the newest `synthetic` run when that run succeeded, each with its field name, and the CDNOW gate table when `require_gate` accepts the demo folder's pass. One button builds the synthetic export and runs Stage 1 of `synthetic` in the demo's own data folder. There is no file upload | Shows progress on screen; a real export cannot enter; every figure names its report field; the backend is fixed while it is built | Ecie builds it in the week that also holds the G1 pack and the deck; the build button needs a clean Git checkout on the demo laptop |
+| **b. Minimal synthetic viewer, merged by the frontend lock (chosen)** | New files under `src/clvpipe/demo/` and `tests/demo/`, and one import-contract change in `pyproject.toml` (UI-7). The viewer shows the Stage 1 report fields of the newest `synthetic` run when that run succeeded, each with its field name, and the CDNOW gate table when `require_gate` accepts the demo folder's pass. One button builds the synthetic export and runs Stage 1 of `synthetic` in the demo's own data folder. There is no file upload | Shows progress on screen; a real export cannot enter; every figure names its report field; the backend is fixed while it is built | Ecie builds it in the week that also holds the G1 pack and the deck; the build button needs a clean Git checkout on the demo laptop |
 | c. Viewer plus upload of the synthetic export | Withdrawn on 7 December 2026: an upload under the synthetic ID skips the custodian guard, so a seller export dropped there would load without the guard (review of pull request 33, finding S2) | | |
 
 ## Conditions of option b
@@ -35,7 +35,7 @@ The dashboard of the thesis is Stage 4 increment S4.6, planned for 22 February t
 7. **Review.** Andre reviews the pull request under `19_Workflow_Increment_Loop.pdf`, Sections 4 and 6, and every member can explain each file of `src/clvpipe/demo/` by the drills of Saturday 12 December (`23v3_Defense_Kit_Dec16`, Section 4).
 8. **Machine.** The viewer runs from a clean Git checkout of `defense-50` with `pip install -e .`, because a Stage 1 run refuses outside a checkout (`core.registry.git_state`). It never runs on the custodian laptop.
 
-## SD-116 amendment (proposed to its owner, Ayes)
+## SD-116 amendment (applied by its owner, Ayes, in `d221125`)
 
 In SD-116 (`docs/stages/stage1/DECISIONS.md`, Section 18, branch `docs/c1-ato-at-defense`), replace "and no viewer or other interface is built for the day" with:
 
@@ -49,20 +49,20 @@ Silent on a demo before Stage 4. The viewer previews part of Section 3.2.13 (the
 
 ## Decision
 
-Option b, proposed. Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre pending. Nothing is decided until the table below holds three sets of initials. Deadline: the frontend lock (condition 3).
+Option b, initialled by all three on 7 December 2026; it depends on SC-1. Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes (7 December 2026, asked Ecie to enter the initials). Deadline: the frontend lock (condition 3).
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes | pending initials | | |
-| Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 33) | 7 Dec 2026 | none |
+| Andre | Andre, filled in by Ecie at Andre's request (reported by Ecie) | 7 Dec 2026 | none |
+| Ecie | Ecie | 7 Dec 2026 | none |
 
 Driver of DEMO-UI: proposed Ecie, pending initials   Reviewer of DEMO-UI: proposed Andre, pending initials
 
 ## Consequences
 
 - Code: `src/clvpipe/demo/`, `tests/demo/`, `clvpipe.demo` added to the sealed-file contract in `pyproject.toml` (`docs/stages/demo/DECISIONS.md`, UI-7).
-- Records: SD-116 amended as above, by its owner.
+- Records: SD-116 amended as above, by its owner (`d221125`, pull request 37), and initialled by all three in its Section 18.3.
 - Kit: the viewer appears in part 3 of the run sheet and in Section 3 of `23v3_Defense_Kit_Dec16` only if it merges.
 - Manuscript: none.
 - Plan: `docs/notes/2026-12-05-demo-ui-plan.md`. Decisions: `docs/stages/demo/DECISIONS.md`.

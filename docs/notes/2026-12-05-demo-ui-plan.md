@@ -2,7 +2,7 @@
 
 Stage: 1 and 2 (demo only)   Driver: Ecie (proposed, pending initials)   Reviewer: Andre (proposed, pending initials)   Branch: `docs/demo-ui-plan` (this plan); code on `feature/demo-ui`   PR: 33 (plan), code PR (blank)   Tag: none
 
-Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 not yet initialled in the repository. The viewer is frontend work: it is merged by Fri 11 Dec 2026 18:00, or dropped (FX-1, condition 3). Answers recorded for FX-1 option b: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre pending.
+Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 initialled by all three on 7 December 2026 (pull request 38, not yet merged). The viewer is frontend work: it is merged by Fri 11 Dec 2026 18:00, or dropped (FX-1, condition 3). Answers recorded for FX-1 option b: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes (7 December 2026, asked Ecie to enter the initials). FX-1 and UI-1 to UI-9 are initialled by all three (Ayes and Andre filled in by Ecie at their request).
 
 ## What changes, in plain words
 
@@ -12,8 +12,8 @@ A small Streamlit page shows the Stage 1 report of a synthetic run, field by fie
 
 | File | Created or changed | Job |
 |---|---|---|
-| `docs/stages/demo/FREEZE_EXCEPTION.md` | Created | FX-1: option b, the conditions, the frontend-lock deadline, the SD-116 amendment, sign-off pending |
-| `docs/stages/demo/DECISIONS.md` | Created | UI-1 to UI-9, current dependencies, sign-off pending |
+| `docs/stages/demo/FREEZE_EXCEPTION.md` | Created | FX-1: option b, the conditions, the frontend-lock deadline, the SD-116 amendment, sign-off |
+| `docs/stages/demo/DECISIONS.md` | Created | UI-1 to UI-9, current dependencies, sign-off |
 | `docs/notes/2026-12-05-demo-ui-plan.md` | Created | This note |
 | `docs/stages/demo/HANDOVER.md` | Created | Code map and How to run (stub until the code merges) |
 | `src/clvpipe/demo/__init__.py` | Created (code PR) | Package docstring: what the viewer is and is not |
@@ -29,7 +29,7 @@ A small Streamlit page shows the Stage 1 report of a synthetic run, field by fie
 ## Depends on
 
 1. Pull request 30, merged 5 December 2026, and pull request 31, merged 6 December 2026. Done.
-2. SC-1, FX-1, UI-1 to UI-9 and the SD-116 amendment initialled by Ayes, Andre and Ecie. Due Monday 7 December, 21:00.
+2. SC-1, FX-1, UI-1 to UI-9 and the SD-116 amendment initialled by Ayes, Andre and Ecie. Due Monday 7 December, 21:00. Done on 7 December 2026; SC-1 (pull request 38) and SD-116 (pull request 37) are not yet merged.
 3. For the gate table: `backend-lock`, then `stage1 run --dataset cdnow` and `stage2 gate --dataset cdnow` in the demo folder before the day. Without a valid pass the panel shows its placeholder.
 
 ## Scope
@@ -80,7 +80,7 @@ Test names carry the UI prefix. The tests build the synthetic export in temporar
 
 ## Decisions used
 
-SC-1 (pending initials), FX-1 (option b, pending initials), UI-1 to UI-9 (Proposed), SD-113 (Accepted), SD-116 (amendment pending).
+SC-1 (initialled by all three, pull request 38, not merged), FX-1 (option b, initialled by all three), UI-1 to UI-9 (Closed), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged).
 
 ## Manuscript basis
 
@@ -102,4 +102,4 @@ Answered since the first version: the deadline (the frontend lock, SC-1); whethe
 
 ## Next
 
-SC-1, FX-1, the SD-116 amendment and UI-1 to UI-9 initialled; then the code pull request from `feature/demo-ui` by Tuesday 8 December, 21:00.
+SC-1, FX-1, the SD-116 amendment and UI-1 to UI-9 are initialled; next, the code pull request from `feature/demo-ui` by Tuesday 8 December, 21:00.

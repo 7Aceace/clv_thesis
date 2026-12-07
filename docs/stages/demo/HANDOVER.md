@@ -1,6 +1,6 @@
 # DEMO-UI handover
 
-Status: code in review (`feature/demo-ui`). The demo viewer is proposed under FX-1 option b, pending initials. It merges only after pull request 33, SC-1 and the SD-116 amendment, by the frontend lock, Friday 11 December 2026, 18:00, or is dropped (FX-1, condition 3).
+Status: code in review (`feature/demo-ui`). FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so are SC-1 (pull request 38) and the SD-116 amendment (pull request 37). It merges only after pull requests 33 and 38, by the frontend lock, Friday 11 December 2026, 18:00, or is dropped (FX-1, condition 3).
 
 ## 1. What it is
 
