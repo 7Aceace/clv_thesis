@@ -547,11 +547,14 @@ Ayes recorded the choice below on 5 December 2026, as custodian (work pack C1), 
 
 Amended on 7 December 2026: "and no viewer or other interface is built for the day" became the text above, so that SD-116 agrees with FX-1 option b (`docs/stages/demo/FREEZE_EXCEPTION.md`, pull request 33). Andre and Ecie had not initialled SD-116, so the amended text is the one all three initial. FX-1 and SD-116 are initialled together, or the demo viewer is dropped.
 
+If the viewer is dropped under FX-1, condition 3 (not merged by the frontend lock, Friday 11 December, 18:00; SC-1), the sentence about the DEMO-UI viewer describes nothing, and the rest of SD-116 stands as initialled. No viewer or other interface shows `ato` in either case.
+
 ### 18.2 Open after SD-116
 
 | Item | Owner | Needed by |
 |---|---|---|
-| The Stage 1 run of `ato` (work pack C1): pull request 31 merged on 6 December 2026; tag `s1.9` first (H-16), then the drill and the file-name check | Ayes | Before the defense |
+| The Stage 1 run of `ato` (work pack C1). Pull request 31 merged on 6 December 2026; `s1.9` is tagged on `main` first (H-16). The run on Tuesday 8 December is a dry run: it finds an unmapped status, the date format of the export or SD-73 before the lock. The recorded run, the one the defense shows, is made on `backend-lock` (SC-1) on Thursday 10 December, 21:00, just before the `ato` Stage 2 run (C2), so both stages of `ato` come from the locked code, as the other recorded runs do. Then the drill and the file-name check | Ayes | Thursday 10 December, 21:00 |
+| How the deck shows `ato` (run sheet, part 7). Ecie presents the totals that Ayes copies by hand from the recorded report (Real Data Protocol (22) Section 4, step 3; Friday 11 December, 21:00). Ayes runs `stage1 report --dataset ato` and `stage1 check --dataset ato` live on the custodian laptop, as SD-116 allows, only if the panel asks to see the source | Ecie, Ayes | Deck draft 2, Saturday 12 December |
 | Each seller's written agreement to the defense presentation is kept with the signed NDA, outside the repository | Ayes | Before the defense |
 | The Defense Kit and the Real Data Protocol state SD-116 in their Word, PDF and text copies | Group | After the defense |
 
