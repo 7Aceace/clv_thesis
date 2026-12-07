@@ -14,9 +14,9 @@ Paths are relative to `src/clvpipe/`.
 | `stage2/gate.py` | Runs the CDNOW gate: fits, compares 30 numbers, saves the pass, and refuses every other fit without a valid pass | 3.2.1.3, 3.2.2.2, D2.1, D2.12, C-01, C-13; decisions 1 to 22 and R3 of S2.1c | `run_gate(cfg)`, `require_gate()`, `compare(fits, published)`, `read_btydplus(cfg)`, `fingerprint(conn)`, `code_sha256()`, `relevant_files()`, `stage1_run_succeeded(conn)`, `stage1_data_is_current(conn)` | T2.05, T2.06, T2.28; S2.1c rule tests | S2.1c | built; refuses CDNOW data whose newest Stage 1 run, or the run that built its split, did not succeed (R3, 5 Dec 2026); the recorded gate run waits for S1.9b |
 | `stage2/commands.py` | The `stage2 gate` step of the command line | Stage 2 SPEC 4.2 | `COMMANDS` | S2.1c rule tests | S2.1c | built |
 | `core/schema/stage2.sql` | The Stage 2 tables and their rules; the same text is in `docs/stages/stage2/schema.sql` | Table 3.12; decisions 8, 9, 10, 15 and 22 of S2.1c | `model_fit`, `model_param`, `gate_check`, `gate_attempt`, `gate_pass` | T2.05; S2.1c rule tests | S2.1c | gate and fit tables built; the other defense tables wait for their columns |
-| `stage2/forecast.py` | Forecast rows from a fit: expected_purchases, expected_probability_alive, expected_customer_spend | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split)` | T2.12 | S2.3 | planned |
-| `stage2/metrics.py` | MAE, RMSE, Spearman, classification metrics | Equations 15, 16, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion` | T2.13, T2.15, T2.20 | S2.3, S2.4 | planned |
-| `stage2/baselines.py` | Persistence and hiatus baselines | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | planned |
+| `stage2/forecast.py` | Expected transactions, P(alive), and optional expected spend for every eligible calibration customer | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split, gamma_fit=None)`; `ForecastSplit` carries dates and `customer_calib` | T2.12 | S2.3 | built; supports Pareto/NBD, BG/NBD and MBG/NBD |
+| `stage2/metrics.py` | MAE, RMSE, Spearman and classification metrics | Equations 28, 29, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion`, `classification_metrics` | T2.13, T2.15, T2.20 | S2.3, S2.4 | built |
+| `stage2/baselines.py` | Persistence forecast and hiatus activity classifier | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | built |
 | `stage2/selection.py` | Applies the selection rule and writes the freeze row | 3.2.6, D2.9 | `select_and_freeze(dataset)` | T2.16, T2.17 | S2.3 | planned |
 | `stage2/holdout.py` | The only reader of the sealed file: checks the freeze and the hash, opens read-only | 3.2.5, 3.2.12, Table 3.13 | `open_reporting(id)`, `read_reporting_occasions(id)`, `read_customer_full(id)` | T2.18 | S2.4 | planned |
 | `stage2/report.py` | Aggregate Stage 2 report per dataset | 3.3.5 | `write_report(conn, cfg)` | T2.21 | S2.4 | planned |
@@ -75,6 +75,11 @@ needs no rerun.
 - T2.06 checks `require_gate`: it refuses without a pass and after a change in the model code.
 - T2.28 checks the R result against `fit_mle` on real CDNOW.
 - The S2.1c rule tests check each decision of S2.1c in a small Git repository of their own.
+- T2.12 compares expected transactions and P(alive) with PyMC-Marketing at fixed MAP parameters,
+  and checks the MBG/NBD formulas against the independent likelihood functions.
+- T2.13 checks hand-computed MAE and RMSE and that RMSE is not below MAE.
+- T2.14 checks persistence counts, including the first-purchase exclusion, and zero-count customers.
+- T2.15 checks the rounded hiatus horizon, active flags and classification metrics.
 
 ## Deviation and dependency record
 
