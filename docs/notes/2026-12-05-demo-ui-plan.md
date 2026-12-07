@@ -2,7 +2,7 @@
 
 Stage: 1 and 2 (demo only)   Driver: Ecie (proposed, pending initials)   Reviewer: Andre (proposed, pending initials)   Branch: `docs/demo-ui-plan` (this plan); code on `feature/demo-ui`   PR: 33 (plan), code PR (blank)   Tag: none
 
-Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 not yet initialled in the repository. The viewer is frontend work: it is merged by Fri 11 Dec 2026 18:00, or dropped (FX-1, condition 3). Answers recorded for FX-1 option b: Ecie yes; Ayes and Andre pending.
+Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 not yet initialled in the repository. The viewer is frontend work: it is merged by Fri 11 Dec 2026 18:00, or dropped (FX-1, condition 3). Answers recorded for FX-1 option b: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre pending.
 
 ## What changes, in plain words
 
