@@ -38,7 +38,7 @@ Unchanged: 00 Engineering Rules, 02 Who Does What, 07 to 20 (specifications, wal
 
 **Changing the plan.** A due time moves only through an N5 message that all three members answer. Ayes then edits the tracker and Timeline v3 in the same hour. A lock never moves; work that misses it is cut.
 
-**The date switch.** The tracker opens on "Defense Wed 16 Dec". When the panel confirms Thursday 17 December, everyone presses "Defense Thu 17 Dec" once. Only the last four group items move.
+**The date switch.** The tracker opens on "Defense Wed 16 Dec". When the panel confirms Thursday 17 December, everyone presses "Thu 17 Dec" once. Only rehearsal 2 with the hard stop, the no-change day and the final deck move by one day.
 
 ## N8 messages for the two locks
 
