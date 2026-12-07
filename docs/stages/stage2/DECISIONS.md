@@ -24,6 +24,17 @@ Initials mean the member accepts the S2.1b deviation from the SPEC default in D2
 | Ayes | Ayes | 4 Dec 2026 | none |
 | Andre | Andre | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection |
 
+## S2.2 decision sign-off
+
+Initials mean the member accepts D2.3, D2.4 and the revised D2.12 research near-tie
+rule above. This sign-off does not approve the S2.2 pull request for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | pending initials | | |
+| Andre | Andre | 7 Dec 2026 | none |
+| Ecie | pending initials | | |
+
 ## S2.1c: the CDNOW gate (3 December 2026)
 
 Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S2.1c". The sign-off table at the end of this section shows who agrees.
