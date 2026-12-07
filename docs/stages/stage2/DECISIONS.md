@@ -163,6 +163,6 @@ Initials mean the member accepts T1 to T10, including the deviations from SPEC 4
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes | pending initials | | |
-| Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Ayes | Ayes | 7 Dec 2026 | none |
+| Andre | Andre, filled in by Ayes at Andre's request (pull request 39) | 7 Dec 2026 | none |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 39) | 7 Dec 2026 | none |

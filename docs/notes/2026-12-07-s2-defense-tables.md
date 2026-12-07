@@ -2,7 +2,7 @@
 
 Stage: 2   Driver: Ayes   Reviewer: Andre   Branch: see the pull request   PR: from this branch   Tag: none
 
-Status: proposed. T1 to T10 wait for three sets of initials (`DECISIONS.md`, section "The Stage 2 defense tables").
+Status: accepted. T1 to T10 hold three sets of initials (7 December 2026; Andre's and Ecie's filled in by Ayes at their request, `DECISIONS.md`, section "The Stage 2 defense tables").
 
 ## What changed, in plain words
 
@@ -34,7 +34,7 @@ All 30 rule tests fail against the previous script (missing tables and columns).
 - Decision 10, G7, R1 and R2 of S2.1c: all defense tables in one change; `customer_full_features` empty until the freeze.
 - H-21: Ayes writes `stage2.sql`.
 - D2.3, D2.4, D2.12: the trigger, the independence check and the fallback rows they need.
-- T1 to T10: proposed in this change.
+- T1 to T10: made in this change, initialled by all three members on 7 December 2026.
 
 ## Manuscript basis
 
