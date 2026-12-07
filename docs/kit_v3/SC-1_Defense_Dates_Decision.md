@@ -53,7 +53,7 @@ What may merge in each period:
 |---|---|---|---|
 | Ayes | pending initials | | |
 | Andre | Andre | 7 Dec 2026 | none |
-| Ecie | pending initials | | |
+| Ecie | Ecie | 7 Dec 2026 | none |
 
 ## Consequences
 
