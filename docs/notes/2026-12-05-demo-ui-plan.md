@@ -24,7 +24,7 @@ A small Streamlit page shows the Stage 1 report of a synthetic run, field by fie
 | `tests/demo/test_ui_3_refused_datasets.py` | Created (code PR) | UI-3 |
 | `tests/demo/test_ui_4_demo_folders.py` | Created (code PR) | UI-4 |
 | `tests/demo/test_ui_5_viewer.py` | Created (code PR) | UI-5 to UI-9 through `streamlit.testing.v1.AppTest` |
-| `pyproject.toml` | Changed (code PR) | UI-7: `clvpipe.demo` joins the sealed-file contract; optional contract that no pipeline package imports the demo |
+| `pyproject.toml` | Changed (code PR) | UI-7: `clvpipe.demo` joins the sealed-file contract, and a new contract forbids every pipeline package from importing the demo |
 
 ## Depends on
 
@@ -52,14 +52,18 @@ A local prototype exists outside the repository, so the remaining tasks are revi
 
 ## Checks
 
-To be filled with the results on the code branch. A local prototype on 7 December 2026 passed the same checks with an empty data folder (739 passed, 10 skipped; the 10 need public files); that run is not the record.
+Run on 7 December 2026 on the tree of `feature/demo-ui`: main at `56f8bd3`, the documents of pull request 33 at `7d2d1df`, and the code of this note. `CLV_DATA_DIR` and `CLV_SECRETS_DIR` pointed at a new empty folder, so only synthetic data was used and every test that needs a public file skipped. Environment: WSL `clv-thesis`, Python 3.12.16, ruff 0.17.6, Streamlit 1.67.0. The CI run of the pull request is the record.
 
 | Check | Result |
 |---|---|
-| `ruff format --check .` | (on the code branch) |
-| `ruff check .` | (on the code branch) |
-| `lint-imports` with the UI-7 contract | (on the code branch) |
-| `pytest -q -m "not local_data"` | (on the code branch) |
+| `ruff format --check .` | 131 files already formatted |
+| `ruff check .` | All checks passed |
+| `lint-imports` | 4 kept, 0 broken (the three contracts on main, the sealed-file contract now with `clvpipe.demo`, and "no pipeline package imports the demo viewer") |
+| `pytest -q -m "not local_data"` | 742 passed, 10 skipped in 3 min 21 s; the 10 skips need the Online Retail II, Pakistan or CDNOW file |
+| `pytest -q tests/demo` | 25 passed |
+| `python -m clvpipe.demo` without its folders | Refuses with "Set CLV_DATA_DIR to the demo's own folder. The default ~/thesis-data is not used.", exit 2 |
+| `python -m clvpipe.demo --server.port=8599` | Listens on `127.0.0.1:8599` only; health "ok" |
+| Build button, timed | Stage 1 run of `synthetic` succeeded in 14.3 s |
 
 ## Fallbacks
 
