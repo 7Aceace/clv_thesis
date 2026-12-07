@@ -51,7 +51,7 @@ What may merge in each period:
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes | pending initials | | |
+| Ayes | Ayes, filled in by Ecie at Ayes's request | 7 Dec 2026 | none |
 | Andre | Andre | 7 Dec 2026 | none |
 | Ecie | Ecie | 7 Dec 2026 | none |
 
