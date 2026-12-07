@@ -561,4 +561,4 @@ Amended on 7 December 2026: "and no viewer or other interface is built for the d
 |---|---|---|---|
 | Ayes | Ayes | 6 Dec 2026; amended text 7 Dec 2026 | none |
 | Andre | pending initials |  |  |
-| Ecie | pending initials |  |  |
+| Ecie | Ecie | 7 Dec 2026 | none |
