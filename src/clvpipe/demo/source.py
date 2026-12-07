@@ -1,31 +1,34 @@
 """What the demo viewer reads, and the one thing it writes.
 
 Reads, always through read-only connections: the `run` and `artifact` rows of the synthetic main
-file, to find the newest succeeded Stage 1 run and the report it recorded; that report's JSON
-file; and the `gate_check` rows of the newest gate pass in the CDNOW main file. No query reads a
-customer-level table, so no customer key or customer row reaches the viewer.
+file, to find the newest Stage 1 run and the report it recorded; that report's JSON file; and,
+in the CDNOW main file, the `gate_check` rows of the pass that `stage2.gate.require_gate`
+accepts. No query reads a customer-level table, so no customer key or customer row reaches the
+viewer.
 
 Writes, only when the build button is pressed: the synthetic export of S1.2 into
-`<CLV_DATA_DIR>/public/synthetic/raw/`, and one Stage 1 run of `synthetic`. There is no file
-upload, so no seller export can enter through the viewer.
+`<CLV_DATA_DIR>/public/synthetic/raw/`, and one Stage 1 run of `synthetic`, which writes the
+main file, the sealed file (through `stage1.splits`), the dataset key and the reports. There is
+no file upload, so no seller export can enter through the viewer.
 
 Basis: FX-1 option b (pending initials); UI-3 to UI-8 (Proposed); 3.2.12; 3.3.3; T1.26; SD-88.
 """
 
 from __future__ import annotations
 
-import importlib
+import importlib.util
 import json
 import os
 import sys
-import tempfile
 from contextlib import closing
 from pathlib import Path
 from types import ModuleType
 
 from clvpipe.core import config, db, hashing, paths
 from clvpipe.core.config import DatasetConfig
+from clvpipe.core.errors import GateRefused
 from clvpipe.stage1 import pipeline
+from clvpipe.stage2 import gate
 
 DATASET_ID = "synthetic"
 GATE_ID = "cdnow"
@@ -33,6 +36,9 @@ ALLOWED = (DATASET_ID, GATE_ID)
 ALLOWED_ROLES = {DATASET_ID: "synthetic", GATE_ID: "gate"}
 DEFAULT_BUILD_SEED = 7
 ALLOW_DIRTY_ENV = "CLV_DEMO_ALLOW_DIRTY"
+BUILDER_PATH = ("tests", "synthetic", "shopee_like.py")
+BUILDER_MODULE = "clvpipe_demo_shopee_like"
+GATE_REFUSED_PREFIX = "CDNOW gate refused: "
 GATE_COLUMNS = (
     "param",
     "published",
@@ -140,65 +146,77 @@ def newest_report() -> dict[str, object] | None:
 
 
 def gate_rows() -> tuple[str, list[dict[str, object]]] | None:
-    """Return the run ID and `gate_check` rows of the newest gate pass, or None.
+    """Return the run ID and `gate_check` rows of the gate pass `require_gate` accepts.
 
-    None when the CDNOW main file, its Stage 2 tables or a gate pass do not exist; the screen
-    then shows its placeholder and no number.
+    None when the CDNOW main file does not exist. Otherwise `stage2.gate.require_gate` decides,
+    read-only: the newest gate run must have passed, with no fallback to an older pass, and the
+    fingerprint of the current code and data must match. When it refuses, the viewer refuses
+    with its reason, so a stale pass never shows as current.
 
-    Basis: UI-6; S2.1c; Table 3.12 (gate_check, gate_pass).
+    Basis: UI-6; S2.1c decisions 1, 3, 11, 14 and 22; H-19; Table 3.12 (gate_check).
     """
     demo_folders()
     cfg = dataset_config(GATE_ID)
     main = paths.main_path(cfg)
     if not main.is_file():
         return None
+    try:
+        accepted = gate.require_gate()
+    except GateRefused as exc:
+        reason = exc.message.removeprefix(GATE_REFUSED_PREFIX)
+        raise DemoRefused(f"No valid gate pass in this data folder: {reason}. No results.") from exc
     with closing(db.connect(main, readonly=True)) as conn:
-        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-        if not {"gate_check", "gate_attempt", "gate_pass"} <= tables:
-            return None
-        newest = conn.execute(
-            "SELECT a.run_id FROM gate_pass AS p JOIN gate_attempt AS a USING (attempt_id)"
-            " ORDER BY p.attempt_id DESC LIMIT 1"
-        ).fetchone()
-        if newest is None:
-            return None
         rows = conn.execute(
             f"SELECT {', '.join(GATE_COLUMNS)} FROM gate_check WHERE run_id = ? ORDER BY param",  # noqa: S608
-            newest,
+            (accepted.run_id,),
         ).fetchall()
-    if not rows:
-        return None
-    return newest[0], [dict(zip(GATE_COLUMNS, row, strict=True)) for row in rows]
+    return accepted.run_id, [dict(zip(GATE_COLUMNS, row, strict=True)) for row in rows]
 
 
 def _builder() -> ModuleType:
-    """Import the S1.2 synthetic builder from the repository's tests folder."""
-    tests = str(paths.repo_root() / "tests")
-    if tests not in sys.path:
-        sys.path.insert(0, tests)
-    return importlib.import_module("synthetic.shopee_like")
+    """Load the S1.2 synthetic builder by its path under the repository root.
+
+    `tests/` is not part of the installed package, and `streamlit run` does not put the
+    repository root on `sys.path`, so the file is loaded by path, never as `import tests...`.
+
+    Basis: UI-3; S1.2 (T1.08).
+    """
+    path = paths.repo_root().joinpath(*BUILDER_PATH)
+    spec = importlib.util.spec_from_file_location(BUILDER_MODULE, path)
+    if spec is None or spec.loader is None or not path.is_file():
+        raise DemoRefused("The synthetic builder tests/synthetic/shopee_like.py is missing.")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[BUILDER_MODULE] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        del sys.modules[BUILDER_MODULE]
+        raise
+    return module
 
 
 def build_and_run(seed: int = DEFAULT_BUILD_SEED) -> pipeline.RunOutcome:
     """Build the synthetic export from `seed`, then run Stage 1 of `synthetic` on it.
 
-    Before anything is written, the export folder may hold only names the builder itself
-    writes; any other file, such as a seller export copied there by hand, refuses the build,
-    because the synthetic role skips the custodian guard. The run uses the config's seed, as
-    `stage1 run` does. A dirty working tree refuses unless `CLV_DEMO_ALLOW_DIRTY=1`, and the run
-    row then records the tree as dirty.
+    Before anything is written, the export folder may hold only the builder's own `FILES` (two
+    workbooks and `fixtures/`); any other file, such as a seller export copied there by hand,
+    refuses the build, because the synthetic role skips the custodian guard. The run uses the
+    config's seed, as `stage1 run` does. A dirty working tree refuses unless
+    `CLV_DEMO_ALLOW_DIRTY=1`, and the run row then records the tree as dirty.
 
     Basis: UI-3; UI-8; S1.2 (T1.08); 3.2.11; 3.3.3; SD-109.
     """
     demo_folders()
     cfg = dataset_config(DATASET_ID)
     builder = _builder()
-    with tempfile.TemporaryDirectory() as scratch:
-        builder.build(seed, Path(scratch))
-        own_names = {p.name for p in Path(scratch).iterdir()}
+    own = set(builder.FILES)
     raw = paths.data_dir() / "public" / DATASET_ID / "raw"
     if raw.is_dir():
-        foreign = sorted(p.name for p in raw.iterdir() if p.name not in own_names)
+        foreign = sorted(
+            p.relative_to(raw).as_posix()
+            for p in raw.rglob("*")
+            if not p.is_dir() and p.relative_to(raw).as_posix() not in own
+        )
         if foreign:
             raise DemoRefused(
                 f"The synthetic export folder holds {len(foreign)} file(s) the builder did not"

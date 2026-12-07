@@ -5,9 +5,12 @@ Basis: UI-3; CONTRIBUTING Section 1, rule 2; 3.3.3.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import pytest
 
-from clvpipe.core import config
+from clvpipe.core import config, paths
 from clvpipe.demo import source
 
 
@@ -34,6 +37,24 @@ def test_ui_3_foreign_file_in_export_folder_refuses_before_any_write(data_dirs) 
         source.build_and_run(7)
     assert sorted(p.name for p in raw.iterdir()) == ["orders_export.xlsx"]
     assert not (data_dirs.data / "public" / "synthetic" / "synthetic.sqlite").exists()
+
+
+def test_ui_3_foreign_file_inside_fixtures_refuses_before_any_write(data_dirs) -> None:
+    fixtures = data_dirs.data / "public" / "synthetic" / "raw" / "fixtures"
+    fixtures.mkdir(parents=True)
+    (fixtures / "orders_export.xlsx").write_bytes(b"made up")
+    with pytest.raises(source.DemoRefused, match="1 file"):
+        source.build_and_run(7)
+    assert [p.name for p in fixtures.iterdir()] == ["orders_export.xlsx"]
+
+
+def test_ui_3_builder_is_loaded_by_path_without_changing_sys_path() -> None:
+    before = list(sys.path)
+    builder = source._builder()
+    assert sys.path == before
+    assert Path(builder.__file__) == paths.repo_root().joinpath(*source.BUILDER_PATH)
+    assert "shopee_like_a.xlsx" in builder.FILES
+    assert "fixtures/manifest.json" in builder.FILES
 
 
 def test_ui_3_no_upload_widget_in_the_app() -> None:

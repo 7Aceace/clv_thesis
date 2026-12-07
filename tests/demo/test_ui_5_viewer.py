@@ -22,6 +22,7 @@ from streamlit import config as st_config
 from streamlit.testing.v1 import AppTest
 
 from clvpipe.core import hashing, registry
+from clvpipe.core.errors import GateRefused
 from clvpipe.demo import figures, source
 
 APP = str(Path(source.__file__).with_name("app.py"))
@@ -103,7 +104,7 @@ def test_ui_6_open_my_dashboard_is_disabled_until_a_run_exists(viewer) -> None:
 
 def test_ui_6_step_2_shows_model_placeholders(viewer) -> None:
     assert "Step 2 of 2 · Results" in viewer.text
-    assert "No recorded gate pass in this data folder. No results." in viewer.text
+    assert "No valid gate pass in this data folder: no CDNOW main file. No results." in viewer.text
     assert "Not built yet. No results." in viewer.text
 
 
@@ -154,20 +155,22 @@ def test_ui_5_page_refuses_without_local_server_options() -> None:
     assert not at.metric
 
 
-def test_ui_6_gate_table_comes_from_the_newest_gate_pass(data_dirs) -> None:
+def _fake_cdnow_main(data_dirs) -> None:
     folder = data_dirs.data / "public" / "cdnow"
     folder.mkdir(parents=True)
     with closing(sqlite3.connect(folder / "cdnow.sqlite")) as conn:
         conn.executescript(
             "CREATE TABLE gate_check (param TEXT, published REAL, estimate REAL, difference REAL,"
             " tolerance REAL, tolerance_kind TEXT, passed INTEGER, run_id TEXT);"
-            "CREATE TABLE gate_attempt (attempt_id INTEGER PRIMARY KEY, run_id TEXT);"
-            "CREATE TABLE gate_pass (attempt_id INTEGER PRIMARY KEY, created_at TEXT);"
-            "INSERT INTO gate_attempt VALUES (1, 'old'), (2, 'new');"
-            "INSERT INTO gate_pass VALUES (1, 't1'), (2, 't2');"
             "INSERT INTO gate_check VALUES ('r', 1.0, 1.5, 0.5, 0.01, 'relative', 0, 'old');"
             "INSERT INTO gate_check VALUES ('r', 1.0, 1.0, 0.0, 0.01, 'relative', 1, 'new');"
         )
+
+
+def test_ui_6_gate_table_comes_from_the_pass_require_gate_accepts(data_dirs, monkeypatch) -> None:
+    _fake_cdnow_main(data_dirs)
+    accepted = SimpleNamespace(run_id="new")
+    monkeypatch.setattr(source.gate, "require_gate", lambda: accepted)
     run_id, rows = source.gate_rows()
     assert run_id == "new"
     assert rows == [
@@ -183,5 +186,18 @@ def test_ui_6_gate_table_comes_from_the_newest_gate_pass(data_dirs) -> None:
     ]
 
 
-def test_ui_6_no_gate_pass_gives_none(data_dirs) -> None:
+def test_ui_6_refused_gate_shows_its_reason_and_no_older_pass(data_dirs, monkeypatch) -> None:
+    _fake_cdnow_main(data_dirs)
+    reason = "the newest gate run has no pass (its status is failed). Run stage2 gate"
+
+    def refuse():
+        raise GateRefused(reason)
+
+    monkeypatch.setattr(source.gate, "require_gate", refuse)
+    with pytest.raises(source.DemoRefused) as caught:
+        source.gate_rows()
+    assert caught.value.message == f"No valid gate pass in this data folder: {reason}. No results."
+
+
+def test_ui_6_no_cdnow_main_file_gives_none(data_dirs) -> None:
     assert source.gate_rows() is None

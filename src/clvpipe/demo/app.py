@@ -43,7 +43,7 @@ CARDS = (
     " (rule R3).",
 )
 NOT_BUILT = "Not built yet. No results."
-NO_GATE = "No recorded gate pass in this data folder. No results."
+NO_GATE = "No valid gate pass in this data folder: no CDNOW main file. No results."
 NO_RUN = "No Stage 1 run of synthetic in this data folder yet. Press the build button."
 OPEN_LABEL = "Open my dashboard →"
 
@@ -226,18 +226,21 @@ def _stage1_panel(report: dict[str, object]) -> None:
 def _model_panel() -> None:
     with st.container(key="models"):
         st.subheader("Model results")
+        st.markdown("**CDNOW gate**")
         try:
             gate = source.gate_rows()
+        except source.DemoRefused as exc:
+            st.info(exc.message)
         except Exception as exc:  # noqa: BLE001
             st.error(_refusal(exc))
-            gate = None
-        st.markdown("**CDNOW gate**")
-        if gate is None:
-            st.info(NO_GATE)
         else:
-            run_id, rows = gate
-            st.table(pd.DataFrame([{k: figures.shown(v) for k, v in r.items()} for r in rows]))
-            st.caption(f"source: gate_check of the newest gate pass, run {run_id}")
+            if gate is None:
+                st.info(NO_GATE)
+            else:
+                run_id, rows = gate
+                table = [{k: figures.shown(v) for k, v in r.items()} for r in rows]
+                st.table(pd.DataFrame(table))
+                st.caption(f"source: gate_check of the pass require_gate accepts, run {run_id}")
         st.markdown("**Fitted parameters, forecasts, segments**")
         st.info(NOT_BUILT)
 
