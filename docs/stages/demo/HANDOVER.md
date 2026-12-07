@@ -4,23 +4,30 @@ Status: stub. The demo viewer is proposed (FX-1 option b, pending initials). Thi
 
 ## 1. What it is
 
-A read-only, synthetic-only demo viewer of the Stage 1 report and the CDNOW gate table, for the 50 percent defense. Not S4.6, not Figure 3.8 (`docs/stages/demo/DECISIONS.md`, UI-1).
+A read-only, synthetic-only demo viewer of the Stage 1 report and the CDNOW gate table, for the 50 percent defense on 16 or 17 December 2026. It merges by the frontend lock, Friday 11 December, 18:00, or is dropped (SC-1, FX-1). Not S4.6, not Figure 3.8 (`docs/stages/demo/DECISIONS.md`, UI-1).
 
 ## 2. Code map
 
 | File | Job | Basis |
 |---|---|---|
-| `src/clvpipe/demo/source.py` | Refuses other datasets and the default folders; reads the newest succeeded report and the gate rows read-only; builds the export and runs Stage 1 | UI-3 to UI-8 |
+| `src/clvpipe/demo/source.py` | Refuses other datasets and the default folders; reads the newest Stage 1 run and its report when it succeeded (SD-113) and the gate rows through `require_gate`, read-only; loads the builder by path, builds the export and runs Stage 1 | UI-3 to UI-8 |
 | `src/clvpipe/demo/figures.py` | The figures and their report fields | UI-5 |
 | `src/clvpipe/demo/app.py` | The page | UI-1, UI-5, UI-6, UI-9 |
 | `src/clvpipe/demo/__main__.py` | Starts Streamlit on 127.0.0.1 with usage statistics off | UI-9 |
 
 ## 3. How to run
 
+Requirements: a clean Git checkout of `defense-50` installed with `pip install -e .` (a Stage 1 run refuses outside a checkout, `core.registry.git_state`); the CDNOW file in the demo folder for the gate panel; never the custodian laptop.
+
 ```text
 conda activate clv-thesis
+cd <the clv_thesis checkout>
+git status --short                  # must print nothing
 mkdir -p ~/clv-demo-data            # the demo's own folder, never ~/thesis-data
 export CLV_DATA_DIR=~/clv-demo-data CLV_SECRETS_DIR=~/clv-demo-secrets
+# once, before the day, for the gate panel (copy the CDNOW file to public/cdnow/raw/ first)
+python -m clvpipe stage1 run --dataset cdnow
+python -m clvpipe stage2 gate --dataset cdnow
 python -m clvpipe.demo              # open http://127.0.0.1:8501
 ```
 
