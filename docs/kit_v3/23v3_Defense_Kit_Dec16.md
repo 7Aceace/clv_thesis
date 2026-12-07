@@ -27,7 +27,7 @@ Every claim points to a test or a report. Nothing is claimed that a test does no
 
 ## 3. Demo script and fallback
 
-Run on the presenter's laptop from a clean clone of `defense-50`, with public data only and the network off.
+Run on the presenter's laptop from a clean clone of `defense-50`, with public data only and the network off. Run every command below in a bash shell (WSL 2 or Git Bash); `tail`, `export` and `~` do not work in PowerShell.
 
 ```text
 conda activate clv-thesis
@@ -97,7 +97,7 @@ The viewer shows the synthetic Stage 1 report built before the day. It is labell
 | What is left? | Stage 3 segmentation and Stage 4 interpretation and dashboard, specified in full, due 24 January and 14 March | Timeline v3, Section 6 |
 | What happens if `ato`'s results differ from Online Retail II? | That is the point of multiple sources: a result on both local sellers but not on Online Retail II is a candidate Philippine characteristic | 3.2.2.3 |
 | Is the viewer the dashboard of Section 3.2.13? | No. It shows the Stage 1 report of synthetic data and the gate table, each figure with its report field. The dashboard is S4.6, built on the locked configuration in Stage 4 | DEMO-UI UI-1; Stage 4 SPEC 4.7 |
-| Why did the code stop two days before the slides? | The backend locked first so that the recorded runs, the gate pass and both gates sit on one commit. Only the viewer, which cannot change a result, kept going for two more days | SC-1; Timeline v3, Section 2 |
+| Why did the pipeline code stop two days before the viewer code? | The backend locked first so that the recorded runs, the gate pass and both gates sit on one commit. Only the viewer, which cannot change a result, kept going for two more days | SC-1; Timeline v3, Section 2 |
 
 ## 6. Rules for the day
 

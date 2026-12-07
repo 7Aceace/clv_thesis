@@ -141,7 +141,7 @@ ol.cut { padding-left: 1.3em; display: grid; gap: 6px; }
 </style>
 
 <header class="wrap">
-  <p class="eyebrow">Group 3 · CLV thesis · checked against GitHub on Mon 7 Dec 2026, 09:40 (main at <code>56f8bd3</code>)</p>
+  <p class="eyebrow">Group 3 · CLV thesis · checked against GitHub on Mon 7 Dec 2026, after pull request 38 merged (main at <code>e8c52bb</code>)</p>
   <h1>Group 3 Tracker</h1>
   <p class="lead"><b id="nDone">15</b> of the 20 required parts are on main. <span id="nRest">1 more is built and waits to merge. 4 are not started.</span></p>
   <p class="lead"><b>Backend lock Wed 9 Dec, 18:00. Frontend lock Fri 11 Dec, 18:00.</b> Defense on Wed 16 or Thu 17 Dec. The locks stay where they are whichever day the panel picks. SC-1 fixed these dates on 7 Dec, initialled by all three.</p>
@@ -220,7 +220,7 @@ ol.cut { padding-left: 1.3em; display: grid; gap: 6px; }
       <tr><td>Tue 8 Dec</td><td>S2.2 is on main; S2.3a, S2.3b, S2.4a and the viewer each have an open pull request; C1 has run</td><td>Ecie stops the viewer and reviews Stage 2 instead. Andre and Ayes pair on whichever Stage 2 part is last</td></tr>
       <tr><td>Wed 9 Dec, 18:00</td><td>S2.3 and S2.4 are on main</td><td>The lock does not move. A part not on main is cut, and the deck shows what exists</td></tr>
       <tr><td>Thu 10 Dec</td><td>Recorded runs, G1, G2-D and C2 are done</td><td>Recorded runs win over the viewer review: Andre finishes G1 and G2-D first</td></tr>
-      <tr><td>Fri 11 Dec, 18:00</td><td>The viewer is merged or dropped, and <code>defense-50</code> is tagged</td><td>Drop the viewer. The demo script needs no viewer</td></tr>
+      <tr><td>Fri 11 Dec</td><td>The viewer is merged or dropped by 18:00, and <code>defense-50</code> is tagged by 21:00</td><td>Drop the viewer. The demo script needs no viewer</td></tr>
       <tr><td>Sun 13 Dec</td><td>Rehearsal 1 runs in the time the panel gives</td><td>Cut slides, not the demo fallback</td></tr>
     </tbody></table></div>
   <h2>What is cut first</h2>
@@ -239,13 +239,13 @@ ol.cut { padding-left: 1.3em; display: grid; gap: 6px; }
   <div class="scroll" style="padding:0"><table>
     <thead><tr><th>Deliverable</th><th>What proves it</th><th>Mon 7 Dec</th></tr></thead>
     <tbody>
-      <tr><td>Code on main</td><td>20 required parts merged, each with its tests and a tag</td><td>15 merged. Tags on GitHub: s1.2, s1.7, s1.8 and s2.1</td></tr>
+      <tr><td>Code on main</td><td>20 required parts merged, each with its tests and a tag</td><td>15 merged. Tags on GitHub: s1.1, s1.2, s1.4, s1.6, s1.7, s1.8 and s2.1</td></tr>
       <tr><td>Stage 1 runs with one command</td><td>Reports for synthetic, Online Retail II, its benchmark cut and CDNOW</td><td>The runner is on main (S1.9b). The recorded runs wait for <code>backend-lock</code></td></tr>
       <tr><td>CDNOW gate</td><td>A <code>gate_pass</code> row and the printed table</td><td>The harness is on main (S2.1c). The recorded pass waits for S2.2 and <code>backend-lock</code></td></tr>
       <tr><td>Gate G1 (Stage 1)</td><td>T1.01 to T1.28 on two laptops, the ato Stage 1 run, tag <code>s1-g1</code></td><td>Not signed. The evidence pack is pull request 35; it needs the recorded runs and C1</td></tr>
       <tr><td>Stage 2 results</td><td>Fits, freeze row, accuracy numbers and a report for Online Retail II and ato</td><td>S2.2 is pull request 34. S2.3 and S2.4 are not started</td></tr>
       <tr><td>Ato results</td><td>Reports stay on the custodian laptop. Allowed totals are copied by hand</td><td>C1 not run. SD-116, which says how they are shown, has one set of initials</td></tr>
-      <tr><td>Decisions</td><td>Every decision has a choice, a date and three sets of initials</td><td>Open: SC-1, D2.5 to D2.7, D2.9 to D2.11, H-23, H-25, FX-1, UI-1 to UI-9, SD-116</td></tr>
+      <tr><td>Decisions</td><td>Every decision has a choice, a date and three sets of initials</td><td>Open: D2.5 to D2.7, D2.9 to D2.11, H-23, H-25, FX-1, UI-1 to UI-9, SD-116</td></tr>
       <tr><td>Gate G2-D</td><td>T2.01 to T2.21 on a fresh clone, signed by Andre</td><td>Planned for Thu 10 Dec on <code>backend-lock</code>; tag <code>defense-50</code> on Fri 11 Dec</td></tr>
       <tr><td>Demo viewer (optional)</td><td>Merged by the frontend lock with its UI tests</td><td>Plan in pull request 33; prototype outside the repository</td></tr>
       <tr><td>Defense set</td><td>Deck, run sheet, timed rehearsal, offline demo, report copies on a USB drive</td><td>No deck in the repository</td></tr>
@@ -258,13 +258,13 @@ ol.cut { padding-left: 1.3em; display: grid; gap: 6px; }
   <h2>After the defense</h2>
   <ul>
     <li><b>The day after:</b> every panel comment logged in the conflict register.</li>
-    <li><b>By Sat 19 Dec:</b> panel feedback sorted, and a new date for gate G2 (20 Dec is three days after the defense).</li>
+    <li><b>By Sat 19 Dec:</b> panel feedback sorted, and a new date for gate G2 (20 Dec is three or four days after the defense).</li>
     <li><b>Gate G2:</b> S2.5 seasonality gap (Ayes), S2.6 deployment refit and S2.7 intervals (Andre).</li>
     <li><b>By 3 Jan:</b> manuscript fixes by all three, including the Pakistan row of Table 3.7 and C-01.</li>
     <li><b>Gate G3, 24 Jan 2027:</b> Stage 3, the customer groups (Ayes drives, Andre reviews).</li>
     <li><b>Gate G4, 14 Mar 2027:</b> Stage 4, the dashboard and actions (Ecie drives, Ayes reviews).</li>
   </ul>
-  <p class="small">Sources: GitHub main, tags and pull requests 1 to 35 on Mon 7 Dec 2026, 09:40. <code>docs/kit_v3/</code>: SC-1, Timeline v3 and Defense Kit v3. Stage 2 SPEC Sections 3 and 7. <code>docs/stages/demo/</code>. Due times are Philippine time; SC-1 fixed the dates on 7 Dec. This page replaces the tracker of 2 Dec and the Recovery Schedule.</p>
+  <p class="small">Sources: GitHub main, tags and pull requests 1 to 35 and 38 on Mon 7 Dec 2026. <code>docs/kit_v3/</code>: SC-1, Timeline v3 and Defense Kit v3. Stage 2 SPEC Sections 3 and 7. <code>docs/stages/demo/</code>. Due times are Philippine time; SC-1 fixed the dates on 7 Dec. This page replaces the tracker of 2 Dec and the Recovery Schedule.</p>
 </section>
 </main>
 

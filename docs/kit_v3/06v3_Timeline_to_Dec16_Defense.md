@@ -13,7 +13,7 @@ All times are Philippine time (UTC+8). The plan works to **Wednesday 16 December
 | **Wed 9 Dec, 18:00** | **Backend lock.** Tag `backend-lock` on `main` | Andre tags; all three agree |
 | Thu 10 Dec, 18:00 | Gate G1 and gate G2-D signed on a fresh clone of `backend-lock` | Andre |
 | Fri 11 Dec, 14:00 | N8 warning: frontend lock in four hours | Ayes |
-| **Fri 11 Dec, 18:00** | **Frontend lock.** The demo viewer is merged or dropped. Tag `defense-50` | Andre tags; all three agree |
+| **Fri 11 Dec, 18:00** | **Frontend lock.** The demo viewer is merged or dropped; no code merges after 18:00. Tag `defense-50` by 21:00, after the fresh-clone check | Andre tags; all three agree |
 | Sat 12 Dec | Explain-the-code drills (Defense Kit v3, Section 4) | All |
 | Sun 13 Dec, 14:00 | Dress rehearsal 1, timed, from the `defense-50` checkout, network off | All |
 | Mon 14 Dec, 18:00 / Tue 15 Dec, 18:00 | Dress rehearsal 2, then the **hard stop** for everything, materials included | All |
@@ -57,7 +57,7 @@ Each row is one item on the Group 3 Tracker, with the same title. "Merges" means
 | 12:00 | Ayes | Rebase `docs/c1-ato-at-defense` on `main`, add the SD-116 amendment, open its pull request |
 | 18:00 | Andre | Open the S2.3a pull request: forecasts, MAE, RMSE and both baselines (T2.12 to T2.15) |
 | 18:00 | Ayes | Open the S2.4a pull request: the sealed file reader (T2.18) |
-| 21:00 | Ayes | Open the S2.3b pull request: model choice and the freeze row (T2.16, T2.17) |
+| 21:00 | Ayes | Open the S2.3b pull request: model choice and the freeze row (T2.16, T2.17). Until S2.3a is on `main`, use a small fake metrics table |
 | 21:00 | Ayes | C1: run `ato` Stage 1 on the custodian laptop (Real Data Protocol) |
 | 21:00 | Ecie | Open the demo viewer pull request from `feature/demo-ui` |
 | 21:00 | Ecie | Deck outline from the eight parts of the run sheet |
@@ -116,7 +116,7 @@ Each row is one item on the Group 3 Tracker, with the same title. "Merges" means
 | Tue 8 Dec | S2.2 is on `main`; S2.3a, S2.3b, S2.4a and the viewer each have an open pull request; C1 has run | Ecie stops the viewer and reviews Stage 2 instead. Andre and Ayes pair on whichever Stage 2 part is last |
 | Wed 9 Dec, 18:00 | S2.3 and S2.4 are on `main` | The lock does not move. A part not on `main` is cut, and the deck shows what exists (Section 5) |
 | Thu 10 Dec | Recorded runs, G1, G2-D and C2 are done | Recorded runs win over the viewer review: Andre finishes G1 and G2-D first |
-| Fri 11 Dec, 18:00 | The viewer is merged or dropped, and `defense-50` is tagged | Drop the viewer; the demo script needs no viewer |
+| Fri 11 Dec | The viewer is merged or dropped by 18:00, and `defense-50` is tagged by 21:00 | Drop the viewer; the demo script needs no viewer |
 | Sun 13 Dec | Rehearsal 1 runs in the time the panel gives | Cut slides, not the demo fallback |
 
 ## 5. What is cut first

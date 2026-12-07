@@ -73,9 +73,14 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 
 ## D. Gate G2-D (Thursday 10 December, on `backend-lock`; SC-1)
 
-- [ ] All items in SP 8 (G2-D) met on a fresh clone
-- [ ] Tag backend-lock on main (Wednesday 9 December, 18:00) and defense-50 (Friday 11 December, 18:00)
-- [ ] Lock notifications sent (NOTIFICATIONS, event N8, on 9 and 11 December)
+- [ ] All items in SP 8 (G2-D) met on a fresh clone of `backend-lock`
+- [ ] Tag backend-lock on main (Wednesday 9 December, 18:00)
+- [ ] Backend lock notification sent (NOTIFICATIONS, event N8, 9 December)
+
+## D2. Frontend lock (Friday 11 December, 18:00; SC-1)
+
+- [ ] Tag defense-50 on main by 21:00, after the fresh-clone check (on the backend-lock commit if the viewer was dropped)
+- [ ] Frontend lock notification sent (NOTIFICATIONS, event N8, 11 December)
 
 ## E. Gate G2 (date set on Saturday 19 December; SC-1)
 
