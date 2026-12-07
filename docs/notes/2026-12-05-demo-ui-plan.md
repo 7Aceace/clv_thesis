@@ -2,57 +2,58 @@
 
 Stage: 1 and 2 (demo only)   Driver: Ecie (proposed, pending initials)   Reviewer: Andre (proposed, pending initials)   Branch: `docs/demo-ui-plan` (this plan); code on `feature/demo-ui`   PR: 33 (plan), code PR (blank)   Tag: none
 
-Status: **Proposed.** FX-1 option b was agreed in the meeting/group chat (date and time: not recorded) and is not yet initialled. The deadline "merged by Wednesday 9 December 2026, or dropped" is **unconfirmed, proposed, needs group agreement**: Timeline 06 marks Monday 7 December "No changes" and puts the defense on Tuesday 8 December.
+Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 not yet initialled in the repository. The viewer is frontend work: it is merged by Fri 11 Dec 2026 18:00, or dropped (FX-1, condition 3). Answers recorded for FX-1 option b: Ecie yes; Ayes and Andre pending.
 
 ## What changes, in plain words
 
-A small Streamlit page shows the Stage 1 report of a synthetic run, field by field, each with its field name, and the CDNOW gate table when a gate pass exists. A button builds the synthetic export and runs Stage 1 on it. There is no upload, and no real seller data can reach the page.
+A small Streamlit page shows the Stage 1 report of a synthetic run, field by field, each with its field name, and the CDNOW gate table when the demo folder holds a valid gate pass. A button builds the synthetic export and runs Stage 1 on it. There is no upload, and no real seller data can reach the page.
 
 ## Files
 
 | File | Created or changed | Job |
 |---|---|---|
-| `docs/stages/demo/FREEZE_EXCEPTION.md` | Changed | FX-1: option b, the conditions, the unconfirmed deadline, sign-off pending |
-| `docs/stages/demo/DECISIONS.md` | Changed | UI-1 to UI-9, current dependencies, sign-off pending |
-| `docs/notes/2026-12-05-demo-ui-plan.md` | Changed | This note |
+| `docs/stages/demo/FREEZE_EXCEPTION.md` | Created | FX-1: option b, the conditions, the frontend-lock deadline, the SD-116 amendment, sign-off pending |
+| `docs/stages/demo/DECISIONS.md` | Created | UI-1 to UI-9, current dependencies, sign-off pending |
+| `docs/notes/2026-12-05-demo-ui-plan.md` | Created | This note |
 | `docs/stages/demo/HANDOVER.md` | Created | Code map and How to run (stub until the code merges) |
 | `src/clvpipe/demo/__init__.py` | Created (code PR) | Package docstring: what the viewer is and is not |
-| `src/clvpipe/demo/source.py` | Created (code PR) | Refusals (UI-3, UI-4), newest succeeded report, gate rows, build and run |
+| `src/clvpipe/demo/source.py` | Created (code PR) | Refusals (UI-3, UI-4), the newest Stage 1 run and its report (UI-5), the gate rows through `require_gate` (UI-6), build and run |
 | `src/clvpipe/demo/figures.py` | Created (code PR) | Every shown figure as a label and a report field |
 | `src/clvpipe/demo/app.py` | Created (code PR) | The Streamlit page |
 | `src/clvpipe/demo/__main__.py` | Created (code PR) | `python -m clvpipe.demo`: 127.0.0.1, usage statistics off |
 | `tests/demo/test_ui_3_refused_datasets.py` | Created (code PR) | UI-3 |
 | `tests/demo/test_ui_4_demo_folders.py` | Created (code PR) | UI-4 |
 | `tests/demo/test_ui_5_viewer.py` | Created (code PR) | UI-5 to UI-9 through `streamlit.testing.v1.AppTest` |
-| `pyproject.toml` | Changed (code PR) | UI-7: `clvpipe.demo` joins the sealed-file contract; optional contract that no pipeline package imports the demo |
+| `pyproject.toml` | Changed (code PR) | UI-7: `clvpipe.demo` joins the sealed-file contract; a contract that no pipeline package imports the demo |
 
 ## Depends on
 
 1. Pull request 30, merged 5 December 2026, and pull request 31, merged 6 December 2026. Done.
-2. FX-1 and the SD-116 amendment initialled by Ayes, Andre and Ecie. Pending.
-3. For the gate table: a recorded gate pass in the demo laptop's data folder. Unknown; without it the panel shows its placeholder.
+2. SC-1, FX-1, UI-1 to UI-9 and the SD-116 amendment initialled by Ayes, Andre and Ecie. Due Monday 7 December, 21:00.
+3. For the gate table: `backend-lock`, then `stage1 run --dataset cdnow` and `stage2 gate --dataset cdnow` in the demo folder before the day. Without a valid pass the panel shows its placeholder.
 
 ## Scope
 
-In: the results page, the build button, the model panel with placeholders, their tests, the UI-7 contract.
+In: the results page, the build button, the gate panel with its placeholder, their tests, the UI-7 contract.
 
-Out: any upload; Online Retail II, Pakistan and local datasets; a dataset picker; charts; quantiles and recency, frequency or monetary values; seller-facing text; styling of the Chapter 3 mockup; any Stage 2 figure beyond the gate table; any change to `core`, `stage1`, `stage2`, `stage4/app/`, the schema or the configs.
+Out: any upload; Online Retail II, Pakistan and local datasets; a dataset picker; charts; quantiles and recency, frequency or monetary values; fits, forecasts and segments; seller-facing text; styling of the Chapter 3 mockup; any change to `core`, `stage1`, `stage2`, `stage4/app/`, the schema or the configs.
 
 ## Tasks
 
-A local prototype exists outside the repository, so the remaining tasks are review, documents, the explain-it-back drill and a machine check, about 4 to 5 hours of member time (an estimate, not measured).
+A local prototype exists outside the repository, so the remaining tasks are the revisions above, review, the drills and a machine check. Estimate: 4 to 5 hours of member time, not measured.
 
-| # | Task | Builds | Reviews |
-|---|---|---|---|
-| 1 | Group decision by N5: FX-1, the deadline, the SD-116 amendment, driver and reviewer | Ecie sends, Ayes announces | All three |
-| 2 | Code pull request from `feature/demo-ui`: `src/clvpipe/demo/`, `tests/demo/`, the UI-7 contract | Ecie | Andre (proposed) |
-| 3 | Checks on a fresh clone: `ruff format --check .`, `ruff check .`, `lint-imports`, `pytest -q -m "not local_data"` | Ecie | |
-| 4 | Explain-it-back on the demo files (Defense Kit Section 4) | All | All |
-| 5 | Machine check on the presenter's laptop: fresh demo folder, build once, time it, network off | Presenter | |
+| # | Task | Builds | Reviews | Due |
+|---|---|---|---|---|
+| 1 | Group decision: SC-1, FX-1, UI-1 to UI-9, the SD-116 amendment, driver and reviewer | Ecie sends, Ayes announces | All three | Mon 7 Dec, 21:00 |
+| 2 | Code pull request from `feature/demo-ui`: `src/clvpipe/demo/`, `tests/demo/`, the UI-7 contract | Ecie | Andre | Open Tue 8 Dec, 21:00; first review Thu 10 Dec, 21:00 |
+| 3 | Checks on a fresh clone: `ruff format --check .`, `ruff check .`, `lint-imports`, `pytest -q -m "not local_data"` | Ecie | Andre reruns | Before the merge |
+| 4 | Merge, or record that the viewer is dropped | Andre | | Fri 11 Dec, 17:00 (frontend lock 18:00) |
+| 5 | Machine check on the presenter's laptop: clean checkout of `defense-50`, fresh demo folder, build once, gate run, time it, network off | Ecie | | Sat 12 Dec, 12:00 |
+| 6 | Explain-it-back on the demo files (Defense Kit v3, Section 4) | All | All | Sat 12 Dec, 21:00 |
 
 ## Checks
 
-To be filled with the results on the code branch. A local prototype on 7 December 2026 passed the same checks with an empty data folder (739 passed, 10 skipped; the 10 need public files); that run is not the record.
+To be filled with the results on the code branch. A local prototype on 7 December 2026 passed the same checks with an empty data folder (739 passed, 10 skipped; the 10 need public files); that run is not the record. The UI-7 contract was also checked on a stub package against `main` at `56f8bd3`: 4 kept, 0 broken.
 
 | Check | Result |
 |---|---|
@@ -64,7 +65,7 @@ To be filled with the results on the code branch. A local prototype on 7 Decembe
 ## Fallbacks
 
 1. If the build button is cut, the viewer shows a demo run built before the defense in the demo data folder.
-2. If the viewer is not merged by the deadline, the defense uses the demo script and its fallback in `23_Defense_Kit_Dec8.pdf`, Section 3, unchanged.
+2. If the viewer is not merged by the frontend lock, the defense uses the demo script and its fallback in `23v3_Defense_Kit_Dec16`, Section 3, unchanged.
 
 ## Cut first
 
@@ -76,26 +77,26 @@ Test names carry the UI prefix. The tests build the synthetic export in temporar
 
 ## Decisions used
 
-FX-1 (option b, pending initials), UI-1 to UI-9 (Proposed), SD-116 (amendment pending).
+SC-1 (pending initials), FX-1 (option b, pending initials), UI-1 to UI-9 (Proposed), SD-113 (Accepted), SD-116 (amendment pending).
 
 ## Manuscript basis
 
-Section 3.2.13 (dashboard), previewed on Stage 1 and Stage 2 outputs only; Sections 3.2.12 and 3.3.3 for the data folders; Section 3.3.5 for showing no figure without a source. The figures come from the Stage 1 report (`stage1/report.py`, T1.26, SD-89). Table 3.13 is cited only for its rules (one dataset per file, no raw username stored), not as the list of figures.
+Section 3.2.13 (dashboard), previewed on Stage 1 and Stage 2 outputs only; Sections 3.2.12 and 3.3.3 for the data folders; Section 3.3.5 for showing no figure without a source. The figures come from the Stage 1 report (`stage1/report.py`; T1.26; H-15 and SD-90). Table 3.13 (Integrity Rules) is cited only for its rules (one dataset per file, no raw username stored), not as the list of figures.
 
 ## Deviations from the SPEC
 
-The viewer reads the main file and the Stage 1 report, while the S4.6 dashboard reads only the production file (`16_Stage4_Specification.pdf`, Section 4.7). UI-1 records this; S4.6 is unchanged.
+1. The viewer reads the main file and the Stage 1 report, while the S4.6 dashboard reads only the production file (`16_Stage4_Specification.pdf`, Section 4.7). UI-1 records this; S4.6 is unchanged.
+2. The viewer sets the Streamlit address and usage statistics with command-line flags, while S4.7 sets them in `.streamlit/config.toml` (UI-9). S4.6 keeps the file.
 
 ## Questions for the group
 
-1. Is the defense still on Tuesday 8 December? If yes, the deadline must fall before the defense, not on Wednesday 9 December.
-2. Does the group count a demo viewer as a defense material that may merge after the freeze (Master Specification Section 3)?
-3. Must the adviser approve a freeze exception, or only be told (N8)?
-4. Keep the build button, or show a run built beforehand (strict option b)?
-5. Which laptop runs the viewer? Recommended: not the custodian laptop that holds `~/thesis-data/local/`.
-6. Will a recorded gate pass exist before the defense (`docs/stages/stage1/DECISIONS.md` Section 17.3)?
-7. Who removes the `stage2 report` line from the Defense Kit demo script? That command does not exist.
+1. The day of the defense: Wed 16 or Thu 17 December 2026 (day to be confirmed). The locks do not depend on it (SC-1).
+2. Keep the build button, or show a run built beforehand (strict option b)?
+3. Which laptop runs the viewer? It must not be the custodian laptop that holds `~/thesis-data/local/` (FX-1, condition 8).
+4. Who removes the `stage2 report` line from the demo script if S2.4b does not add that command? (`23v3_Defense_Kit_Dec16`, Section 3, assigns it to the machine check on Saturday 12 December.)
+
+Answered since the first version: the deadline (the frontend lock, SC-1); whether a viewer may merge after the freeze (SC-1 gives it a window); whether the adviser approves (the kit emails the adviser about decisions that touch the manuscript, and FX-1 touches none; SC-1 plans an adviser email from Ayes on Monday 7 December; whether it names the viewer is unknown). The dates were confirmed in the meeting (reported by Ecie).
 
 ## Next
 
-FX-1, the SD-116 amendment and UI-1 to UI-9 initialled; then the code pull request from `feature/demo-ui`.
+SC-1, FX-1, the SD-116 amendment and UI-1 to UI-9 initialled; then the code pull request from `feature/demo-ui` by Tuesday 8 December, 21:00.
