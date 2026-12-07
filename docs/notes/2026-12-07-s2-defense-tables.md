@@ -1,0 +1,58 @@
+# 2026-12-07 S2.1c The Stage 2 defense tables
+
+Stage: 2   Driver: Ayes   Reviewer: Andre   Branch: see the pull request   PR: from this branch   Tag: none
+
+Status: proposed. T1 to T10 wait for three sets of initials (`DECISIONS.md`, section "The Stage 2 defense tables").
+
+## What changed, in plain words
+
+`stage2.sql` now holds every table Stage 2 writes before the defense, not only the gate and fit tables. The database itself refuses the rows that would break a rule of the SPEC: a second or changed freeze row, a reporting-origin score of a long-tier dataset before the freeze, a deployment figure before the freeze, and a fit marked converged without a log-likelihood. This is the single schema change that decision 10, G7 and R1 asked for, made before the backend lock of SC-1.
+
+## Files
+
+| File | Change | What it holds |
+|---|---|---|
+| `src/clvpipe/core/schema/stage2.sql` | Changed | Eight new tables, two relaxed columns of `model_fit`, two new columns of `model_param`, and the triggers of T6 and T7 |
+| `docs/stages/stage2/schema.sql` | Changed | The same text, checked by `test_s2_1c_schema_copy_is_identical` |
+| `tests/stage2/test_s2_defense_tables.py` | New | The rules of T1 to T10 |
+| `tests/stage2/test_s2_1c_gate_rules.py` | Changed | A deployment fit in the CDNOW file is now refused by the freeze rule before its CHECK |
+| Stage 2 `DECISIONS.md`, `HANDOVER.md` | Changed | T1 to T10 with their sign-off table; the code map row of `stage2.sql` |
+
+No Python module changes. `core/db.py`, `stage1.sql`, the configs, `environment.yml` and the lock file stay as they are.
+
+## Tests
+
+All 30 rule tests fail against the previous script (missing tables and columns). With the new script:
+
+- `pytest -q -m "not local_data"`: every test passes; the skips are the downloaded-file tests (CDNOW, Online Retail II, Pakistan).
+- `ruff format --check .`, `ruff check .` and `lint-imports` pass.
+- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a long-tier reporting metric before the freeze), the refusal half of T2.24, R2, and the checks of T1 to T5, T7, T8 and T10.
+
+## Decisions used
+
+- Decision 9 of S2.1c: no Stage 2 table links to `split`.
+- Decision 10, G7, R1 and R2 of S2.1c: all defense tables in one change; `customer_full_features` empty until the freeze.
+- H-21: Ayes writes `stage2.sql`.
+- D2.3, D2.4, D2.12: the trigger, the independence check and the fallback rows they need.
+- T1 to T10: proposed in this change.
+
+## Manuscript basis
+
+- Sections 3.2.4 to 3.2.6 and 3.2.12; Table 3.12; Table 3.13.
+
+## Deviations from the SPEC
+
+- T1: the MBG/NBD decision is kept in `model_trigger` as well as in the run configuration, because `run` stores only the configuration's hash (SPEC 4.3 step 3, SPEC 2).
+- T4 and T8: `forecast` adds `horizon` to the Table 3.12 key, and `seasonality_gap` adds `run_id`.
+- T7: `freeze` is not in Table 3.12 (C-25). The short-tier choice may be NULL until H-23 is settled.
+
+## Questions for the group
+
+- H-23: does the short tier select before the freeze (SPEC 4.5) or freeze the candidates and the rule first? The schema accepts both; the answer decides T2.16, T2.17 and S2.4b.
+- T6: should the short tier's reporting metrics also wait for the freeze, as Rule S reads? The trigger follows SPEC 4.5 and covers the long tier only. Adding the short tier after the backend lock needs the exception of SC-1.
+
+## Next
+
+- Pull request 34 (S2.2) rebases on this change: it drops its own `stage2.sql` edits, writes the T2 columns of `independence_check`, and stores the zero-customer fallback (T3).
+- S2.3a and S2.3b write `forecast`, `validation_metric`, `classification_metric` and `freeze` against these columns.
+- The CDNOW file and every dataset file with Stage 2 tables are rebuilt, and the gate runs again on `backend-lock` (SC-1).
