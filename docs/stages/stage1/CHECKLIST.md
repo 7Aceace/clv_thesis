@@ -13,8 +13,10 @@ Write the evidence on the line under its box, then tick the box in the same pull
 | Kind of evidence | Format |
 |---|---|
 | Merged pull request | `PR <number>, merged <date>, commit <7-character hash>` |
-| Passing test | `<test ID or file>: <passed>/<total> on <laptop> at main <7-character hash>, <date>`; the log stays outside the repository if it shows a home path |
-| Report file of a public dataset | `public/<dataset_id>/reports/stage1_run.json` (and `.md`), relative to the data folder (`CLV_DATA_DIR`, default `~/thesis-data`); `run <run_id>`; `sha256 <first 12 hexadecimal characters>` of the report file, as the `artifact` row of kind `report_json` or `report_md` records it; `main <7-character hash>` |
+| Passing test | `<test ID or file>: <passed>/<total> on <laptop> at backend-lock <7-character hash>, <date>`; the log stays outside the repository if it shows a home path |
+| Report file of a public dataset | `public/<dataset_id>/reports/stage1_run.json` (and `.md`), relative to the data folder (`CLV_DATA_DIR`, default `~/thesis-data`); `run <run_id>`; `sha256 <first 12 hexadecimal characters>` of the report file, as the `artifact` row of kind `report_json` or `report_md` records it; `backend-lock <7-character hash>` |
+
+The G1 pack cites only runs and test runs made on the commit tagged `backend-lock` (SC-1 and Timeline v3, Section 2; pending initials). A run on any other commit is a dry run and is not cited here.
 | Report of a local dataset (`ato`, `joenel`) | `read on the custodian laptop by the custodian on <date>; run <run_id>`. No path and no hash, and only the figures the NDA allows, transcribed by hand (RD Section 4) |
 | Signed document | `<document>, signed <date>, kept outside the repository by <owner>`. Never the document itself or its wording |
 | Decision | `DECISIONS.md` Section and ID, with the date of the third set of initials |
@@ -271,7 +273,7 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
   - Status: pending
   - Evidence:
 
-## D. Gate G1 (Monday 30 November)
+## D. Gate G1 (kit date Monday 30 November; Thursday 10 December 2026, on a fresh clone of `backend-lock`, by SC-1, pending initials)
 
 - [ ] All items in SP 9 met
   - Status: pending
@@ -294,10 +296,10 @@ The first box of Section D holds when all eight hold.
   - Status: pending
   - Evidence:
 - [ ] 2. Stage 1 reports exist for `synthetic`, `online_retail_ii`, `orii_bench` and `cdnow` (and `pakistan` if ready), and match SP Section 5 or explain each difference
-  - Status: pending
-  - Evidence:
+  - Status: pending; the recorded runs on `backend-lock` are planned for Thursday 10 December 2026 (SC-1 and Timeline v3, pending initials). `pakistan` is not ready: its load waits for the status mapping (SD-85, SD-86)
+  - Evidence: the table "Recorded runs (item 2)" below
 - [ ] 3. The custodian has run `ato` under REAL_DATA_PROTOCOL; its report gives L, tier, split dates and P; the dates match Table 3.7 or the table is flagged for update
-  - Status: pending
+  - Status: not run; scope reported in group chat, not recorded; Andre to decide whether condition 3 is carried forward (N6: open items carried forward)
   - Evidence:
 - [ ] 4. T1.27 determinism holds on a second laptop
   - Status: pending
@@ -309,22 +311,33 @@ The first box of Section D holds when all eight hold.
   - Status: pending
   - Evidence:
 - [ ] 7. The raw `ato` export is deleted after its load is verified against the cleaning ledger, and the encrypted backup exists (Section 3.2.12 lifecycle)
-  - Status: pending
+  - Status: not run; scope reported in group chat, not recorded; Andre to decide whether condition 7 is carried forward with condition 3 (N6: open items carried forward). When the raw export is deleted is still open (SD-9 versus C-35, `DECISIONS.md` Section 6)
   - Evidence:
 - [ ] 8. Andre signs off the merged `main`, tagged `s1-g1`
   - Status: pending
   - Evidence:
 
+### Recorded runs (item 2)
+
+One row per public dataset of item 2, filled after the recorded runs on `backend-lock` (Thursday 10 December 2026, SC-1 and Timeline v3, pending initials), in the formats of "How to record evidence". Empty until then.
+
+| Dataset | Run ID | `stage1_run.json` sha256 (12) | `stage1_run.md` sha256 (12) | `backend-lock` commit | Matches SP Section 5, or the difference explained |
+|---|---|---|---|---|---|
+| `synthetic` | | | | | |
+| `online_retail_ii` | | | | | |
+| `orii_bench` | | | | | |
+| `cdnow` | | | | | |
+
 ### Table 3.7 rows
 
-The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed from the report cited in item 2, and for the local datasets by the custodian by hand (item 3), or the row is flagged for update. Empty until those reports exist. `synthetic`, `orii_bench` and `cdnow` are not in Table 3.7; their reports are cited in item 2 only.
+The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed from the report cited in item 2, and for the local datasets by the custodian by hand (item 3), or the row is flagged for update. The `online_retail_ii` row is empty until its recorded run. The `joenel` and `pakistan` rows are flagged from the decision records, not from a report; their figures are those of the record cited. `synthetic`, `orii_bench` and `cdnow` are not in Table 3.7; their reports are cited in item 2 only.
 
 | Dataset | Complete months (L), tier | Selection origin | Reporting origin | Adversarial split (P) | Report cited | Confirmed or flagged |
 |---|---|---|---|---|---|---|
-| `ato` | | | | | | |
-| `joenel` | | | | | | |
+| `ato` | | | | | none | Not run; scope reported in group chat, not recorded; Andre to decide whether condition 3 is carried forward (N6: open items carried forward) |
+| `joenel` | | | | | none | Flagged: not run. `joenel.yaml` holds no declared range, so the config refuses to load until the custodian copies the range chosen in Seller Centre (SD-58) |
 | `online_retail_ii` | | | | | | |
-| `pakistan` | | | | | | |
+| `pakistan` | L = 25 (July 2016 to July 2018), tier `short` (SD-84) | | Calibration July 2016 to July 2017, holdout August 2017 to July 2018 (SD-84) | Undefined (T1.24; HANDOVER, `stage1/loaders/pakistan.py`) | none: the load waits for the status mapping (SD-85, SD-86), and the T1.24 load test is a strict expected failure | Flagged for update: Table 3.7 gives March 2016 to August 2018 and L = 30; the downloaded file gives L = 25 (SD-84, manuscript conflict C-38) |
 
 ### Gate signature
 
