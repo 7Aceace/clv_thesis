@@ -1,0 +1,108 @@
+# Defense Kit, version 3: Wednesday 16 or Thursday 17 December 2026
+
+Replaces `23_Defense_Kit_Dec8`. The defense presents Stages 1 and 2 of Figure 3.3: from raw exports to validated forecasts. This file holds the run sheet, the demo script with its fallback, the explain-the-code drills and the question bank. Sections 1, 2 and 5 keep the wording of version 2 except where a line below says otherwise. Dates follow `06v3_Timeline_to_Dec16_Defense` and SC-1.
+
+## 1. What the group claims on the day
+
+1. The pipeline ingests real seller exports and public benchmarks under the rules of Tables 3.3 and 3.4, pseudonymizes buyers before anything is stored, and accounts for every removed row.
+2. The model code reproduces the published CDNOW estimates within 1 percent, and no other dataset can be fitted without that check passing on the same code.
+3. The transaction models are selected and frozen before the reporting holdout is opened, and their reporting-origin accuracy is measured against two naive baselines.
+4. Stages 3 and 4 are fully specified, with a dated plan to 14 March 2027.
+
+Every claim points to a test or a report. Nothing is claimed that a test does not back. A claim whose part was cut (Timeline v3, Section 5) is dropped from the deck, not softened.
+
+## 2. Run sheet (adjust to the time the panel gives)
+
+| Part | Presenter | Minutes | Content | Evidence on screen |
+|---|---|---|---|---|
+| 1 | Ayes | 3 | Problem, gap, the four-stage pipeline | Master Spec Section 1 diagram |
+| 2 | Ecie | 3 | Data sources, consent, NDA, the privacy boundary | Master Spec Sections 4.4 and 8; Table 3.2 |
+| 3 | Ayes | 5 | Stage 1 walkthrough with the worked example; live run on Online Retail II | Stage 1 HANDOVER Section 3; Stage 1 report. If the demo viewer merged, the synthetic report in the viewer (one minute, inside the five) |
+| 4 | Andre | 4 | The CDNOW gate; live run | Gate table |
+| 5 | Andre | 3 | Fits, forecasts, baselines | Stage 2 report |
+| 6 | Ayes | 3 | Selection, freeze, the sealed holdout, reporting accuracy | Freeze record; Stage 2 report |
+| 7 | Ecie | 2 | `ato` results as SD-116 and the NDA allow | Hand-transcribed figures |
+| 8 | Ayes | 2 | Remaining 50 percent and timeline | Timeline v3, Section 6 |
+| Q&A | All | | Section 5 | |
+
+## 3. Demo script and fallback
+
+Run on the presenter's laptop from a clean clone of `defense-50`, with public data only and the network off.
+
+```text
+conda activate clv-thesis
+pytest -q -m "not local_data" | tail -3                  # pass count
+python -m clvpipe stage1 run --dataset online_retail_ii
+python -m clvpipe stage1 report --dataset online_retail_ii
+python -m clvpipe stage2 gate --dataset cdnow
+python -m clvpipe stage2 report --dataset online_retail_ii   # only if S2.4b delivers this command
+```
+
+The last line stays in the script only if `stage2 report` exists on `defense-50`. On the 8 December plan it did not exist on `main`. The machine check on Saturday 12 December removes any line whose command is missing.
+
+**Demo viewer (only if it merged by the frontend lock).** In a second terminal, with the demo's own folders (`docs/stages/demo/HANDOVER.md`, Section 3):
+
+```text
+export CLV_DATA_DIR=~/clv-demo-data CLV_SECRETS_DIR=~/clv-demo-secrets
+python -m clvpipe.demo                                      # http://127.0.0.1:8501
+```
+
+The viewer shows the synthetic Stage 1 report built before the day. It is labelled as a demo viewer, not the Stage 4 dashboard and not Figure 3.8. It never runs on the custodian laptop.
+
+**Fallback.** If anything fails live, open the saved reports from the USB copy (HANDOVER_PROTOCOL Section 6) and continue. Do not debug in front of the panel. Do not open any file under `~/thesis-data/local/` on the projector.
+
+**Before the day.** On Saturday 12 December, time every command on the demo laptop. If Online Retail II Stage 1 takes more than two minutes, show the saved report and run only the gate live.
+
+## 4. Explain-the-code drills (Saturday 12 December)
+
+1. **File drill.** Pick a file from any Stage 1 or Stage 2 code map, or from the DEMO-UI code map if the viewer merged. The member explains, without notes: what it reads, what it writes, which manuscript rule it implements, and which test fails if that rule breaks. Repeat until every member has done every file once. Initial the HANDOVER explain-it-back tables.
+2. **Break-it drill.** One member changes one line on a scratch branch (the cutoff comparison in `splits.py`, the order-level voucher rule in `occasions.py`, the tolerance in `gate.py`). The others predict which test fails, then run the suite to check.
+3. **Trace drill.** Follow one synthetic customer from a raw row to its forecast and its holdout count, naming every table on the way.
+4. **Number drill.** Each member states from memory: L and tier for Online Retail II; the Table 3.7 `ato` dates; the CDNOW counts; the gate tolerances; the selection rule; the MBG/NBD threshold.
+
+## 5. Question bank
+
+### Method
+
+| Question | Answer in brief | Where |
+|---|---|---|
+| Why buy-till-you-die models instead of a classifier? | Retail is non-contractual: churn is never observed, so there are no labels to train on; BTYD models infer it from purchase timing | 3.1.3, 3.1.4 |
+| Why both Pareto/NBD and BG/NBD? | Similar accuracy in the literature, but different dropout assumptions; BG/NBD gives one-time buyers P(alive) = 1, Pareto/NBD does not | 3.2.4 |
+| Why weeks? | The published CDNOW parameters are in weeks, so the gate can compare like with like | 3.2.5 |
+| How do you know the forecasts are good, not just plausible? | Held-out months are the ground truth; MAE and RMSE are computed against them and against two baselines | 3.2.6 |
+| What if the baselines win? | Then the probabilistic layer does not earn its complexity on this customer base, and the thesis reports that | 3.2.6 |
+| Is twelve months of calibration enough for Online Retail II? | It is the minimum the rule allows; Online Retail II is short tier, so its selection and reporting share the same twelve months, and that is flagged beside every figure | 3.2.5 |
+
+### Engineering
+
+| Question | Answer in brief | Where |
+|---|---|---|
+| How is leakage prevented? | Separate sealed file, stored hash, freeze triggers, a read-only reader that checks both, and tests T1.21, T2.17, T2.18 | Stage 1 and 2 SPEC |
+| How is the result reproducible? | Lock file, seeds, run ledger with commit and versions, determinism test T1.27 | 3.2.11 |
+| Why SQLite? | One file per dataset, no server, enforced constraints and triggers, readable by pandas and Streamlit | 3.2.12 |
+| How large is the test suite and what does it cover? | Count from the latest run; the HANDOVER "what the tests prove" tables map each claim to tests | HANDOVER files |
+
+### Ethics and data
+
+| Question | Answer in brief | Where |
+|---|---|---|
+| Do you hold any buyer's personal data? | Usernames are hashed with a seller-specific key at load and never stored; names, phones, emails and addresses are never read into stored tables | 3.3.1 |
+| Who controls the data? | The seller is the personal information controller; the group processes under NDA and deletes on withdrawal or at the end of retention | 3.3.1, 3.3.3 |
+| Where does the data go during the work? | Only the custodian's encrypted laptop and its encrypted backup | REAL_DATA_PROTOCOL |
+
+### Scope
+
+| Question | Answer in brief | Where |
+|---|---|---|
+| What is left? | Stage 3 segmentation and Stage 4 interpretation and dashboard, specified in full, due 24 January and 14 March | Timeline v3, Section 6 |
+| What happens if `ato`'s results differ from Online Retail II? | That is the point of multiple sources: a result on both local sellers but not on Online Retail II is a candidate Philippine characteristic | 3.2.2.3 |
+| Is the viewer the dashboard of Section 3.2.13? | No. It shows the Stage 1 report of synthetic data and the gate table, each figure with its report field. The dashboard is S4.6, built on the locked configuration in Stage 4 | DEMO-UI UI-1; Stage 4 SPEC 4.7 |
+| Why did the code stop two days before the slides? | The backend locked first so that the recorded runs, the gate pass and both gates sit on one commit. Only the viewer, which cannot change a result, kept going for two more days | SC-1; Timeline v3, Section 2 |
+
+## 6. Rules for the day
+
+1. No code changes after Friday 11 December, 18:00, and no pipeline changes after Wednesday 9 December, 18:00, except the N5 exception of Timeline v3, Section 2. Nothing changes after the hard stop.
+2. Demo laptop on battery and charger, network off, notifications off.
+3. Public data only on screen. `ato` figures only as transcribed and as the NDA allows, or as SD-116 allows once all three members have initialled it.
+4. Andre answers first on technical questions; anyone may add.
+5. Write down every panel comment the same day and log it in the conflict register by the day after the defense.
