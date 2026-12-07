@@ -15,11 +15,12 @@ Write the evidence on the line under its box, then tick the box in the same pull
 | Merged pull request | `PR <number>, merged <date>, commit <7-character hash>` |
 | Passing test | `<test ID or file>: <passed>/<total> on <laptop> at backend-lock <7-character hash>, <date>`; the log stays outside the repository if it shows a home path |
 | Report file of a public dataset | `public/<dataset_id>/reports/stage1_run.json` (and `.md`), relative to the data folder (`CLV_DATA_DIR`, default `~/thesis-data`); `run <run_id>`; `sha256 <first 12 hexadecimal characters>` of the report file, as the `artifact` row of kind `report_json` or `report_md` records it; `backend-lock <7-character hash>` |
-
-The G1 pack cites only runs and test runs made on the commit tagged `backend-lock` (SC-1 and Timeline v3, Section 2; pending initials). A run on any other commit is a dry run and is not cited here.
 | Report of a local dataset (`ato`, `joenel`) | `read on the custodian laptop by the custodian on <date>; run <run_id>`. No path and no hash, and only the figures the NDA allows, transcribed by hand (RD Section 4) |
 | Signed document | `<document>, signed <date>, kept outside the repository by <owner>`. Never the document itself or its wording |
 | Decision | `DECISIONS.md` Section and ID, with the date of the third set of initials |
+| Gate exception | Only under "Gate exceptions" at the end of Section D, never on the evidence line of the item it excepts |
+
+The G1 pack cites only runs and test runs made on the commit tagged `backend-lock` (SC-1, Decided 7 December 2026, pull request 38). A run on any other commit is a dry run and is not cited here.
 
 Never write a full 64-character hash, a customer key, a username, an order ID, a home path or any customer-level value here (SD-89, CONTRIBUTING rule 1).
 
@@ -273,7 +274,9 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
   - Status: pending
   - Evidence:
 
-## D. Gate G1 (kit date Monday 30 November; Thursday 10 December 2026, on a fresh clone of `backend-lock`, by SC-1, pending initials)
+## D. Gate G1 (kit date Monday 30 November; Thursday 10 December 2026, on a fresh clone of `backend-lock`, by SC-1, Decided 7 December 2026)
+
+G1 does not pass while an item of this section is open. N6 lists open items carried forward, but that does not waive a gate condition. An exception the group chooses is recorded under "Gate exceptions" below, and never as evidence of the item (Andre, comment on pull request 35).
 
 - [ ] All items in SP 9 met
   - Status: pending
@@ -282,7 +285,7 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
   - Status: pending
   - Evidence:
 - [ ] Tag `s1-g1` on `main`, signed off by Andre
-  - Status: pending
+  - Status: pending. The tag points at the `backend-lock` commit that was tested. The later commit that holds the filled pack is recorded separately, in "Gate signature" (Andre, comment on pull request 35)
   - Evidence:
 - [ ] Gate notification sent (NOTIFICATIONS, event N6)
   - Status: pending
@@ -296,10 +299,10 @@ The first box of Section D holds when all eight hold.
   - Status: pending
   - Evidence:
 - [ ] 2. Stage 1 reports exist for `synthetic`, `online_retail_ii`, `orii_bench` and `cdnow` (and `pakistan` if ready), and match SP Section 5 or explain each difference
-  - Status: pending; the recorded runs on `backend-lock` are planned for Thursday 10 December 2026 (SC-1 and Timeline v3, pending initials). `pakistan` is not ready: its load waits for the status mapping (SD-85, SD-86)
+  - Status: pending; the recorded runs on `backend-lock` are planned for Thursday 10 December 2026 (SC-1). `pakistan` is not ready: its load waits for the status mapping (SD-85, SD-86)
   - Evidence: the table "Recorded runs (item 2)" below
 - [ ] 3. The custodian has run `ato` under REAL_DATA_PROTOCOL; its report gives L, tier, split dates and P; the dates match Table 3.7 or the table is flagged for update
-  - Status: not run; scope reported in group chat, not recorded; Andre to decide whether condition 3 is carried forward (N6: open items carried forward)
+  - Status: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, not yet merged) plans a dry run first and then the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 21:00, three hours after the 18:00 G1 slot (SC-1)
   - Evidence:
 - [ ] 4. T1.27 determinism holds on a second laptop
   - Status: pending
@@ -308,18 +311,33 @@ The first box of Section D holds when all eight hold.
   - Status: pending
   - Evidence:
 - [ ] 6. Decisions D1.1 to D1.16 are recorded in SP Section 6; new manuscript conflicts are in the Master Spec register
-  - Status: pending
+  - Status: open. Each of D1.1 to D1.16 must read Closed: the choice, the date and three sets of initials (`DECISIONS.md` Section 1). On this branch 3 of 16 do; see "Item 6: decisions not yet Closed" below. The register is Master Specification Section 10; its checked-in copy lists C-01 to C-27 only, and C-35, C-37 and C-38 are not in it yet. The implementation decisions stay in `DECISIONS.md` (Andre, comment on pull request 35)
   - Evidence:
 - [ ] 7. The raw `ato` export is deleted after its load is verified against the cleaning ledger, and the encrypted backup exists (Section 3.2.12 lifecycle)
-  - Status: not run; scope reported in group chat, not recorded; Andre to decide whether condition 7 is carried forward with condition 3 (N6: open items carried forward). When the raw export is deleted is still open (SD-9 versus C-35, `DECISIONS.md` Section 6)
+  - Status: open, not run; it follows item 3, and G1 waits for it (Andre, comment on pull request 35). When the raw export is deleted stays open until the group records a deletion policy (SD-9 versus C-35, `DECISIONS.md` Section 6)
   - Evidence:
 - [ ] 8. Andre signs off the merged `main`, tagged `s1-g1`
-  - Status: pending
+  - Status: pending. The tag points at the tested `backend-lock` commit (see the tag box above)
   - Evidence:
+
+### Item 6: decisions not yet Closed
+
+As of `DECISIONS.md` on this branch. A row leaves this table when its decision reads Closed. Each member initials only after reviewing and agreeing with the choice (Andre, comment on pull request 35).
+
+| Decision | Where | What is missing |
+|---|---|---|
+| D1.1, D1.3, D1.10, D1.13 | Section 8.1; sign-off 8.6 | Andre's initials |
+| D1.2 | Sections 8.1 and 14.1; sign-off 8.6 | Andre's initials; the Pakistan part is Proposed and waits for SD-85 and SD-86 |
+| D1.4, D1.5, D1.14 | Section 11.1; sign-off 11.6 | Ayes's initials (Ayes's row covers SD-4 and SD-71 to SD-73 only) |
+| D1.6, D1.8 | Section 15.1; sign-off 15.6 | Only the status: 15.6 holds three sets of initials, and the status column still reads Accepted |
+| D1.11, D1.16 | Section 12.1; sign-off 12.4 | Andre's initials; Ayes's initials, which are in pull request 37 and not yet merged |
+| D1.12 | Section 6 (open; Ecie and Andre) | The choice itself. Not initialled while any part is pending |
+
+Closed: D1.7, D1.9 and D1.15 (Sections 2 and 7).
 
 ### Recorded runs (item 2)
 
-One row per public dataset of item 2, filled after the recorded runs on `backend-lock` (Thursday 10 December 2026, SC-1 and Timeline v3, pending initials), in the formats of "How to record evidence". Empty until then.
+One row per public dataset of item 2, filled after the recorded runs on `backend-lock` (Thursday 10 December 2026, SC-1), in the formats of "How to record evidence". Empty until then.
 
 | Dataset | Run ID | `stage1_run.json` sha256 (12) | `stage1_run.md` sha256 (12) | `backend-lock` commit | Matches SP Section 5, or the difference explained |
 |---|---|---|---|---|---|
@@ -334,13 +352,25 @@ The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed f
 
 | Dataset | Complete months (L), tier | Selection origin | Reporting origin | Adversarial split (P) | Report cited | Confirmed or flagged |
 |---|---|---|---|---|---|---|
-| `ato` | | | | | none | Not run; scope reported in group chat, not recorded; Andre to decide whether condition 3 is carried forward (N6: open items carried forward) |
+| `ato` | | | | | none | Open: not run (item 3). G1 waits for it |
 | `joenel` | | | | | none | Flagged: not run. `joenel.yaml` holds no declared range, so the config refuses to load until the custodian copies the range chosen in Seller Centre (SD-58) |
 | `online_retail_ii` | | | | | | |
 | `pakistan` | L = 25 (July 2016 to July 2018), tier `short` (SD-84) | | Calibration July 2016 to July 2017, holdout August 2017 to July 2018 (SD-84) | Undefined (T1.24; HANDOVER, `stage1/loaders/pakistan.py`) | none: the load waits for the status mapping (SD-85, SD-86), and the T1.24 load test is a strict expected failure | Flagged for update: Table 3.7 gives March 2016 to August 2018 and L = 30; the downloaded file gives L = 25 (SD-84, manuscript conflict C-38) |
+
+### Gate exceptions
+
+None. An exception names the item it excepts, the reason, the group's decision with each member's initials, and the date. It does not tick the item, and the item's evidence line stays empty.
+
+| Item | Exception and reason | Initials | Date |
+|---|---|---|---|
 
 ### Gate signature
 
 | Role | Name | Date | Result |
 |---|---|---|---|
 | Gate signer | Andre | | |
+
+| Commit | Hash (7 characters) | What it is |
+|---|---|---|
+| Tested commit, target of the tag `s1-g1` | | The `backend-lock` commit that the recorded runs and the second-laptop test run used |
+| Pack commit | | The later commit on `main` that holds this filled pack; it is not the tested commit |
