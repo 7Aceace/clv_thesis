@@ -867,10 +867,14 @@ def test_s1_1_help_lists_every_stage1_step(capsys, restored_logging):
         assert f"{stage} {step}" in shown
 
 
-def test_s1_1_placeholder_steps_exit_2(capsys, restored_logging):
-    assert cli.main(["stage1", "run", "--dataset", "synthetic_t1"], COMMANDS) == 2
-    assert capsys.readouterr().out == "not yet implemented\n"
-    assert cli.main(["stage1", "crosscheck"], COMMANDS) == 2
+def test_s1_1_unknown_step_exits_2(capsys, restored_logging):
+    """Replaces the placeholder test once S1.9b makes every Stage 1 step real (decision 1).
+
+    Basis: Section 4.6; SD-35.
+    """
+    assert cli.main(["stage1", "no_such_step", "--dataset", "synthetic_t1"], COMMANDS) == 2
+    assert "invalid choice" in capsys.readouterr().err
+    assert cli.main(["stage1", "run"], COMMANDS) == 2
 
 
 def test_s1_1_named_refusal_prints_its_message_and_exits_with_its_code(capsys, restored_logging):

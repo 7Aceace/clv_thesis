@@ -83,10 +83,11 @@ Each function calls `guard.ensure_custodian(cfg)` first.
 | `migrate(conn, stages: Sequence[int]) -> None` | Applies `core/schema/stage<n>.sql` once per stage in one transaction and records it in `schema_version`. Before anything runs, it splits the script into statements with `sqlite3.complete_statement` and refuses a top-level `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT` or `RELEASE`; the `BEGIN` and `END` of a trigger body do not count (SD-42) | `SchemaDriftError` when a recorded script hash differs, when `core/schema/stage1.sql` differs from `docs/stages/stage1/schema.sql`, or when the script holds a transaction statement: `Schema mismatch: the stage <n> script holds a transaction statement (<WORD>); migrate runs each script in one transaction` |
 | `register_dataset(conn, cfg, file_kind: Literal["main", "sealed"]) -> None` | Inserts the single `dataset` row, or checks that the existing row has the same `dataset_id`, `role` and `file_kind`. Coverage, months and tier stay NULL until S1.5 writes them (SD-37) | `IntegrityFailure` with the check name `dataset_identity` when the existing row names another dataset, role or file kind (SD-38); the schema triggers refuse a second row or a change of identity |
 | `has_freeze(conn) -> bool` | True when a table named `freeze` exists and holds at least one row. Stage 1 never creates that table | |
+| `clear_unusable_main(cfg) -> Path \| None` | Run by the Stage 1 runner before the run row. Opens an existing main file for writing so SQLite rolls back a hot journal; keeps a usable file; removes a file with no rows beyond its schema and dataset row; renames a file with other rows to `<id>.sqlite.old-<UTC time>` and returns that path (SD-111) | `StageFrozenError` for a frozen file; `IntegrityFailure` (`dataset_identity`) for another dataset's file and (`main_file`) for a file that is not a database; `KeyFileError` when the file holds customer keys and the key is missing |
 | `transaction(conn) -> Iterator[None]` (context manager) | Runs the block between `BEGIN IMMEDIATE` and `COMMIT`; an exception in the block or a failing `COMMIT` (such as a deferred foreign key) rolls back and re-raises. Inside a transaction already open it adds nothing | The error of the block or of `COMMIT` |
 | `utc_now() -> str` | The current UTC time as `YYYY-MM-DDTHH:MM:SSZ`, the one source of every ledger time in `core` and in stage code (SD-32, SD-44) | |
 
-A file built with an older schema raises `SchemaDriftError`. The fix is a rebuild, never a patch. Until the Stage 1 runner (S1.9b) owns that rebuild, the file is removed by hand before the rerun (`DECISIONS.md` Section 6).
+A file built with an older schema raises `SchemaDriftError`. The fix is a rebuild, never a patch: `stage1 run` sets such a file aside and builds it again (`clear_unusable_main`, SD-111).
 
 ### 2.6 `core.sealed` (only `stage1.splits` and `stage2.holdout` import it)
 
@@ -135,7 +136,7 @@ class RunHandle:
 * `logs.setup(level) -> None` installs one standard-error handler and the redacting filter (SD-33); calling it again adds no second handler. `logs.redact(text)` replaces runs of 64 or more hexadecimal characters with `[hex64]`, email addresses with `[email]`, Philippine mobile numbers with `[phone]` and the account folder of a home path with `[user]` (SD-63, SD-68); `logs.RedactingFilter` applies it to every record.
 * An unexpected error (exit 5) prints the traceback only for a known non-local dataset. For a local dataset, or a step without `--dataset`, it prints the class, module and line only.
 * `cli.main(argv, registry) -> int` builds the parser `python -m clvpipe <stage> <step> --dataset <id> [--seed N] [--allow-dirty] [--config-dir PATH]` and maps errors to exit codes.
-* `clvpipe/__main__.py` passes `clvpipe.stage1.commands.COMMANDS` to `cli.main`. In S1.1 every Stage 1 step (`run`, `intake`, `report`, `check`, `crosscheck`) prints `not yet implemented` and returns 2.
+* `clvpipe/__main__.py` passes `clvpipe.stage1.commands.COMMANDS` to `cli.main`. In S1.1 every Stage 1 step (`run`, `intake`, `report`, `check`, `crosscheck`) printed `not yet implemented` and returned 2; S1.3 made `intake` real and S1.9b the other four (SD-113).
 
 ## 3. Errors and exit codes
 
@@ -146,7 +147,7 @@ Every refusal derives from `ClvError`. For a `ClvError` the command line prints 
 | `ConfigError` | `Invalid configuration in <file>: <field>: <reason>` | 2 |
 | `CustodianRefused` | `Refused: <condition>. Local datasets run only from the custodian's plain terminal. See docs/process/REAL_DATA_PROTOCOL.md.` | 3 |
 | `KeyFileError` | `Key file problem for <dataset_id>: <reason>` | 3 |
-| `PathRefused` | `Data paths must be outside the repository: <path>` | 3 |
+| `PathRefused` | `Data paths must be outside the repository: <path>`, or `<reason>: <path>` when a reason is given, as for a source file that links out of the data folder; for a local dataset `<path>` is `a file in <folder of the config entry>/`, never a file name (SD-110) | 3 |
 | `FileFormatRefused` | `Legacy .xls files are not accepted. Re-export or save the file as .xlsx.` or `Upload an .xlsx or .csv export.` | 3 |
 | `FileContentRefused` | Texts of build specification Section 7.6 (S1.3) | 3 |
 | `RequiredFieldMissing` | `Required field missing: <field>. Map it in config/column_maps/<map>.yaml (Table 3.4).` | 3 |
