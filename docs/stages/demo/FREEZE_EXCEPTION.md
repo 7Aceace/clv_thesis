@@ -49,7 +49,7 @@ Silent on a demo before Stage 4. The viewer previews part of Section 3.2.13 (the
 
 ## Decision
 
-Option b, proposed. Answers recorded: Ecie yes; Ayes and Andre pending. Nothing is decided until the table below holds three sets of initials. Deadline: the frontend lock (condition 3).
+Option b, proposed. Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre pending. Nothing is decided until the table below holds three sets of initials. Deadline: the frontend lock (condition 3).
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|

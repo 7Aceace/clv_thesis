@@ -39,7 +39,7 @@ Every decision below is **Proposed** as part of FX-1 option b, not yet initialle
 
 ## 3. Sign-off
 
-Answers recorded for FX-1 option b: Ecie yes; Ayes and Andre pending. Dates: the defense on Wed 16 or Thu 17 December 2026 (day to be confirmed), the backend lock on Wednesday 9 December, 18:00, and the frontend lock on Friday 11 December, 18:00, confirmed in the meeting (reported by Ecie); SC-1 not yet initialled in the repository.
+Answers recorded for FX-1 option b: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre pending. Dates: the defense on Wed 16 or Thu 17 December 2026 (day to be confirmed), the backend lock on Wednesday 9 December, 18:00, and the frontend lock on Friday 11 December, 18:00, confirmed in the meeting (reported by Ecie); SC-1 not yet initialled in the repository.
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
