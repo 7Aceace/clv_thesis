@@ -1,6 +1,6 @@
 # DEMO-UI handover
 
-Status: stub. The demo viewer is proposed (FX-1 option b, pending initials). This file fills in when the code pull request merges.
+Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). This file fills in when the code pull request merges.
 
 ## 1. What it is
 
