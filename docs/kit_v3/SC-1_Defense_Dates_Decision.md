@@ -2,7 +2,7 @@
 
 Raised by: Ayes   Date: 2026-12-07   Needed by: every increment still open; Monday 7 December 2026, 21:00
 
-Status: **Proposed.** The dates were confirmed in the meeting (reported by Ecie, pull request 33). Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes. SC-1 binds once the table under "Decision" holds three sets of initials. Until then the dates of `06_Timeline_to_Dec8_Defense` stand, and they have passed.
+Status: **Decided** on 7 December 2026: the table under "Decision" holds the initials of all three members. The dates were confirmed in the meeting (reported by Ecie, pull request 33). Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes. The dates below replace those of `06_Timeline_to_Dec8_Defense`.
 
 ## Question
 
@@ -26,7 +26,7 @@ Silent. The scope stays Stages 1 and 2 (Master Specification Section 3); no manu
 
 ## Decision
 
-Option b, proposed. The plan works to Wednesday 16 December; a defense on Thursday 17 December moves only rehearsal 2 with the hard stop, the no-change day and the final deck by one day. The locks do not move with the defense day.
+Option b, decided 2026-12-07 by Ayes, Andre, Ecie. The plan works to Wednesday 16 December; a defense on Thursday 17 December moves only rehearsal 2 with the hard stop, the no-change day and the final deck by one day. The locks do not move with the defense day.
 
 | Date or rule | Value |
 |---|---|
@@ -57,8 +57,8 @@ What may merge in each period:
 
 ## Consequences
 
-- Kit: the dates above replace those of documents 01 (Section 3, the freeze line and the gate dates of G1 and G2-D), 06, 21 (N8 times) and 23 (Section 6, rule 1). A timeline and a defense kit for the new dates follow in their own pull request.
+- Kit: the dates above replace those of documents 01 (Section 3, the freeze line and the gate dates of G1 and G2-D), 06, 21 (N8 times) and 23 (Section 6, rule 1). A timeline and a defense kit for the new dates (`06v3_Timeline_to_Dec16_Defense`, `23v3_Defense_Kit_Dec16` and the `README` of this folder) follow in their own pull request; until it merges they are pending.
 - Records: FX-1 and UI-1 to UI-9 (`docs/stages/demo/`, pull request 33) take the frontend lock as their deadline. SD-116 is amended on `docs/c1-ato-at-defense` so that it agrees with FX-1.
-- Gates: G1 and G2-D are signed on Thursday 10 December on `backend-lock`. G2 (20 December in the Master Specification) is set again on Saturday 19 December.
-- Adviser: Ayes emails the new dates and the unchanged scope (N12 channel) on Monday 7 December.
+- Gates: G1 and G2-D are signed on Thursday 10 December on `backend-lock`. G2 keeps no date for now. The Master Specification sets it on Sunday 20 December, three or four days after the defense, and S2.5 to S2.7 take in the panel's comments first, so on Saturday 19 December the group sorts those comments and sets the new date of G2.
+- Adviser: Ayes emailed the new dates and the unchanged scope (N12 channel) on Monday 7 December 2026.
 - Manuscript: none.
