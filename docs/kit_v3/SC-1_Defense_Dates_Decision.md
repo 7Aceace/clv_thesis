@@ -2,7 +2,7 @@
 
 Raised by: Ayes   Date: 2026-12-07   Needed by: every increment still open; Monday 7 December 2026, 21:00
 
-Status: **Proposed.** The dates were confirmed in the meeting (reported by Ecie, pull request 33). Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre pending. SC-1 binds once the table under "Decision" holds three sets of initials. Until then the dates of `06_Timeline_to_Dec8_Defense` stand, and they have passed.
+Status: **Proposed.** The dates were confirmed in the meeting (reported by Ecie, pull request 33). Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes. SC-1 binds once the table under "Decision" holds three sets of initials. Until then the dates of `06_Timeline_to_Dec8_Defense` stand, and they have passed.
 
 ## Question
 
@@ -52,7 +52,7 @@ What may merge in each period:
 | Member | Initials | Date | Objections |
 |---|---|---|---|
 | Ayes | pending initials | | |
-| Andre | pending initials | | |
+| Andre | Andre | 7 Dec 2026 | none |
 | Ecie | pending initials | | |
 
 ## Consequences
