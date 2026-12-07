@@ -355,8 +355,13 @@ def fit_research_map(
             "fallback": "all five optimizer starts failed to produce a finite likelihood",
         }
 
-    best_loglik, best_params, converged, inference_data = max(
-        finite, key=lambda fit_result: fit_result[0]
+    best = max(finite, key=lambda fit_result: fit_result[0])
+    tolerance = 1e-6 * abs(best[0])
+    near_converged = [
+        attempt for attempt in finite if attempt[2] and best[0] - attempt[0] <= tolerance
+    ]
+    best_loglik, best_params, converged, inference_data = (
+        max(near_converged, key=lambda fit_result: fit_result[0]) if near_converged else best
     )
     fallback = (
         None if converged else "selected start did not pass the MAP gradient convergence check"
@@ -565,6 +570,11 @@ def run_research_fits(
         share_x0 = _trigger_share(source)
 
     resolved_config = cfg.model_dump(mode="json")
+    resolved_config["mbg_nbd"] = {
+        "share_x0": share_x0,
+        "threshold": MBG_NBD_THRESHOLD,
+        "enabled": mbgnbd_enabled(share_x0),
+    }
     fit_ids: list[int] = []
     fallbacks: list[str] = []
     with registry.run_context(

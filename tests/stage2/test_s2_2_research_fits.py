@@ -206,6 +206,56 @@ def test_t2_11_all_failed_starts_record_fallback(monkeypatch, world) -> None:
     assert json.loads(starts_json)["fallback"] == result["fallback"]
 
 
+@pytest.mark.parametrize(
+    ("best_score", "second_score", "second_gradient", "expected_index"),
+    [
+        (-100.0, -100.00005, 0.0, 1),
+        (-100.0, -100.0002, 0.0, 0),
+        (-100.0, -100.00005, 1.0, 0),
+        (-1000000.0, -1000001.0, 0.0, 1),
+        (0.0, -0.00000001, 0.0, 0),
+    ],
+)
+def test_t2_11_near_tie_prefers_converged_start(
+    monkeypatch, best_score, second_score, second_gradient, expected_index
+) -> None:
+    starts = [{**research.DEFAULT_STARTS["bg_nbd"], "r": float(index + 1)} for index in range(5)]
+    scores = [best_score, second_score, best_score - 10, best_score - 20, best_score - 30]
+    monkeypatch.setattr(
+        research, "_build_model", lambda model, data: (SimpleNamespace(model=None), ())
+    )
+
+    def find_map(*, initvals, **kwargs):
+        return _FakeDataTree(
+            posterior=_Group(
+                {
+                    name: SimpleNamespace(values=np.asarray([[value]]))
+                    for name, value in initvals.items()
+                }
+            ),
+            optimizer_result=_Group(
+                success=SimpleNamespace(values=np.asarray(True)),
+                status=SimpleNamespace(values=np.asarray(0)),
+                message=SimpleNamespace(values=np.asarray("done")),
+            ),
+        )
+
+    monkeypatch.setattr(research.pm, "find_MAP", find_map)
+    monkeypatch.setattr(
+        research, "_loglik", lambda model, params, data: scores[int(params["r"]) - 1]
+    )
+    monkeypatch.setattr(
+        research,
+        "_max_log_gradient",
+        lambda model, params, data: second_gradient if params["r"] == 2.0 else 1.0,
+    )
+
+    result = research.fit_research_map("bg_nbd", _calibration(), starts)
+    assert result["params"] == starts[expected_index]
+    assert result["loglik"] == scores[expected_index]
+    assert result["converged"] is (expected_index == 1)
+
+
 def test_t2_10_netcdf_and_fit_registry_point_to_each_other(world) -> None:
     gate_pass = world.run()
     inference_data = xr.DataTree.from_dict(
@@ -327,6 +377,11 @@ def test_t2_07_run_records_trigger_before_fitting_research_windows(
                 0.5,
                 1,
             )
+            config = cfg.model_dump(mode="json")
+            config["mbg_nbd"] = {"share_x0": 0.5, "threshold": 0.4, "enabled": True}
+            assert conn.execute(
+                "SELECT config_sha256 FROM run WHERE stage = 2 AND step = 'fit'"
+            ).fetchone() == (hashing.config_sha256(config),)
         names = research.PARAMETERS[model]
         params = dict.fromkeys(names, 1.0)
         return {
