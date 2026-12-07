@@ -43,8 +43,8 @@ INCREMENT = "S2.1c"
 COMMAND = "python -m clvpipe stage2 gate --dataset cdnow"
 BTYDPLUS_FILE = Path("constants") / "btydplus_cdnow.txt"
 PUBLISHED_FILE = Path("constants") / "published.yaml"
-MODEL_FILES = ("fit.py", "likelihoods.py", "research.py")
-STAGE2_FILES = ("__init__.py", "fit.py", "gate.py", "likelihoods.py", "research.py")
+MODEL_FILES = ("fit.py", "likelihoods.py")
+STAGE2_FILES = ("__init__.py", "fit.py", "gate.py", "likelihoods.py")
 STAGE1_PATHS = ("src/clvpipe/core", "src/clvpipe/stage1", "config/datasets/cdnow.yaml")
 PARAMS = {
     "pareto_nbd": ("r", "alpha", "s", "beta"),
@@ -207,8 +207,8 @@ def relevant_files() -> tuple[Path, ...]:
     return tuple(sorted(p for p in files if p.is_file()))
 
 
-def stage1_run_succeeded(conn: sqlite3.Connection) -> bool:
-    """Return True when the newest Stage 1 run and the run that built the CDNOW split succeeded.
+def stage1_run_succeeded(conn: sqlite3.Connection, split_ids: Sequence[str] = (SPLIT,)) -> bool:
+    """Return True when the newest Stage 1 run and all specified split builders succeeded.
 
     A run whose checks fail keeps its files for inspection, so its split can still be in the
     file. A newer run that failed or never finished also stops the gate, even when the split
@@ -219,11 +219,16 @@ def stage1_run_succeeded(conn: sqlite3.Connection) -> bool:
     newest = conn.execute(
         "SELECT status FROM run WHERE stage = 1 ORDER BY rowid DESC LIMIT 1"
     ).fetchone()
-    built = conn.execute(
-        "SELECT r.status FROM split s JOIN run r ON r.run_id = s.run_id WHERE s.split_id = ?",
-        (SPLIT,),
-    ).fetchone()
-    return newest == built == ("succeeded",)
+    if newest != ("succeeded",) or not split_ids:
+        return False
+    for split_id in split_ids:
+        built = conn.execute(
+            "SELECT r.status FROM split s JOIN run r ON r.run_id = s.run_id WHERE s.split_id = ?",
+            (split_id,),
+        ).fetchone()
+        if built != ("succeeded",):
+            return False
+    return True
 
 
 def stage1_data_is_current(conn: sqlite3.Connection) -> bool:

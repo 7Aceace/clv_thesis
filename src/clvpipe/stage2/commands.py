@@ -24,7 +24,10 @@ def _gate(args: argparse.Namespace) -> int:
 
 
 def _fit(args: argparse.Namespace) -> int:
-    """Run the S2.2 research fits after checking the CDNOW gate."""
+    """Run the S2.2 research fits after checking the CDNOW gate.
+
+    Basis: Stage 2 SPEC 4.3; D2.3; D2.4; D2.12.
+    """
     from clvpipe.stage2 import research
 
     cfg = config.load_dataset_config(args.dataset, args.config_dir)

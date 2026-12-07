@@ -86,7 +86,6 @@ def test_s2_1c_code_hash_ignores_line_endings(world) -> None:
     names = (
         "src/clvpipe/stage2/fit.py",
         "src/clvpipe/stage2/likelihoods.py",
-        "src/clvpipe/stage2/research.py",
     )
     lines = [
         f"{name}\0{hashlib.sha256((world.root / name).read_bytes()).hexdigest()}\n"

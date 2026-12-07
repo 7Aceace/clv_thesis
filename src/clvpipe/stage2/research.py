@@ -17,8 +17,6 @@ import numpy as np
 import pandas as pd
 import pymc as pm
 from pymc_extras.prior import Prior
-from pymc_marketing.clv import GammaGammaModel
-from pymc_marketing.clv.distributions import ModifiedBetaGeoNBD
 
 from clvpipe.core import db, hashing, paths, registry
 from clvpipe.core.errors import GateRefused, IntegrityFailure
@@ -59,14 +57,20 @@ class IndependenceResult:
 
 
 def mbgnbd_enabled(share_x0: float) -> bool:
-    """Apply the strict D2.3 threshold to the earliest calibration's zero-repeat share."""
+    """Apply the strict D2.3 threshold to the earliest calibration's zero-repeat share.
+
+    Basis: D2.3; Table 3.6.
+    """
     if not math.isfinite(share_x0) or not 0.0 <= share_x0 <= 1.0:
         raise ValueError("share_x0 must be a finite value between 0 and 1")
     return share_x0 > MBG_NBD_THRESHOLD
 
 
 def gamma_gamma_independence(data: pd.DataFrame) -> IndependenceResult:
-    """Check correlation on repeat purchasers with positive mean repeat spend."""
+    """Check correlation on repeat purchasers with positive mean repeat spend.
+
+    Basis: manuscript 3.2.4; D2.4.
+    """
     required = {"x", "m_x_amt"}
     if not required.issubset(data.columns):
         raise ValueError("data must contain x and m_x_amt")
@@ -103,7 +107,10 @@ def gamma_gamma_independence(data: pd.DataFrame) -> IndependenceResult:
 
 
 def _starts_for(model: str, rng: np.random.Generator) -> list[dict[str, float]]:
-    """Return one default and four deterministic positive log-scale perturbations."""
+    """Return one default and four deterministic positive log-scale perturbations.
+
+    Basis: D2.12. Defaults and perturbation spread are implementation choices.
+    """
     if model not in DEFAULT_STARTS:
         raise ValueError(f"unknown research model: {model}")
     base = DEFAULT_STARTS[model]
@@ -120,44 +127,25 @@ def _starts_for(model: str, rng: np.random.Generator) -> list[dict[str, float]]:
 
 
 def _gamma_frame(data: pd.DataFrame) -> pd.DataFrame:
-    eligible = data.loc[(data["x"] >= 1) & (data["m_x_amt"] > 0), ["x", "m_x_amt"]].copy()
-    return pd.DataFrame(
-        {
-            "customer_id": np.arange(len(eligible), dtype=np.int64),
-            "frequency": eligible["x"].to_numpy(dtype=np.int64),
-            "monetary_value": eligible["m_x_amt"].to_numpy(dtype=float),
-        }
-    )
+    return fit._gamma_calibration_data(data)
 
 
-def _build_model(model: str, data: pd.DataFrame) -> tuple[pm.Model, tuple[str, ...]]:
+def _build_model(model: str, data: pd.DataFrame) -> tuple[object, tuple[str, ...]]:
+    """Build the research model using flat priors.
+
+    Basis: manuscript 3.2.4; D2.2; H-18.
+    """
     names = PARAMETERS[model]
     priors = {name: Prior("HalfFlat") for name in names}
-    if model in ("pareto_nbd", "bg_nbd"):
-        fitted_model = fit.build(model, data, priors)
-        return fitted_model.model, names
-    if model == "gamma_gamma":
-        gamma_model = GammaGammaModel(
-            model_config={"p": priors["p"], "q": priors["q"], "v": priors["gamma"]}
-        )
-        gamma_model.build_model(_gamma_frame(data))
-        return gamma_model.model, names
-
-    x = data["x"].to_numpy(dtype=float)
-    t_x = data["t_x"].to_numpy(dtype=float)
-    t_cal = data["t_cal"].to_numpy(dtype=float)
-    observed = np.column_stack((t_x, x))
-    with pm.Model() as model:
-        r = pm.HalfFlat("r")
-        alpha = pm.HalfFlat("alpha")
-        a = pm.HalfFlat("a")
-        b = pm.HalfFlat("b")
-        distribution = ModifiedBetaGeoNBD.dist(a=a, b=b, r=r, alpha=alpha, T=t_cal)
-        pm.Potential("likelihood", pm.logp(distribution, observed).sum())
-    return model, names
+    fitted_model = fit.build(model, data, priors)
+    return fitted_model, names
 
 
 def _loglik(model: str, params: Mapping[str, float], data: pd.DataFrame) -> float:
+    """Evaluate the independent likelihood at a model's parameter values.
+
+    Basis: manuscript 3.2.4; D2.12.
+    """
     if model == "pareto_nbd":
         return likelihoods.ll_pareto_nbd(
             *(params[name] for name in PARAMETERS[model]),
@@ -190,6 +178,10 @@ def _loglik(model: str, params: Mapping[str, float], data: pd.DataFrame) -> floa
 
 
 def _max_log_gradient(model: str, params: Mapping[str, float], data: pd.DataFrame) -> float:
+    """Find the largest absolute gradient of mean log-likelihood in log parameters.
+
+    Basis: D2.12.
+    """
     names = PARAMETERS[model]
     log_params = np.log([params[name] for name in names])
     epsilon = 1e-6
@@ -223,7 +215,10 @@ def fit_research_map(
     data: pd.DataFrame,
     starts: Sequence[Mapping[str, float]],
 ) -> dict[str, object]:
-    """Fit one research model, retaining each optimizer outcome and a finite-point artifact."""
+    """Fit one research model, retaining each optimizer outcome and a finite-point artifact.
+
+    Basis: manuscript 3.2.4; D2.2; D2.12.
+    """
     if model not in PARAMETERS:
         raise ValueError(f"unknown research model: {model}")
     if len(starts) != 5:
@@ -242,9 +237,10 @@ def fit_research_map(
             "params": {},
             "loglik": None,
             "converged": False,
-            "n_customers": max(1, len(data)),
+            "n_customers": 0,
             "starts": [
                 {
+                    "start": dict(start),
                     "params": dict(start),
                     "loglik": None,
                     "success": False,
@@ -270,6 +266,7 @@ def fit_research_map(
             "n_customers": max(1, model_data_count),
             "starts": [
                 {
+                    "start": dict(start),
                     "params": dict(start),
                     "loglik": None,
                     "success": False,
@@ -294,7 +291,7 @@ def fit_research_map(
         message = ""
         try:
             idata = pm.find_MAP(
-                model=model_object,
+                model=model_object.model,
                 initvals=initvals,
                 progressbar=False,
                 return_inferencedata=True,
@@ -321,6 +318,7 @@ def fit_research_map(
             success = bool(math.isfinite(gradient) and gradient < MAP_GRADIENT_THRESHOLD)
             attempts.append(
                 {
+                    "start": dict(start),
                     "params": params if usable else dict(start),
                     "loglik": loglik if usable else None,
                     "success": success if usable else False,
@@ -335,6 +333,7 @@ def fit_research_map(
         except (FloatingPointError, OverflowError, RuntimeError, ValueError) as exc:
             attempts.append(
                 {
+                    "start": dict(start),
                     "params": dict(start),
                     "loglik": None,
                     "success": False,
@@ -359,7 +358,9 @@ def fit_research_map(
     best_loglik, best_params, converged, inference_data = max(
         finite, key=lambda fit_result: fit_result[0]
     )
-    fallback = None if converged else "no start passed the MAP gradient convergence check"
+    fallback = (
+        None if converged else "selected start did not pass the MAP gradient convergence check"
+    )
     return {
         "params": best_params,
         "loglik": best_loglik,
@@ -367,6 +368,7 @@ def fit_research_map(
         "n_customers": model_data_count,
         "starts": attempts,
         "inference_data": inference_data,
+        "fitted_model": model_object,
         "fallback": fallback,
     }
 
@@ -374,6 +376,10 @@ def fit_research_map(
 def _insert_trigger(
     conn: sqlite3.Connection, dataset_id: str, run_id: str, share_x0: float
 ) -> bool:
+    """Record the MBG/NBD decision before fitting.
+
+    Basis: Stage 2 SPEC 4.3; D2.3.
+    """
     enabled = mbgnbd_enabled(share_x0)
     with db.transaction(conn):
         conn.execute(
@@ -387,6 +393,10 @@ def _insert_trigger(
 def _record_independence(
     conn: sqlite3.Connection, run_id: str, split_id: str, data: pd.DataFrame
 ) -> IndependenceResult:
+    """Record the per-split Gamma-Gamma independence check.
+
+    Basis: manuscript 3.2.4; Stage 2 SPEC 4.3; D2.4.
+    """
     result = gamma_gamma_independence(data)
     with db.transaction(conn):
         conn.execute(
@@ -418,13 +428,29 @@ def _save_fit(
     model: str,
     result: Mapping[str, object],
 ) -> int:
+    """Save a reloadable model and record its fit, parameters and optimizer attempts.
+
+    Basis: Stage 2 SPEC 4.3; D2.12; Table 3.12.
+    """
+    if result["n_customers"] == 0:
+        raise IntegrityFailure(
+            "model_fit",
+            "cannot record zero eligible customers until the model_fit schema permits zero",
+        )
     inference_data = result["inference_data"]
     artifact_id = None
     if inference_data is not None:
+        fitted_model = result["fitted_model"]
+        fit_data = fitted_model.create_fit_data_group()
+        if fit_data is None:
+            raise IntegrityFailure("model_fit", "model training data are required for reload")
+        inference_data["fit_data"] = fit_data
+        fitted_model.set_idata_attrs(inference_data)
+        fitted_model.idata = inference_data
         artifact_dir = paths.artifacts_dir(cfg) / "research"
         artifact_dir.mkdir(parents=True, exist_ok=True)
         artifact_path = artifact_dir / f"{run_id}_{split_id}_{model}.nc"
-        inference_data.to_netcdf(artifact_path)
+        fitted_model.save(str(artifact_path))
         registry.record_artifact(conn, run_id, artifact_path, "model_file", paths.dataset_dir(cfg))
         artifact_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
 
@@ -458,6 +484,10 @@ def _save_fit(
 
 
 def _load_calibration(conn: sqlite3.Connection, split_id: str) -> pd.DataFrame:
+    """Read calibration rows in a deterministic order without exposing customer keys.
+
+    Basis: Stage 2 SPEC 4.3; H-17.
+    """
     frame = pd.read_sql_query(
         "SELECT x, t_x, t_cal, m_x_amt FROM customer_calib WHERE split_id = ?"
         " ORDER BY customer_key",
@@ -470,8 +500,12 @@ def _load_calibration(conn: sqlite3.Connection, split_id: str) -> pd.DataFrame:
 
 
 def _split_ids(conn: sqlite3.Connection) -> list[str]:
+    """Select the unskipped research windows, excluding the sealed adversarial split.
+
+    Basis: manuscript 3.2.5; Stage 2 SPEC 4.3.
+    """
     rows = conn.execute(
-        "SELECT split_id FROM split WHERE skipped = 0 AND split_id <> 'gate'"
+        "SELECT split_id FROM split WHERE skipped = 0 AND split_id IN ('selection', 'reporting')"
         " ORDER BY calib_start, calib_end, split_id"
     ).fetchall()
     if not rows:
@@ -480,8 +514,13 @@ def _split_ids(conn: sqlite3.Connection) -> list[str]:
 
 
 def _trigger_share(conn: sqlite3.Connection) -> float:
+    """Read the zero-repeat share of the earliest research calibration.
+
+    Basis: Stage 2 SPEC 4.3; D2.3.
+    """
     row = conn.execute(
-        "SELECT share_x0 FROM split WHERE skipped = 0 AND split_id <> 'gate'"
+        "SELECT share_x0 FROM split WHERE skipped = 0"
+        " AND split_id IN ('selection', 'reporting')"
         " ORDER BY calib_start, calib_end, split_id LIMIT 1"
     ).fetchone()
     if row is None or row[0] is None:
@@ -510,18 +549,18 @@ def run_research_fits(
 
     The CDNOW pass is checked before the dataset is opened or a run is created. The MBG/NBD
     decision and independence checks are committed before the first optimizer starts.
+
+    Basis: manuscript 3.2.4, 3.2.5; Stage 2 SPEC 4.3; D2.2, D2.3, D2.4, D2.12.
     """
-    if cfg.role == "gate":
-        raise GateRefused("research fits are for non-CDNOW datasets")
+    if cfg.role in ("gate", "benchmark_cut"):
+        raise GateRefused("research fits exclude CDNOW and benchmark-cut datasets")
     gate_pass: GatePass = gate.require_gate(config_dir=config_dir)
     with db.open_main(cfg, readonly=True) as source:
-        stage1_run = source.execute(
-            "SELECT status FROM run WHERE dataset_id = ? AND stage = 1 ORDER BY rowid DESC LIMIT 1",
-            (cfg.dataset_id,),
-        ).fetchone()
-        if stage1_run != ("succeeded",):
-            raise IntegrityFailure("stage1_run", "the newest Stage 1 run did not succeed")
         split_ids = _split_ids(source)
+        if not gate.stage1_run_succeeded(source, split_ids):
+            raise IntegrityFailure(
+                "stage1_run", "the newest Stage 1 run or a split builder did not succeed"
+            )
         calibration = {split_id: _load_calibration(source, split_id) for split_id in split_ids}
         share_x0 = _trigger_share(source)
 

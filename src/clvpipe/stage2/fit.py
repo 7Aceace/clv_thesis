@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from pymc_extras.prior import Prior
-from pymc_marketing.clv import BetaGeoModel, ParetoNBDModel
+from pymc_marketing.clv import BetaGeoModel, GammaGammaModel, ModifiedBetaGeoModel, ParetoNBDModel
 
 from clvpipe.stage2.likelihoods import ll_bgnbd, ll_pareto_nbd
 
@@ -55,21 +55,49 @@ def build(
     data: Mapping[str, object] | pd.DataFrame,
     priors: Mapping[str, Prior],
 ) -> object:
-    """Build a transaction model from its ID, calibration data and parameter priors.
+    """Build a CLV model from its ID, calibration data and parameter priors.
 
-    Basis: manuscript §3.2.1.3; Stage 2 SPEC §4.2; H-18.
+    Basis: manuscript §3.2.1.3, §3.2.4; Stage 2 SPEC §4.2, §4.3; H-18.
     """
-    if model not in _MAP_MODELS:
-        raise ValueError("model must be 'pareto_nbd' or 'bg_nbd'")
-    names, model_class, _ = _MAP_MODELS[model]
+    if model in _MAP_MODELS:
+        names, model_class, _ = _MAP_MODELS[model]
+    elif model == "mbg_nbd":
+        names, model_class = ("r", "alpha", "a", "b"), ModifiedBetaGeoModel
+    elif model == "gamma_gamma":
+        names, model_class = ("p", "q", "gamma"), GammaGammaModel
+    else:
+        raise ValueError(f"unknown CLV model: {model}")
     if set(priors) != set(names):
         raise ValueError(
             f"priors for {model} must contain exactly these parameters: {', '.join(names)}"
         )
-    frame = _pymc_calibration_data(data)
-    fitted_model = model_class(model_config=dict(priors))
+    if model == "gamma_gamma":
+        frame = _gamma_calibration_data(data)
+        model_priors = {"p": priors["p"], "q": priors["q"], "v": priors["gamma"]}
+    else:
+        frame = _pymc_calibration_data(data)
+        model_priors = dict(priors)
+    fitted_model = model_class(model_config=model_priors)
     fitted_model.build_model(frame)
     return fitted_model
+
+
+def _gamma_calibration_data(data: Mapping[str, object] | pd.DataFrame) -> pd.DataFrame:
+    """Prepare eligible repeat purchasers for Gamma-Gamma.
+
+    Basis: manuscript 3.2.4; Stage 2 SPEC 4.3; D2.4.
+    """
+    frame = pd.DataFrame(data)
+    if not {"x", "m_x_amt"}.issubset(frame.columns):
+        raise ValueError("data must contain x and m_x_amt")
+    eligible = frame.loc[(frame["x"] >= 1) & (frame["m_x_amt"] > 0), ["x", "m_x_amt"]]
+    return pd.DataFrame(
+        {
+            "customer_id": np.arange(len(eligible), dtype=np.int64),
+            "frequency": eligible["x"].to_numpy(dtype=np.int64),
+            "monetary_value": eligible["m_x_amt"].to_numpy(dtype=float),
+        }
+    )
 
 
 def _pymc_calibration_data(
