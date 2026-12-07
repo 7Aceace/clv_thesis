@@ -57,7 +57,7 @@ What may merge in each period:
 
 ## Consequences
 
-- Kit: the dates above replace those of documents 01 (Section 3, the freeze line and the gate dates of G1 and G2-D), 06, 21 (N8 times) and 23 (Section 6, rule 1). A timeline and a defense kit for the new dates (`06v3_Timeline_to_Dec16_Defense`, `23v3_Defense_Kit_Dec16` and the `README` of this folder) follow in their own pull request; until it merges they are pending.
+- Kit: the dates above replace those of documents 01 (Section 3, the freeze line and the gate dates of G1 and G2-D), 06, 21 (N8 times) and 23 (Section 6, rule 1). A timeline and a defense kit for the new dates (`06v3_Timeline_to_Dec16_Defense`, `23v3_Defense_Kit_Dec16` and the `README` of this folder) follow in pull request 40; until it merges they are pending. The folder `docs/kit_v3/` stays: it holds kit version 3 beside the copies in `docs/CLV_Kit_Documents_PDF_and_Word/`.
 - Records: FX-1 and UI-1 to UI-9 (`docs/stages/demo/`, pull request 33) take the frontend lock as their deadline. SD-116 is amended on `docs/c1-ato-at-defense` so that it agrees with FX-1.
 - Gates: G1 and G2-D are signed on Thursday 10 December on `backend-lock`. G2 keeps no date for now. The Master Specification sets it on Sunday 20 December, three or four days after the defense, and S2.5 to S2.7 take in the panel's comments first, so on Saturday 19 December the group sorts those comments and sets the new date of G2.
 - Adviser: Ayes emailed the new dates and the unchanged scope (N12 channel) on Monday 7 December 2026.
