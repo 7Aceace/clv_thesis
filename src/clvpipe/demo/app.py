@@ -12,7 +12,11 @@ UI-10). The page reads that file only. The page refuses to render unless the ser
 127.0.0.1 with usage statistics off. Refusals show their message; any other error shows its class
 name only. All HTML on the page is fixed text; no report value is placed inside HTML.
 
-Basis: FX-1 option b; UI-1 to UI-10; SD-117; Figure 3.8 (layout only); 3.3.3.
+A fourth page, "Seller upload", takes the raw export of a local dataset and runs Stage 1 on it in
+the demo folder after the custodian guard (SD-118, UI-11); it shows the same report and hashed
+customer table, never a raw row.
+
+Basis: FX-1 option b; UI-1 to UI-11; SD-117; SD-118; Figure 3.8 (layout only); 3.3.3.
 """
 
 from __future__ import annotations
@@ -55,6 +59,18 @@ SELLER_BANNER = (
     " dataset, shown to the panel under its NDA and with the sellers' agreement. Each customer"
     " appears only as the first 12 characters of a keyed hash: the extract holds no name,"
     " username, phone, address, order ID or province, and the holdout stays sealed."
+)
+STEP_UPLOAD = "Seller upload"
+UPLOAD_LABEL = "Upload a seller export →"
+UPLOAD_BANNER = (
+    "Seller upload for the 50 percent defense (SD-118). The raw Seller Centre export of a local"
+    " dataset goes into this demo folder on the custodian laptop only. The custodian types the"
+    " dataset ID at the guard in the terminal that started the viewer; Stage 1 then loads the"
+    " export and replaces every buyer by a keyed hash inside the pipeline. No raw row is shown:"
+    " only the report and each customer's 12-character hash prefix."
+)
+UPLOAD_WAIT = (
+    "Running Stage 1 on the upload. Type the dataset ID at the guard in the custodian terminal."
 )
 NO_EXTRACT = (
     "No seller extract in this data folder. The custodian writes one with python -m clvpipe.demo"
@@ -213,6 +229,7 @@ def _step_build() -> None:
             st.session_state["step"] = 2
             st.rerun()
     _seller_button("seller_from_build")
+    _upload_button()
     _footer()
 
 
@@ -222,6 +239,15 @@ def _seller_button(key: str) -> None:
     with right:
         if st.button(SELLER_LABEL, key=key, use_container_width=True):
             st.session_state["step"] = 3
+            st.rerun()
+
+
+def _upload_button() -> None:
+    """Open the Seller upload page (UI-11)."""
+    _gap, right = st.columns([2.6, 1])
+    with right:
+        if st.button(UPLOAD_LABEL, key="upload_page", use_container_width=True):
+            st.session_state["step"] = 4
             st.rerun()
 
 
@@ -335,6 +361,40 @@ def _step_seller() -> None:
     _customer_table(extract)
 
 
+def _step_upload() -> None:
+    _chrome(STEP_UPLOAD, "Upload a seller export", UPLOAD_BANNER)
+    if st.button("← Back to step 1", key="back_upload"):
+        st.session_state["step"] = 1
+        st.rerun()
+    dataset_id = st.selectbox("Local dataset", local.UPLOAD_DATASETS, key="upload_dataset")
+    uploads = st.file_uploader(
+        "Seller Centre order export (.xlsx, .csv or .zip)",
+        type=["xlsx", "csv", "zip"],
+        accept_multiple_files=True,
+        key="upload_files",
+    )
+    if st.button("Run Stage 1 on the upload", key="upload_run", type="primary"):
+        try:
+            with st.spinner(UPLOAD_WAIT):
+                outcome = local.ingest_upload(
+                    dataset_id, [(f.name, f.getvalue()) for f in uploads or []]
+                )
+            st.success(f"Stage 1 run {outcome.run_id} of {dataset_id} {outcome.status}.")
+            st.session_state["uploaded"] = dataset_id
+        except Exception as exc:  # noqa: BLE001
+            st.error(_refusal(exc))
+    shown = st.session_state.get("uploaded")
+    if shown:
+        try:
+            view = local.seller_view(shown)
+        except Exception as exc:  # noqa: BLE001
+            st.error(_refusal(exc))
+            return
+        st.caption(f"Upload of {view['dataset_id']}, Stage 1 run {view['run_id']}")
+        _stage1_panel(view["report"])
+        _customer_table(view)
+
+
 def main() -> None:
     st.set_page_config(page_title=f"{APP_NAME} · demo viewer", layout="wide")
     if not _server_is_local():
@@ -350,7 +410,9 @@ def main() -> None:
         st.error(_refusal(exc))
         st.stop()
     step = st.session_state.get("step", 1)
-    if step == 3:
+    if step == 4:
+        _step_upload()
+    elif step == 3:
         _step_seller()
     elif step == 2:
         _step_results()

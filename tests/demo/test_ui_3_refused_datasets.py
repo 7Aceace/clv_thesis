@@ -57,7 +57,11 @@ def test_ui_3_builder_is_loaded_by_path_without_changing_sys_path() -> None:
     assert "fixtures/manifest.json" in builder.FILES
 
 
-def test_ui_3_no_upload_widget_in_the_app() -> None:
+def test_ui_3_no_upload_widget_on_the_synthetic_steps() -> None:
+    """The build box has no uploader; the one uploader is the Seller upload page (UI-11)."""
     text = (source.__file__.rsplit("/", 1)[0] + "/app.py").replace("\\", "/")
     with open(text, encoding="utf-8") as handle:
-        assert "file_uploader" not in handle.read()
+        app = handle.read()
+    for page in ("def _build_box", "def _step_build", "def _step_results"):
+        body = app.split(page, 1)[1].split("\ndef ", 1)[0]
+        assert "file_uploader" not in body

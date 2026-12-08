@@ -45,6 +45,16 @@ The group decided that the panel sees the actual figures of the seller datasets,
 
 Initials: `docs/stages/demo/DECISIONS.md`, Section 4.
 
+## Second amendment of 8 December 2026: raw upload of a local dataset (SD-118, UI-11)
+
+The group decided that the defense shows the pipeline ingesting the raw export of a seller and hashing it inside the pipeline (SD-118).
+
+- **Condition 5, data.** The viewer also takes the raw Seller Centre export of `ato` or `joenel` on its "Seller upload" page (UI-11). The custodian guard asks for the dataset ID in the custodian's terminal before anything is written. The files go into `local/<id>/raw/` of the demo data folder, which has its own key, and Stage 1 hashes every buyer. The page shows the report and hash prefixes only. The synthetic build box still takes no file.
+- **Condition 8, machine.** An upload runs on the custodian laptop only, with the network off.
+- **Condition 1, scope.** Still met: `src/clvpipe/demo/`, `tests/demo/` and these documents. `clvpipe.core`, including the guard, does not change.
+
+Initials: `docs/stages/demo/DECISIONS.md`, Section 5.
+
 ## SD-116 amendment (applied by its owner, Ayes, in `d221125`)
 
 In SD-116 (`docs/stages/stage1/DECISIONS.md`, Section 18, branch `docs/c1-ato-at-defense`), replace "and no viewer or other interface is built for the day" with:

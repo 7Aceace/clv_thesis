@@ -115,7 +115,7 @@ def test_ui_10_extract_goes_to_the_demo_folder_only(built, monkeypatch, where) -
     }[where]
     if where in {"local", "secrets"}:
         target.mkdir(parents=True, exist_ok=True)
-    if where == "holds":
+    if where == "holds":  # content and no demo marker, as the real data folder has
         (target / "local").mkdir(parents=True, exist_ok=True)
     with pytest.raises(source.DemoRefused):
         local.write_extract("synthetic", target)
