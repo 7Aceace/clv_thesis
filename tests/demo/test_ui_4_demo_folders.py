@@ -1,6 +1,6 @@
-"""UI-4: the demo uses its own data and secrets folders, never the defaults or a local folder.
+"""UI-4: the demo uses its own data and secrets folders, never the defaults or a real folder.
 
-Basis: UI-4; REAL_DATA_PROTOCOL Section 1; 3.3.3.
+Basis: UI-4; UI-11; REAL_DATA_PROTOCOL Section 1; 3.3.3.
 """
 
 from __future__ import annotations
@@ -31,7 +31,23 @@ def test_ui_4_default_data_folder_refused(data_dirs, tmp_path, monkeypatch) -> N
         source.demo_folders()
 
 
-def test_ui_4_data_folder_with_local_refused(data_dirs) -> None:
-    (data_dirs.data / "local").mkdir()
-    with pytest.raises(source.DemoRefused, match="holds a local folder"):
+def test_ui_4_data_folder_without_local_is_marked(data_dirs) -> None:
+    (data_dirs.data / "public" / "cdnow").mkdir(parents=True)  # the CDNOW copy comes first
+    source.demo_folders()
+    assert (data_dirs.data / source.DEMO_MARKER).is_file()
+
+
+def test_ui_4_unmarked_folder_with_local_refused(data_dirs) -> None:
+    """The custodian's real data folder, under any name, has content and no marker (UI-11)."""
+    (data_dirs.data / "local" / "ato").mkdir(parents=True)
+    with pytest.raises(source.DemoRefused, match="holds local/ and has no .clvpipe-demo marker"):
         source.demo_folders()
+    assert not (data_dirs.data / source.DEMO_MARKER).exists()
+
+
+def test_ui_4_marked_folder_may_hold_local(data_dirs) -> None:
+    """An upload writes local/<id>/ inside the demo folder (UI-11, SD-118)."""
+    source.demo_folders()
+    (data_dirs.data / "local" / "ato" / "raw").mkdir(parents=True)
+    data, _secrets = source.demo_folders()
+    assert data == data_dirs.data.resolve()

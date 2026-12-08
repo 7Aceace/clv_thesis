@@ -36,6 +36,7 @@ ALLOWED = (DATASET_ID, GATE_ID)
 ALLOWED_ROLES = {DATASET_ID: "synthetic", GATE_ID: "gate"}
 DEFAULT_BUILD_SEED = 7
 ALLOW_DIRTY_ENV = "CLV_DEMO_ALLOW_DIRTY"
+DEMO_MARKER = ".clvpipe-demo"
 BUILDER_PATH = ("tests", "synthetic", "shopee_like.py")
 BUILDER_MODULE = "clvpipe_demo_shopee_like"
 GATE_REFUSED_PREFIX = "CDNOW gate refused: "
@@ -92,18 +93,39 @@ def demo_folders() -> tuple[Path, Path]:
     """Return the demo's data and secrets folders, or refuse.
 
     Both must be set, and neither may be the default `~/thesis-data` or `~/thesis-secrets`. The
-    data folder must not hold a `local` folder; the check looks for the name only and opens
-    nothing inside it.
+    data folder must carry the `.clvpipe-demo` marker, or hold no `local/` folder, in which case
+    it gets the marker. So the viewer never writes into the custodian's real data folder, under
+    any name, where the recorded runs live; a seller upload (UI-11) writes into `local/` of the
+    marked demo folder only.
 
-    Basis: UI-4; REAL_DATA_PROTOCOL Section 1; 3.3.3.
+    Basis: UI-4; UI-11; SD-118; REAL_DATA_PROTOCOL Section 1; 3.3.3.
     """
     data = _own_folder("CLV_DATA_DIR", "thesis-data")
     secrets = _own_folder("CLV_SECRETS_DIR", "thesis-secrets")
     paths.data_dir()  # exists and lies outside the repository
     paths.secrets_dir()
-    if (data / "local").exists():
-        raise DemoRefused("The demo data folder holds a local folder. Use a folder without one.")
+    claim_demo_folder(data)
     return data, secrets
+
+
+def claim_demo_folder(folder: Path) -> None:
+    """Accept a folder that carries the demo marker; refuse an unmarked one that holds `local/`.
+
+    An unmarked folder without `local/` gets the marker. An unmarked folder with `local/` looks
+    like the custodian's real data folder, whatever its name, so the viewer refuses it before an
+    upload could write next to the recorded runs.
+
+    Basis: UI-4; UI-11; SD-118.
+    """
+    marker = folder / DEMO_MARKER
+    if marker.is_file():
+        return
+    if (folder / "local").exists():
+        raise DemoRefused(
+            f"This data folder holds local/ and has no {DEMO_MARKER} marker, like the"
+            " custodian's real data folder. Use the demo's own folder."
+        )
+    marker.write_text("clvpipe demo data folder; never the custodian's real data folder\n")
 
 
 def newest_report() -> dict[str, object] | None:
