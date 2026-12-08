@@ -21,7 +21,7 @@ Every claim points to a test or a report. Nothing is claimed that a test does no
 | 4 | Andre | 4 | The CDNOW gate; live run | Gate table |
 | 5 | Andre | 3 | Fits, forecasts, baselines | Stage 2 report |
 | 6 | Ayes | 3 | Selection, freeze, the sealed holdout, reporting accuracy | Freeze record; Stage 2 report |
-| 7 | Ecie | 2 | `ato` results as SD-116 and the NDA allow | Totals copied by hand from the recorded run on `backend-lock`. Ayes runs `stage1 report --dataset ato` and `stage1 check --dataset ato` on the custodian laptop only if the panel asks to see the source. If no recorded run succeeded, part 7 is dropped |
+| 7 | Ecie | 2 | `ato` results as SD-116, SD-117, SD-118 and the NDA allow | Totals copied by hand from the recorded run on `backend-lock`. On the custodian laptop, Ayes uploads the raw `ato` export in the viewer's Seller upload page and Stage 1 hashes it live (SD-118; the demo folder's own key, so the recorded run is not touched), then the Seller results page shows the customers by hash prefix (SD-117). Ayes runs `stage1 report --dataset ato` and `stage1 check --dataset ato` only if the panel asks to see the source. If no recorded run succeeded, the hand-copied totals are dropped; the live upload still shows the method |
 | 8 | Ayes | 2 | Remaining 50 percent and timeline | Timeline v3, Section 6 |
 | Q&A | All | | Section 5 | |
 
@@ -65,9 +65,9 @@ $env:CLV_DATA_DIR = "$HOME\clv-demo-data"; $env:CLV_SECRETS_DIR = "$HOME\clv-dem
 python -m clvpipe.demo                                      # http://127.0.0.1:8501
 ```
 
-The viewer shows the synthetic Stage 1 report built before the day. It is labelled as a demo viewer, not the Stage 4 dashboard and not Figure 3.8. It never runs on the custodian laptop.
+The viewer shows the synthetic Stage 1 report built before the day. It is labelled as a demo viewer, not the Stage 4 dashboard and not Figure 3.8. For part 7 it also runs on the custodian laptop, network off, with its own demo data folder: the Seller upload page takes the raw `ato` export after the custodian guard and hashes it live (SD-118), and the Seller results page shows customers by hash prefix only (SD-117).
 
-**Fallback.** If anything fails live, open the saved reports from the USB copy (HANDOVER_PROTOCOL Section 6) and continue. Do not debug in front of the panel. Do not open any file under `~/thesis-data/local/` on the projector.
+**Fallback.** If anything fails live, open the saved reports from the USB copy (HANDOVER_PROTOCOL Section 6) and continue. Do not debug in front of the panel. Do not open any file under `~/thesis-data/local/` on the projector; the raw export is chosen in the Seller upload page's file dialog, from a copy outside `~/thesis-data`, and never opened on screen (SD-118). If the upload fails, show the Seller results page of the recorded run's extract instead.
 
 **Before the day.** On Saturday 12 December, time every command on the demo laptop. If Online Retail II Stage 1 takes more than two minutes, show the saved report and run only the gate live.
 
@@ -121,6 +121,6 @@ The viewer shows the synthetic Stage 1 report built before the day. It is labell
 
 1. No code changes after Friday 11 December, 18:00, and no pipeline changes after Wednesday 9 December, 18:00, except the N5 exception of Timeline v3, Section 2. Nothing changes after the hard stop.
 2. Demo laptop on battery and charger, network off, notifications off.
-3. Public data only on screen. `ato` figures only as copied by hand from the recorded run and as the NDA allows, or live from the custodian laptop as SD-116 allows (initialled by all three on 7 December 2026; part 7 of the run sheet).
+3. Public data only on screen, except part 7. `ato` figures as copied by hand from the recorded run and as the NDA allows, or live from the custodian laptop as SD-116, SD-117 and SD-118 allow (initialled by all three on 7 and 8 December 2026): the totals, the customers by 12-character hash prefix, and a raw export uploaded and hashed live in the viewer. No raw row, username, name, phone, address or order ID reaches the screen.
 4. Andre answers first on technical questions; anyone may add.
 5. Write down every panel comment the same day and log it in the conflict register by the day after the defense.

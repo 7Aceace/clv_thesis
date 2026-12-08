@@ -129,7 +129,7 @@ In this order, and only as far as the checkpoints require:
 1. The build button of the demo viewer (show a demo run built beforehand).
 2. The demo viewer itself (the demo script and its fallback stay).
 3. The Pakistan row of the validation table (S1.8b is on `main`, but its runs are a Should).
-4. C2, the `ato` Stage 2 run (show `ato` Stage 1 totals only, and make no claim about Philippine sellers from Stage 2). If no recorded `ato` Stage 1 run succeeds by Friday 11 December, 21:00, part 7 drops `ato` as well; the dry-run figures never go in the deck (SD-116).
+4. C2, the `ato` Stage 2 run (show `ato` Stage 1 totals, the customers by hash prefix (SD-117) and the raw export uploaded and hashed live in the viewer (SD-118), and make no claim about Philippine sellers from Stage 2). If no recorded `ato` Stage 1 run succeeds by Friday 11 December, 21:00, part 7 drops the recorded `ato` figures but keeps the live upload, which shows the method only; the dry-run and live-upload figures never go in the deck (SD-116, SD-118).
 5. S2.4b reporting-origin accuracy (show selection-origin accuracy and the freeze record, and say that the sealed holdout opens after the defense).
 
 S2.5 (seasonality gap, Should) and S2.6 (deployment refit, Could) stay after the defense. The extra week goes to review time, recorded runs and rehearsal, not to new scope.
