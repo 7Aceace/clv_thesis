@@ -2,7 +2,7 @@
 
 Stage: 2   Driver: Ayes   Reviewer: Andre   Branch: see the pull request   PR: from this branch   Tag: none
 
-Status: proposed. Ayes initials T1 to T11 and H-23, and Ecie confirms them as they read at `5a59318` (her row filled in by Ayes at her request). T5, T7, T11 and H-23 changed after that, in answer to Andre's re-reviews; Andre and Ecie confirm the new text in the pull request (`DECISIONS.md`, section "The Stage 2 defense tables").
+Status: proposed. Ayes initials T1 to T11 and H-23, and Ecie confirms them as they read at `de04103` (her row filled in by Ayes at her request). T5 gained one sentence after that, in answer to Andre's re-review; Andre confirms T1 to T11 and H-23, and Ecie that sentence, in the pull request (`DECISIONS.md`, section "The Stage 2 defense tables").
 
 ## What changed, in plain words
 
