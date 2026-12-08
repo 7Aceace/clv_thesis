@@ -262,6 +262,8 @@ BEGIN
     SELECT CASE
         WHEN EXISTS (SELECT 1 FROM model_fit WHERE fit_id = NEW.fit_id AND label = 'gate')
         THEN RAISE(ABORT, 'model_fit: the fits of the gate are append-only')
+        WHEN EXISTS (SELECT 1 FROM model_fit WHERE fit_id = NEW.fit_id)
+        THEN RAISE(ABORT, 'model_fit is append-only (T5)')
         WHEN NEW.label = 'gate' AND (SELECT role FROM dataset) IS NOT 'gate'
         THEN RAISE(ABORT, 'model_fit: label gate is allowed only in the gate dataset')
         WHEN NEW.label = 'deployment_unvalidated' AND NOT EXISTS (SELECT 1 FROM freeze)
@@ -278,10 +280,14 @@ END;
 
 CREATE TRIGGER model_param_new_row
 BEFORE INSERT ON model_param
-WHEN EXISTS (SELECT 1 FROM model_param p JOIN model_fit f ON f.fit_id = p.fit_id
-             WHERE p.fit_id = NEW.fit_id AND p.param = NEW.param AND f.label = 'gate')
+WHEN EXISTS (SELECT 1 FROM model_param
+             WHERE fit_id = NEW.fit_id AND param = NEW.param)
 BEGIN
-    SELECT RAISE(ABORT, 'model_param: the fits of the gate are append-only');
+    SELECT CASE
+        WHEN EXISTS (SELECT 1 FROM model_fit WHERE fit_id = NEW.fit_id AND label = 'gate')
+        THEN RAISE(ABORT, 'model_param: the fits of the gate are append-only')
+        ELSE RAISE(ABORT, 'model_param is append-only (T5)')
+    END;
 END;
 
 CREATE TRIGGER gate_check_new_row
@@ -446,6 +452,10 @@ BEGIN
                                        WHERE fit_id = json_extract(j.value, '$.fit_id')
                                          AND label = 'research' AND split_id = NEW.selected_on))
         THEN RAISE(ABORT, 'freeze: every candidate must be a research fit on the split named in selected_on (T7)')
+        WHEN (SELECT count(*) FROM json_each(NEW.evidence, '$.candidates'))
+          <> (SELECT count(DISTINCT m.model) FROM json_each(NEW.evidence, '$.candidates') j
+              JOIN model_fit m ON m.fit_id = json_extract(j.value, '$.fit_id'))
+        THEN RAISE(ABORT, 'freeze: each candidate must be a different model (T7)')
         WHEN NEW.selected_fit_id IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM json_each(NEW.evidence, '$.candidates') j
                          WHERE json_extract(j.value, '$.fit_id') = NEW.selected_fit_id)
@@ -529,6 +539,166 @@ CREATE TRIGGER freeze_choice_no_delete
 BEFORE DELETE ON freeze_choice
 BEGIN
     SELECT RAISE(ABORT, 'freeze_choice: the row cannot be deleted');
+END;
+
+-- The tables of a run are append-only (T5): a rerun adds rows under its own run_id, so no row
+-- is edited, deleted or replaced, and a check made on insert still holds later (T6, T2.16).
+-- INSERT OR REPLACE passes the edit and delete triggers, so the first trigger of each table
+-- refuses a row that would take the place of another. customer_full_features stays open: an
+-- S2.6 rerun replaces it, and its zero rule covers updates (T9).
+
+CREATE TRIGGER model_fit_no_update
+BEFORE UPDATE ON model_fit
+WHEN OLD.label <> 'gate' AND NEW.label <> 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'model_fit is append-only (T5)');
+END;
+
+CREATE TRIGGER model_fit_no_delete
+BEFORE DELETE ON model_fit
+WHEN OLD.label <> 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'model_fit is append-only (T5)');
+END;
+
+CREATE TRIGGER model_param_no_update
+BEFORE UPDATE ON model_param
+WHEN NOT EXISTS (SELECT 1 FROM model_fit
+                 WHERE fit_id IN (OLD.fit_id, NEW.fit_id) AND label = 'gate')
+BEGIN
+    SELECT RAISE(ABORT, 'model_param is append-only (T5)');
+END;
+
+CREATE TRIGGER model_param_no_delete
+BEFORE DELETE ON model_param
+WHEN NOT EXISTS (SELECT 1 FROM model_fit WHERE fit_id = OLD.fit_id AND label = 'gate')
+BEGIN
+    SELECT RAISE(ABORT, 'model_param is append-only (T5)');
+END;
+
+CREATE TRIGGER validation_metric_new_row
+BEFORE INSERT ON validation_metric
+WHEN EXISTS (SELECT 1 FROM validation_metric
+             WHERE metric_id = NEW.metric_id
+                OR (run_id = NEW.run_id AND split_id = NEW.split_id AND predictor = NEW.predictor))
+BEGIN
+    SELECT RAISE(ABORT, 'validation_metric is append-only (T5)');
+END;
+
+CREATE TRIGGER validation_metric_no_update
+BEFORE UPDATE ON validation_metric
+BEGIN
+    SELECT RAISE(ABORT, 'validation_metric is append-only (T5)');
+END;
+
+CREATE TRIGGER validation_metric_no_delete
+BEFORE DELETE ON validation_metric
+BEGIN
+    SELECT RAISE(ABORT, 'validation_metric is append-only (T5)');
+END;
+
+CREATE TRIGGER classification_metric_new_row
+BEFORE INSERT ON classification_metric
+WHEN EXISTS (SELECT 1 FROM classification_metric
+             WHERE metric_id = NEW.metric_id
+                OR (run_id = NEW.run_id AND split_id = NEW.split_id AND predictor = NEW.predictor))
+BEGIN
+    SELECT RAISE(ABORT, 'classification_metric is append-only (T5)');
+END;
+
+CREATE TRIGGER classification_metric_no_update
+BEFORE UPDATE ON classification_metric
+BEGIN
+    SELECT RAISE(ABORT, 'classification_metric is append-only (T5)');
+END;
+
+CREATE TRIGGER classification_metric_no_delete
+BEFORE DELETE ON classification_metric
+BEGIN
+    SELECT RAISE(ABORT, 'classification_metric is append-only (T5)');
+END;
+
+CREATE TRIGGER forecast_new_row
+BEFORE INSERT ON forecast
+WHEN EXISTS (SELECT 1 FROM forecast
+             WHERE forecast_id = NEW.forecast_id
+                OR (fit_id = NEW.fit_id AND customer_key = NEW.customer_key
+                    AND horizon = NEW.horizon))
+BEGIN
+    SELECT RAISE(ABORT, 'forecast is append-only (T5)');
+END;
+
+CREATE TRIGGER forecast_no_update
+BEFORE UPDATE ON forecast
+BEGIN
+    SELECT RAISE(ABORT, 'forecast is append-only (T5)');
+END;
+
+CREATE TRIGGER forecast_no_delete
+BEFORE DELETE ON forecast
+BEGIN
+    SELECT RAISE(ABORT, 'forecast is append-only (T5)');
+END;
+
+CREATE TRIGGER independence_check_new_row
+BEFORE INSERT ON independence_check
+WHEN EXISTS (SELECT 1 FROM independence_check
+             WHERE check_id = NEW.check_id
+                OR (run_id = NEW.run_id AND split_id = NEW.split_id))
+BEGIN
+    SELECT RAISE(ABORT, 'independence_check is append-only (T5)');
+END;
+
+CREATE TRIGGER independence_check_no_update
+BEFORE UPDATE ON independence_check
+BEGIN
+    SELECT RAISE(ABORT, 'independence_check is append-only (T5)');
+END;
+
+CREATE TRIGGER independence_check_no_delete
+BEFORE DELETE ON independence_check
+BEGIN
+    SELECT RAISE(ABORT, 'independence_check is append-only (T5)');
+END;
+
+CREATE TRIGGER model_trigger_new_row
+BEFORE INSERT ON model_trigger
+WHEN EXISTS (SELECT 1 FROM model_trigger
+             WHERE (run_id = NEW.run_id AND model = NEW.model))
+BEGIN
+    SELECT RAISE(ABORT, 'model_trigger is append-only (T5)');
+END;
+
+CREATE TRIGGER model_trigger_no_update
+BEFORE UPDATE ON model_trigger
+BEGIN
+    SELECT RAISE(ABORT, 'model_trigger is append-only (T5)');
+END;
+
+CREATE TRIGGER model_trigger_no_delete
+BEFORE DELETE ON model_trigger
+BEGIN
+    SELECT RAISE(ABORT, 'model_trigger is append-only (T5)');
+END;
+
+CREATE TRIGGER seasonality_gap_new_row
+BEFORE INSERT ON seasonality_gap
+WHEN EXISTS (SELECT 1 FROM seasonality_gap
+             WHERE (run_id = NEW.run_id AND split_id = NEW.split_id AND month = NEW.month))
+BEGIN
+    SELECT RAISE(ABORT, 'seasonality_gap is append-only (T5)');
+END;
+
+CREATE TRIGGER seasonality_gap_no_update
+BEFORE UPDATE ON seasonality_gap
+BEGIN
+    SELECT RAISE(ABORT, 'seasonality_gap is append-only (T5)');
+END;
+
+CREATE TRIGGER seasonality_gap_no_delete
+BEFORE DELETE ON seasonality_gap
+BEGIN
+    SELECT RAISE(ABORT, 'seasonality_gap is append-only (T5)');
 END;
 
 -- Rows that wait for the freeze. A reporting-origin metric of a long-tier or short-tier dataset

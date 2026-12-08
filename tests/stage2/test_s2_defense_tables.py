@@ -508,7 +508,7 @@ def test_model_trigger_enabled_follows_the_strict_threshold(long_main: Main) -> 
     params = (long_main.run_id, long_main.dataset_id)
     _refused(long_main, sql, (*params, 0.40, 1), "CHECK constraint failed")
     long_main.conn.execute(sql, (*params, 0.41, 1))
-    _refused(long_main, sql, (*params, 0.41, 1), "UNIQUE constraint failed")
+    _refused(long_main, sql, (*params, 0.41, 1), "append-only")
 
 
 @pytest.mark.parametrize(
@@ -537,7 +537,7 @@ def test_independence_check_accepts_a_result_or_a_reason_once_per_split(long_mai
     run_id = long_main.run_id
     long_main.conn.execute(sql, ("selection", 50, 0.6, 0.4, 0.75, 0, None, run_id))
     long_main.conn.execute(sql, ("reporting", 1, None, None, None, None, "one customer", run_id))
-    _refused(long_main, sql, ("selection", 50, 0.1, 0.0, 0.2, 1, None, run_id), "UNIQUE")
+    _refused(long_main, sql, ("selection", 50, 0.1, 0.0, 0.2, 1, None, run_id), "append-only")
 
 
 # The S2.3 tables (T4, T5)
@@ -596,7 +596,7 @@ def test_forecast_spend_needs_its_gamma_gamma_fit(long_main: Main) -> None:
     _refused(long_main, sql, (fit_id, None, KEY, long_main.run_id), "CHECK")
     spend = long_main.fit(model="gamma_gamma")
     long_main.conn.execute(sql, (fit_id, spend, KEY, long_main.run_id))
-    _refused(long_main, sql, (fit_id, spend, KEY, long_main.run_id), "UNIQUE")
+    _refused(long_main, sql, (fit_id, spend, KEY, long_main.run_id), "append-only")
 
 
 def test_model_param_takes_mcmc_diagnostics(long_main: Main) -> None:
@@ -613,3 +613,117 @@ def test_model_param_takes_mcmc_diagnostics(long_main: Main) -> None:
         (fit_id, long_main.run_id),
         "CHECK",
     )
+
+
+# The tables of a run are append-only (T5), so the rules checked on insert still hold
+
+
+def _one_row_in_each_run_table(main: Main) -> None:
+    """Write one row in each table of a run, after a freeze of a long-tier dataset."""
+    run_id = main.run_id
+    fit_id = main.fit()
+    main.freeze(fit_id)
+    main.conn.execute(
+        "INSERT INTO model_param (fit_id, param, estimate, run_id) VALUES (?, 'r', 0.5, ?)",
+        (fit_id, run_id),
+    )
+    main.conn.execute(METRIC_SQL, ("selection", "bg_nbd", fit_id, 0.5, 0.8, run_id))
+    main.conn.execute(CLASS_SQL, ("selection", fit_id, run_id))
+    main.conn.execute(
+        FORECAST_SQL, (fit_id, "selection", KEY, "validated_calibration", "holdout", run_id)
+    )
+    main.conn.execute(
+        "INSERT INTO independence_check (split_id, n_customers, pearson_r, ci_low, ci_high,"
+        " passed, reason, run_id) VALUES ('selection', 50, 0.1, 0.0, 0.2, 1, NULL, ?)",
+        (run_id,),
+    )
+    main.conn.execute(
+        "INSERT INTO model_trigger (run_id, dataset_id, model, share_x0, threshold, enabled)"
+        " VALUES (?, ?, 'mbg_nbd', 0.5, 0.4, 1)",
+        (run_id, main.dataset_id),
+    )
+    main.conn.execute(
+        "INSERT INTO seasonality_gap (split_id, month, fit_id, actual, expected, ratio, gap,"
+        " run_id) VALUES ('reporting', 'all', ?, 22, 20.0, 1.1, NULL, ?)",
+        (fit_id, run_id),
+    )
+
+
+def test_t5_run_tables_cannot_be_edited_deleted_or_replaced(long_main: Main) -> None:
+    _one_row_in_each_run_table(long_main)
+    changes = {
+        "model_fit": "converged = 0",
+        "model_param": "estimate = 0.0",
+        "validation_metric": "mae = 9.0, rmse = 9.0",
+        "classification_metric": "tp = tp",
+        "forecast": "expected_txn = 0.0",
+        "independence_check": "passed = 0",
+        "model_trigger": "share_x0 = share_x0",
+        "seasonality_gap": "actual = actual",
+    }
+    conn = long_main.conn
+    for table, change in changes.items():
+        before = conn.execute(f"SELECT * FROM {table}").fetchall()  # noqa: S608
+        assert before, table
+        for sql in (
+            f"UPDATE {table} SET {change}",  # noqa: S608
+            f"DELETE FROM {table}",  # noqa: S608
+            f"INSERT OR REPLACE INTO {table} SELECT * FROM {table}",  # noqa: S608
+        ):
+            with pytest.raises(sqlite3.IntegrityError, match=f"{table} is append-only"):
+                conn.execute(sql)
+        assert conn.execute(f"SELECT * FROM {table}").fetchall() == before  # noqa: S608
+
+
+def test_t6_and_t2_24_cannot_be_reached_by_an_update(long_main: Main) -> None:
+    research = long_main.fit()
+    long_main.conn.execute(
+        METRIC_SQL, ("selection", "bg_nbd", research, 0.5, 0.8, long_main.run_id)
+    )
+    long_main.conn.execute(CLASS_SQL, ("selection", research, long_main.run_id))
+    for sql in (
+        "UPDATE validation_metric SET split_id = 'reporting'",
+        "UPDATE classification_metric SET split_id = 'reporting'",
+        "UPDATE model_fit SET label = 'deployment_unvalidated', split_id = 'full'",
+    ):
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            long_main.conn.execute(sql)
+    assert long_main.conn.execute(
+        "SELECT count(*) FROM validation_metric WHERE split_id = 'reporting'"
+    ).fetchone() == (0,)
+
+
+def test_t11_the_evidence_of_a_choice_cannot_change(short_main: Main) -> None:
+    ids = _frozen_short_tier(short_main)
+    _choose(short_main, "bg_nbd", ids["a"], ids["a_metric"])
+    replace_sql = (
+        "INSERT OR REPLACE INTO validation_metric (metric_id, split_id, predictor, fit_id, mae,"
+        " rmse, n_scored, n_new_excluded, run_id)"
+        " VALUES (?, 'reporting', 'bg_nbd', ?, 9.0, 9.0, 10, 0, ?)"
+    )
+    conn = short_main.conn
+    for sql, params in (
+        (
+            "UPDATE validation_metric SET mae = 9.0, rmse = 9.0 WHERE metric_id = ?",
+            (ids["a_metric"],),
+        ),
+        (replace_sql, (ids["a_metric"], ids["a"], short_main.run_id)),
+        ("DELETE FROM validation_metric WHERE metric_id = ?", (ids["b_metric"],)),
+        ("UPDATE model_fit SET converged = 0 WHERE fit_id = ?", (ids["a"],)),
+        ("DELETE FROM model_fit WHERE fit_id = ?", (ids["c"],)),
+    ):
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            conn.execute(sql, params)
+    assert conn.execute(
+        "SELECT mae FROM validation_metric WHERE metric_id = ?", (ids["a_metric"],)
+    ).fetchone() == (0.5,)
+
+
+def test_t7_candidates_are_different_models(short_main: Main) -> None:
+    a = short_main.fit(split_id="reporting")
+    b = short_main.fit(split_id="reporting")
+    with pytest.raises(sqlite3.IntegrityError, match="different model"):
+        short_main.freeze(None, candidates=[a, b])
+    with pytest.raises(sqlite3.IntegrityError, match="different model"):
+        short_main.freeze(None, candidates=[a, a])
+    assert short_main.conn.execute("SELECT count(*) FROM freeze").fetchone() == (0,)

@@ -6,13 +6,13 @@ Status: proposed. Ayes initials T1 to T11 and H-23. T4, T6, T7, T11 and H-23 are
 
 ## What changed, in plain words
 
-`stage2.sql` now holds every table Stage 2 writes before the defense, not only the gate and fit tables. The database itself refuses the rows that would break a rule of the SPEC: a second or changed freeze row, a short-tier choice that does not follow the frozen rule, a reporting-origin score of a long-tier or short-tier dataset before the freeze, a deployment figure before the freeze, a deployment fit outside the frozen family, a forecast built from the wrong fit, and a fit marked converged without a log-likelihood. This is the single schema change that decision 10, G7 and R1 asked for, made before the backend lock of SC-1.
+`stage2.sql` now holds every table Stage 2 writes before the defense, not only the gate and fit tables. The database itself refuses the rows that would break a rule of the SPEC: a second or changed freeze row, a short-tier choice that does not follow the frozen rule, a reporting-origin score of a long-tier or short-tier dataset before the freeze, a deployment figure before the freeze, a deployment fit outside the frozen family, a forecast built from the wrong fit, and a fit marked converged without a log-likelihood. The tables of a run are append-only, so no update, delete or replacing insert can undo a rule checked on insert. This is the single schema change that decision 10, G7 and R1 asked for, made before the backend lock of SC-1.
 
 ## Files
 
 | File | Change | What it holds |
 |---|---|---|
-| `src/clvpipe/core/schema/stage2.sql` | Changed | Nine new tables, each with its `Basis:` line; two relaxed columns of `model_fit`, two new columns of `model_param`; the triggers of T4, T6, T7 and T11, and the SD-99 zero rule of T9 |
+| `src/clvpipe/core/schema/stage2.sql` | Changed | Nine new tables, each with its `Basis:` line; two relaxed columns of `model_fit`, two new columns of `model_param`; the triggers of T4 to T7 and T11, and the SD-99 zero rule of T9 |
 | `docs/stages/stage2/schema.sql` | Changed | The same text, checked by `test_s2_1c_schema_copy_is_identical` |
 | `tests/stage2/test_s2_defense_tables.py` | New | The rules of T1 to T11 and H-23 |
 | `tests/stage2/test_s2_1c_gate_rules.py` | Changed | A deployment fit in the CDNOW file is now refused by the freeze rule before its CHECK; `test_t2_24_deployment_fit_names_its_pass` checks that CHECK after a freeze |
@@ -26,7 +26,7 @@ The 30 rule tests of the first commit fail against the previous script (missing 
 
 - `pytest -q -m "not local_data"`: every test passes; the skips are the downloaded-file tests (CDNOW, Online Retail II, Pakistan).
 - `ruff format --check .`, `ruff check .` and `lint-imports` pass.
-- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a reporting metric of either tier before the freeze), the refusal half of T2.24 and the frozen family of a deployment fit, the source fit of a forecast (T4), R2, the short-tier choice of T11 (lowest MAE, the RMSE tie-break, written once), and the checks of T1 to T5 and T7 to T10. The tests added on 8 December fail against the script of `52280b1`.
+- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a reporting metric of either tier before the freeze), the refusal half of T2.24 and the frozen family of a deployment fit, the source fit of a forecast (T4), the append-only tables of a run (T5), R2, the short-tier choice of T11 (lowest MAE, the RMSE tie-break, written once), and the checks of T1 to T5 and T7 to T10. The tests added on 8 December fail against the script of `52280b1`.
 
 ## Decisions used
 
