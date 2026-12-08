@@ -583,3 +583,22 @@ Initials mean the member accepts SD-117. The group decided it together; Ayes ent
 | Ayes | Ayes | 8 Dec 2026 | none |
 | Andre | Andre, filled in by Ayes at Andre's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
+
+### 18.6 A raw export uploaded and hashed live (8 December 2026)
+
+The group decided on 8 December 2026 that the defense shows the pipeline ingesting the raw export of a seller and hashing it inside the pipeline, not only its results. SD-118 allows that for the demo viewer. It changes the clauses of SD-116 and SD-117 that keep raw data and the viewer apart ("nothing loads, cleans or rebuilds `ato` in front of the panel"; the viewer "never opens the raw export"); the rest of both stands.
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-118 | At the 50 percent defense the custodian may upload the raw Seller Centre export of a local dataset in the demo viewer's "Seller upload" page (UI-11) and run Stage 1 on it live, on the custodian laptop with the network off. The custodian starts the viewer from the plain terminal with `CLV_CUSTODIAN=1`; the custodian guard, unchanged, asks for the dataset ID in that terminal before anything is written. The files go into `local/<id>/raw/` of the demo's own data folder, never `~/thesis-data`, and Stage 1 hashes every buyer with that folder's own key, never the key in `~/thesis-secrets`. The screen shows the Stage 1 report and each customer's 12-character hash prefix (SD-117), never a raw row, username, name, phone, address, order ID or province. The recorded runs on `backend-lock`, their key and their sealed files are not touched, and the deck still quotes the recorded run (18.2). The demo folder and its key are deleted after the defense | The group needs to show that the method itself turns a raw seller export into hashed customers (3.2.1, 3.2.12), which a recorded run alone cannot show. The guard's four conditions keep the upload with the custodian at the custodian laptop. A separate folder and key keep a live run from replacing the recorded files on the eve of the defense; its counts match the recorded run when the files are the same, which the panel can check | SD-116; SD-117; FX-1 condition 5 and 8, UI-3, UI-4 and UI-11 (`docs/stages/demo/`); the Defense Kit v3, Section 3 and Section 6, rule 3 (pull request 40) | Closed |
+
+### 18.7 Sign-off for SD-118
+
+Initials mean the member accepts SD-118. The group decided it together; Ayes entered the other two rows at their request.
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 8 Dec 2026 | none |
+| Andre | Andre, filled in by Ayes at Andre's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
+
