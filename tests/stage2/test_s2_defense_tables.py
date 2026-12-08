@@ -195,7 +195,22 @@ def test_short_tier_freeze_is_flagged_same_data(short_main: Main) -> None:
     assert db.has_freeze(short_main.conn)
 
 
-# Rows that wait for the freeze (T2.17, T2.24, SPEC 4.7, R2)
+def test_t7_short_tier_freeze_names_a_fit_on_the_reporting_split(short_main: Main) -> None:
+    fit_id = short_main.fit(split_id="reporting")
+    short_main.freeze(fit_id)
+    assert short_main.conn.execute(
+        "SELECT selected_on, selected_model, selected_fit_id FROM freeze"
+    ).fetchone() == ("reporting", "bg_nbd", fit_id)
+
+
+def test_t7_short_tier_freeze_refuses_a_fit_on_the_selection_split(short_main: Main) -> None:
+    fit_id = short_main.fit(split_id="selection")
+    with pytest.raises(sqlite3.IntegrityError, match="on the split named in selected_on"):
+        short_main.freeze(fit_id)
+    assert short_main.conn.execute("SELECT count(*) FROM freeze").fetchone() == (0,)
+
+
+# Rows that wait for the freeze (T2.17, Rule S, T2.24, SPEC 4.7, R2)
 
 
 def test_t2_17_long_tier_reporting_metric_needs_the_freeze(long_main: Main) -> None:
@@ -217,6 +232,17 @@ def test_t2_17_long_tier_reporting_metric_needs_the_freeze(long_main: Main) -> N
         METRIC_SQL, ("reporting", "bg_nbd", reporting_fit, 0.5, 0.8, long_main.run_id)
     )
     long_main.conn.execute(CLASS_SQL, ("reporting", reporting_fit, long_main.run_id))
+
+
+def test_t2_17_short_tier_reporting_metric_needs_the_freeze(short_main: Main) -> None:
+    reporting_fit = short_main.fit(split_id="reporting")
+    metric = ("reporting", "bg_nbd", reporting_fit, 0.5, 0.8, short_main.run_id)
+    _refused(short_main, METRIC_SQL, metric, "Rule S")
+    _refused(short_main, CLASS_SQL, ("reporting", reporting_fit, short_main.run_id), "Rule S")
+
+    short_main.freeze(None)  # the sealed reporting holdout opens only after the freeze
+    short_main.conn.execute(METRIC_SQL, metric)
+    short_main.conn.execute(CLASS_SQL, ("reporting", reporting_fit, short_main.run_id))
 
 
 def test_t2_24_deployment_fit_and_forecast_need_the_freeze(long_main: Main) -> None:

@@ -2,11 +2,11 @@
 
 Stage: 2   Driver: Ayes   Reviewer: Andre   Branch: see the pull request   PR: from this branch   Tag: none
 
-Status: accepted. T1 to T10 hold three sets of initials (7 December 2026; Andre's and Ecie's filled in by Ayes at their request, `DECISIONS.md`, section "The Stage 2 defense tables").
+Status: proposed. Ayes initials T1 to T10. T6 and T7 changed on 8 December 2026 after Andre's review, and Andre and Ecie confirm the new text in the pull request (`DECISIONS.md`, section "The Stage 2 defense tables").
 
 ## What changed, in plain words
 
-`stage2.sql` now holds every table Stage 2 writes before the defense, not only the gate and fit tables. The database itself refuses the rows that would break a rule of the SPEC: a second or changed freeze row, a reporting-origin score of a long-tier dataset before the freeze, a deployment figure before the freeze, and a fit marked converged without a log-likelihood. This is the single schema change that decision 10, G7 and R1 asked for, made before the backend lock of SC-1.
+`stage2.sql` now holds every table Stage 2 writes before the defense, not only the gate and fit tables. The database itself refuses the rows that would break a rule of the SPEC: a second or changed freeze row, a reporting-origin score of a long-tier or short-tier dataset before the freeze, a deployment figure before the freeze, and a fit marked converged without a log-likelihood. This is the single schema change that decision 10, G7 and R1 asked for, made before the backend lock of SC-1.
 
 ## Files
 
@@ -26,7 +26,7 @@ The 30 rule tests of the first commit fail against the previous script (missing 
 
 - `pytest -q -m "not local_data"`: every test passes; the skips are the downloaded-file tests (CDNOW, Online Retail II, Pakistan).
 - `ruff format --check .`, `ruff check .` and `lint-imports` pass.
-- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a long-tier reporting metric before the freeze), the refusal half of T2.24, R2, and the checks of T1 to T5 and T7 to T10.
+- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a reporting metric of either tier before the freeze), the refusal half of T2.24, R2, and the checks of T1 to T5 and T7 to T10.
 
 ## Decisions used
 
@@ -44,12 +44,12 @@ The 30 rule tests of the first commit fail against the previous script (missing 
 
 - T1: the MBG/NBD decision is kept in `model_trigger` as well as in the run configuration, because `run` stores only the configuration's hash (SPEC 4.3 step 3, SPEC 2).
 - T4 and T8: `forecast` adds `horizon` to the Table 3.12 key, and `seasonality_gap` adds `run_id`.
-- T7: `freeze` is not in Table 3.12 (C-25). The short-tier choice may be NULL until H-23 is settled.
+- T6: SPEC 4.5 names the long tier only. The trigger also holds back the short tier's reporting metrics until the freeze, as Rule S requires for every dataset with a sealed reporting holdout.
+- T7: `freeze` is not in Table 3.12 (C-25). The short-tier choice may be NULL until H-23 is settled; when it is named, its fit is on the reporting split, the split in `selected_on`.
 
 ## Questions for the group
 
-- H-23: does the short tier select before the freeze (SPEC 4.5) or freeze the candidates and the rule first? The schema accepts both; the answer decides T2.16, T2.17 and S2.4b.
-- T6: should the short tier's reporting metrics also wait for the freeze, as Rule S reads? The trigger follows SPEC 4.5 and covers the long tier only. Adding the short tier after the backend lock needs the exception of SC-1.
+- H-23: does the short tier select before the freeze (SPEC 4.5) or freeze the candidates and the rule first? The `freeze` columns accept both. Under T6 no short-tier reporting metric exists before the freeze, and `stage2.holdout` already refused the sealed holdout before it, so selecting first has no reporting evidence to select on. If the group freezes first, the freeze row cannot be changed afterwards, so it also decides where the mechanical choice is recorded. The answer decides T2.16, T2.17 and S2.4b.
 
 ## Next
 

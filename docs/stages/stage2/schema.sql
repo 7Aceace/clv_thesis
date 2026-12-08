@@ -144,7 +144,7 @@ CREATE TABLE forecast (
     UNIQUE (fit_id, customer_key, horizon)
 ) STRICT;
 
--- Basis: Table 3.12; SPEC 4.5; T2.13, T2.17; T5. A rerun adds rows.
+-- Basis: Table 3.12; SPEC 4.5; Rule S; T2.13, T2.17; T5, T6. A rerun adds rows.
 CREATE TABLE validation_metric (
     metric_id       INTEGER PRIMARY KEY,
     split_id        TEXT    NOT NULL CHECK (split_id IN ('selection', 'reporting')),
@@ -162,8 +162,8 @@ CREATE TABLE validation_metric (
     UNIQUE (run_id, split_id, predictor)
 ) STRICT;
 
--- Basis: Table 3.12; SPEC 4.5; D2.6; T2.17; T5. The hiatus row has months, a model row a
--- threshold.
+-- Basis: Table 3.12; SPEC 4.5; Rule S; D2.6; T2.17; T5, T6. The hiatus row has months, a
+-- model row a threshold.
 CREATE TABLE classification_metric (
     metric_id       INTEGER PRIMARY KEY,
     split_id        TEXT    NOT NULL CHECK (split_id IN ('selection', 'reporting')),
@@ -186,7 +186,9 @@ CREATE TABLE classification_metric (
     UNIQUE (run_id, split_id, predictor)
 ) STRICT;
 
--- Basis: SPEC 4.5; Rule S; T2.16; H-23; C-25; T7. One row per dataset, written once.
+-- Basis: SPEC 4.5; Rule S; T2.16; H-23; C-25; T7. One row per dataset, written once. The
+-- selected fit is on the split named in selected_on: selection for the long tier, reporting
+-- for the short tier.
 CREATE TABLE freeze (
     dataset_id         TEXT    PRIMARY KEY REFERENCES dataset (dataset_id),
     tier               TEXT    NOT NULL CHECK (tier IN ('long', 'short')),
@@ -420,7 +422,7 @@ BEGIN
                          WHERE fit_id = NEW.selected_fit_id AND label = 'research'
                            AND converged = 1 AND model = NEW.selected_model
                            AND split_id = NEW.selected_on)
-        THEN RAISE(ABORT, 'freeze: the selected fit must be a converged research fit of the selected model on the selection split')
+        THEN RAISE(ABORT, 'freeze: the selected fit must be a converged research fit of the selected model on the split named in selected_on (T7)')
         WHEN NOT EXISTS (SELECT 1 FROM run
                          WHERE run_id = NEW.run_id AND stage = 2 AND status = 'running'
                            AND git_dirty = 0 AND git_commit = NEW.git_commit)
@@ -440,23 +442,24 @@ BEGIN
     SELECT RAISE(ABORT, 'freeze: the row cannot be deleted');
 END;
 
--- Rows that wait for the freeze. A reporting-origin metric of a long-tier dataset (T2.17), a
--- deployment forecast (T2.24), a seasonality gap (SPEC 4.7) and the copy of customer_full (R2).
+-- Rows that wait for the freeze. A reporting-origin metric of a long-tier or short-tier dataset
+-- (T2.17; Rule S; T6), a deployment forecast (T2.24), a seasonality gap (SPEC 4.7) and the copy
+-- of customer_full (R2). Both tiers have a sealed reporting holdout, so Rule S covers both.
 
 CREATE TRIGGER validation_metric_reporting_after_freeze
 BEFORE INSERT ON validation_metric
-WHEN NEW.split_id = 'reporting' AND (SELECT tier FROM dataset) = 'long'
+WHEN NEW.split_id = 'reporting' AND (SELECT tier FROM dataset) IN ('long', 'short')
  AND NOT EXISTS (SELECT 1 FROM freeze)
 BEGIN
-    SELECT RAISE(ABORT, 'validation_metric: a long-tier reporting metric needs the freeze row (T2.17)');
+    SELECT RAISE(ABORT, 'validation_metric: a reporting metric needs the freeze row (T2.17, Rule S)');
 END;
 
 CREATE TRIGGER classification_metric_reporting_after_freeze
 BEFORE INSERT ON classification_metric
-WHEN NEW.split_id = 'reporting' AND (SELECT tier FROM dataset) = 'long'
+WHEN NEW.split_id = 'reporting' AND (SELECT tier FROM dataset) IN ('long', 'short')
  AND NOT EXISTS (SELECT 1 FROM freeze)
 BEGIN
-    SELECT RAISE(ABORT, 'classification_metric: a long-tier reporting metric needs the freeze row (T2.17)');
+    SELECT RAISE(ABORT, 'classification_metric: a reporting metric needs the freeze row (T2.17, Rule S)');
 END;
 
 CREATE TRIGGER forecast_deployment_after_freeze
