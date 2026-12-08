@@ -18,9 +18,11 @@ writes the same view of a recorded run into `extracts/<id>.json`, which the Sell
 reads.
 
 What reaches the screen is fixed in both: the Stage 1 report (counts, dates and hash prefixes,
-T1.26) and the columns in `CUSTOMER_COLUMNS`. No raw row is shown, and no username, name, phone,
-address, order ID or province exists in the main file to copy (SD-67, SD-68). The sealed file is
-never opened, so nothing from the holdout reaches the screen before the freeze (Rule S).
+T1.26) and the columns in `CUSTOMER_COLUMNS`. No raw row is shown. The main file does hold the
+order ID (`order_header.order_id`) and the province (`line_item.delivery_province`), but the
+customer rows are read from `customer_calib` only (`_customers`), which holds neither, and no
+username, name, phone or address reaches the main file (SD-67, SD-68). The sealed file is never
+opened, so nothing from the holdout reaches the screen before the freeze (Rule S).
 
 Basis: SD-118; SD-117 (12-character customer prefixes); UI-12; UI-11; UI-10; SD-14; D1.4;
 SD-16; T1.26; 3.3.3; Rule S.

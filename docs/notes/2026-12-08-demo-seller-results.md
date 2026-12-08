@@ -61,4 +61,6 @@ Ecie copied the code, tests, HANDOVER and this note from `feature/demo-ui-local`
 
 The real `ato` exports cover exactly 1 July 2020 to 20 November 2026, the range declared in `config/datasets/ato.yaml` (reported by Ecie, 8 December 2026), so the live upload is the monthly files from `Order.completed.20200701_20200731` to `Order.completed.20261101_20261120`, and `ato.yaml` stays as it is.
 
+Later on 8 December 2026, after Ayes's review of pull request 37 (item 2): the module docstring of `local.py` said no order ID or province exists in the main file. Both do (`order_header.order_id`, `line_item.delivery_province`); the outcome holds because the extract reads `customer_calib` only. The docstring now gives that reason. The page banner was already right: it speaks of the extract.
+
 Checks on 8 December 2026: `ruff format --check .` and `ruff check .` (ruff 0.17.6) pass. The coverage check was run by hand on 14 sets of file names. `pytest` and `lint-imports` were not run on Ecie's laptop, which has no project environment; CI is the first full run.
