@@ -20,7 +20,7 @@ Initials mean the member accepts the S2.1b deviation from the SPEC default in D2
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection. Andre reports it met at `f5f2df1`; awaiting Ecie |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection. Ecie confirms it met at `f5f2df1` (pull request 34, 8 Dec 2026) |
 | Ayes | Ayes | 4 Dec 2026 | none |
 | Andre | Andre | 4 Dec 2026 | Condition met in S2.2: `fit_map`, `fit_mle` and research use the shared start-selection rule |
 
@@ -44,7 +44,7 @@ This sign-off does not approve the S2.2 pull request for merge.
 |---|---|---|---|
 | Ayes | pending initials | | |
 | Andre | pending initials | | Previously initialled the research-only near-tie rule; the CDNOW T2.05 gate rerun on the shared gate/MLE rule remains outstanding |
-| Ecie | pending initials | | Condition: apply the same start-selection rule in `fit_map`, `fit_mle` and research; implemented in this PR, pending Ecie's review and initials |
+| Ecie | Ecie, filled in by Andre at Ecie's request (pull request 34) | 8 Dec 2026 | none |
 
 ## S2.1c: the CDNOW gate (3 December 2026)
 
