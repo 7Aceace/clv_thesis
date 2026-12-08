@@ -111,11 +111,11 @@ class Main(SimpleNamespace):
 
     def _evidence(self, fit_id: int) -> dict[str, object]:
         """Return one candidate of the evidence; a converged long-tier one names its metric."""
-        model, converged = self.conn.execute(
-            "SELECT model, converged FROM model_fit WHERE fit_id = ?", (fit_id,)
+        model, split_id, converged = self.conn.execute(
+            "SELECT model, split_id, converged FROM model_fit WHERE fit_id = ?", (fit_id,)
         ).fetchone()
         entry: dict[str, object] = {"fit_id": fit_id, "converged": converged}
-        if self.tier == "long" and converged == 1:
+        if self.tier == "long" and converged == 1 and split_id == "selection":
             found = self.conn.execute(
                 "SELECT metric_id, mae, rmse FROM validation_metric"
                 " WHERE fit_id = ? AND split_id = 'selection'",
@@ -210,7 +210,7 @@ def test_t2_16_freeze_row_cannot_be_changed_deleted_or_replaced(long_main: Main)
         ({"model": "pareto_nbd"}, {}, "converged research fit"),
         ({}, {"git_commit": OTHER_COMMIT}, "committed code"),
         ({}, {"tier": "short", "selected_on": "reporting", "flagged_same_data": 1}, "its tier"),
-        ({"split_id": "reporting"}, {"selected_on": "reporting"}, "CHECK constraint failed"),
+        ({"split_id": "reporting"}, {"selected_on": "reporting"}, "name its selection metric"),
         ({}, {"flagged_same_data": 1}, "CHECK constraint failed"),
         ({}, {"candidates": "other"}, "one of the candidates"),
     ],
@@ -252,6 +252,8 @@ def test_t7_short_tier_candidates_are_on_the_reporting_split(short_main: Main) -
         short_main.freeze(None, candidates=[candidate])
     with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
         short_main.freeze(None, candidates=[])
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+        short_main.freeze(None, candidates=[candidate], selected_on="selection")
     assert short_main.conn.execute("SELECT count(*) FROM freeze").fetchone() == (0,)
 
 
@@ -883,3 +885,47 @@ def test_h23_choice_needs_both_baselines_in_its_run(short_main: Main) -> None:
         _choose(short_main, "bg_nbd", a, metric)
     short_main.conn.execute(HIATUS_SQL, ("reporting", short_main.run_id))
     _choose(short_main, "bg_nbd", a, metric)
+
+
+# A model's metric is the score of its own fit (T5, T7, T11)
+
+
+def _metric(main: Main, table: str, split_id: str, predictor: str, fit_id: int) -> None:
+    if table == "validation_metric":
+        main.conn.execute(METRIC_SQL, (split_id, predictor, fit_id, 0.5, 0.8, main.run_id))
+    else:
+        sql = CLASS_SQL.replace("'bg_nbd'", "?")
+        main.conn.execute(sql, (split_id, predictor, fit_id, main.run_id))
+
+
+@pytest.mark.parametrize("table", ["validation_metric", "classification_metric"])
+def test_t5_metric_predictor_and_split_match_its_fit(long_main: Main, table: str) -> None:
+    long_main.freeze(long_main.fit())  # reporting metrics may follow the freeze (T6)
+    pareto = long_main.fit(model="pareto_nbd")
+    reporting_mbg = long_main.fit(model="mbg_nbd", split_id="reporting")
+    spend = long_main.fit(model="gamma_gamma")
+    for split_id, predictor, fit_id in [
+        ("selection", "mbg_nbd", pareto),  # a pareto_nbd fit scored under another model
+        ("selection", "mbg_nbd", reporting_mbg),  # a reporting fit scored at the selection origin
+        ("reporting", "pareto_nbd", pareto),  # a selection fit scored at the reporting origin
+        ("reporting", "mbg_nbd", spend),  # a Gamma-Gamma fit scored as a transaction model
+    ]:
+        with pytest.raises(sqlite3.IntegrityError, match="predictor must be the model of its fit"):
+            _metric(long_main, table, split_id, predictor, fit_id)
+    assert long_main.conn.execute(
+        f"SELECT count(*) FROM {table} WHERE fit_id IN (?, ?, ?)",  # noqa: S608
+        (pareto, reporting_mbg, spend),
+    ).fetchone() == (0,)
+    _metric(long_main, table, "selection", "pareto_nbd", pareto)
+    _metric(long_main, table, "reporting", "mbg_nbd", reporting_mbg)
+
+
+def test_t11_choice_cannot_rest_on_another_model_s_score(short_main: Main) -> None:
+    a = short_main.fit(split_id="reporting")
+    b = short_main.fit(split_id="reporting", model="pareto_nbd")
+    short_main.freeze(None, candidates=[a, b])
+    # Scoring fit a under pareto_nbd would let a borrow b's place in the comparison.
+    _refused(
+        short_main, METRIC_SQL, ("reporting", "pareto_nbd", a, 0.1, 0.2, short_main.run_id),
+        "predictor must be the model of its fit",
+    )  # fmt: skip

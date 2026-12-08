@@ -774,6 +774,30 @@ BEGIN
     SELECT RAISE(ABORT, 'forecast: a deployment forecast needs the freeze row (T2.24)');
 END;
 
+-- A model's metric is the score of its own fit: the predictor is the fit's model, and the fit
+-- is a research fit of the metric's split, so the selection rules of T7 and T11 compare the
+-- right scores (SPEC 4.4, 4.5; T5). AFTER, so the CHECKs report first.
+
+CREATE TRIGGER validation_metric_fit_matches
+AFTER INSERT ON validation_metric
+WHEN NEW.fit_id IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM model_fit
+                 WHERE fit_id = NEW.fit_id AND model = NEW.predictor
+                   AND split_id = NEW.split_id AND label = 'research')
+BEGIN
+    SELECT RAISE(ABORT, 'validation_metric: the predictor must be the model of its fit, a research fit of the same split (T5)');
+END;
+
+CREATE TRIGGER classification_metric_fit_matches
+AFTER INSERT ON classification_metric
+WHEN NEW.fit_id IS NOT NULL
+ AND NOT EXISTS (SELECT 1 FROM model_fit
+                 WHERE fit_id = NEW.fit_id AND model = NEW.predictor
+                   AND split_id = NEW.split_id AND label = 'research')
+BEGIN
+    SELECT RAISE(ABORT, 'classification_metric: the predictor must be the model of its fit, a research fit of the same split (T5)');
+END;
+
 -- A forecast comes from a transaction fit of its own split, a research fit for a validated
 -- forecast and a deployment fit for a deployment one; its spend comes from the Gamma-Gamma fit
 -- of the same split and label (SPEC 4.4, 4.8; T4). AFTER, so the CHECKs report first.

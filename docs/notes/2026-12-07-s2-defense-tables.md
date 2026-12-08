@@ -2,7 +2,7 @@
 
 Stage: 2   Driver: Ayes   Reviewer: Andre   Branch: see the pull request   PR: from this branch   Tag: none
 
-Status: proposed. Ayes initials T1 to T11 and H-23, and Ecie confirms them as they read at `5a59318` (her row filled in by Ayes at her request). T7, T11 and H-23 changed after that, in answer to Andre's re-review; Andre and Ecie confirm the new text in the pull request (`DECISIONS.md`, section "The Stage 2 defense tables").
+Status: proposed. Ayes initials T1 to T11 and H-23, and Ecie confirms them as they read at `5a59318` (her row filled in by Ayes at her request). T5, T7, T11 and H-23 changed after that, in answer to Andre's re-reviews; Andre and Ecie confirm the new text in the pull request (`DECISIONS.md`, section "The Stage 2 defense tables").
 
 ## What changed, in plain words
 
@@ -26,7 +26,7 @@ The 30 rule tests of the first commit fail against the previous script (missing 
 
 - `pytest -q -m "not local_data"`: every test passes; the skips are the downloaded-file tests (CDNOW, Online Retail II, Pakistan).
 - `ruff format --check .`, `ruff check .` and `lint-imports` pass.
-- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a reporting metric of either tier before the freeze), the refusal half of T2.24 and the frozen family of a deployment fit, the source fit of a forecast (T4), the append-only tables of a run (T5), the evidence of the freeze and the long-tier rule (T7), the commit and baselines of the short-tier choice (T11, H-23), R2, the short-tier choice of T11 (lowest MAE, the RMSE tie-break, written once), and the checks of T1 to T5 and T7 to T10. The tests added on 8 December fail against the script of `52280b1`.
+- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a reporting metric of either tier before the freeze), the refusal half of T2.24 and the frozen family of a deployment fit, the source fit of a forecast (T4), the append-only tables of a run and a metric that is the score of its own fit (T5), the evidence of the freeze and the long-tier rule (T7), the commit and baselines of the short-tier choice (T11, H-23), R2, the short-tier choice of T11 (lowest MAE, the RMSE tie-break, written once), and the checks of T1 to T5 and T7 to T10. The tests added on 8 December fail against the script of `52280b1`.
 
 ## Decisions used
 
