@@ -563,7 +563,7 @@ If the viewer is dropped under FX-1, condition 3 (not merged by the frontend loc
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 6 Dec 2026; amended text 7 Dec 2026 | none |
-| Andre | Andre (entered by Ecie at his request, Section 1, way 2) | 7 Dec 2026 | none |
+| Andre | Andre | 8 Dec 2026 | none |
 | Ecie | Ecie | 7 Dec 2026 | none |
 
 ### 18.4 Customer-level results, hashed (8 December 2026)
@@ -581,7 +581,7 @@ Initials mean the member accepts SD-117. The group decided it together; Ayes ent
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 8 Dec 2026 | none |
-| Andre | Andre, filled in by Ayes at Andre's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
+| Andre | Andre | 8 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
 
 ### 18.6 A raw export uploaded and hashed live (8 December 2026)
@@ -599,7 +599,7 @@ Initials mean the member accepts SD-118. The group decided it together; Ayes ent
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 8 Dec 2026 | none |
-| Andre | Andre, filled in by Ayes at Andre's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
+| Andre | Andre | 8 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
 
 ### 18.8 Three custodian laptops (8 December 2026)
@@ -617,5 +617,5 @@ Initials mean the member accepts SD-119. The group decided it together; Ayes ent
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 8 Dec 2026 | none |
-| Andre | Andre, filled in by Ayes at Andre's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
+| Andre | Andre | 8 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
