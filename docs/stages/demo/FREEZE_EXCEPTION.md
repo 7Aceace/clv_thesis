@@ -2,11 +2,13 @@
 
 Raised by: Ecie   Date: 2026-12-05, revised 2026-12-07 (twice)   Needed by: DEMO-UI, before any code merges; the frontend lock on Friday 11 December 2026, 18:00 (SC-1)
 
-Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and not yet merged.
+Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and merged. Conditions 5, 6 and 8 are amended on 8 December 2026 for seller data (below): **Accepted**, initialled by Ecie, Ayes and Andre pending (`DECISIONS.md`, Section 4). The question, the options and conditions 1 to 8 below are kept as initialled on 7 December 2026; where they say "synthetic-only" or "never runs on the custodian laptop", the amendment replaces them.
 
 ## Question
 
 May one member build a minimal, read-only, synthetic-only demo viewer for Stages 1 and 2 after the backend lock, and merge it by the frontend lock, so the panel can see the progress of the pipeline on screen?
+
+(As initialled on 7 December 2026. Since the amendment of 8 December 2026 the viewer also has seller pages, on a custodian laptop only; it is no longer synthetic-only.)
 
 ## Context
 
@@ -34,6 +36,8 @@ The dashboard of the thesis is Stage 4 increment S4.6, planned for 22 February t
 6. **Network.** The viewer starts with `python -m clvpipe.demo`, which binds Streamlit to `127.0.0.1` with `browser.gatherUsageStats` false, and the page refuses to render otherwise.
 7. **Review.** Andre reviews the pull request under `19_Workflow_Increment_Loop.pdf`, Sections 4 and 6, and every member can explain each file of `src/clvpipe/demo/` by the drills of Saturday 12 December (`23v3_Defense_Kit_Dec16`, Section 4).
 8. **Machine.** The viewer runs from a clean Git checkout of `defense-50` with `pip install -e .`, because a Stage 1 run refuses outside a checkout (`core.registry.git_state`). It never runs on the custodian laptop.
+
+Conditions 5, 6 and 8 above are the text initialled on 7 December 2026, kept as history. They read as amended on 8 December 2026, in the next section.
 
 ## Amendment of 8 December 2026: seller data (SD-117, SD-118, SD-119)
 
@@ -66,6 +70,8 @@ In SD-116 (`docs/stages/stage1/DECISIONS.md`, Section 18, branch `docs/c1-ato-at
 > and no viewer or other interface shows `ato`. The DEMO-UI viewer (FX-1, UI-1 to UI-9) shows synthetic data and the CDNOW gate table only, refuses `ato` and `joenel` by name, and never runs on the custodian laptop
 
 The amendment needs the initials of all three members in Section 18.3, with SD-116 itself. FX-1 and SD-116 are initialled together, or the viewer is dropped.
+
+This is the SD-116 text initialled on 7 December 2026, kept as history. For the seller pages, SD-117 to SD-119 (Sections 18.4 to 18.9, pull request 37) change it: the viewer may show `ato` and `joenel`, hashed, and may run on a custodian laptop, as the amendment of 8 December 2026 above says.
 
 ## Manuscript basis
 

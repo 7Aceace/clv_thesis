@@ -1,10 +1,10 @@
 # DEMO-UI handover
 
-Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). FX-1 is amended for seller data (SD-117 to SD-119), and UI-10 and UI-11 are added; their initials are in `DECISIONS.md` Section 4. This file fills in when the code pull request merges.
+Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). FX-1 is amended for seller data (SD-117 to SD-119), and UI-10 to UI-12 are added: Accepted, initialled by Ecie, Ayes and Andre pending (`DECISIONS.md` Section 4). This file fills in when the code pull request merges.
 
 ## 1. What it is
 
-A read-only, synthetic-only demo viewer of the Stage 1 report and the CDNOW gate table, for the 50 percent defense on Wed 16 or Thu 17 December 2026 (day to be confirmed). It merges by the frontend lock, Friday 11 December, 18:00, or is dropped (SC-1, FX-1). Not S4.6, not Figure 3.8 (`docs/stages/demo/DECISIONS.md`, UI-1).
+A read-only demo viewer for the 50 percent defense. The synthetic pages show the Stage 1 report and the CDNOW gate table on any member's laptop; on a custodian laptop only, the seller pages show a hashed extract or a live upload of `ato` or `joenel` (UI-10 to UI-12, SD-117 to SD-119). It is for the defense on Wed 16 or Thu 17 December 2026 (day to be confirmed). It merges by the frontend lock, Friday 11 December, 18:00, or is dropped (SC-1, FX-1). Not S4.6, not Figure 3.8 (`docs/stages/demo/DECISIONS.md`, UI-1).
 
 ## 2. Code map
 
@@ -17,7 +17,7 @@ A read-only, synthetic-only demo viewer of the Stage 1 report and the CDNOW gate
 
 ## 3. How to run
 
-Requirements: a clean Git checkout of `defense-50` installed with `pip install -e .` (a Stage 1 run refuses outside a checkout, `core.registry.git_state`); the CDNOW file in the demo folder for the gate panel; never the custodian laptop.
+Requirements: a clean Git checkout of `defense-50` installed with `pip install -e .` (a Stage 1 run refuses outside a checkout, `core.registry.git_state`); the CDNOW file in the demo folder for the gate panel. The seller pages run only on a custodian laptop (SD-119), with the viewer started from a plain terminal with `CLV_CUSTODIAN=1`.
 
 ```text
 conda activate clv-thesis
