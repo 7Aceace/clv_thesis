@@ -274,7 +274,7 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
   - Status: pending
   - Evidence:
 
-## D. Gate G1 (kit date Monday 30 November; Thursday 10 December 2026, on a fresh clone of `backend-lock`, by SC-1, Decided 7 December 2026)
+## D. Gate G1 (kit date Monday 30 November; Thursday 10 December 2026, on a fresh clone of `backend-lock`, by SC-1, Decided 7 December 2026; pack at 19:00 and sign-off at 20:00, after the recorded `ato` run at 17:00, item 3)
 
 G1 does not pass while an item of this section is open. N6 lists open items carried forward, but that does not waive a gate condition. An exception the group chooses is recorded under "Gate exceptions" below, and never as evidence of the item (Andre, comment on pull request 35).
 
@@ -302,7 +302,7 @@ The first box of Section D holds when all eight hold.
   - Status: pending; the recorded runs on `backend-lock` are planned for Thursday 10 December 2026 (SC-1). `pakistan` is not ready: its load waits for the status mapping (SD-85, SD-86)
   - Evidence: the table "Recorded runs (item 2)" below
 - [ ] 3. The custodian has run `ato` under REAL_DATA_PROTOCOL; its report gives L, tier, split dates and P; the dates match Table 3.7 or the table is flagged for update
-  - Status: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, not yet merged) plans a dry run first and then the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 21:00, three hours after the 18:00 G1 slot (SC-1)
+  - Status: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, `f88a87c`) and Timeline v3 (pull request 40), neither merged yet, set the sequence that Andre agreed on pull request 35 on 8 December 2026: the tag `s1.9` on `dfc85fd` (created on 8 December 2026) and a dry run of `ato` on Tuesday 8 December at 21:00; the backend lock on Wednesday 9 December, 18:00; if the dry run succeeds, the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 17:00, the G1 pack at 19:00 and the G1 sign-off at 20:00, with C2 at 21:00. If Thursday's recorded run fails, it is rerun on `backend-lock` by Friday 11 December, 21:00, and G1 is signed after it. A presentation that drops `ato` (the cut order of Timeline v3) does not waive this item (Andre, comment on pull request 35)
   - Evidence:
 - [ ] 4. T1.27 determinism holds on a second laptop
   - Status: pending
@@ -314,7 +314,7 @@ The first box of Section D holds when all eight hold.
   - Status: open. Each of D1.1 to D1.16 must read Closed: the choice, the date and three sets of initials (`DECISIONS.md` Section 1). On this branch 3 of 16 do; see "Item 6: decisions not yet Closed" below. The register is Master Specification Section 10; its checked-in copy lists C-01 to C-27 only, and C-35, C-37 and C-38 are not in it yet. The implementation decisions stay in `DECISIONS.md` (Andre, comment on pull request 35)
   - Evidence:
 - [ ] 7. The raw `ato` export is deleted after its load is verified against the cleaning ledger, and the encrypted backup exists (Section 3.2.12 lifecycle)
-  - Status: open, not run; it follows item 3, and G1 waits for it (Andre, comment on pull request 35). When the raw export is deleted stays open until the group records a deletion policy (SD-9 versus C-35, `DECISIONS.md` Section 6)
+  - Status: open, not run; it follows item 3, and G1 waits for it (Andre, comment on pull request 35). When the raw export is deleted stays open until the group records a deletion policy (SD-9 versus C-35, `DECISIONS.md` Section 6). Andre asks that the policy be recorded by Wednesday 9 December 2026, and that the deletion, the ledger check and the backup be verified before G1; an exception is recorded only if the group explicitly approves it (comment on pull request 35, 8 December 2026). Ayes's review of pull request 37 (8 December 2026, item 1) proposes to settle SD-9 versus C-35 through SD-119, which keeps the export until the defense, with a gate exception for this item under "Gate exceptions". SD-119 is being revised, so the row of `DECISIONS.md` Section 6 changes in pull request 37, not here, and the exception, if the group approves it, is written here after that
   - Evidence:
 - [ ] 8. Andre signs off the merged `main`, tagged `s1-g1`
   - Status: pending. The tag points at the tested `backend-lock` commit (see the tag box above)
