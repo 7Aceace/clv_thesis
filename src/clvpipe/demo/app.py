@@ -68,7 +68,9 @@ UPLOAD_BANNER = (
     " SD-119). The member at this laptop types the dataset ID at the guard in the terminal that"
     " started the viewer; Stage 1 then loads the export and replaces every buyer by a keyed hash"
     " inside the pipeline. No raw row is shown: only the report and each customer's 12-character"
-    " hash prefix."
+    " hash prefix. The upload must cover the dataset's declared range, one Shopee export after"
+    " another with no missing day (UI-12). Stop the viewer (Ctrl+C in its terminal) when the demo"
+    " ends; until then the guard stays open."
 )
 UPLOAD_WAIT = (
     "Running Stage 1 on the upload. Type the dataset ID at the guard in the custodian terminal."
@@ -81,8 +83,8 @@ CUSTOMER_HEADINGS = {
     "customer": "customer (hash prefix)",
     "split_id": "split",
     "x": "repeat purchases (x)",
-    "t_x": "weeks to last repeat (t_x)",
-    "t_cal": "weeks observed (T)",
+    "t_x": "weeks from first to last purchase (t_x)",
+    "t_cal": "weeks from first purchase to the end of calibration (T)",
     "m_x_amt": "average repeat spend (m_x)",
 }
 
@@ -320,6 +322,14 @@ def _step_results() -> None:
 
 
 def _customer_table(extract: dict[str, object]) -> None:
+    """Show one row per customer of the chosen split, by hash prefix.
+
+    `st.table` is static, so nobody can re-sort the rows by spend and bring the largest buyers
+    to the top; the rows stay in hash-prefix order. Weeks are days divided by 7
+    (`stage1/features.py`).
+
+    Basis: UI-10; UI-11; SD-117.
+    """
     customers = pd.DataFrame(extract["customers"], columns=list(CUSTOMER_HEADINGS))
     with st.container(key="customers"):
         st.subheader("Customers")
@@ -331,11 +341,16 @@ def _customer_table(extract: dict[str, object]) -> None:
             with column:
                 st.metric(f"customers in {split_id}", str(count))
         split = st.selectbox("Split", sorted(counts.index), key="seller_split")
-        shown = customers[customers["split_id"] == split].rename(columns=CUSTOMER_HEADINGS)
-        st.dataframe(shown, hide_index=True, use_container_width=True)
+        shown = (
+            customers[customers["split_id"] == split]
+            .sort_values("customer", kind="stable")
+            .reset_index(drop=True)
+            .rename(columns=CUSTOMER_HEADINGS)
+        )
+        st.table(shown)
         st.caption(
-            f"source: customer_calib of run {extract['run_id']}; weeks are calendar weeks;"
-            f" spend in {extract['currency']}"
+            f"source: customer_calib of run {extract['run_id']}; weeks are 7-day periods;"
+            f" spend in {extract['currency']}; rows in hash-prefix order"
         )
 
 

@@ -4,7 +4,7 @@ One module fixture builds the synthetic export and runs Stage 1 in a temporary d
 the custodian's real data folder would hold a seller dataset; the extract is then written to a
 separate demo data folder. A local dataset is played by the synthetic config with role local.
 
-Basis: UI-10; SD-117; SD-14; SD-89; T1.26; 3.3.3.
+Basis: UI-10; SD-117; SD-14; T1.26; 3.3.3.
 """
 
 from __future__ import annotations
@@ -30,6 +30,12 @@ APP = str(Path(source.__file__).with_name("app.py"))
 FAKE = registry.GitState(commit="c" * 40, dirty=False)
 LOCAL_OPTIONS = (("server.address", "127.0.0.1"), ("browser.gatherUsageStats", False))
 TIMEOUT = 300
+CUSTOMER_COLUMN = "customer (hash prefix)"
+
+
+def _customer_tables(at: AppTest) -> list:
+    """The customer tables on the page; the Stage 1 panel draws its own `st.table`s too."""
+    return [t.value for t in at.table if CUSTOMER_COLUMN in t.value.columns]
 
 
 @pytest.fixture(scope="module")
@@ -181,12 +187,13 @@ def test_ui_10_seller_page_shows_the_extract_with_prefixes_only(built) -> None:
     at = _page(built, built.demo)
     assert not at.exception
     assert any("Seller results for the 50 percent defense (SD-117)" in w.value for w in at.warning)
-    frames = [d.value for d in at.dataframe]
+    frames = _customer_tables(at)
     assert len(frames) == 1
+    assert not at.dataframe  # a static table only, so nobody can re-sort it by spend
     shown = frames[0]
     split = at.selectbox(key="seller_split").value
-    expected = [key[:12] for s, key, *_ in built.rows if s == split]
-    assert list(shown["customer (hash prefix)"]) == expected
+    expected = sorted(key[:12] for s, key, *_ in built.rows if s == split)
+    assert list(shown[CUSTOMER_COLUMN]) == expected
     text = shown.to_string() + "\n".join(str(m.value) for m in at.metric)
     text += "\n".join(str(c.value) for c in at.caption)
     assert not any(key in text for _split, key, *_ in built.rows)
@@ -197,7 +204,7 @@ def test_ui_10_seller_page_without_an_extract_says_how_to_make_one(built) -> Non
     empty.mkdir()
     at = _page(built, empty)
     assert any("No seller extract in this data folder" in i.value for i in at.info)
-    assert not at.dataframe
+    assert not _customer_tables(at)
 
 
 def test_ui_10_seller_page_opens_from_step_1_without_a_synthetic_run(built) -> None:
@@ -214,4 +221,4 @@ def test_ui_10_seller_page_opens_from_step_1_without_a_synthetic_run(built) -> N
     finally:
         for name, value in saved:
             st_config.set_option(name, value)
-    assert len(at.dataframe) == 1
+    assert len(_customer_tables(at)) == 1

@@ -41,9 +41,24 @@ The Stage 1 report of the newest succeeded run (counts, dates and hash prefixes,
 
 - SD-117 and SD-118 (Stage 1 `DECISIONS.md`, Sections 18.4 to 18.7, pull request 37): customer-level results of a seller dataset may be shown, hashed; a raw export may be uploaded and hashed live.
 - UI-10, UI-11 and the two FX-1 amendments (this change). UI-3 keeps the synthetic build box without an upload; UI-4's `local/` refusal becomes the marker rule.
-- SD-14, SD-41 (the guard), SD-89 (12-character prefixes), T1.26.
+- SD-14, SD-41 (the guard), SD-117 (12-character customer prefixes; SD-89 covers file hashes only), T1.26.
 
 ## Next
 
 - Stage 2 figures per customer (fitted model, P(alive), expected purchases, CLV) join the extract once S2.3a writes `forecast` rows and the C2 run of `ato` exists.
 - The deck and the kit (pull request 40) name the Seller results page in part 7.
+
+## Built into `feature/demo-ui` (8 December 2026)
+
+Ecie copied the code, tests, HANDOVER and this note from `feature/demo-ui-local` at `bd87545` into `feature/demo-ui` (pull request 36), after merging pull request 33 (`cc430d6`), whose records replace the two FX-1 amendments and Sections 4 and 5 of that branch. The fixes of the review of pull request 41:
+
+1. The customer table is a static `st.table` in hash-prefix order, so nobody can re-sort it by spend (review item 2).
+2. The upload banner says to stop the viewer when the demo ends, because the guard stays open for the process (item 3).
+3. The `Basis:` lines cite SD-117 for customer prefixes; SD-89 covers file hashes only (item 4).
+4. The column labels and caption follow `stage1/features.py`: weeks are 7-day periods, and `t_x` runs from the first purchase to the last (item 5).
+5. HANDOVER: the status line says what is initialled and what is pending, and a Windows note explains "owner-only" (items 6 and 8).
+6. UI-12: `ingest_upload` reads the first and last day from every `Order.completed.<YYYYMMDD>_<YYYYMMDD>` file name and refuses, before anything is written, a name of another form, a gap, a late start, an early end, a file outside the declared range, or two files with the same start. Coverage of a local dataset is its declared range (D1.4), so a missing monthly export would otherwise count as a complete month with no orders. The UI-11 tests now upload the two synthetic windows under Seller Centre names, and new UI-12 tests cover each refusal.
+
+The real `ato` exports cover exactly 1 July 2020 to 20 November 2026, the range declared in `config/datasets/ato.yaml` (reported by Ecie, 8 December 2026), so the live upload is the monthly files from `Order.completed.20200701_20200731` to `Order.completed.20261101_20261120`, and `ato.yaml` stays as it is.
+
+Checks on 8 December 2026: `ruff format --check .` and `ruff check .` (ruff 0.17.6) pass. The coverage check was run by hand on 14 sets of file names. `pytest` and `lint-imports` were not run on Ecie's laptop, which has no project environment; CI is the first full run.
