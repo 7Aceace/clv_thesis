@@ -48,4 +48,4 @@ Paths are relative to `src/clvpipe/`. "S1.1 rule tests" means `tests/test_s1_1_c
 
 SD-13 also adds `stage1/integrity.py` (S1.9b). Its driver adds a row when it is built. `CORE_INTERFACE.md` gives the full signatures, guarantees and refusals of every `core` function above, and `DECISIONS.md` gives the text of each SD cited here.
 
-Local data at the defense: only the custodian runs the `ato` commands, on the custodian laptop with the network off. SD-116 (`DECISIONS.md` Section 18) says what the panel may see and how; the note is `docs/notes/2026-12-07-c1.md`.
+Local data at the defense: each of the three members' laptops is a custodian laptop (SD-119), and the `ato` commands and the viewer's Seller upload run on them with the network off. The recorded runs stay on Ayes's laptop. SD-116 to SD-119 (`DECISIONS.md` Section 18) say what the panel may see and how; the note is `docs/notes/2026-12-07-c1.md`.

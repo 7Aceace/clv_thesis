@@ -602,3 +602,20 @@ Initials mean the member accepts SD-118. The group decided it together; Ayes ent
 | Andre | Andre, filled in by Ayes at Andre's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
 
+### 18.8 Three custodian laptops (8 December 2026)
+
+The group decided on 8 December 2026 that the laptops of all three members are custodian laptops at the defense, and each is used there. SD-119 records that. Where SD-116, SD-117 and SD-118 say "the custodian" or "the custodian laptop", they now mean any of the three members on their own laptop, under the conditions below; the rest of those decisions stands.
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-119 | For the 50 percent defense, the laptops of Ayes, Andre and Ecie are custodian laptops, and each member is the custodian of the local data on their own laptop. Each laptop meets the same conditions: full-disk encryption on; the Real Data Protocol (22) Section 2 setup, that is a plain terminal from the operating system, editor integrations and automation tools closed, a clean checkout of `defense-50`, `CLV_CUSTODIAN=1` set in that terminal only and never in a shell profile, and the blocked-variables file in place; the network off while a local file is open. The raw Seller Centre export reaches the other two laptops only on an encrypted USB drive handed over in person, never through the repository, a cloud drive, a chat, email, a shared document or any external service (Protocol Section 1). Each member uploads it in the viewer's "Seller upload" page into their own demo data folder, with that folder's own key (SD-118). The recorded runs, `~/thesis-data/local/` and `~/thesis-secrets/` stay on Ayes's laptop, where C1 and C2 ran (18.2). The raw export is kept until the defense, in place of Protocol Section 4, step 5; after the defense each member deletes the raw export, their demo folder and its key, and the USB copy is wiped, and each records the date in the Stage 1 CHECKLIST (Protocol Section 6). A suspected incident on any of the three laptops follows Protocol Section 5 | All three members present, and each shows the pipeline ingesting and hashing a raw export on the laptop in front of them. Each laptop then holds the export, so each needs the custodian guard and the Protocol's conditions, not only Ayes's. The guard is per machine and per process, so it needs no change. Each laptop's own demo key gives the same buyer a different hash prefix on each laptop; the customer counts match, and prefixes are compared on one laptop only. The recorded runs stay on one laptop so the deck quotes one source | SD-116; SD-117; SD-118; Real Data Protocol (22) Sections 1, 4, 5 and 6; FX-1 condition 8 and UI-11 (`docs/stages/demo/`); the Defense Kit v3, Sections 3 and 5 and Section 6, rule 3 (pull request 40) | Closed |
+
+### 18.9 Sign-off for SD-119
+
+Initials mean the member accepts SD-119. The group decided it together; Ayes entered the other two rows at their request.
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 8 Dec 2026 | none |
+| Andre | Andre, filled in by Ayes at Andre's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
