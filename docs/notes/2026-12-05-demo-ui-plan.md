@@ -77,7 +77,7 @@ Test names carry the UI prefix. The tests build the synthetic export in temporar
 
 ## Decisions used
 
-SC-1 (initialled by all three, pull request 38, not merged), FX-1 (option b, initialled by all three), UI-1 to UI-9 (Closed), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged).
+SC-1 (initialled by all three, pull request 38, merged), FX-1 (option b, initialled by all three; amended on 8 December 2026 for seller data, pending initials of Ayes and Andre), UI-1 to UI-9 (Closed), UI-10 and UI-11 (Accepted, `docs/stages/demo/DECISIONS.md` Section 4), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged), SD-117 to SD-119 (pull request 37, not merged).
 
 ## Manuscript basis
 
@@ -99,4 +99,4 @@ Answered since the first version: the deadline (the frontend lock, SC-1); whethe
 
 ## Next
 
-SC-1, FX-1, the SD-116 amendment and UI-1 to UI-9 are initialled; next, the code pull request from `feature/demo-ui` by Tuesday 8 December, 21:00.
+SC-1, FX-1, the SD-116 amendment and UI-1 to UI-9 are initialled; next, the code pull request from `feature/demo-ui` by Tuesday 8 December, 21:00. On 8 December 2026 the group widened the viewer to seller data (SD-117 to SD-119, pull request 37). FX-1 conditions 5, 6 and 8 are amended and UI-10 and UI-11 added (`FREEZE_EXCEPTION.md`, "Amendment of 8 December 2026"; `DECISIONS.md` Sections 2.1 and 4). The code is the reference of pull request 41; it merges into `feature/demo-ui` once Ayes and Andre initial Section 4.

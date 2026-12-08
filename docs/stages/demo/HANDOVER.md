@@ -1,6 +1,6 @@
 # DEMO-UI handover
 
-Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). This file fills in when the code pull request merges.
+Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). FX-1 is amended for seller data (SD-117 to SD-119), and UI-10 and UI-11 are added; their initials are in `DECISIONS.md` Section 4. This file fills in when the code pull request merges.
 
 ## 1. What it is
 
