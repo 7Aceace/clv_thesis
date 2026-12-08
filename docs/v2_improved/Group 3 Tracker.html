@@ -220,15 +220,15 @@ ol.cut { padding-left: 1.3em; display: grid; gap: 6px; }
       <tr><td>Tue 8 Dec</td><td>S2.2 is on main; S2.3a, S2.3b, S2.4a and the viewer each have an open pull request; <code>s1.9</code> is tagged and the C1 dry run is done</td><td>Ecie stops the viewer and reviews Stage 2 instead. Andre and Ayes pair on whichever Stage 2 part is last</td></tr>
       <tr><td>Wed 9 Dec, 18:00</td><td>S2.3 and S2.4 are on main</td><td>The lock does not move. A part not on main is cut, and the deck shows what exists</td></tr>
       <tr><td>Thu 10 Dec</td><td>Recorded runs, the recorded ato Stage 1 run, G1, G2-D and C2 are done</td><td>Recorded runs win over the viewer review: Andre finishes G1 and G2-D first. If the ato run failed, Ayes reruns it on Friday before 21:00 and G1 is signed after it</td></tr>
-      <tr><td>Fri 11 Dec, 18:00</td><td>The viewer is merged or dropped, and <code>defense-50</code> is tagged</td><td>Drop the viewer. The demo script needs no viewer</td></tr>
+      <tr><td>Fri 11 Dec</td><td>The viewer is merged or dropped by 18:00, and <code>defense-50</code> is tagged by 21:00</td><td>Drop the viewer. The demo script needs no viewer; part 7 then shows the hand-copied totals only</td></tr>
       <tr><td>Sun 13 Dec</td><td>Rehearsal 1 runs in the time the panel gives</td><td>Cut slides, not the demo fallback</td></tr>
     </tbody></table></div>
   <h2>What is cut first</h2>
   <ol class="cut">
     <li>The build button of the demo viewer (show a run built beforehand).</li>
-    <li>The demo viewer itself. The demo script and its fallback stay.</li>
+    <li>The demo viewer itself. The demo script and its fallback stay. Part 7 loses the Seller results and Seller upload pages and shows the hand-copied totals only; the raw ato export is not handed over.</li>
     <li>The Pakistan row of the validation table.</li>
-    <li>C2, the ato Stage 2 run. Show ato Stage 1 totals only, with no Stage 2 claim about Philippine sellers. If no recorded ato Stage 1 run succeeds by Fri 11 Dec, 21:00, part 7 drops ato; dry-run figures never go in the deck.</li>
+    <li>C2, the ato Stage 2 run. Show ato Stage 1 totals, the customers by hash prefix (SD-117) and the live upload (SD-118), with no Stage 2 claim about Philippine sellers. If no recorded ato Stage 1 run succeeds by Fri 11 Dec, 21:00, part 7 drops the recorded figures but keeps the live upload, which shows the method only; dry-run and live-upload figures never go in the deck.</li>
     <li>S2.4b reporting-origin accuracy. Show selection-origin accuracy and the freeze record.</li>
   </ol>
   <p>S2.5 (seasonality gap) and S2.6 (deployment refit) stay after the defense. The extra week goes to review time, recorded runs and rehearsal, not to new scope.</p>
@@ -244,7 +244,7 @@ ol.cut { padding-left: 1.3em; display: grid; gap: 6px; }
       <tr><td>CDNOW gate</td><td>A <code>gate_pass</code> row and the printed table</td><td>The harness is on main (S2.1c). The recorded pass waits for S2.2 and <code>backend-lock</code></td></tr>
       <tr><td>Gate G1 (Stage 1)</td><td>T1.01 to T1.28 on two laptops, the ato Stage 1 run, tag <code>s1-g1</code></td><td>Not signed. The evidence pack is pull request 35; it needs the recorded runs and C1</td></tr>
       <tr><td>Stage 2 results</td><td>Fits, freeze row, accuracy numbers and a report for Online Retail II and ato</td><td>S2.2 is pull request 34. S2.3 and S2.4 are not started</td></tr>
-      <tr><td>Ato results</td><td>Reports stay on the custodian laptop. Allowed totals are copied by hand</td><td>C1 not run. SD-116, which says how they are shown, is initialled by all three (pull request 37). Only the recorded run on <code>backend-lock</code> goes in the deck</td></tr>
+      <tr><td>Ato results</td><td>The recorded run stays on Ayes's laptop; allowed totals are copied by hand. Customers by hash prefix and a live upload on any of the three custodian laptops</td><td>C1 not run. SD-116 to SD-119, which say how they are shown, are initialled by all three (pull request 37). Only the recorded run on <code>backend-lock</code> goes in the deck</td></tr>
       <tr><td>Decisions</td><td>Every decision has a choice, a date and three sets of initials</td><td>Open: D2.5 to D2.7, D2.9 to D2.11, H-23, H-25, FX-1, UI-1 to UI-9</td></tr>
       <tr><td>Gate G2-D</td><td>T2.01 to T2.21 on a fresh clone, signed by Andre</td><td>Planned for Thu 10 Dec on <code>backend-lock</code>; tag <code>defense-50</code> on Fri 11 Dec</td></tr>
       <tr><td>Demo viewer (optional)</td><td>Merged by the frontend lock with its UI tests</td><td>Plan in pull request 33; prototype outside the repository</td></tr>
@@ -290,7 +290,9 @@ var T = [
  ["vk7","all","Explain-the-code drills, demo files included","Defense Kit v3, Section 4. Initial the HANDOVER explain-it-back tables.",["12T21"]],
  ["vk8","all","Dress rehearsal 1, timed","From the defense-50 checkout, network off. Cut slides, not the fallback.",["13T14"]],
  ["vk9","all","Dress rehearsal 2, then the hard stop","Nothing changes after 18:00, materials included.",["14T18","15T18"]],
- ["vk10","all","No changes: charge, check offline, pack the USB drive","Report copies, the deck, the demo laptop on battery and charger.",["15T18","16T18"]],
+ ["vk11","all","Each member sets up their custodian laptop","Only if the viewer merged. Full-disk encryption, Real Data Protocol Section 2 setup on a clean checkout of defense-50, CLV_CUSTODIAN=1 in that terminal only. Upload the synthetic export once in the Seller upload page (SD-119).",["12T12"],{s:1}],
+ ["vk10","all","No changes: charge, check offline, pack the USB drive","Report copies, the deck, every laptop used on the day on battery and charger.",["15T18","16T18"]],
+ ["vk12","all","Delete the raw ato export, your demo folder and its key; wipe the USB copy","Each member, after the defense, with the Seller results extract. Record the date in the Stage 1 CHECKLIST (SD-117 to SD-119; Real Data Protocol Section 6).",[]],
 
  ["va1","ayes","Email the adviser the new dates and the unchanged scope","N12 channel. Mention the demo viewer and that no manuscript text changes.",["7T18"]],
  ["va2","ayes","Dry-run Stage 1 on the four open datasets","synthetic, online_retail_ii, orii_bench and cdnow. Not recorded; post any failure in the chat.",["7T21"]],
@@ -304,7 +306,9 @@ var T = [
  ["va9","ayes","Recorded runs on backend-lock","Stage 1 of synthetic, online_retail_ii, orii_bench and cdnow; stage1 crosscheck; the gate with Andre; Stage 2 of online_retail_ii. Copy the reports to the USB drive.",["10T15"]],
  ["va14","ayes","C1 recorded run: ato Stage 1 on backend-lock (custodian only)","Then the drill and the file-name check (SD-116). Copy L, tier, split dates and P by hand for the G1 pack. If it fails, G1 waits: fix and rerun by Fri 21:00.",["10T17"]],
  ["va10","ayes","C2: run ato Stage 2 on backend-lock (custodian only)","The gate must pass in the custodian laptop's own data folder first. Fits, freeze, then accuracy.",["10T21"]],
- ["va11","ayes","Copy the allowed ato totals by hand for the deck","Real Data Protocol Section 4, step 3. From the recorded run on backend-lock only; if none succeeded, part 7 drops ato.",["11T21"]],
+ ["va11","ayes","Copy the allowed ato totals by hand for the deck","Real Data Protocol Section 4, step 3. From the recorded run on backend-lock only; if none succeeded, part 7 drops these totals and keeps the live upload (SD-118).",["11T21"]],
+ ["va15","ayes","Hand the raw ato export to Andre and Ecie on an encrypted USB drive","Only if the viewer merged. In person; never through the repository, a cloud drive, a chat, email or a shared document (SD-119).",["12T12"],{s:1}],
+ ["va16","ayes","Write the Seller results extract of the recorded ato run","Only if the viewer merged. python -m clvpipe.demo extract --dataset ato --to <demo data folder>, in the plain terminal after the guard (SD-117).",["12T12"],{s:1}],
  ["va12","ayes","Prepare defense parts 1, 3, 6 and 8","The problem, Stage 1, selection and the sealed file, and what is left.",["12T21"]],
 
  ["vn1","andre","Answer the S2.2 review, merge, tag s2.2","Pull request 34. The recorded gate run waits for this, because S2.2 changes the gate fingerprint.",["8T12"],{m:"S2.2"}],
@@ -328,8 +332,8 @@ var T = [
  ["ve7","ecie","Answer the viewer review","Fixes pushed by 15:00 so Andre can merge by 17:00.",["11T15"],{s:1}],
  ["ve8","ecie","Machine check on the presenter's laptop","Clean checkout of defense-50, network off. Time every demo command and remove any command that does not exist.",["12T12"]],
  ["ve9","ecie","Deck draft 2 with the Stage 2 results and the ato totals","Every figure traced to a line in a report.",["12T21"]],
- ["ve10","ecie","Prepare defense parts 2 and 7","Data, consent and privacy, then the ato results.",["12T21"]],
- ["ve11","ecie","Final deck","Every figure traced to a line in a report. The ato figures only as SD-116 and the NDA allow.",["14T12","15T12"]]
+ ["ve10","ecie","Prepare defense parts 2 and 7","Data, consent and privacy, then the ato results: the hand-copied totals, the Seller results page and a live upload on your own custodian laptop (SD-117 to SD-119).",["12T21"]],
+ ["ve11","ecie","Final deck","Every figure traced to a line in a report. The ato figures only as SD-116 to SD-119 and the NDA allow; dry-run and live-upload figures never go in the deck.",["14T12","15T12"]]
 ].map(function (r) { var d = r[4]; return { id: r[0], who: r[1], t: r[2], d: r[3], due: { w16: d[0], t17: d[1] || d[0] }, m: (r[5] || {}).m, s: (r[5] || {}).s }; });
 var BY = {}; T.forEach(function (t) { BY[t.id] = t; });
 
@@ -338,14 +342,14 @@ var PARTS = [["S1.0","all",2],["S1.1","ayes",2],["S1.2","ecie",2],["S1.3","ayes"
 
 var DELIV = {
  ayes: { done: ["S1.0 repository, hooks and CI (PR 4, 7)", "S1.1 core library and database (PR 2, 3; fixes 23, 27, 30)", "S1.3 intake, fields and pseudonyms (PR 6, 12)", "S1.7 splits and sealed file (PR 25)", "S1.9b Stage 1 runner (PR 31)", "S2.1c gate harness (PR 26, 32)"],
-   wait: ["SD-116: pull request 37, initialled by all three; merges after pull request 33"],
-   left: ["S2.3b selection and freeze row", "S2.4a sealed reader", "Recorded runs on backend-lock, the gate with Andre", "C1 dry run, the recorded ato Stage 1 run and C2", "Defense parts 1, 3, 6 and 8 (13 of 25 minutes)"] },
+   wait: ["SD-116 to SD-119: pull request 37, initialled by all three; merges after pull request 33"],
+   left: ["S2.3b selection and freeze row", "S2.4a sealed reader", "Recorded runs on backend-lock, the gate with Andre", "C1 dry run, the recorded ato Stage 1 run and C2", "The Seller results extract and the USB hand-over of the raw export, if the viewer merged", "Defense parts 1, 3, 6 and 8 (13 of 25 minutes)"] },
  andre: { done: ["S1.0 environment, published constants, C-01 (PR 5)", "S1.6 RFM-T (PR 11)", "S1.8c CDNOW loader (PR 13)", "S2.1a likelihoods (PR 9, 28)", "S2.1b CDNOW fits (PR 17)"],
    wait: ["S2.2 research fits: PR 34, waits for review"],
-   left: ["S2.3a forecasts, error numbers and both baselines", "S2.4b reporting accuracy, the Stage 2 report and stage2 report", "G1 and G2-D signatures on a fresh clone; tags backend-lock and defense-50", "Review of S2.3b, S2.4a and the demo viewer", "Defense parts 4 and 5 (7 of 25 minutes)"] },
+   left: ["S2.3a forecasts, error numbers and both baselines", "S2.4b reporting accuracy, the Stage 2 report and stage2 report", "G1 and G2-D signatures on a fresh clone; tags backend-lock and defense-50", "Review of S2.3b, S2.4a and the demo viewer", "Custodian laptop setup for part 7, if the viewer merged", "Defense parts 4 and 5 (7 of 25 minutes)"] },
  ecie: { done: ["S1.0 papers, downloads and public configs (PR 8)", "S1.2 synthetic export (PR 10)", "S1.4 cleaning rules (PR 15)", "S1.5 orders, occasions, months (PR 16, 24)", "S1.8a Online Retail II loader (PR 18)", "S1.8b Pakistan loader (PR 21)", "S1.9a report writer (PR 22)", "Sign-offs and SD-68 (PR 20)"],
    wait: ["DEMO-UI plan: PR 33, waits for initials", "G1 pack preparation: PR 35, waits for the recorded runs"],
-   left: ["Demo viewer code, if its decisions are initialled", "G1 evidence filled from the recorded runs", "Defense deck, outline to final", "Machine check of the presenter's laptop", "Defense parts 2 and 7 (5 of 25 minutes)"] }
+   left: ["Demo viewer code, if its decisions are initialled", "G1 evidence filled from the recorded runs", "Defense deck, outline to final", "Machine check of the presenter's laptop", "Custodian laptop setup for part 7, if the viewer merged", "Defense parts 2 and 7 (5 of 25 minutes)"] }
 };
 
 /* ---------- state ---------- */
@@ -481,6 +485,7 @@ var MB = [
  [0, L4, "ayes", "C1", ["Recorded ato Stage 1", "on backend-lock"], "va14", "", "todo"],
  [1, L4, "ayes", "C2", ["ato Stage 2, after", "its own gate pass"], "va10", "", "todo"],
  [2, L4, "ayes", "Totals", ["Allowed ato totals,", "copied by hand"], "va11", "", "todo"],
+ [3, L4, "ayes", "USB hand-over", ["Raw export to Andre", "and Ecie, in person"], "va15", "", "cut"],
  [0, L5, "ecie", "Deck draft 1", ["Stage 1 and the", "gate, from reports"], "ve6", "", "todo"],
  [1, L5, "ecie", "Machine check", ["Presenter's laptop,", "network off"], "ve8", "", "todo"],
  [2, L5, "all", "Drills", ["File, break-it,", "trace and numbers"], "vk7", "", "todo"],
@@ -490,7 +495,7 @@ var MB = [
 ];
 var DONE = [["S1.0", "Groundwork", "all"], ["S1.1", "Core library", "ayes"], ["S1.2", "Synthetic data", "ecie"], ["S1.3", "Intake", "ayes"], ["S1.4", "Cleaning", "ecie"], ["S1.5", "Occasions", "ecie"], ["S1.6", "RFM-T", "andre"], ["S1.7", "Splits, sealed file", "ayes"],
             ["S1.8a", "Online Retail II", "ecie"], ["S1.8b", "Pakistan", "ecie"], ["S1.8c", "CDNOW loader", "andre"], ["S1.9a", "Report writer", "ecie"], ["S1.9b", "Stage 1 runner", "ayes"], ["S2.1a", "Likelihoods", "andre"], ["S2.1b", "CDNOW fits", "andre"], ["S2.1c", "Gate harness", "ayes"]];
-var LANES = [[L1, "STAGE 2 CODE"], [L2, "LOCKS AND GATES"], [L3, "DEMO VIEWER (OPTIONAL)"], [L4, "ATO, CUSTODIAN LAPTOP ONLY"], [L5, "DEFENSE SET"]];
+var LANES = [[L1, "STAGE 2 CODE"], [L2, "LOCKS AND GATES"], [L3, "DEMO VIEWER (OPTIONAL)"], [L4, "ATO, CUSTODIAN LAPTOPS ONLY"], [L5, "DEFENSE SET"]];
 function sv(tag, a, text) { var n = document.createElementNS(NS, tag); for (var k in a) n.setAttribute(k, a[k]); if (text != null) n.textContent = text; return n; }
 function edge(svg, pts) { svg.append(sv("path", { class: "ed", d: "M" + pts.map(function (p) { return p.join(" "); }).join("L"), "marker-end": "url(#ar)" })); }
 function dim(w) { return who !== "every" && w !== who && w !== "all"; }
@@ -509,7 +514,7 @@ function paintMap() {
   [0, 1, 2, 3, 4].forEach(function (c) { right(c, L1); right(c, L5); });
   [5, 4, 3, 2, 1].forEach(function (c) { left(c, L2); });
   [5, 4, 3, 2].forEach(function (c) { left(c, L3); });
-  [0, 1].forEach(function (c) { right(c, L4); });
+  [0, 1, 2].forEach(function (c) { right(c, L4); });
   edge(svg, [[X(5) + 100, L1 + BH], [X(5) + 100, L2 - 2]]);
   edge(svg, [[X(1) + 100, L3], [X(1) + 100, L2 + BH + 2]]);
   MB.forEach(function (b) {

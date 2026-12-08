@@ -8,6 +8,7 @@ The defense moves from Tuesday 8 December to Wednesday 16 or Thursday 17 Decembe
 2. The Group 3 Tracker (link in the group chat; a copy is `docs/v2_improved/Group 3 Tracker.html`): your own list of items, due times and the 21:00 checkpoints.
 3. `06v3_Timeline_to_Dec16_Defense.md`: the rulebook behind the tracker. It covers the locks, what may merge after each one, the day-by-day plan, the checkpoints and the cut order.
 4. `23v3_Defense_Kit_Dec16.md`: the run sheet, the demo script, the drills and the questions, for Saturday 12 December onwards.
+5. `docs/stages/stage1/DECISIONS.md`, Section 18 (pull request 37): SD-116 to SD-119, what the panel may see of `ato` in part 7, and the three custodian laptops.
 
 ## What this kit replaces
 
@@ -21,8 +22,9 @@ The defense moves from Tuesday 8 December to Wednesday 16 or Thursday 17 Decembe
 | 23 Defense Kit Dec 8 | The whole document | `23v3_Defense_Kit_Dec16.md` |
 | Recovery Schedule (Plan A and Plan B) and the Tracker of 2 December | The whole documents | The Tracker of 7 December and Timeline v3 |
 | `docs/stages/demo/` (pull request 33) | Deadline of FX-1 | The frontend lock, Fri 11 Dec 18:00 |
+| 22 Real Data Protocol | For the defense only: one custodian laptop (Sections 1 and 2), and deleting the raw export after the run (Section 4, step 5) | SD-119 (`docs/stages/stage1/DECISIONS.md` Section 18, pull request 37): three custodian laptops, the raw export moved by hand on an encrypted USB drive and kept until the defense, then deleted from all three. Everything else in the Protocol stands |
 
-Unchanged: 00 Engineering Rules, 02 Who Does What, 07 to 20 (specifications, walkthroughs, checklists, workflow, handover), 22 Real Data Protocol, 24 to 27 (templates, dependencies and Git flow).
+Unchanged: 00 Engineering Rules, 02 Who Does What, 07 to 20 (specifications, walkthroughs, checklists, workflow, handover), 22 Real Data Protocol (except the line above), 24 to 27 (templates, dependencies and Git flow).
 
 ## How the group uses the tracker
 

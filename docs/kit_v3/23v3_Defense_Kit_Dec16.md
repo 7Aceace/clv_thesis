@@ -69,7 +69,7 @@ The viewer shows the synthetic Stage 1 report built before the day. It is labell
 
 **Fallback.** If anything fails live, open the saved reports from the USB copy (HANDOVER_PROTOCOL Section 6) and continue. Do not debug in front of the panel. Do not open any file under `~/thesis-data/local/` on the projector; the raw export is chosen in the Seller upload page's file dialog, from a copy outside `~/thesis-data`, and never opened on screen (SD-118). If the upload fails, switch to another member's custodian laptop, or show the Seller results page of the recorded run's extract on Ayes's laptop.
 
-**Before the day.** On Saturday 12 December, time every command on the demo laptop. Each member sets up their custodian laptop as the Real Data Protocol, Section 2 says, and runs one upload of the synthetic export in the Seller upload page. The raw `ato` export reaches Andre's and Ecie's laptops only on an encrypted USB drive handed over in person (SD-119). If Online Retail II Stage 1 takes more than two minutes, show the saved report and run only the gate live.
+**Before the day.** On Saturday 12 December, time every command on the demo laptop. Each member sets up their custodian laptop as the Real Data Protocol, Section 2 says, and runs one upload of the synthetic export in the Seller upload page. The raw `ato` export reaches Andre's and Ecie's laptops only on an encrypted USB drive handed over in person (SD-119). Ayes writes the Seller results extract of the recorded run with `python -m clvpipe.demo extract --dataset ato --to <demo data folder>` (SD-117). Setup, hand-over and extract happen only if the viewer merged. If Online Retail II Stage 1 takes more than two minutes, show the saved report and run only the gate live.
 
 ## 4. Explain-the-code drills (Saturday 12 December)
 
@@ -114,7 +114,7 @@ The viewer shows the synthetic Stage 1 report built before the day. It is labell
 |---|---|---|
 | What is left? | Stage 3 segmentation and Stage 4 interpretation and dashboard, specified in full, due 24 January and 14 March | Timeline v3, Section 6 |
 | What happens if `ato`'s results differ from Online Retail II? | That is the point of multiple sources: a result on both local sellers but not on Online Retail II is a candidate Philippine characteristic | 3.2.2.3 |
-| Is the viewer the dashboard of Section 3.2.13? | No. It shows the Stage 1 report of synthetic data and the gate table, each figure with its report field. The dashboard is S4.6, built on the locked configuration in Stage 4 | DEMO-UI UI-1; Stage 4 SPEC 4.7 |
+| Is the viewer the dashboard of Section 3.2.13? | No. It shows the Stage 1 report of synthetic data and the gate table, each figure with its report field, and for part 7 a seller's customers by hash prefix and a live upload. The dashboard is S4.6, built on the locked configuration in Stage 4 | DEMO-UI UI-1, UI-10, UI-11; Stage 4 SPEC 4.7 |
 | Why did the pipeline code stop two days before the viewer code? | The backend locked first so that the recorded runs, the gate pass and both gates sit on one commit. Only the viewer, which cannot change a result, kept going for two more days | SC-1; Timeline v3, Section 2 |
 
 ## 6. Rules for the day
