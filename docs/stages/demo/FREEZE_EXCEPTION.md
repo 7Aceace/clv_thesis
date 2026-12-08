@@ -35,6 +35,30 @@ The dashboard of the thesis is Stage 4 increment S4.6, planned for 22 February t
 7. **Review.** Andre reviews the pull request under `19_Workflow_Increment_Loop.pdf`, Sections 4 and 6, and every member can explain each file of `src/clvpipe/demo/` by the drills of Saturday 12 December (`23v3_Defense_Kit_Dec16`, Section 4).
 8. **Machine.** The viewer runs from a clean Git checkout of `defense-50` with `pip install -e .`, because a Stage 1 run refuses outside a checkout (`core.registry.git_state`). It never runs on the custodian laptop.
 
+## Amendment of 8 December 2026: seller data (SD-117, SD-118, SD-119)
+
+The group decided on 8 December 2026 that the panel sees the seller datasets customer by customer, with every customer hashed (SD-117), that the defense shows a raw seller export being loaded and hashed live (SD-118), and that each member's laptop is a custodian laptop for the defense (SD-119). The records are in `docs/stages/stage1/DECISIONS.md`, Sections 18.4 to 18.9 (pull request 37). This amendment changes conditions 5, 6 and 8 as follows. Conditions 1 to 4 and 7 stand as written. Initials are in `DECISIONS.md`, Section 4.
+
+**Condition 5, data.** In place of "Synthetic data only, plus the CDNOW gate table. The viewer refuses every dataset ID except `synthetic` and `cdnow` before reading its config, so `ato` and `joenel` are refused by name." read:
+
+> The viewer has two kinds of page. The synthetic pages (the build button, the results and the gate table) read `synthetic` and `cdnow` only, and refuse every other dataset ID before reading its config. The seller pages read a local dataset, `ato` or `joenel`, and nothing else: "Seller results" (UI-10) reads the extract that the custodian wrote with `python -m clvpipe.demo extract`, and "Seller upload" (UI-11) takes the raw Seller Centre export, loads it with `stage1.pipeline.run` and hashes every buyer with the demo folder's own key. Every read or write of a local dataset passes the custodian guard first (`core.guard.ensure_custodian`), unchanged.
+
+In place of "and refuses a data folder that holds `local/`" read:
+
+> and refuses a data folder that holds `local/` unless it carries the `.clvpipe-demo` marker, so the viewer never writes into the custodian's real data folder or next to the recorded runs.
+
+Add at the end of condition 5:
+
+> A seller page shows the Stage 1 report and each customer's first 12 characters of its keyed hash, never a raw row, username, name, phone, address, order ID or province. A live upload writes the raw export, a main file, a sealed holdout file and a key into the demo folder. None of them is opened by the viewer, and all are deleted with the demo folder after the defense (SD-119). Upload runs are demo runs, never cited (UI-8).
+
+**Condition 6, network.** Add:
+
+> On a custodian laptop the network is off while the viewer runs. The upload goes through a private browser window with no extensions and no sync. After the demo the viewer is stopped, because the guard's confirmation lasts for the whole process.
+
+**Condition 8, machine.** In place of "It never runs on the custodian laptop." read:
+
+> The synthetic pages run on any member's laptop. The seller pages run only on a custodian laptop (SD-119), under the Real Data Protocol, Section 2, setup, with the viewer started from a plain terminal with `CLV_CUSTODIAN=1`.
+
 ## SD-116 amendment (applied by its owner, Ayes, in `d221125`)
 
 In SD-116 (`docs/stages/stage1/DECISIONS.md`, Section 18, branch `docs/c1-ato-at-defense`), replace "and no viewer or other interface is built for the day" with:
@@ -45,7 +69,7 @@ The amendment needs the initials of all three members in Section 18.3, with SD-1
 
 ## Manuscript basis
 
-Silent on a demo before Stage 4. The viewer previews part of Section 3.2.13 (the dashboard) on Stage 1 and Stage 2 outputs only, and follows Sections 3.2.12 and 3.3.3 for where data lives. No manuscript text changes.
+Silent on a demo before Stage 4. The viewer previews part of Section 3.2.13 (the dashboard) on Stage 1 and Stage 2 outputs. For where data lives it follows Sections 3.2.12 and 3.3.3, except where SD-118 and SD-119 keep the raw export on three custodian laptops until the defense in place of the 3.2.12 deletion step. That is a departure from the manuscript, recorded in SD-119, and the adviser is told (pull request 37). No manuscript text changes.
 
 ## Decision
 
@@ -62,7 +86,7 @@ Driver of DEMO-UI: proposed Ecie, pending initials   Reviewer of DEMO-UI: propos
 ## Consequences
 
 - Code: `src/clvpipe/demo/`, `tests/demo/`, `clvpipe.demo` added to the sealed-file contract in `pyproject.toml` (`docs/stages/demo/DECISIONS.md`, UI-7).
-- Records: SD-116 amended as above, by its owner (`d221125`, pull request 37), and initialled by all three in its Section 18.3.
+- Records: SD-116 amended as above, by its owner (`d221125`, pull request 37), and initialled by all three in its Section 18.3. SD-117 to SD-119 (pull request 37) amend conditions 5, 6 and 8 (Section "Amendment of 8 December 2026").
 - Kit: the viewer appears in part 3 of the run sheet and in Section 3 of `23v3_Defense_Kit_Dec16` only if it merges.
 - Manuscript: none.
 - Plan: `docs/notes/2026-12-05-demo-ui-plan.md`. Decisions: `docs/stages/demo/DECISIONS.md`.
