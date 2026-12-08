@@ -565,3 +565,21 @@ If the viewer is dropped under FX-1, condition 3 (not merged by the frontend loc
 | Ayes | Ayes | 6 Dec 2026; amended text 7 Dec 2026 | none |
 | Andre | Andre (entered by Ecie at his request, Section 1, way 2) | 7 Dec 2026 | none |
 | Ecie | Ecie | 7 Dec 2026 | none |
+
+### 18.4 Customer-level results, hashed (8 December 2026)
+
+The group decided on 8 December 2026 that the panel sees the actual figures of the seller datasets, customer by customer, with every customer hashed. The sellers agreed to the defense presentation under the NDA (Section 18.2, third item), and the panel works under its NDA. SD-117 widens SD-116 from totals to customer rows; the rest of SD-116 stands.
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-117 | At the 50 percent defense the panel may also see the results of a local dataset customer by customer: for each customer of the `selection` and `reporting` calibration splits, the first 12 characters of its keyed hash (SD-89), `x`, `t_x`, `t_cal` and `m_x_amt`, beside the Stage 1 report. The custodian writes them with `python -m clvpipe.demo extract --dataset <id> --to <demo data folder>` in the plain terminal of the custodian laptop, after the custodian guard, which does not change. The DEMO-UI viewer shows that extract on its "Seller results" page (UI-10), on the custodian laptop with the network off, and never opens the raw export, the main file of the seller, the secrets folder or the key. No username, name, phone, address, order ID or province reaches the screen, because none exists in the main file to copy (SD-67, SD-68). The sealed file stays closed until the freeze (Rule S). `joenel` follows once its declared range exists (SD-58). The extract is deleted after the defense | The group wants the panel to see the actual figures the method produces, not totals only. A customer appears as a hash prefix, as in the reports; without the key, which stays in `~/thesis-secrets` behind the guard, a prefix cannot be traced to a buyer. The guard keeps the raw export and the key away from every other process, which is what Section 3.3.3 asks | SD-116; FX-1 conditions 5 and 8 and UI-10 (`docs/stages/demo/`, pull request into `feature/demo-ui`); the run sheet, part 7 (pull request 40) | Closed |
+
+### 18.5 Sign-off for SD-117
+
+Initials mean the member accepts SD-117. The group decided it together; Ayes entered the other two rows at their request.
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 8 Dec 2026 | none |
+| Andre | Andre, filled in by Ayes at Andre's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (group decision, 8 December 2026) | 8 Dec 2026 | none |
