@@ -11,7 +11,7 @@ All times are Philippine time (UTC+8). The plan works to **Wednesday 16 December
 | Mon 7 Dec, 21:00 | New dates (SC-1), the Stage 2 decisions and the DEMO-UI decisions initialled | All three |
 | Wed 9 Dec, 14:00 | N8 warning: backend lock in four hours | Ayes |
 | **Wed 9 Dec, 18:00** | **Backend lock.** Tag `backend-lock` on `main` | Andre tags; all three agree |
-| Thu 10 Dec, 18:00 | Gate G1 and gate G2-D signed on a fresh clone of `backend-lock` | Andre |
+| Thu 10 Dec, 12:00 and 20:00 | Gate G2-D (12:00) and gate G1 (20:00) signed on a fresh clone of `backend-lock`. G1 follows the recorded `ato` Stage 1 run (17:00) | Andre |
 | Fri 11 Dec, 14:00 | N8 warning: frontend lock in four hours | Ayes |
 | **Fri 11 Dec, 18:00** | **Frontend lock.** The demo viewer is merged or dropped. Tag `defense-50` | Andre tags; all three agree |
 | Sat 12 Dec | Explain-the-code drills (Defense Kit v3, Section 4) | All |
@@ -31,7 +31,7 @@ All times are Philippine time (UTC+8). The plan works to **Wednesday 16 December
 
 **The one exception.** A test that fails, or a bug that a recorded run exposes, may still be fixed after a lock when all three members initial an N5 message naming the fix. The fix gets its own branch and review. After it merges, the recorded runs that the fix touches are repeated and the tag moves to the new commit. Nothing else reopens a lock, and a lock date never moves to fit unfinished work: unfinished work is cut (Section 5).
 
-**Why the recorded runs wait for the backend lock.** The gate pass stores a fingerprint of the code (`stage2.gate.require_gate`), and pull request 34 adds the research runner to it. A gate run recorded before S2.2 merges is refused afterwards, and so is one recorded before any later Stage 2 change. Dry runs before the lock find failures early; the runs that the deck and the G1 pack cite are made on `backend-lock`.
+**Why the recorded runs wait for the backend lock.** The gate pass stores a fingerprint of the code (`stage2.gate.require_gate`), and pull request 34 adds the research runner to it. A gate run recorded before S2.2 merges is refused afterwards, and so is one recorded before any later Stage 2 change. Dry runs before the lock find failures early; the runs that the deck and the G1 pack cite are made on `backend-lock`. This holds for `ato` too: the Tuesday run is a dry run, its figures never go in the deck, and the recorded `ato` Stage 1 run is made on `backend-lock` on Thursday (SD-116, `docs/stages/stage1/DECISIONS.md` Section 18.2, pull request 37).
 
 ## 3. Day by day
 
@@ -57,8 +57,9 @@ Each row is one item on the Group 3 Tracker, with the same title. "Merges" means
 | 12:00 | Ayes | Rebase `docs/c1-ato-at-defense` on `main`, add the SD-116 amendment, open its pull request |
 | 18:00 | Andre | Open the S2.3a pull request: forecasts, MAE, RMSE and both baselines (T2.12 to T2.15) |
 | 18:00 | Ayes | Open the S2.4a pull request: the sealed file reader (T2.18) |
+| 18:00 | Ayes | Tag `s1.9` on `dfc85fd`, the S1.9b merge commit (H-16: no run of `ato` before it) |
 | 21:00 | Ayes | Open the S2.3b pull request: model choice and the freeze row (T2.16, T2.17) |
-| 21:00 | Ayes | C1: run `ato` Stage 1 on the custodian laptop (Real Data Protocol) |
+| 21:00 | Ayes | C1 dry run: `ato` Stage 1 on the custodian laptop, on `s1.9` (Real Data Protocol). Not recorded: it finds an unmapped status, the date format of the export or SD-73 before the lock |
 | 21:00 | Ecie | Open the demo viewer pull request from `feature/demo-ui` |
 | 21:00 | Ecie | Deck outline from the eight parts of the run sheet |
 | 21:00 | All | Confirm the defense date with the adviser and the panel; switch the tracker to 16 or 17 |
@@ -80,9 +81,10 @@ Each row is one item on the Group 3 Tracker, with the same title. "Merges" means
 |---|---|---|
 | 12:00 | Andre | Run T1.01 to T2.21, `lint-imports` and both `ruff` checks on a fresh clone of `backend-lock`; sign G2-D |
 | 15:00 | Ayes, Andre | Recorded runs on `backend-lock`: Stage 1 of synthetic, online_retail_ii, orii_bench and cdnow; `stage1 crosscheck`; the gate; Stage 2 of online_retail_ii. Copy the reports to the USB drive |
-| 18:00 | Ecie | G1 evidence pack (pull request 35): fill `CHECKLIST.md` from the recorded runs |
-| 18:00 | Andre | Sign gate G1 on a fresh clone, tag `s1-g1` |
-| 21:00 | Ayes | C2: run `ato` Stage 2 on the custodian laptop. The gate must pass in that laptop's data folder first |
+| 17:00 | Ayes | C1 recorded run: `ato` Stage 1 on `backend-lock` on the custodian laptop, then the drill and the file-name check (SD-116). Transcribe L, tier, split dates and P by hand for the G1 pack |
+| 19:00 | Ecie | G1 evidence pack (pull request 35): fill `CHECKLIST.md` from the recorded runs, the `ato` row included |
+| 20:00 | Andre | Sign gate G1 on a fresh clone, tag `s1-g1` |
+| 21:00 | Ayes | C2: run `ato` Stage 2 on the custodian laptop, on `backend-lock`. The gate must pass in that laptop's data folder first |
 | 21:00 | Andre | First review of the demo viewer pull request |
 | 21:00 | Ecie | Deck draft 1: Stage 1 and the gate, from the recorded reports |
 
@@ -93,7 +95,8 @@ Each row is one item on the Group 3 Tracker, with the same title. "Merges" means
 | 17:00 | Andre | Review and merge the demo viewer, or record that it is dropped (merges the viewer) |
 | 18:00 | All | **Frontend lock** |
 | 21:00 | Andre | Fresh-clone check of `main`, tag `defense-50`. If the viewer was dropped, `defense-50` goes on the `backend-lock` commit |
-| 21:00 | Ayes | Copy the allowed `ato` totals by hand for the deck (Real Data Protocol Section 4, step 3) |
+| By 21:00 | Ayes | Only if Thursday's recorded `ato` Stage 1 run failed: fix the cause and rerun on `backend-lock` (a code fix goes through the one exception, Section 2); G1 is signed after it |
+| 21:00 | Ayes | Copy the allowed `ato` totals by hand for the deck, from the recorded run only (Real Data Protocol Section 4, step 3) |
 
 ### Saturday 12 to the defense
 
@@ -113,9 +116,9 @@ Each row is one item on the Group 3 Tracker, with the same title. "Merges" means
 | When | On track if | If not |
 |---|---|---|
 | Mon 7 Dec | SC-1, the Stage 2 decisions and the DEMO-UI decisions are initialled | A decision still open on Tue 8 Dec, 12:00 is settled in a call (N5). The demo viewer is dropped if its decisions are not initialled by then |
-| Tue 8 Dec | S2.2 is on `main`; S2.3a, S2.3b, S2.4a and the viewer each have an open pull request; C1 has run | Ecie stops the viewer and reviews Stage 2 instead. Andre and Ayes pair on whichever Stage 2 part is last |
+| Tue 8 Dec | S2.2 is on `main`; S2.3a, S2.3b, S2.4a and the viewer each have an open pull request; `s1.9` is tagged and the C1 dry run is done | Ecie stops the viewer and reviews Stage 2 instead. Andre and Ayes pair on whichever Stage 2 part is last |
 | Wed 9 Dec, 18:00 | S2.3 and S2.4 are on `main` | The lock does not move. A part not on `main` is cut, and the deck shows what exists (Section 5) |
-| Thu 10 Dec | Recorded runs, G1, G2-D and C2 are done | Recorded runs win over the viewer review: Andre finishes G1 and G2-D first |
+| Thu 10 Dec | Recorded runs, the recorded `ato` Stage 1 run, G1, G2-D and C2 are done | Recorded runs win over the viewer review: Andre finishes G1 and G2-D first. If the `ato` run failed, Ayes reruns it on Friday before 21:00 and G1 is signed after it |
 | Fri 11 Dec, 18:00 | The viewer is merged or dropped, and `defense-50` is tagged | Drop the viewer; the demo script needs no viewer |
 | Sun 13 Dec | Rehearsal 1 runs in the time the panel gives | Cut slides, not the demo fallback |
 
@@ -126,7 +129,7 @@ In this order, and only as far as the checkpoints require:
 1. The build button of the demo viewer (show a demo run built beforehand).
 2. The demo viewer itself (the demo script and its fallback stay).
 3. The Pakistan row of the validation table (S1.8b is on `main`, but its runs are a Should).
-4. C2, the `ato` Stage 2 run (show `ato` Stage 1 totals only, and make no claim about Philippine sellers from Stage 2).
+4. C2, the `ato` Stage 2 run (show `ato` Stage 1 totals only, and make no claim about Philippine sellers from Stage 2). If no recorded `ato` Stage 1 run succeeds by Friday 11 December, 21:00, part 7 drops `ato` as well; the dry-run figures never go in the deck (SD-116).
 5. S2.4b reporting-origin accuracy (show selection-origin accuracy and the freeze record, and say that the sealed holdout opens after the defense).
 
 S2.5 (seasonality gap, Should) and S2.6 (deployment refit, Could) stay after the defense. The extra week goes to review time, recorded runs and rehearsal, not to new scope.

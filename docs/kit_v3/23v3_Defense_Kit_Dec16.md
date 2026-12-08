@@ -21,17 +21,28 @@ Every claim points to a test or a report. Nothing is claimed that a test does no
 | 4 | Andre | 4 | The CDNOW gate; live run | Gate table |
 | 5 | Andre | 3 | Fits, forecasts, baselines | Stage 2 report |
 | 6 | Ayes | 3 | Selection, freeze, the sealed holdout, reporting accuracy | Freeze record; Stage 2 report |
-| 7 | Ecie | 2 | `ato` results as SD-116 and the NDA allow | Hand-transcribed figures |
+| 7 | Ecie | 2 | `ato` results as SD-116 and the NDA allow | Totals copied by hand from the recorded run on `backend-lock`. Ayes runs `stage1 report --dataset ato` and `stage1 check --dataset ato` on the custodian laptop only if the panel asks to see the source. If no recorded run succeeded, part 7 is dropped |
 | 8 | Ayes | 2 | Remaining 50 percent and timeline | Timeline v3, Section 6 |
 | Q&A | All | | Section 5 | |
 
 ## 3. Demo script and fallback
 
-Run on the presenter's laptop from a clean clone of `defense-50`, with public data only and the network off.
+Run on the presenter's laptop from a clean clone of `defense-50`, with public data only and the network off. The lines below are for bash (Linux, macOS, or Git Bash on Windows). In Windows PowerShell use the PowerShell lines after them; `conda activate` there needs `conda init powershell` once, before Saturday's machine check.
 
 ```text
 conda activate clv-thesis
 pytest -q -m "not local_data" | tail -3                  # pass count
+python -m clvpipe stage1 run --dataset online_retail_ii
+python -m clvpipe stage1 report --dataset online_retail_ii
+python -m clvpipe stage2 gate --dataset cdnow
+python -m clvpipe stage2 report --dataset online_retail_ii   # only if S2.4b delivers this command
+```
+
+The same script in PowerShell:
+
+```text
+conda activate clv-thesis
+pytest -q -m "not local_data" | Select-Object -Last 3    # pass count
 python -m clvpipe stage1 run --dataset online_retail_ii
 python -m clvpipe stage1 report --dataset online_retail_ii
 python -m clvpipe stage2 gate --dataset cdnow
@@ -44,6 +55,13 @@ The last line stays in the script only if `stage2 report` exists on `defense-50`
 
 ```text
 export CLV_DATA_DIR=~/clv-demo-data CLV_SECRETS_DIR=~/clv-demo-secrets
+python -m clvpipe.demo                                      # http://127.0.0.1:8501
+```
+
+In PowerShell:
+
+```text
+$env:CLV_DATA_DIR = "$HOME\clv-demo-data"; $env:CLV_SECRETS_DIR = "$HOME\clv-demo-secrets"
 python -m clvpipe.demo                                      # http://127.0.0.1:8501
 ```
 
@@ -97,12 +115,12 @@ The viewer shows the synthetic Stage 1 report built before the day. It is labell
 | What is left? | Stage 3 segmentation and Stage 4 interpretation and dashboard, specified in full, due 24 January and 14 March | Timeline v3, Section 6 |
 | What happens if `ato`'s results differ from Online Retail II? | That is the point of multiple sources: a result on both local sellers but not on Online Retail II is a candidate Philippine characteristic | 3.2.2.3 |
 | Is the viewer the dashboard of Section 3.2.13? | No. It shows the Stage 1 report of synthetic data and the gate table, each figure with its report field. The dashboard is S4.6, built on the locked configuration in Stage 4 | DEMO-UI UI-1; Stage 4 SPEC 4.7 |
-| Why did the code stop two days before the slides? | The backend locked first so that the recorded runs, the gate pass and both gates sit on one commit. Only the viewer, which cannot change a result, kept going for two more days | SC-1; Timeline v3, Section 2 |
+| Why did the pipeline code stop two days before the viewer code? | The backend locked first so that the recorded runs, the gate pass and both gates sit on one commit. Only the viewer, which cannot change a result, kept going for two more days | SC-1; Timeline v3, Section 2 |
 
 ## 6. Rules for the day
 
 1. No code changes after Friday 11 December, 18:00, and no pipeline changes after Wednesday 9 December, 18:00, except the N5 exception of Timeline v3, Section 2. Nothing changes after the hard stop.
 2. Demo laptop on battery and charger, network off, notifications off.
-3. Public data only on screen. `ato` figures only as transcribed and as the NDA allows, or as SD-116 allows once all three members have initialled it.
+3. Public data only on screen. `ato` figures only as copied by hand from the recorded run and as the NDA allows, or live from the custodian laptop as SD-116 allows (initialled by all three on 7 December 2026; part 7 of the run sheet).
 4. Andre answers first on technical questions; anyone may add.
 5. Write down every panel comment the same day and log it in the conflict register by the day after the defense.
