@@ -2,7 +2,7 @@
 
 Stage: 2   Driver: Ayes   Reviewer: Andre   Branch: see the pull request   PR: from this branch   Tag: none
 
-Status: proposed. Ayes initials T1 to T11 and H-23, and Ecie confirms them as they read at `de04103` (her row filled in by Ayes at her request). T5 gained one sentence after that, in answer to Andre's re-review; Andre confirms T1 to T11 and H-23, and Ecie that sentence, in the pull request (`DECISIONS.md`, section "The Stage 2 defense tables").
+Status: accepted. T1 to T11 and H-23 hold three sets of initials: Ayes's, and Andre's and Ecie's from their confirmations in the pull request, as the decisions read at `b40e6ed` (8 December 2026; `DECISIONS.md`, section "The Stage 2 defense tables").
 
 ## What changed, in plain words
 
@@ -34,7 +34,7 @@ The 30 rule tests of the first commit fail against the previous script (missing 
 - Decision 10, G7, R1 and R2 of S2.1c: all defense tables in one change; `customer_full_features` empty until the freeze.
 - H-21: Ayes writes `stage2.sql`.
 - D2.3, D2.4, D2.12: the trigger, the independence check and the fallback rows they need.
-- T1 to T11 and H-23: made in this change. Ayes initials them; Andre and Ecie confirm the text of 8 December 2026 in the pull request.
+- T1 to T11 and H-23: made in this change and initialled by all three members (Andre and Ecie in the pull request, at `b40e6ed`, 8 December 2026).
 - C-37 (manuscript Sections 3.2.5 and 3.2.6): resolved in code by H-23 on 8 December 2026.
 
 ## Manuscript basis
