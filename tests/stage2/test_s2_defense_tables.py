@@ -76,10 +76,11 @@ class Main(SimpleNamespace):
         converged: int = 1,
         loglik: float | None = -100.0,
         n_customers: int = 10,
+        gate_run_id: str | None = GATE_RUN,
     ) -> int:
         cursor = self.conn.execute(
             FIT_SQL,
-            (split_id, model, label, converged, loglik, n_customers, GATE_RUN, self.run_id),
+            (split_id, model, label, converged, loglik, n_customers, gate_run_id, self.run_id),
         )
         return int(cursor.lastrowid)
 
@@ -362,6 +363,66 @@ def test_t2_24_deployment_fit_and_forecast_need_the_freeze(long_main: Main) -> N
     long_main.conn.execute(
         FORECAST_SQL, (deployed, "full", KEY, "deployment_unvalidated", "30_days", long_main.run_id)
     )
+
+
+def test_t2_24_deployment_fit_is_on_full_and_of_the_frozen_family(long_main: Main) -> None:
+    long_main.freeze(long_main.fit())  # the frozen family is bg_nbd
+    with pytest.raises(sqlite3.IntegrityError, match="split full"):
+        long_main.fit(split_id="selection", label="deployment_unvalidated")
+    with pytest.raises(sqlite3.IntegrityError, match="frozen family"):
+        long_main.fit(split_id="full", model="pareto_nbd", label="deployment_unvalidated")
+    long_main.fit(split_id="full", label="deployment_unvalidated")
+    long_main.fit(split_id="full", model="gamma_gamma", label="deployment_unvalidated")
+
+
+def test_t2_24_deployment_fit_names_its_pass(long_main: Main) -> None:
+    long_main.freeze(long_main.fit())
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+        long_main.fit(split_id="full", label="deployment_unvalidated", gate_run_id=None)
+
+
+def test_t2_24_short_tier_deployment_waits_for_its_choice(short_main: Main) -> None:
+    ids = _frozen_short_tier(short_main)
+    with pytest.raises(sqlite3.IntegrityError, match="frozen family"):
+        short_main.fit(split_id="full", label="deployment_unvalidated")
+    _choose(short_main, "bg_nbd", ids["a"], ids["a_metric"])
+    short_main.fit(split_id="full", label="deployment_unvalidated")
+    with pytest.raises(sqlite3.IntegrityError, match="frozen family"):
+        short_main.fit(split_id="full", model="pareto_nbd", label="deployment_unvalidated")
+
+
+SPEND_SQL = (
+    "INSERT INTO forecast (fit_id, monetary_fit_id, split_id, customer_key, label, horizon,"
+    " horizon_weeks, expected_txn, p_alive, expected_spend_amt, run_id)"
+    " VALUES (?, ?, ?, ?, ?, ?, 52.0, 1.5, 0.8, 30.0, ?)"
+)
+
+
+def test_t4_forecast_comes_from_a_fit_of_its_split_and_label(long_main: Main) -> None:
+    research = long_main.fit()
+    research_spend = long_main.fit(model="gamma_gamma")
+    long_main.freeze(research)
+    deployed = long_main.fit(split_id="full", label="deployment_unvalidated")
+    deployed_spend = long_main.fit(
+        split_id="full", model="gamma_gamma", label="deployment_unvalidated"
+    )
+    run_id = long_main.run_id
+    validated = ("validated_calibration", "holdout", run_id)
+    deployment = ("deployment_unvalidated", "30_days", run_id)
+    for row in [
+        (research, "reporting", KEY, *validated),  # a fit of another split
+        (research, "full", KEY, *deployment),  # a research fit for a deployment
+        (research_spend, "selection", KEY, *validated),  # Gamma-Gamma as the transaction fit
+    ]:
+        _refused(long_main, FORECAST_SQL, row, "T4")
+    for row in [
+        (deployed, research_spend, "full", KEY, *deployment),  # spend from another split and label
+        (research, research, "selection", KEY, *validated),  # spend from a transaction fit
+    ]:
+        _refused(long_main, SPEND_SQL, row, "T4")
+    assert long_main.conn.execute("SELECT count(*) FROM forecast").fetchone() == (0,)
+    long_main.conn.execute(SPEND_SQL, (research, research_spend, "selection", KEY, *validated))
+    long_main.conn.execute(SPEND_SQL, (deployed, deployed_spend, "full", KEY, *deployment))
 
 
 def test_seasonality_gap_needs_the_freeze_and_a_long_tier(

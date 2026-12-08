@@ -266,6 +266,13 @@ BEGIN
         THEN RAISE(ABORT, 'model_fit: label gate is allowed only in the gate dataset')
         WHEN NEW.label = 'deployment_unvalidated' AND NOT EXISTS (SELECT 1 FROM freeze)
         THEN RAISE(ABORT, 'model_fit: a deployment fit needs the freeze row (T2.24)')
+        WHEN NEW.label = 'deployment_unvalidated' AND NEW.split_id IS NOT 'full'
+        THEN RAISE(ABORT, 'model_fit: a deployment fit is on customer_full, split full (T2.24)')
+        WHEN NEW.label = 'deployment_unvalidated' AND NEW.model <> 'gamma_gamma'
+         AND NEW.model IS NOT (SELECT coalesce(f.selected_model, c.selected_model)
+                               FROM freeze f
+                               LEFT JOIN freeze_choice c ON c.dataset_id = f.dataset_id)
+        THEN RAISE(ABORT, 'model_fit: a deployment fit is of the frozen family or Gamma-Gamma (T2.24, T11)')
     END;
 END;
 
@@ -549,6 +556,28 @@ BEFORE INSERT ON forecast
 WHEN NEW.label = 'deployment_unvalidated' AND NOT EXISTS (SELECT 1 FROM freeze)
 BEGIN
     SELECT RAISE(ABORT, 'forecast: a deployment forecast needs the freeze row (T2.24)');
+END;
+
+-- A forecast comes from a transaction fit of its own split, a research fit for a validated
+-- forecast and a deployment fit for a deployment one; its spend comes from the Gamma-Gamma fit
+-- of the same split and label (SPEC 4.4, 4.8; T4). AFTER, so the CHECKs report first.
+
+CREATE TRIGGER forecast_fit_matches
+AFTER INSERT ON forecast
+BEGIN
+    SELECT CASE
+        WHEN NOT EXISTS (SELECT 1 FROM model_fit
+                         WHERE fit_id = NEW.fit_id AND model <> 'gamma_gamma'
+                           AND split_id = NEW.split_id
+                           AND label = CASE NEW.label WHEN 'deployment_unvalidated'
+                                       THEN 'deployment_unvalidated' ELSE 'research' END)
+        THEN RAISE(ABORT, 'forecast: the fit must be a transaction fit of the same split and label (T4)')
+        WHEN NEW.monetary_fit_id IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM model_fit m JOIN model_fit t ON t.fit_id = NEW.fit_id
+                         WHERE m.fit_id = NEW.monetary_fit_id AND m.model = 'gamma_gamma'
+                           AND m.split_id = t.split_id AND m.label = t.label)
+        THEN RAISE(ABORT, 'forecast: the spend must come from the Gamma-Gamma fit of the same split and label (T4)')
+    END;
 END;
 
 CREATE TRIGGER seasonality_gap_after_freeze
