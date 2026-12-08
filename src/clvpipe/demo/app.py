@@ -1,16 +1,18 @@
 """The demo viewer page. Start it with `python -m clvpipe.demo`, never with a bare `streamlit run`.
 
 The page follows the two-step flow of Figure 3.8 with its layout and colours: step 1 builds the
-synthetic export in a box where the figure has its drop zone, and "Open my dashboard" stays
-disabled until a succeeded Stage 1 run of `synthetic` exists; step 2 shows that run's report
-fields, each with its field name, the CDNOW gate table when a gate pass exists, and fixed
-placeholders for every model result that does not exist. A banner on both steps says this is a
-demo viewer, not S4.6, not Figure 3.8 and not the real upload. The page refuses to render unless
-the server listens on 127.0.0.1 with usage statistics off. Refusals show their message; any other
-error shows its class name only. All HTML on the page is fixed text; no report value is placed
-inside HTML.
+synthetic export in a box where the figure has its drop zone, and "Open my dashboard" stays disabled
+until a succeeded Stage 1 run of `synthetic` exists; step 2 shows that run's report fields, each
+with its field name, the CDNOW gate table when a gate pass exists, and fixed placeholders for every
+model result that does not exist. A banner on both steps says this is a demo viewer, not S4.6, not
+Figure 3.8 and not the real upload. A third page, "Seller results", opened from either step, shows
+the extract the custodian wrote with `python -m clvpipe.demo extract`: the real report of a seller
+dataset and one row per customer, each customer named by a 12-character hash prefix only (SD-117,
+UI-10). The page reads that file only. The page refuses to render unless the server listens on
+127.0.0.1 with usage statistics off. Refusals show their message; any other error shows its class
+name only. All HTML on the page is fixed text; no report value is placed inside HTML.
 
-Basis: FX-1 option b (pending initials); UI-1 to UI-9 (Proposed); Figure 3.8 (layout only); 3.3.3.
+Basis: FX-1 option b; UI-1 to UI-10; SD-117; Figure 3.8 (layout only); 3.3.3.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ import pandas as pd
 import streamlit as st
 
 from clvpipe.core.errors import ClvError
-from clvpipe.demo import figures, source
+from clvpipe.demo import figures, local, source
 
 APP_NAME = "Customer Intelligence Dashboard"
 STEP_BUILD = "Step 1 of 2 · Build"
@@ -46,6 +48,26 @@ NOT_BUILT = "Not built yet. No results."
 NO_GATE = "No valid gate pass in this data folder: no CDNOW main file. No results."
 NO_RUN = "No Stage 1 run of synthetic in this data folder yet. Press the build button."
 OPEN_LABEL = "Open my dashboard →"
+STEP_SELLER = "Seller results"
+SELLER_LABEL = "Seller results →"
+SELLER_BANNER = (
+    "Seller results for the 50 percent defense (SD-117). These are real figures of a seller"
+    " dataset, shown to the panel under its NDA and with the sellers' agreement. Each customer"
+    " appears only as the first 12 characters of a keyed hash: the extract holds no name,"
+    " username, phone, address, order ID or province, and the holdout stays sealed."
+)
+NO_EXTRACT = (
+    "No seller extract in this data folder. The custodian writes one with python -m clvpipe.demo"
+    " extract --dataset <id> --to <this folder>."
+)
+CUSTOMER_HEADINGS = {
+    "customer": "customer (hash prefix)",
+    "split_id": "split",
+    "x": "repeat purchases (x)",
+    "t_x": "weeks to last repeat (t_x)",
+    "t_cal": "weeks observed (T)",
+    "m_x_amt": "average repeat spend (m_x)",
+}
 
 NAVY = "#233982"
 INK = "#111827"
@@ -72,7 +94,7 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
 .cid-drop .cid-drop-title {{font-size: 17px; font-weight: 700; margin: 8px 0 6px 0;}}
 .cid-drop .cid-drop-text {{font-size: 14px; color: #374151;}}
 .st-key-block_Data, .st-key-block_Cleaning, .st-key-block_Counts, .st-key-block_Run,
-.st-key-tables, .st-key-models {{background: #fff; border: 1px solid #e3e8f0;
+.st-key-tables, .st-key-models, .st-key-customers {{background: #fff; border: 1px solid #e3e8f0;
   border-radius: 8px; padding: 14px;}}
 div.stButton > button[kind="primary"] {{background: {NAVY}; border: 1px solid {NAVY};
   color: #fff; font-weight: 700; border-radius: 6px; padding: 0.55rem 1.3rem;}}
@@ -113,7 +135,7 @@ def _refusal(exc: Exception) -> str:
     return f"The step stopped with {type(exc).__name__}. See the terminal."
 
 
-def _chrome(step: str, title: str) -> None:
+def _chrome(step: str, title: str, banner: str = BANNER) -> None:
     st.markdown(STYLE, unsafe_allow_html=True)
     st.markdown(
         f'<div class="cid-topbar"><span>{APP_NAME}</span>'
@@ -121,7 +143,7 @@ def _chrome(step: str, title: str) -> None:
         f'<div class="cid-title">{title}</div>',
         unsafe_allow_html=True,
     )
-    st.warning(BANNER)
+    st.warning(banner)
 
 
 def _cards() -> None:
@@ -190,7 +212,17 @@ def _step_build() -> None:
         ):
             st.session_state["step"] = 2
             st.rerun()
+    _seller_button("seller_from_build")
     _footer()
+
+
+def _seller_button(key: str) -> None:
+    """Open the Seller results page; it works without a synthetic run (UI-10)."""
+    _gap, right = st.columns([2.6, 1])
+    with right:
+        if st.button(SELLER_LABEL, key=key, use_container_width=True):
+            st.session_state["step"] = 3
+            st.rerun()
 
 
 def _stage1_panel(report: dict[str, object]) -> None:
@@ -250,6 +282,7 @@ def _step_results() -> None:
     if st.button("← Back to step 1", key="back"):
         st.session_state["step"] = 1
         st.rerun()
+    _seller_button("seller")
     report = _newest_report()
     if report is None:
         st.info(NO_RUN)
@@ -257,6 +290,49 @@ def _step_results() -> None:
         _stage1_panel(report)
     _model_panel()
     _footer()
+
+
+def _customer_table(extract: dict[str, object]) -> None:
+    customers = pd.DataFrame(extract["customers"], columns=list(CUSTOMER_HEADINGS))
+    with st.container(key="customers"):
+        st.subheader("Customers")
+        counts = customers["split_id"].value_counts().sort_index()
+        if counts.empty:
+            st.info("The extract holds no customer.")
+            return
+        for column, (split_id, count) in zip(st.columns(len(counts)), counts.items(), strict=True):
+            with column:
+                st.metric(f"customers in {split_id}", str(count))
+        split = st.selectbox("Split", sorted(counts.index), key="seller_split")
+        shown = customers[customers["split_id"] == split].rename(columns=CUSTOMER_HEADINGS)
+        st.dataframe(shown, hide_index=True, use_container_width=True)
+        st.caption(
+            f"source: customer_calib of run {extract['run_id']}; weeks are calendar weeks;"
+            f" spend in {extract['currency']}"
+        )
+
+
+def _step_seller() -> None:
+    _chrome(STEP_SELLER, "Seller results", SELLER_BANNER)
+    if st.button("← Back to step 1", key="back_seller"):
+        st.session_state["step"] = 1
+        st.rerun()
+    names = local.extract_names()
+    if not names:
+        st.info(NO_EXTRACT)
+        return
+    dataset_id = st.selectbox("Dataset", names, key="seller_dataset")
+    try:
+        extract = local.read_extract(dataset_id)
+    except Exception as exc:  # noqa: BLE001
+        st.error(_refusal(exc))
+        return
+    st.caption(
+        f"Extract of {extract['dataset_id']}, Stage 1 run {extract['run_id']}, written"
+        f" {extract['created_at']}"
+    )
+    _stage1_panel(extract["report"])
+    _customer_table(extract)
 
 
 def main() -> None:
@@ -273,7 +349,10 @@ def main() -> None:
         st.markdown(STYLE, unsafe_allow_html=True)
         st.error(_refusal(exc))
         st.stop()
-    if st.session_state.get("step", 1) == 2:
+    step = st.session_state.get("step", 1)
+    if step == 3:
+        _step_seller()
+    elif step == 2:
         _step_results()
     else:
         _step_build()
