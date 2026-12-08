@@ -403,12 +403,12 @@ def _record_independence(
     Basis: manuscript 3.2.4; Stage 2 SPEC 4.3; D2.4.
     """
     result = gamma_gamma_independence(data)
+    passed = {"pass": 1, "fail": 0, "undefined": None}[result.status]
     with db.transaction(conn):
         conn.execute(
             "INSERT INTO independence_check"
-            " (run_id, split_id, n_customers, correlation, ci_low, ci_high, threshold, status,"
-            " reason)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " (run_id, split_id, n_customers, pearson_r, ci_low, ci_high, passed, reason)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 run_id,
                 split_id,
@@ -416,8 +416,7 @@ def _record_independence(
                 result.correlation,
                 result.ci_low,
                 result.ci_high,
-                GAMMA_GAMMA_THRESHOLD,
-                result.status,
+                passed,
                 result.reason,
             ),
         )
@@ -437,11 +436,6 @@ def _save_fit(
 
     Basis: Stage 2 SPEC 4.3; D2.12; Table 3.12.
     """
-    if result["n_customers"] == 0:
-        raise IntegrityFailure(
-            "model_fit",
-            "cannot record zero eligible customers until the model_fit schema permits zero",
-        )
     inference_data = result["inference_data"]
     artifact_id = None
     if inference_data is not None:

@@ -13,7 +13,7 @@ import xarray as xr
 from helpers.gate import GateWorld, make_world
 
 from clvpipe.core import db, hashing, paths, registry
-from clvpipe.core.errors import GateRefused, IntegrityFailure
+from clvpipe.core.errors import GateRefused
 from clvpipe.stage2 import gate, likelihoods, research
 
 
@@ -58,24 +58,62 @@ def test_t2_09_independence_check_filters_and_reports_fisher_interval(world) -> 
     assert result.ci_low < result.correlation < result.ci_high
 
     gate_pass = world.run()
+    expected_passed = {"pass": 1, "fail": 0, "undefined": None}[result.status]
     with closing(db.connect(world.main_path, readonly=False)) as conn:
         research._record_independence(conn, gate_pass.run_id, "selection", data)
     assert world.query(
-        "SELECT n_customers, correlation, ci_low, ci_high, threshold, status"
+        "SELECT n_customers, pearson_r, ci_low, ci_high, passed, reason"
         " FROM independence_check WHERE run_id = ? AND split_id = 'selection'",
         gate_pass.run_id,
-    )[0][:5] == pytest.approx((4, result.correlation, result.ci_low, result.ci_high, 0.3))
+    )[0] == (4, result.correlation, result.ci_low, result.ci_high, expected_passed, None)
     correlated = pd.DataFrame({"x": [1, 2, 3, 4, 5], "m_x_amt": [10, 20, 30, 40, 50]})
     with closing(db.connect(world.main_path, readonly=False)) as conn:
         research._record_independence(conn, gate_pass.run_id, "reporting", correlated)
-    correlation, ci_low, ci_high, status = world.query(
-        "SELECT correlation, ci_low, ci_high, status FROM independence_check"
+    correlation, ci_low, ci_high, passed = world.query(
+        "SELECT pearson_r, ci_low, ci_high, passed FROM independence_check"
         " WHERE run_id = ? AND split_id = 'reporting'",
         gate_pass.run_id,
     )[0]
     assert correlation == pytest.approx(1.0)
-    assert ci_low is not None and ci_high is not None
-    assert status == "fail"
+    assert ci_low is not None
+    assert ci_high is not None
+    assert passed == 0
+
+
+def test_t2_09_three_customers_store_correlation_without_interval(world) -> None:
+    data = pd.DataFrame({"x": [1, 2, 3], "m_x_amt": [10, 20, 30]})
+    gate_pass = world.run()
+
+    with closing(db.connect(world.main_path, readonly=False)) as conn:
+        research._record_independence(conn, gate_pass.run_id, "selection", data)
+
+    n_customers, correlation, ci_low, ci_high, passed, reason = world.query(
+        "SELECT n_customers, pearson_r, ci_low, ci_high, passed, reason"
+        " FROM independence_check WHERE run_id = ? AND split_id = 'selection'",
+        gate_pass.run_id,
+    )[0]
+    assert n_customers == 3
+    assert correlation == pytest.approx(1.0)
+    assert (ci_low, ci_high, passed, reason) == (
+        None,
+        None,
+        0,
+        "95% Fisher interval requires at least four eligible customers",
+    )
+
+
+def test_t2_09_undefined_independence_result_has_reason_and_null_verdict(world) -> None:
+    data = pd.DataFrame({"x": [1], "m_x_amt": [10]})
+    gate_pass = world.run()
+
+    with closing(db.connect(world.main_path, readonly=False)) as conn:
+        research._record_independence(conn, gate_pass.run_id, "selection", data)
+
+    assert world.query(
+        "SELECT n_customers, pearson_r, passed, reason FROM independence_check"
+        " WHERE run_id = ? AND split_id = 'selection'",
+        gate_pass.run_id,
+    ) == [(1, None, None, "fewer than two eligible customers")]
 
 
 def test_five_starts_are_deterministic_and_positive() -> None:
@@ -440,11 +478,26 @@ def test_t2_08_zero_eligible_customers_are_not_misreported(world) -> None:
     result = research.fit_research_map("gamma_gamma", data, starts)
     assert result["n_customers"] == 0
     assert result["fallback"] == "no eligible customers for this model"
-    with (
-        closing(db.connect(world.main_path, readonly=False)) as conn,
-        pytest.raises(IntegrityFailure, match="schema permits zero"),
-    ):
-        research._save_fit(conn, world.cfg, "run", "gate", "selection", "gamma_gamma", result)
+    gate_pass = world.run()
+    with closing(db.connect(world.main_path, readonly=False)) as conn:
+        fit_id = research._save_fit(
+            conn,
+            world.cfg,
+            gate_pass.run_id,
+            gate_pass.run_id,
+            "selection",
+            "gamma_gamma",
+            result,
+        )
+
+    converged, loglik, n_customers, starts_json = world.query(
+        "SELECT converged, loglik, n_customers, starts FROM model_fit WHERE fit_id = ?",
+        fit_id,
+    )[0]
+    assert (converged, loglik, n_customers) == (0, None, 0)
+    saved = json.loads(starts_json)
+    assert saved["fallback"] == result["fallback"]
+    assert len(saved["attempts"]) == 5
 
 
 @pytest.mark.slow

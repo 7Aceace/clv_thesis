@@ -68,8 +68,9 @@ python -m clvpipe stage2 fit --dataset online_retail_ii --seed 0
 ```
 
 The command records the five MAP optimizer attempts for every fit, the earliest-window MBG/NBD
-trigger and a per-split Gamma-Gamma independence result. Finite fits and fallback states go to
-`model_fit` and `model_param`; selected MAP outputs are saved with the library as NetCDF
+trigger and a per-split Gamma-Gamma independence result. Fit results and optimizer
+attempt/fallback records go to `model_fit`; fitted parameters go to `model_param`. Selected
+MAP outputs are saved with the library as NetCDF
 artifacts, including calibration data needed to rebuild the model. If Gamma-Gamma has no
 eligible customers, its zero-customer fallback is stored in `model_fit` with a NULL
 log-likelihood and `converged = 0` (T3 of #39).
