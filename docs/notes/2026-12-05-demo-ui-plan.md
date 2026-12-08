@@ -6,7 +6,7 @@ Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to b
 
 ## What changes, in plain words
 
-A small Streamlit page shows the Stage 1 report of a synthetic run, field by field, each with its field name, and the CDNOW gate table when the demo folder holds a valid gate pass. A button builds the synthetic export and runs Stage 1 on it. There is no upload, and no real seller data can reach the page.
+A small Streamlit page shows the Stage 1 report of a synthetic run, field by field, each with its field name, and the CDNOW gate table when the demo folder holds a valid gate pass. A button builds the synthetic export and runs Stage 1 on it. There is no upload, and no real seller data can reach the page. (Changed on 8 December 2026: the Seller results page shows a hashed seller extract (UI-10, SD-117), and the Seller upload page takes a raw export of a local dataset on the custodian laptop, after the guard, and hashes it in Stage 1 (UI-11, SD-118).)
 
 ## Files
 
