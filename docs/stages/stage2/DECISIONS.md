@@ -42,8 +42,8 @@ This sign-off does not approve the S2.2 pull request for merge.
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes | pending initials | | |
-| Andre | pending initials | | Previously initialled the research-only near-tie rule; the CDNOW T2.05 gate rerun on the shared gate/MLE rule remains outstanding |
+| Ayes | Ayes, filled in by Andre at Ayes's request (pull request 34) | 8 Dec 2026 | none |
+| Andre | Andre | 8 Dec 2026 | none |
 | Ecie | Ecie, filled in by Andre at Ecie's request (pull request 34) | 8 Dec 2026 | none |
 
 ## S2.1c: the CDNOW gate (3 December 2026)
