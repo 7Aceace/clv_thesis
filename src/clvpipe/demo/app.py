@@ -64,10 +64,11 @@ STEP_UPLOAD = "Seller upload"
 UPLOAD_LABEL = "Upload a seller export →"
 UPLOAD_BANNER = (
     "Seller upload for the 50 percent defense (SD-118). The raw Seller Centre export of a local"
-    " dataset goes into this demo folder on the custodian laptop only. The custodian types the"
-    " dataset ID at the guard in the terminal that started the viewer; Stage 1 then loads the"
-    " export and replaces every buyer by a keyed hash inside the pipeline. No raw row is shown:"
-    " only the report and each customer's 12-character hash prefix."
+    " dataset goes into this demo folder on a custodian laptop only (each member's laptop,"
+    " SD-119). The member at this laptop types the dataset ID at the guard in the terminal that"
+    " started the viewer; Stage 1 then loads the export and replaces every buyer by a keyed hash"
+    " inside the pipeline. No raw row is shown: only the report and each customer's 12-character"
+    " hash prefix."
 )
 UPLOAD_WAIT = (
     "Running Stage 1 on the upload. Type the dataset ID at the guard in the custodian terminal."

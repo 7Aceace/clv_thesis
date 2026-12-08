@@ -1,12 +1,13 @@
 """Seller datasets in the demo viewer: a raw upload hashed by the pipeline, and hashed extracts.
 
-Upload (UI-11, SD-118). On the custodian laptop, the custodian starts the viewer from the plain
-terminal with `CLV_CUSTODIAN=1` and the demo's own data and secrets folders. The Seller upload
-page takes the raw Seller Centre export of a local dataset, the custodian types the dataset ID at
-the guard in that terminal, and `ingest_upload` writes the files into `local/<id>/raw/` of the
-demo folder and runs Stage 1 on them. The loader replaces every buyer by a keyed hash with the
-demo folder's own key, so the recorded runs in the custodian's real folders are never touched.
-The page then shows the run's report and one row per calibration customer, by hash prefix.
+Upload (UI-11, SD-118, SD-119). Each of the three members' laptops is a custodian laptop for the
+defense. There the member starts the viewer from the plain terminal with `CLV_CUSTODIAN=1` and
+the demo's own data and secrets folders. The Seller upload page takes the raw Seller Centre
+export of a local dataset, the member types the dataset ID at the guard in that terminal, and
+`ingest_upload` writes the files into `local/<id>/raw/` of the demo folder and runs Stage 1 on
+them. The loader replaces every buyer by a keyed hash with the demo folder's own key, so the
+recorded runs in Ayes's real folders are never touched. The page then shows the run's report and
+one row per calibration customer, by hash prefix.
 
 Extract (UI-10, SD-117). `python -m clvpipe.demo extract --dataset ato --to <demo data folder>`
 writes the same view of a recorded run into `extracts/<id>.json`, which the Seller results page

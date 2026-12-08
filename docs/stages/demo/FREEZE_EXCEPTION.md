@@ -50,7 +50,7 @@ Initials: `docs/stages/demo/DECISIONS.md`, Section 4.
 The group decided that the defense shows the pipeline ingesting the raw export of a seller and hashing it inside the pipeline (SD-118).
 
 - **Condition 5, data.** The viewer also takes the raw Seller Centre export of `ato` or `joenel` on its "Seller upload" page (UI-11). The custodian guard asks for the dataset ID in the custodian's terminal before anything is written. The files go into `local/<id>/raw/` of the demo data folder, which has its own key, and Stage 1 hashes every buyer. The page shows the report and hash prefixes only. The synthetic build box still takes no file.
-- **Condition 8, machine.** An upload runs on the custodian laptop only, with the network off.
+- **Condition 8, machine.** An upload runs on a custodian laptop only, with the network off. Each of the three members' laptops is a custodian laptop for the defense, under the Real Data Protocol's setup, with its own demo data folder and key (SD-119).
 - **Condition 1, scope.** Still met: `src/clvpipe/demo/`, `tests/demo/` and these documents. `clvpipe.core`, including the guard, does not change.
 
 Initials: `docs/stages/demo/DECISIONS.md`, Section 5.

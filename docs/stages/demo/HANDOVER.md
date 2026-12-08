@@ -27,7 +27,7 @@ The viewer reads only the `run` and `artifact` rows of the synthetic main file, 
 
 ## 3. How to run
 
-Requirements: a clean Git checkout of `defense-50` installed with `pip install -e .` (a Stage 1 run refuses outside a checkout, `core.registry.git_state`); the CDNOW file in the demo folder for the gate panel. The synthetic steps run on any member's laptop; the Seller results and Seller upload pages run on the custodian laptop with the network off (UI-10, UI-11).
+Requirements: a clean Git checkout of `defense-50` installed with `pip install -e .` (a Stage 1 run refuses outside a checkout, `core.registry.git_state`); the CDNOW file in the demo folder for the gate panel. The synthetic steps run on any member's laptop; the Seller results page runs on Ayes's laptop, which holds the recorded run, and the Seller upload page on any of the three members' custodian laptops (SD-119), each with the network off (UI-10, UI-11).
 
 ```text
 conda activate clv-thesis
@@ -43,7 +43,7 @@ python -m clvpipe.demo              # open http://127.0.0.1:8501
 
 Press "Build the synthetic export", then "Open my dashboard". A dirty working tree refuses the build unless `CLV_DEMO_ALLOW_DIRTY=1` is set; the run row then records the tree as dirty (UI-8). Runs started here, and the demo folder's gate run, are demo runs and are never cited.
 
-Seller results (custodian laptop, network off; SD-117, UI-10). Stage 1 of the seller dataset has run under the Real Data Protocol. In the custodian's plain terminal, with the real data folder:
+Seller results (Ayes's laptop, which holds the recorded run, network off; SD-117, UI-10). Stage 1 of the seller dataset has run under the Real Data Protocol. In Ayes's plain terminal, with the real data folder:
 
 ```text
 export CLV_CUSTODIAN=1              # this terminal only
@@ -52,14 +52,14 @@ python -m clvpipe.demo extract --dataset ato --to ~/clv-demo-data
 
 Type the dataset ID at the guard. Then start the viewer as above, with `CLV_DATA_DIR=~/clv-demo-data`, and open "Seller results" from step 2. Delete `~/clv-demo-data/extracts/` after the defense.
 
-Seller upload (custodian laptop, network off; SD-118, UI-11). In the custodian's plain terminal, with the demo's own folders, never `~/thesis-data` or `~/thesis-secrets`:
+Seller upload (any member's custodian laptop, network off; SD-118, SD-119, UI-11). The raw export reaches the laptop on an encrypted USB drive handed over in person, never through a cloud drive, chat or email. In that member's plain terminal, opened from the operating system with editor integrations and automation tools closed, with the demo's own folders, never `~/thesis-data` or `~/thesis-secrets`:
 
 ```text
 export CLV_CUSTODIAN=1 CLV_DATA_DIR=~/clv-demo-data CLV_SECRETS_DIR=~/clv-demo-secrets
 python -m clvpipe.demo              # Step 1, "Upload a seller export"
 ```
 
-Choose `ato`, add the Seller Centre export, press "Run Stage 1 on the upload", and type `ato` at the guard in the terminal. The run uses the demo folder's own key, so its hash prefixes differ from the recorded run; its counts match the recorded run when the files are the same. Delete `~/clv-demo-data/local/` and `~/clv-demo-secrets/` after the defense.
+Choose `ato`, add the Seller Centre export, press "Run Stage 1 on the upload", and type `ato` at the guard in the terminal. The run uses the demo folder's own key, so its hash prefixes differ from the recorded run; its counts match the recorded run when the files are the same. Each laptop has its own demo key, so the same buyer has a different prefix on each laptop; compare prefixes on one laptop only. After the defense, each member deletes the raw export, `~/clv-demo-data/local/` and `~/clv-demo-secrets/` on their laptop, the USB copy is wiped, and the dates go in the Stage 1 CHECKLIST (SD-119).
 
 Tests: `pytest -q tests/demo`.
 
