@@ -264,6 +264,42 @@ def test_r2_customer_full_features_need_the_freeze(long_main: Main) -> None:
     long_main.conn.execute(sql, (KEY, long_main.run_id))
 
 
+@pytest.mark.parametrize(
+    ("row", "match"),
+    [
+        (("ab" * 31, 2, 30.0, 3, 15.0), "CHECK constraint failed"),  # key shorter than 64
+        (("G" * 64, 2, 30.0, 3, 15.0), "CHECK constraint failed"),  # key not lower hex
+        ((KEY, -1, 30.0, 0, 15.0), "CHECK constraint failed"),  # x below 0
+        ((KEY, 2, -1.0, 3, 15.0), "CHECK constraint failed"),  # recency below 0
+        ((KEY, 2, 30.0, 2, 15.0), "CHECK constraint failed"),  # frequency_conv is not x + 1
+        ((KEY, 2, 30.0, 3, -1.0), "CHECK constraint failed"),  # money below 0
+        ((KEY, 2, 30.0, 3, 0.0), "SD-99"),  # zero money outside the gate dataset
+    ],
+)
+def test_t9_customer_full_features_keeps_the_checks_of_customer_full(
+    long_main: Main, row: tuple, match: str
+) -> None:
+    long_main.freeze(long_main.fit())
+    sql = (
+        "INSERT INTO customer_full_features (customer_key, x, recency_conv, frequency_conv,"
+        " monetary_conv, run_id) VALUES (?, ?, ?, ?, ?, ?)"
+    )
+    _refused(long_main, sql, (*row, long_main.run_id), match)
+
+
+def test_t9_customer_full_features_refuses_zero_money_on_update(long_main: Main) -> None:
+    long_main.freeze(long_main.fit())
+    long_main.conn.execute(
+        "INSERT INTO customer_full_features (customer_key, x, recency_conv, frequency_conv,"
+        " monetary_conv, run_id) VALUES (?, 2, 30.0, 3, 15.0, ?)",
+        (KEY, long_main.run_id),
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="SD-99"):
+        long_main.conn.execute(
+            "UPDATE customer_full_features SET monetary_conv = 0 WHERE customer_key = ?", (KEY,)
+        )
+
+
 # The S2.2 tables (T1 to T3)
 
 

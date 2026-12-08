@@ -12,7 +12,7 @@ Status: accepted. T1 to T10 hold three sets of initials (7 December 2026; Andre'
 
 | File | Change | What it holds |
 |---|---|---|
-| `src/clvpipe/core/schema/stage2.sql` | Changed | Eight new tables, two relaxed columns of `model_fit`, two new columns of `model_param`, and the triggers of T6 and T7 |
+| `src/clvpipe/core/schema/stage2.sql` | Changed | Eight new tables, each with its `Basis:` line; two relaxed columns of `model_fit`, two new columns of `model_param`; the triggers of T6 and T7, and the SD-99 zero rule of T9 |
 | `docs/stages/stage2/schema.sql` | Changed | The same text, checked by `test_s2_1c_schema_copy_is_identical` |
 | `tests/stage2/test_s2_defense_tables.py` | New | The rules of T1 to T10 |
 | `tests/stage2/test_s2_1c_gate_rules.py` | Changed | A deployment fit in the CDNOW file is now refused by the freeze rule before its CHECK |
@@ -22,11 +22,11 @@ No Python module changes. `core/db.py`, `stage1.sql`, the configs, `environment.
 
 ## Tests
 
-All 30 rule tests fail against the previous script (missing tables and columns). With the new script:
+The 30 rule tests of the first commit fail against the previous script (missing tables and columns). The T9 tests that followed Andre's review check every column rule of `customer_full_features`; the two SD-99 cases fail without the new triggers. With the new script:
 
 - `pytest -q -m "not local_data"`: every test passes; the skips are the downloaded-file tests (CDNOW, Online Retail II, Pakistan).
 - `ruff format --check .`, `ruff check .` and `lint-imports` pass.
-- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a long-tier reporting metric before the freeze), the refusal half of T2.24, R2, and the checks of T1 to T5, T7, T8 and T10.
+- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a long-tier reporting metric before the freeze), the refusal half of T2.24, R2, and the checks of T1 to T5 and T7 to T10.
 
 ## Decisions used
 

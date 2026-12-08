@@ -1,8 +1,8 @@
 -- core/schema/stage2.sql
 -- Stage 2 schema for one dataset. Applied to the main file, beside the Stage 1 schema.
 -- Basis: 3.2.1.3, 3.2.4 to 3.2.6, 3.2.12, Table 3.12, Table 3.13; Stage 2 SPEC 2, 4.3 to 4.9;
--- D2.1, D2.3, D2.4, D2.12; decisions 8, 9, 10, 11, 15, 21 and 22 of S2.1c; group decisions G6
--- and G7; R1, R2; decisions T1 to T10 of the Stage 2 defense tables (DECISIONS.md).
+-- D2.1, D2.3, D2.4, D2.12; SD-99; decisions 8, 9, 10, 11, 15, 21 and 22 of S2.1c; group
+-- decisions G6 and G7; R1, R2; decisions T1 to T10 of the Stage 2 defense tables (DECISIONS.md).
 -- No table links to the split table: a Stage 1 rerun replaces the split rows, and a link would
 -- make that rerun fail. split_id is plain text that the code checks.
 -- gate_check, gate_attempt and gate_pass hold rows in the CDNOW file only, and no row of the
@@ -83,6 +83,7 @@ CREATE TABLE gate_pass (
 -- to split (decision 9 of S2.1c). Rows that hold anything dated after the reporting cutoff
 -- wait for the freeze row (Rule S; SPEC 4.5, 4.6, 4.8; R2).
 
+-- Basis: D2.3; SPEC 4.3 step 3; T1. The readable copy of the MBG/NBD decision.
 CREATE TABLE model_trigger (
     run_id      TEXT    NOT NULL REFERENCES run (run_id),
     dataset_id  TEXT    NOT NULL REFERENCES dataset (dataset_id),
@@ -94,6 +95,7 @@ CREATE TABLE model_trigger (
     PRIMARY KEY (run_id, model)
 ) STRICT;
 
+-- Basis: D2.4; T2. One verdict per run and split, or a reason when r is undefined.
 CREATE TABLE independence_check (
     check_id     INTEGER PRIMARY KEY,
     split_id     TEXT    NOT NULL CHECK (split_id IN ('selection', 'reporting')),
@@ -112,6 +114,7 @@ CREATE TABLE independence_check (
     UNIQUE (run_id, split_id)
 ) STRICT;
 
+-- Basis: 3.2.13; Table 3.12; SPEC 4.8 step 6; T2.24; T4. Keyed by fit, customer and horizon.
 CREATE TABLE forecast (
     forecast_id         INTEGER PRIMARY KEY,
     fit_id              INTEGER NOT NULL REFERENCES model_fit (fit_id),
@@ -141,6 +144,7 @@ CREATE TABLE forecast (
     UNIQUE (fit_id, customer_key, horizon)
 ) STRICT;
 
+-- Basis: Table 3.12; SPEC 4.5; T2.13, T2.17; T5. A rerun adds rows.
 CREATE TABLE validation_metric (
     metric_id       INTEGER PRIMARY KEY,
     split_id        TEXT    NOT NULL CHECK (split_id IN ('selection', 'reporting')),
@@ -158,6 +162,8 @@ CREATE TABLE validation_metric (
     UNIQUE (run_id, split_id, predictor)
 ) STRICT;
 
+-- Basis: Table 3.12; SPEC 4.5; D2.6; T2.17; T5. The hiatus row has months, a model row a
+-- threshold.
 CREATE TABLE classification_metric (
     metric_id       INTEGER PRIMARY KEY,
     split_id        TEXT    NOT NULL CHECK (split_id IN ('selection', 'reporting')),
@@ -180,6 +186,7 @@ CREATE TABLE classification_metric (
     UNIQUE (run_id, split_id, predictor)
 ) STRICT;
 
+-- Basis: SPEC 4.5; Rule S; T2.16; H-23; C-25; T7. One row per dataset, written once.
 CREATE TABLE freeze (
     dataset_id         TEXT    PRIMARY KEY REFERENCES dataset (dataset_id),
     tier               TEXT    NOT NULL CHECK (tier IN ('long', 'short')),
@@ -199,6 +206,7 @@ CREATE TABLE freeze (
     CHECK (tier = 'short' OR selected_fit_id IS NOT NULL)   -- H-23 decides the short tier (T7)
 ) STRICT;
 
+-- Basis: Table 3.12; SPEC 4.7 steps 2 and 3; T8. Long tier only, after the freeze.
 CREATE TABLE seasonality_gap (
     split_id   TEXT    NOT NULL CHECK (split_id IN ('adversarial', 'reporting')),
     month      TEXT    NOT NULL CHECK (month = 'all' OR month GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]'),
@@ -214,6 +222,8 @@ CREATE TABLE seasonality_gap (
     PRIMARY KEY (run_id, split_id, month)
 ) STRICT;
 
+-- Basis: R1, R2; D1.6; SD-99; T9. The checks of customer_full in stage1.sql, for the
+-- columns it copies; rows only after the freeze.
 CREATE TABLE customer_full_features (
     customer_key    TEXT    PRIMARY KEY
                     CHECK (length(customer_key) = 64 AND customer_key NOT GLOB '*[^0-9a-f]*'),
@@ -472,4 +482,20 @@ BEFORE INSERT ON customer_full_features
 WHEN NOT EXISTS (SELECT 1 FROM freeze)
 BEGIN
     SELECT RAISE(ABORT, 'customer_full_features: needs the freeze row (R2)');
+END;
+
+-- A zero monetary value is allowed only in the gate dataset (SD-99), as in customer_full.
+
+CREATE TRIGGER customer_full_features_zero_only_gate_insert
+BEFORE INSERT ON customer_full_features
+WHEN NEW.monetary_conv = 0 AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'customer_full_features: a zero value is allowed only for role gate (SD-99)');
+END;
+
+CREATE TRIGGER customer_full_features_zero_only_gate_update
+BEFORE UPDATE OF monetary_conv ON customer_full_features
+WHEN NEW.monetary_conv = 0 AND (SELECT role FROM dataset) IS NOT 'gate'
+BEGIN
+    SELECT RAISE(ABORT, 'customer_full_features: a zero value is allowed only for role gate (SD-99)');
 END;
