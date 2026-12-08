@@ -166,6 +166,30 @@ def _mean_loglik_gradient(
     return max_gradient if np.isfinite(max_gradient) else np.inf
 
 
+def _select_best_start(logliks: Sequence[float | None], passes: Sequence[bool]) -> tuple[int, bool]:
+    """Apply D2.12 near-tie selection while leaving convergence checks to the caller."""
+    if len(logliks) != len(passes):
+        raise ValueError("log-likelihood and convergence results must have matching lengths")
+    finite = [
+        (index, float(loglik))
+        for index, loglik in enumerate(logliks)
+        if loglik is not None and np.isfinite(loglik)
+    ]
+    if not finite:
+        raise ValueError("at least one finite log-likelihood is required")
+
+    best_index, best_loglik = max(finite, key=lambda item: item[1])
+    tolerance = 1e-6 * abs(best_loglik)
+    near_converged = [
+        (index, loglik)
+        for index, loglik in finite
+        if passes[index] and best_loglik - loglik <= tolerance
+    ]
+    if not near_converged:
+        return best_index, False
+    return max(near_converged, key=lambda item: item[1])[0], True
+
+
 def fit_map(
     model: str,
     data: Mapping[str, object] | pd.DataFrame,
@@ -238,11 +262,15 @@ def fit_map(
     usable = [attempt for attempt in attempts if np.isfinite(attempt.loglik)]
     if not usable:
         raise RuntimeError("all fit_map starts returned non-finite log-likelihoods")
-    best = max(usable, key=lambda attempt: attempt.loglik)
+    best_index, converged = _select_best_start(
+        [attempt.loglik for attempt in usable],
+        [attempt.success for attempt in usable],
+    )
+    best = usable[best_index]
     return {
         "params": best.params,
         "loglik": best.loglik,
-        "converged": bool(best.success),
+        "converged": converged,
         "starts": [
             {
                 "params": attempt.params,

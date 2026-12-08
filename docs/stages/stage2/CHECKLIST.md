@@ -22,7 +22,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 ### S2.2 Research fits (Must, 1 Dec)
 
 - [ ] D2.3, D2.4, D2.12 closed
-- [ ] fit_map and fit_mle keep their best start by the same rule, or DECISIONS.md records why not, before research fits are used for selection (condition of the D2.12 sign-off)
+- [ ] Shared near-tie selector is used by gate MAP, MLE and research fits, with regression cases for a converged lower-LL start (D2.12; T2.03, T2.04 and T2.11)
 - [ ] Fits for online_retail_ii (and pakistan if ready) with converged status recorded
 - [ ] MBG/NBD trigger recorded before the first fit of each dataset
 - [ ] Independence check stored per split

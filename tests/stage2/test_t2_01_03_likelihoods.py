@@ -765,3 +765,29 @@ def test_t2_03_fit_mle_keeps_highest_likelihood_even_if_unconverged(
     assert fit["converged"] is False
     assert fit["params"] == pytest.approx(unconverged)
     assert fit["loglik"] == pytest.approx(-2.0)
+
+
+def test_t2_03_fit_mle_selects_lower_converged_start_within_near_tie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    highest = {"r": 2.0, "alpha": 8.0, "a": 1.0, "b": 3.0}
+    lower = {"r": 1.0, "alpha": 8.0, "a": 1.0, "b": 3.0}
+    data = {"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]}
+
+    def return_near_tie(objective, initial, args, **kwargs):
+        converged = round(float(np.exp(initial[0]))) == 1
+        loglik = -100.00005 if converged else -100.0
+        return OptimizeResult(
+            x=initial,
+            fun=-loglik / len(data["x"]),
+            success=converged,
+            status=0 if converged else 1,
+            message="converged" if converged else "iteration limit",
+        )
+
+    monkeypatch.setattr(likelihoods, "minimize", return_near_tie)
+    result = fit_mle("bg_nbd", data, [highest, lower])
+
+    assert result["params"] == pytest.approx(lower)
+    assert result["loglik"] == pytest.approx(-100.00005)
+    assert result["converged"] is True

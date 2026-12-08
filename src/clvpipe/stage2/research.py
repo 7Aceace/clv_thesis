@@ -263,7 +263,7 @@ def fit_research_map(
             "params": {},
             "loglik": None,
             "converged": False,
-            "n_customers": max(1, model_data_count),
+            "n_customers": model_data_count,
             "starts": [
                 {
                     "start": dict(start),
@@ -349,20 +349,17 @@ def fit_research_map(
             "params": {},
             "loglik": None,
             "converged": False,
-            "n_customers": max(1, model_data_count),
+            "n_customers": model_data_count,
             "starts": attempts,
             "inference_data": None,
             "fallback": "all five optimizer starts failed to produce a finite likelihood",
         }
 
-    best = max(finite, key=lambda fit_result: fit_result[0])
-    tolerance = 1e-6 * abs(best[0])
-    near_converged = [
-        attempt for attempt in finite if attempt[2] and best[0] - attempt[0] <= tolerance
-    ]
-    best_loglik, best_params, converged, inference_data = (
-        max(near_converged, key=lambda fit_result: fit_result[0]) if near_converged else best
+    best_index, converged = fit._select_best_start(
+        [fit_result[0] for fit_result in finite],
+        [fit_result[2] for fit_result in finite],
     )
+    best_loglik, best_params, _, inference_data = finite[best_index]
     fallback = (
         None if converged else "selected start did not pass the MAP gradient convergence check"
     )

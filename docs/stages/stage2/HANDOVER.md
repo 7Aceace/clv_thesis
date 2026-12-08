@@ -89,6 +89,8 @@ log-likelihood and `converged = 0` (T3 of #39).
 - T2.05 checks the gate itself: real CDNOW passes and saves one pass, and one number outside
   its limit saves none.
 - T2.06 checks `require_gate`: it refuses without a pass and after a change in the model code.
+- T2.03 and T2.04 cover the shared near-tie selection rule when a lower-likelihood converged
+  start is within tolerance of the best finite likelihood.
 - T2.07 to T2.11 cover the trigger and its ordering, Gamma-Gamma filtering and independence,
   optimizer-status/fallback records, real model reloads, and the NetCDF-to-registry hash. A
   selection exclusion test remains outstanding until selection is implemented.
@@ -98,7 +100,12 @@ log-likelihood and `converged = 0` (T3 of #39).
 ## Deviation and dependency record
 
 - MLE minimizes mean negative log-likelihood over log parameters and restores the summed log-likelihood after optimization.
-- MAP fits use five fixed starts, pass each start through `map_kwargs={"initvals": start}`, keep the highest-LL point, and record a finite-difference independent mean-loglikelihood gradient for each start.
+- Gate MAP fits use five fixed starts, pass each through `map_kwargs={"initvals": start}`, and
+  record a finite-difference independent mean-loglikelihood gradient for each start.
+- `fit_map`, `fit_mle` and research fits share `_select_best_start`: choose the highest-LL
+  converged point within `1e-6 * abs(best finite LL)` of the best finite point; if none qualifies,
+  keep the best finite point and mark it non-converged. MAP uses the gradient threshold, MLE uses
+  the L-BFGS-B success flag, and research uses its gradient check to determine convergence.
 - S2.2 generates one default MAP start and four seeded log-scale perturbations per model/window.
   Trigger and independence rows commit before optimization begins, so they remain available if a
   later fit fails. The starting values and 0.5 log-scale spread are implementation choices.
@@ -110,9 +117,6 @@ log-likelihood and `converged = 0` (T3 of #39).
   Fisher interval (T2 of #39).
 - A Gamma-Gamma fit with no eligible customers stores its fallback with zero customers, NULL
   log-likelihood and `converged = 0` (T3 of #39).
-- Research MAP fits use the proposed near-tie rule: select the highest-likelihood converged point
-  within `1e-6 * abs(best LL)` of the best finite point; if none qualifies, retain the best finite
-  point and mark it non-converged. Group sign-off is recorded separately in `DECISIONS.md`.
 - The S2.1b fit check builds its CDNOW calibration with `stage1.features.rfm_t`, because it is older than the S1.7 split module. The gate of S2.1c reads the saved `customer_calib` rows.
 - The hash of the model code is saved in `gate_attempt`, and `gate_pass` points to it by `attempt_id`.
 - `stage2.sql` holds every defense table (T1 to T11, `DECISIONS.md`, section "The Stage 2 defense tables"). Rows that hold anything dated after the reporting cutoff wait for the `freeze` row, and the triggers say which test or decision refuses them. The short tier freezes its candidates and the rule first, and `freeze_choice` records the model the rule picks after the sealed file opens (H-23). The tables of a run are append-only (T5); `customer_full_features` is the exception, because S2.6 reruns replace it. A file built with the previous script refuses writing and is rebuilt by rerunning Stage 1; the change to `core/` also ends every earlier gate pass (decision 11).
@@ -122,7 +126,9 @@ log-likelihood and `converged = 0` (T3 of #39).
 ## 5. Panel questions
 
 - Why divide the MLE objective by customer count? It stabilizes optimizer scaling; reporting multiplies back to the summed log-likelihood.
-- Why record a MAP gradient when MAP is selected by highest likelihood? It makes optimizer status observable; the highest-LL point, not the illustrative gradient threshold alone, is selected.
+- Why record a MAP gradient when selection is likelihood-based? The gradient determines whether a
+  near-tie point qualifies as converged; the shared selector then chooses the highest-LL
+  converged point within tolerance.
 - Why three ways to fit the same two models? MAP is the method of the thesis, the R fit is other people's code in another language, and `fit_mle` is our own second method.
 - Why does only the newest gate run count? An older pass can come from code or data that is no longer used.
 - How will later local-data fits reuse the same model implementation? Call `build(model, data, priors)` with their registered model ID, calibration data and chosen priors.
