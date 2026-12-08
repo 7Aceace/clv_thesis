@@ -436,7 +436,10 @@ BEGIN
 END;
 
 -- The freeze (SPEC 4.5; T2.16, T2.17): one row per dataset, written once, never changed. Every
--- candidate in its evidence is a research fit on the split named in selected_on (T7).
+-- candidate in its evidence is a research fit on the split named in selected_on, with its
+-- fit_id and converged flag. A converged long-tier candidate also names its selection metric,
+-- with the same MAE and RMSE, and the selected fit has the lowest MAE (RMSE breaks an exact
+-- tie). A short-tier candidate carries no score, as none exists before the freeze (T6, T7).
 
 CREATE TRIGGER freeze_new_row
 BEFORE INSERT ON freeze
@@ -456,6 +459,31 @@ BEGIN
           <> (SELECT count(DISTINCT m.model) FROM json_each(NEW.evidence, '$.candidates') j
               JOIN model_fit m ON m.fit_id = json_extract(j.value, '$.fit_id'))
         THEN RAISE(ABORT, 'freeze: each candidate must be a different model (T7)')
+        WHEN EXISTS (SELECT 1 FROM json_each(NEW.evidence, '$.candidates') j
+                     JOIN model_fit m ON m.fit_id = json_extract(j.value, '$.fit_id')
+                     WHERE json_type(j.value, '$.converged') IS NOT 'integer'
+                        OR json_extract(j.value, '$.converged') IS NOT m.converged)
+        THEN RAISE(ABORT, 'freeze: each candidate must carry the convergence of its fit (T7)')
+        WHEN NEW.tier = 'short'
+         AND EXISTS (SELECT 1 FROM json_each(NEW.evidence, '$.candidates') j
+                     WHERE json_type(j.value, '$.metric_id') IS NOT NULL
+                        OR json_type(j.value, '$.mae') IS NOT NULL
+                        OR json_type(j.value, '$.rmse') IS NOT NULL)
+        THEN RAISE(ABORT, 'freeze: a short-tier candidate carries no score before the freeze (T6, T7)')
+        WHEN NEW.tier = 'long'
+         AND EXISTS (SELECT 1 FROM json_each(NEW.evidence, '$.candidates') j
+                     WHERE json_extract(j.value, '$.converged') = 1
+                       AND NOT EXISTS (SELECT 1 FROM validation_metric v
+                                       WHERE v.metric_id = json_extract(j.value, '$.metric_id')
+                                         AND v.split_id = 'selection'
+                                         AND v.fit_id = json_extract(j.value, '$.fit_id')
+                                         AND abs(v.mae - json_extract(j.value, '$.mae')) <= 1e-9
+                                         AND abs(v.rmse - json_extract(j.value, '$.rmse')) <= 1e-9))
+        THEN RAISE(ABORT, 'freeze: each converged long-tier candidate must name its selection metric, with its MAE and RMSE (T7)')
+        WHEN NEW.tier = 'long'
+         AND (SELECT count(DISTINCT v.run_id) FROM json_each(NEW.evidence, '$.candidates') j
+              JOIN validation_metric v ON v.metric_id = json_extract(j.value, '$.metric_id')) > 1
+        THEN RAISE(ABORT, 'freeze: the metrics of the candidates must come from one run (T5, T7)')
         WHEN NEW.selected_fit_id IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM json_each(NEW.evidence, '$.candidates') j
                          WHERE json_extract(j.value, '$.fit_id') = NEW.selected_fit_id)
@@ -466,6 +494,16 @@ BEGIN
                            AND converged = 1 AND model = NEW.selected_model
                            AND split_id = NEW.selected_on)
         THEN RAISE(ABORT, 'freeze: the selected fit must be a converged research fit of the selected model on the split named in selected_on (T7)')
+        WHEN NEW.tier = 'long'
+         AND EXISTS (SELECT 1 FROM json_each(NEW.evidence, '$.candidates') j
+                     JOIN json_each(NEW.evidence, '$.candidates') s
+                       ON json_extract(s.value, '$.fit_id') = NEW.selected_fit_id
+                     JOIN validation_metric v ON v.metric_id = json_extract(j.value, '$.metric_id')
+                     JOIN validation_metric c ON c.metric_id = json_extract(s.value, '$.metric_id')
+                     WHERE json_extract(j.value, '$.converged') = 1
+                       AND (v.mae < c.mae - 1e-9
+                            OR (abs(v.mae - c.mae) <= 1e-9 AND v.rmse < c.rmse - 1e-9)))
+        THEN RAISE(ABORT, 'freeze: another candidate has a lower MAE, or the same MAE and a lower RMSE (3.2.6)')
         WHEN NOT EXISTS (SELECT 1 FROM run
                          WHERE run_id = NEW.run_id AND stage = 2 AND status = 'running'
                            AND git_dirty = 0 AND git_commit = NEW.git_commit)
@@ -486,8 +524,9 @@ BEGIN
 END;
 
 -- The short tier's choice (H-23; T11): the lowest MAE among the converged candidates of the
--- freeze row, scored at the reporting origin in the run that writes the choice; an exact tie
--- (to 1e-9) goes to the lower RMSE, and a remaining tie follows D2.9 in the code (T2.16).
+-- freeze row, scored at the reporting origin, with both baselines, in the run that writes the
+-- choice; that run uses the commit recorded in the freeze row. An exact tie (to 1e-9) goes to
+-- the lower RMSE, and a remaining tie follows D2.9 in the code (T2.16).
 
 CREATE TRIGGER freeze_choice_new_row
 BEFORE INSERT ON freeze_choice
@@ -499,8 +538,15 @@ BEGIN
         THEN RAISE(ABORT, 'freeze_choice: needs the short-tier freeze row of this dataset (H-23)')
         WHEN NOT EXISTS (SELECT 1 FROM run
                          WHERE run_id = NEW.run_id AND stage = 2 AND status = 'running'
-                           AND git_dirty = 0)
-        THEN RAISE(ABORT, 'freeze_choice: needs its own running Stage 2 run of committed code')
+                           AND git_dirty = 0 AND git_commit = (SELECT git_commit FROM freeze))
+        THEN RAISE(ABORT, 'freeze_choice: needs its own running Stage 2 run of the commit in the freeze row (T11)')
+        WHEN NOT EXISTS (SELECT 1 FROM validation_metric
+                         WHERE run_id = NEW.run_id AND split_id = 'reporting'
+                           AND predictor = 'persistence')
+          OR NOT EXISTS (SELECT 1 FROM classification_metric
+                         WHERE run_id = NEW.run_id AND split_id = 'reporting'
+                           AND predictor = 'hiatus')
+        THEN RAISE(ABORT, 'freeze_choice: needs both baselines scored at the reporting origin in its run (H-23)')
         WHEN NOT EXISTS (SELECT 1 FROM freeze f, json_each(f.evidence, '$.candidates') j
                          JOIN model_fit m ON m.fit_id = json_extract(j.value, '$.fit_id')
                          WHERE m.fit_id = NEW.selected_fit_id AND m.model = NEW.selected_model

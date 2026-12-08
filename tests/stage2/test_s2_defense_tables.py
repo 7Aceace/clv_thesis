@@ -46,6 +46,10 @@ FREEZE_SQL = (
     " flagged_same_data, evidence, rule, git_commit, created_at, run_id)"
     " VALUES (?, ?, ?, ?, ?, ?, ?, 'lowest MAE', ?, ?, ?)"
 )
+HIATUS_SQL = (
+    "INSERT INTO classification_metric (split_id, predictor, hiatus_months, tp, fp, tn, fn,"
+    " n_scored, n_new_excluded, run_id) VALUES (?, 'hiatus', 4, 1, 2, 3, 4, 10, 0, ?)"
+)
 CHOICE_SQL = (
     "INSERT INTO freeze_choice (dataset_id, selected_model, selected_fit_id, metric_id,"
     " created_at, run_id) VALUES (?, ?, ?, ?, ?, ?)"
@@ -97,13 +101,39 @@ class Main(SimpleNamespace):
             "selected_model": None if fit_id is None else "bg_nbd",
             "selected_fit_id": fit_id,
             "flagged_same_data": int(self.tier == "short"),
-            "evidence": json.dumps({"candidates": [{"fit_id": c} for c in candidates]}),
+            "evidence": json.dumps({"candidates": [self._evidence(c) for c in candidates]}),
             "git_commit": self.commit,
             "created_at": CREATED,
             "run_id": self.run_id,
         }
         row.update(changes)
         self.conn.execute(FREEZE_SQL, tuple(row.values()))
+
+    def _evidence(self, fit_id: int) -> dict[str, object]:
+        """Return one candidate of the evidence; a converged long-tier one names its metric."""
+        model, converged = self.conn.execute(
+            "SELECT model, converged FROM model_fit WHERE fit_id = ?", (fit_id,)
+        ).fetchone()
+        entry: dict[str, object] = {"fit_id": fit_id, "converged": converged}
+        if self.tier == "long" and converged == 1:
+            found = self.conn.execute(
+                "SELECT metric_id, mae, rmse FROM validation_metric"
+                " WHERE fit_id = ? AND split_id = 'selection'",
+                (fit_id,),
+            ).fetchone()
+            if found is None:
+                cursor = self.conn.execute(
+                    METRIC_SQL, ("selection", model, fit_id, 0.5, 0.8, self.run_id)
+                )
+                found = (cursor.lastrowid, 0.5, 0.8)
+            entry.update(zip(("metric_id", "mae", "rmse"), found, strict=True))
+        return entry
+
+    def score_baselines(self, run_id: str | None = None) -> None:
+        """Score persistence and hiatus at the reporting origin (H-23)."""
+        run_id = run_id or self.run_id
+        self.conn.execute(METRIC_SQL, ("reporting", "persistence", None, 0.6, 0.9, run_id))
+        self.conn.execute(HIATUS_SQL, ("reporting", run_id))
 
 
 def _main(cfg, tier: str) -> Iterator[Main]:
@@ -238,6 +268,7 @@ def _frozen_short_tier(main: Main, b_mae: float = 0.6, b_rmse: float = 0.7) -> d
     b_metric = main.conn.execute(
         METRIC_SQL, ("reporting", "pareto_nbd", b, b_mae, b_rmse, main.run_id)
     )
+    main.score_baselines()
     return {"a": a, "b": b, "c": c, "a_metric": a_metric.lastrowid, "b_metric": b_metric.lastrowid}
 
 
@@ -294,6 +325,7 @@ def test_t11_short_tier_choice_refuses_a_row_that_breaks_the_rule(
         metric = short_main.conn.execute(
             METRIC_SQL, ("reporting", "bg_nbd", a, 0.5, 0.8, short_main.run_id)
         )
+        short_main.score_baselines()
         choice = ("bg_nbd", a, metric.lastrowid)
     else:
         ids = _frozen_short_tier(short_main)
@@ -627,7 +659,6 @@ def _one_row_in_each_run_table(main: Main) -> None:
         "INSERT INTO model_param (fit_id, param, estimate, run_id) VALUES (?, 'r', 0.5, ?)",
         (fit_id, run_id),
     )
-    main.conn.execute(METRIC_SQL, ("selection", "bg_nbd", fit_id, 0.5, 0.8, run_id))
     main.conn.execute(CLASS_SQL, ("selection", fit_id, run_id))
     main.conn.execute(
         FORECAST_SQL, (fit_id, "selection", KEY, "validated_calibration", "holdout", run_id)
@@ -727,3 +758,128 @@ def test_t7_candidates_are_different_models(short_main: Main) -> None:
     with pytest.raises(sqlite3.IntegrityError, match="different model"):
         short_main.freeze(None, candidates=[a, a])
     assert short_main.conn.execute("SELECT count(*) FROM freeze").fetchone() == (0,)
+
+
+# The evidence of the freeze, the commit of the choice and the baselines (T7, T11, H-23)
+
+
+def _other_run(main: Main, commit: str) -> str:
+    """Add a running Stage 2 run of another commit, as a later process would."""
+    run_id = "e" * 32
+    main.conn.execute(
+        "INSERT INTO run SELECT ?, dataset_id, stage, step, increment, status, ?, git_dirty,"
+        " allow_dirty, config_sha256, seed, lib_versions, started_at, finished_at, error_class"
+        " FROM run WHERE run_id = ?",
+        (run_id, commit, main.run_id),
+    )
+    return run_id
+
+
+def _evidence(*entries: dict[str, object]) -> dict[str, str]:
+    return {"evidence": json.dumps({"candidates": list(entries)})}
+
+
+@pytest.mark.parametrize(
+    ("entry", "match"),
+    [
+        ({}, "convergence of its fit"),
+        ({"converged": 0}, "convergence of its fit"),
+        ({"converged": 1}, "name its selection metric"),
+        ({"converged": 1, "metric": True, "mae": 0.4}, "name its selection metric"),
+    ],
+)
+def test_t7_long_tier_evidence_names_convergence_and_selection_scores(
+    long_main: Main, entry: dict, match: str
+) -> None:
+    fit_id = long_main.fit()
+    candidate: dict[str, object] = {"fit_id": fit_id, **entry}
+    if candidate.pop("metric", None):
+        cursor = long_main.conn.execute(
+            METRIC_SQL, ("selection", "bg_nbd", fit_id, 0.5, 0.8, long_main.run_id)
+        )
+        candidate.update(metric_id=cursor.lastrowid, rmse=0.8)
+    with pytest.raises(sqlite3.IntegrityError, match=match):
+        long_main.freeze(fit_id, **_evidence(candidate))
+
+
+def test_t7_long_tier_evidence_names_a_metric_of_the_selection_split(long_main: Main) -> None:
+    fit_id = long_main.fit()
+    other = long_main.fit(model="pareto_nbd")
+    cursor = long_main.conn.execute(
+        METRIC_SQL, ("selection", "pareto_nbd", other, 0.5, 0.8, long_main.run_id)
+    )
+    wrong = {"fit_id": fit_id, "converged": 1, "metric_id": cursor.lastrowid, "mae": 0.5}
+    with pytest.raises(sqlite3.IntegrityError, match="name its selection metric"):
+        long_main.freeze(fit_id, **_evidence({**wrong, "rmse": 0.8}))
+
+
+def test_t7_long_tier_metrics_come_from_one_run(long_main: Main) -> None:
+    a = long_main.fit()
+    b = long_main.fit(model="pareto_nbd")
+    later = _other_run(long_main, long_main.commit)
+    a_metric = long_main.conn.execute(
+        METRIC_SQL, ("selection", "bg_nbd", a, 0.5, 0.8, long_main.run_id)
+    )
+    b_metric = long_main.conn.execute(METRIC_SQL, ("selection", "pareto_nbd", b, 0.6, 0.9, later))
+    entries = (
+        {"fit_id": a, "converged": 1, "metric_id": a_metric.lastrowid, "mae": 0.5, "rmse": 0.8},
+        {"fit_id": b, "converged": 1, "metric_id": b_metric.lastrowid, "mae": 0.6, "rmse": 0.9},
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="one run"):
+        long_main.freeze(a, **_evidence(*entries))
+
+
+def test_t7_long_tier_selected_fit_has_the_lowest_mae_then_rmse(long_main: Main) -> None:
+    a = long_main.fit()
+    b = long_main.fit(model="pareto_nbd")
+    long_main.conn.execute(METRIC_SQL, ("selection", "bg_nbd", a, 0.5, 0.8, long_main.run_id))
+    long_main.conn.execute(METRIC_SQL, ("selection", "pareto_nbd", b, 0.4, 0.9, long_main.run_id))
+    with pytest.raises(sqlite3.IntegrityError, match="lower MAE"):
+        long_main.freeze(a, candidates=[a, b])
+    long_main.freeze(b, candidates=[a, b], selected_model="pareto_nbd")
+
+
+def test_t7_long_tier_exact_mae_tie_goes_to_the_lower_rmse(long_main: Main) -> None:
+    a = long_main.fit()
+    b = long_main.fit(model="pareto_nbd")
+    long_main.conn.execute(METRIC_SQL, ("selection", "bg_nbd", a, 0.5, 0.8, long_main.run_id))
+    long_main.conn.execute(METRIC_SQL, ("selection", "pareto_nbd", b, 0.5, 0.7, long_main.run_id))
+    with pytest.raises(sqlite3.IntegrityError, match="lower RMSE"):
+        long_main.freeze(a, candidates=[a, b])
+    long_main.freeze(b, candidates=[a, b], selected_model="pareto_nbd")
+
+
+def test_t7_short_tier_candidate_carries_no_score(short_main: Main) -> None:
+    fit_id = short_main.fit(split_id="reporting")
+    for extra in ({"mae": 0.5}, {"rmse": 0.8}, {"metric_id": 1}):
+        with pytest.raises(sqlite3.IntegrityError, match="carries no score"):
+            short_main.freeze(None, **_evidence({"fit_id": fit_id, "converged": 1, **extra}))
+    assert short_main.conn.execute("SELECT count(*) FROM freeze").fetchone() == (0,)
+
+
+def test_t11_choice_runs_on_the_commit_of_the_freeze(short_main: Main) -> None:
+    ids = _frozen_short_tier(short_main)
+    later = _other_run(short_main, OTHER_COMMIT)
+    short_main.conn.execute(METRIC_SQL, ("reporting", "bg_nbd", ids["a"], 0.5, 0.8, later))
+    with pytest.raises(sqlite3.IntegrityError, match="commit in the freeze row"):
+        short_main.conn.execute(
+            CHOICE_SQL, (short_main.dataset_id, "bg_nbd", ids["a"], ids["a_metric"], CREATED, later)
+        )
+    _choose(short_main, "bg_nbd", ids["a"], ids["a_metric"])
+
+
+def test_h23_choice_needs_both_baselines_in_its_run(short_main: Main) -> None:
+    a = short_main.fit(split_id="reporting")
+    short_main.freeze(None, candidates=[a])
+    metric = short_main.conn.execute(
+        METRIC_SQL, ("reporting", "bg_nbd", a, 0.5, 0.8, short_main.run_id)
+    ).lastrowid
+    with pytest.raises(sqlite3.IntegrityError, match="both baselines"):
+        _choose(short_main, "bg_nbd", a, metric)
+    short_main.conn.execute(
+        METRIC_SQL, ("reporting", "persistence", None, 0.6, 0.9, short_main.run_id)
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="both baselines"):
+        _choose(short_main, "bg_nbd", a, metric)
+    short_main.conn.execute(HIATUS_SQL, ("reporting", short_main.run_id))
+    _choose(short_main, "bg_nbd", a, metric)

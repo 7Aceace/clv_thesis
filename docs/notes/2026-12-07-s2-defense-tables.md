@@ -2,7 +2,7 @@
 
 Stage: 2   Driver: Ayes   Reviewer: Andre   Branch: see the pull request   PR: from this branch   Tag: none
 
-Status: proposed. Ayes initials T1 to T11 and H-23. T4, T6, T7, T11 and H-23 are new or changed on 8 December 2026 after the reviews of Andre and Ecie, and Andre and Ecie confirm the new text in the pull request (`DECISIONS.md`, section "The Stage 2 defense tables").
+Status: proposed. Ayes initials T1 to T11 and H-23, and Ecie confirms them as they read at `5a59318` (her row filled in by Ayes at her request). T7, T11 and H-23 changed after that, in answer to Andre's re-review; Andre and Ecie confirm the new text in the pull request (`DECISIONS.md`, section "The Stage 2 defense tables").
 
 ## What changed, in plain words
 
@@ -26,7 +26,7 @@ The 30 rule tests of the first commit fail against the previous script (missing 
 
 - `pytest -q -m "not local_data"`: every test passes; the skips are the downloaded-file tests (CDNOW, Online Retail II, Pakistan).
 - `ruff format --check .`, `ruff check .` and `lint-imports` pass.
-- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a reporting metric of either tier before the freeze), the refusal half of T2.24 and the frozen family of a deployment fit, the source fit of a forecast (T4), the append-only tables of a run (T5), R2, the short-tier choice of T11 (lowest MAE, the RMSE tie-break, written once), and the checks of T1 to T5 and T7 to T10. The tests added on 8 December fail against the script of `52280b1`.
+- `test_s2_defense_tables.py` covers T2.16 (the freeze row cannot be changed, deleted or replaced), the database half of T2.17 (a reporting metric of either tier before the freeze), the refusal half of T2.24 and the frozen family of a deployment fit, the source fit of a forecast (T4), the append-only tables of a run (T5), the evidence of the freeze and the long-tier rule (T7), the commit and baselines of the short-tier choice (T11, H-23), R2, the short-tier choice of T11 (lowest MAE, the RMSE tie-break, written once), and the checks of T1 to T5 and T7 to T10. The tests added on 8 December fail against the script of `52280b1`.
 
 ## Decisions used
 
@@ -35,6 +35,7 @@ The 30 rule tests of the first commit fail against the previous script (missing 
 - H-21: Ayes writes `stage2.sql`.
 - D2.3, D2.4, D2.12: the trigger, the independence check and the fallback rows they need.
 - T1 to T11 and H-23: made in this change. Ayes initials them; Andre and Ecie confirm the text of 8 December 2026 in the pull request.
+- C-37 (manuscript Sections 3.2.5 and 3.2.6): resolved in code by H-23 on 8 December 2026.
 
 ## Manuscript basis
 
@@ -45,12 +46,12 @@ The 30 rule tests of the first commit fail against the previous script (missing 
 - T1: the MBG/NBD decision is kept in `model_trigger` as well as in the run configuration, because `run` stores only the configuration's hash (SPEC 4.3 step 3, SPEC 2).
 - T4 and T8: `forecast` adds `horizon` to the Table 3.12 key, and `seasonality_gap` adds `run_id`.
 - T6: SPEC 4.5 names the long tier only. The trigger also holds back the short tier's reporting metrics until the freeze, as Rule S requires for every dataset with a sealed reporting holdout.
-- T7: `freeze` is not in Table 3.12 (C-25). The short-tier freeze names no model, and its evidence holds the candidates without reporting-origin scores, which SPEC 4.5 places in the freeze row.
+- T7: `freeze` is not in Table 3.12 (C-25). The short-tier freeze names no model, and its evidence holds the candidates without reporting-origin scores, which SPEC 4.5 places in the freeze row. The evidence names the fit and metric rows it summarises, and the database checks that it matches them.
 - T11 and H-23: `freeze_choice` is in neither the Stage 2 contract (SPEC 2) nor Table 3.12. It records the short tier's choice, made by the frozen rule after the sealed file opens. SPEC 4.5 has the short tier select before the freeze, which cannot run (C-37).
 
 ## Questions for the group
 
-- C-37: enter the manuscript conflict between Sections 3.2.5 and 3.2.6 that H-23 settles.
+- None. H-23 resolves C-37, and the header of the increment notes against CONTRIBUTING Section 6 is handled separately, after the lock.
 
 ## Next
 
