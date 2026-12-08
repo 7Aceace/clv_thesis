@@ -2,12 +2,13 @@
 
 Every test builds a main file in a temporary data folder with made-up rows.
 
-Basis: Stage 2 SPEC 2, 4.3 to 4.8; D2.3, D2.4, D2.12; R1, R2; decision 9 of S2.1c; decisions
-T1 to T10 of the Stage 2 defense tables (DECISIONS.md).
+Basis: Stage 2 SPEC 2, 4.3 to 4.8; D2.3, D2.4, D2.12; R1, R2; H-23; decision 9 of S2.1c;
+decisions T1 to T11 of the Stage 2 defense tables (DECISIONS.md).
 """
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from types import SimpleNamespace
@@ -32,6 +33,7 @@ STAGE2_TABLES = (
     "validation_metric",
     "classification_metric",
     "freeze",
+    "freeze_choice",
     "seasonality_gap",
     "customer_full_features",
 )
@@ -42,7 +44,11 @@ FIT_SQL = (
 FREEZE_SQL = (
     "INSERT INTO freeze (dataset_id, tier, selected_on, selected_model, selected_fit_id,"
     " flagged_same_data, evidence, rule, git_commit, created_at, run_id)"
-    " VALUES (?, ?, ?, ?, ?, ?, '{}', 'lowest MAE', ?, ?, ?)"
+    " VALUES (?, ?, ?, ?, ?, ?, ?, 'lowest MAE', ?, ?, ?)"
+)
+CHOICE_SQL = (
+    "INSERT INTO freeze_choice (dataset_id, selected_model, selected_fit_id, metric_id,"
+    " created_at, run_id) VALUES (?, ?, ?, ?, ?, ?)"
 )
 METRIC_SQL = (
     "INSERT INTO validation_metric (split_id, predictor, fit_id, mae, rmse, n_scored,"
@@ -77,7 +83,12 @@ class Main(SimpleNamespace):
         )
         return int(cursor.lastrowid)
 
-    def freeze(self, fit_id: int | None, **changes: object) -> None:
+    def freeze(
+        self, fit_id: int | None, candidates: list[int] | None = None, **changes: object
+    ) -> None:
+        selected_on = "selection" if self.tier == "long" else "reporting"
+        if candidates is None:
+            candidates = [fit_id if fit_id is not None else self.fit(split_id=selected_on)]
         row = {
             "dataset_id": self.dataset_id,
             "tier": self.tier,
@@ -85,6 +96,7 @@ class Main(SimpleNamespace):
             "selected_model": None if fit_id is None else "bg_nbd",
             "selected_fit_id": fit_id,
             "flagged_same_data": int(self.tier == "short"),
+            "evidence": json.dumps({"candidates": [{"fit_id": c} for c in candidates]}),
             "git_commit": self.commit,
             "created_at": CREATED,
             "run_id": self.run_id,
@@ -153,8 +165,8 @@ def test_t2_16_freeze_row_cannot_be_changed_deleted_or_replaced(long_main: Main)
     with pytest.raises(sqlite3.IntegrityError, match="one freeze row"):
         conn.execute(
             replace_sql,
-            (long_main.dataset_id, "long", "selection", None, None, 0, long_main.commit, CREATED,
-             long_main.run_id),
+            (long_main.dataset_id, "long", "selection", None, None, 0,
+             '{"candidates": [{"fit_id": 1}]}', long_main.commit, CREATED, long_main.run_id),
         )  # fmt: skip
     assert conn.execute("SELECT count(*), max(rule) FROM freeze").fetchone() == (1, "lowest MAE")
 
@@ -163,26 +175,27 @@ def test_t2_16_freeze_row_cannot_be_changed_deleted_or_replaced(long_main: Main)
     ("fit", "changes", "match"),
     [
         ({"converged": 0}, {}, "converged research fit"),
-        ({"split_id": "reporting"}, {}, "converged research fit"),
+        ({"split_id": "reporting"}, {}, "on the split named in selected_on"),
         ({"model": "pareto_nbd"}, {}, "converged research fit"),
         ({}, {"git_commit": OTHER_COMMIT}, "committed code"),
         ({}, {"tier": "short", "selected_on": "reporting", "flagged_same_data": 1}, "its tier"),
         ({"split_id": "reporting"}, {"selected_on": "reporting"}, "CHECK constraint failed"),
         ({}, {"flagged_same_data": 1}, "CHECK constraint failed"),
+        ({}, {"candidates": "other"}, "one of the candidates"),
     ],
 )
 def test_freeze_refuses_a_row_that_breaks_its_rules(
     long_main: Main, fit: dict, changes: dict, match: str
 ) -> None:
     fit_id = long_main.fit(**fit)
+    if changes.get("candidates") == "other":
+        changes["candidates"] = [long_main.fit(model="pareto_nbd")]
     with pytest.raises(sqlite3.IntegrityError, match=match):
         long_main.freeze(fit_id, **changes)
     assert long_main.conn.execute("SELECT count(*) FROM freeze").fetchone() == (0,)
 
 
-def test_long_tier_freeze_names_its_fit_and_short_tier_may_wait_for_h23(
-    long_main: Main,
-) -> None:
+def test_long_tier_freeze_names_its_fit(long_main: Main) -> None:
     with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
         long_main.freeze(None)
 
@@ -195,19 +208,109 @@ def test_short_tier_freeze_is_flagged_same_data(short_main: Main) -> None:
     assert db.has_freeze(short_main.conn)
 
 
-def test_t7_short_tier_freeze_names_a_fit_on_the_reporting_split(short_main: Main) -> None:
+def test_h23_short_tier_freeze_names_no_fit(short_main: Main) -> None:
     fit_id = short_main.fit(split_id="reporting")
-    short_main.freeze(fit_id)
-    assert short_main.conn.execute(
-        "SELECT selected_on, selected_model, selected_fit_id FROM freeze"
-    ).fetchone() == ("reporting", "bg_nbd", fit_id)
-
-
-def test_t7_short_tier_freeze_refuses_a_fit_on_the_selection_split(short_main: Main) -> None:
-    fit_id = short_main.fit(split_id="selection")
-    with pytest.raises(sqlite3.IntegrityError, match="on the split named in selected_on"):
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
         short_main.freeze(fit_id)
     assert short_main.conn.execute("SELECT count(*) FROM freeze").fetchone() == (0,)
+
+
+def test_t7_short_tier_candidates_are_on_the_reporting_split(short_main: Main) -> None:
+    candidate = short_main.fit(split_id="selection")
+    with pytest.raises(sqlite3.IntegrityError, match="on the split named in selected_on"):
+        short_main.freeze(None, candidates=[candidate])
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+        short_main.freeze(None, candidates=[])
+    assert short_main.conn.execute("SELECT count(*) FROM freeze").fetchone() == (0,)
+
+
+# The short tier's choice (H-23, T11)
+
+
+def _frozen_short_tier(main: Main, b_mae: float = 0.6, b_rmse: float = 0.7) -> dict[str, int]:
+    """Freeze three reporting candidates and score the two that converged."""
+    a = main.fit(split_id="reporting")
+    b = main.fit(split_id="reporting", model="pareto_nbd")
+    c = main.fit(split_id="reporting", model="mbg_nbd", converged=0)
+    main.freeze(None, candidates=[a, b, c])
+    a_metric = main.conn.execute(METRIC_SQL, ("reporting", "bg_nbd", a, 0.5, 0.8, main.run_id))
+    b_metric = main.conn.execute(
+        METRIC_SQL, ("reporting", "pareto_nbd", b, b_mae, b_rmse, main.run_id)
+    )
+    return {"a": a, "b": b, "c": c, "a_metric": a_metric.lastrowid, "b_metric": b_metric.lastrowid}
+
+
+def _choose(main: Main, model: str, fit_id: int, metric_id: int) -> None:
+    main.conn.execute(CHOICE_SQL, (main.dataset_id, model, fit_id, metric_id, CREATED, main.run_id))
+
+
+def test_t11_short_tier_choice_is_the_lowest_mae_and_written_once(short_main: Main) -> None:
+    ids = _frozen_short_tier(short_main)
+    _choose(short_main, "bg_nbd", ids["a"], ids["a_metric"])
+    conn = short_main.conn
+    with pytest.raises(sqlite3.IntegrityError, match="cannot be changed"):
+        conn.execute("UPDATE freeze_choice SET selected_model = 'pareto_nbd'")
+    with pytest.raises(sqlite3.IntegrityError, match="cannot be deleted"):
+        conn.execute("DELETE FROM freeze_choice")
+    with pytest.raises(sqlite3.IntegrityError, match="written once"):
+        _choose(short_main, "pareto_nbd", ids["b"], ids["b_metric"])
+    replace_sql = CHOICE_SQL.replace("INSERT INTO", "INSERT OR REPLACE INTO")
+    with pytest.raises(sqlite3.IntegrityError, match="written once"):
+        conn.execute(
+            replace_sql,
+            (short_main.dataset_id, "pareto_nbd", ids["b"], ids["b_metric"], CREATED,
+             short_main.run_id),
+        )  # fmt: skip
+    assert conn.execute("SELECT selected_fit_id FROM freeze_choice").fetchall() == [(ids["a"],)]
+    assert conn.execute("SELECT selected_fit_id FROM freeze").fetchone() == (None,)
+
+
+def test_t11_short_tier_choice_breaks_an_exact_mae_tie_by_rmse(short_main: Main) -> None:
+    ids = _frozen_short_tier(short_main, b_mae=0.5, b_rmse=0.7)
+    with pytest.raises(sqlite3.IntegrityError, match="lower RMSE"):
+        _choose(short_main, "bg_nbd", ids["a"], ids["a_metric"])
+    _choose(short_main, "pareto_nbd", ids["b"], ids["b_metric"])
+
+
+@pytest.mark.parametrize(
+    ("case", "match"),
+    [
+        ("higher_mae", "lower MAE"),
+        ("not_converged", "converged candidate"),
+        ("not_a_candidate", "converged candidate"),
+        ("wrong_model", "converged candidate"),
+        ("metric_of_another_fit", "reporting metric of the selected fit"),
+        ("candidate_not_scored", "every converged candidate"),
+    ],
+)
+def test_t11_short_tier_choice_refuses_a_row_that_breaks_the_rule(
+    short_main: Main, case: str, match: str
+) -> None:
+    if case == "candidate_not_scored":
+        a = short_main.fit(split_id="reporting")
+        b = short_main.fit(split_id="reporting", model="pareto_nbd")
+        short_main.freeze(None, candidates=[a, b])
+        metric = short_main.conn.execute(
+            METRIC_SQL, ("reporting", "bg_nbd", a, 0.5, 0.8, short_main.run_id)
+        )
+        choice = ("bg_nbd", a, metric.lastrowid)
+    else:
+        ids = _frozen_short_tier(short_main)
+        choice = {
+            "higher_mae": ("pareto_nbd", ids["b"], ids["b_metric"]),
+            "not_converged": ("mbg_nbd", ids["c"], ids["a_metric"]),
+            "not_a_candidate": ("bg_nbd", short_main.fit(split_id="reporting"), ids["a_metric"]),
+            "wrong_model": ("pareto_nbd", ids["a"], ids["a_metric"]),
+            "metric_of_another_fit": ("bg_nbd", ids["a"], ids["b_metric"]),
+        }[case]
+    with pytest.raises(sqlite3.IntegrityError, match=match):
+        _choose(short_main, *choice)
+    assert short_main.conn.execute("SELECT count(*) FROM freeze_choice").fetchone() == (0,)
+
+
+def test_t11_choice_needs_a_short_tier_freeze(long_main: Main, short_main: Main) -> None:
+    with pytest.raises(sqlite3.IntegrityError, match="short-tier freeze row"):
+        _choose(short_main, "bg_nbd", short_main.fit(split_id="reporting"), 1)
 
 
 # Rows that wait for the freeze (T2.17, Rule S, T2.24, SPEC 4.7, R2)

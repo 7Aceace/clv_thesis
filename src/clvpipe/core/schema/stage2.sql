@@ -2,7 +2,8 @@
 -- Stage 2 schema for one dataset. Applied to the main file, beside the Stage 1 schema.
 -- Basis: 3.2.1.3, 3.2.4 to 3.2.6, 3.2.12, Table 3.12, Table 3.13; Stage 2 SPEC 2, 4.3 to 4.9;
 -- D2.1, D2.3, D2.4, D2.12; SD-99; decisions 8, 9, 10, 11, 15, 21 and 22 of S2.1c; group
--- decisions G6 and G7; R1, R2; decisions T1 to T10 of the Stage 2 defense tables (DECISIONS.md).
+-- decisions G6 and G7; R1, R2; H-23; decisions T1 to T11 of the Stage 2 defense tables
+-- (DECISIONS.md).
 -- No table links to the split table: a Stage 1 rerun replaces the split rows, and a link would
 -- make that rerun fail. split_id is plain text that the code checks.
 -- gate_check, gate_attempt and gate_pass hold rows in the CDNOW file only, and no row of the
@@ -79,7 +80,7 @@ CREATE TABLE gate_pass (
     created_at  TEXT    NOT NULL
 ) STRICT;
 
--- The tables of S2.2 to S2.6 (decisions T1 to T10 of the Stage 2 defense tables). None links
+-- The tables of S2.2 to S2.6 (decisions T1 to T11 of the Stage 2 defense tables). None links
 -- to split (decision 9 of S2.1c). Rows that hold anything dated after the reporting cutoff
 -- wait for the freeze row (Rule S; SPEC 4.5, 4.6, 4.8; R2).
 
@@ -187,8 +188,8 @@ CREATE TABLE classification_metric (
 ) STRICT;
 
 -- Basis: SPEC 4.5; Rule S; T2.16; H-23; C-25; T7. One row per dataset, written once. The
--- selected fit is on the split named in selected_on: selection for the long tier, reporting
--- for the short tier.
+-- long tier names its selected fit, on the selection split. The short tier names none: it
+-- freezes its candidates and the rule, and freeze_choice records the choice (H-23).
 CREATE TABLE freeze (
     dataset_id         TEXT    PRIMARY KEY REFERENCES dataset (dataset_id),
     tier               TEXT    NOT NULL CHECK (tier IN ('long', 'short')),
@@ -205,7 +206,22 @@ CREATE TABLE freeze (
     CHECK ((tier = 'long') = (selected_on = 'selection')),
     CHECK (flagged_same_data = (tier = 'short')),
     CHECK ((selected_model IS NULL) = (selected_fit_id IS NULL)),
-    CHECK (tier = 'short' OR selected_fit_id IS NOT NULL)   -- H-23 decides the short tier (T7)
+    CHECK ((tier = 'short') = (selected_fit_id IS NULL)),   -- the short tier chooses later (H-23)
+    CHECK (json_type(evidence, '$.candidates') = 'array'
+           AND json_array_length(evidence, '$.candidates') > 0)
+) STRICT;
+
+-- Basis: 3.2.6; SPEC 4.5; Rule S; T2.16; H-23; C-37; T11. The short tier's choice: the frozen
+-- rule applied to the frozen candidates after the sealed reporting holdout opens. One row per
+-- dataset, written once.
+CREATE TABLE freeze_choice (
+    dataset_id       TEXT    PRIMARY KEY REFERENCES freeze (dataset_id),
+    selected_model   TEXT    NOT NULL CHECK (selected_model IN ('pareto_nbd', 'bg_nbd', 'mbg_nbd')),
+    selected_fit_id  INTEGER NOT NULL REFERENCES model_fit (fit_id),
+    metric_id        INTEGER NOT NULL REFERENCES validation_metric (metric_id),
+    created_at       TEXT    NOT NULL
+                     CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z'),
+    run_id           TEXT    NOT NULL REFERENCES run (run_id)
 ) STRICT;
 
 -- Basis: Table 3.12; SPEC 4.7 steps 2 and 3; T8. Long tier only, after the freeze.
@@ -406,7 +422,8 @@ BEGIN
     SELECT RAISE(ABORT, 'model_param: the fits of the gate are append-only');
 END;
 
--- The freeze (SPEC 4.5; T2.16, T2.17): one row per dataset, written once, never changed.
+-- The freeze (SPEC 4.5; T2.16, T2.17): one row per dataset, written once, never changed. Every
+-- candidate in its evidence is a research fit on the split named in selected_on (T7).
 
 CREATE TRIGGER freeze_new_row
 BEFORE INSERT ON freeze
@@ -417,6 +434,15 @@ BEGIN
         WHEN NEW.dataset_id IS NOT (SELECT dataset_id FROM dataset)
           OR NEW.tier IS NOT (SELECT tier FROM dataset)
         THEN RAISE(ABORT, 'freeze: the row must name this dataset and its tier')
+        WHEN EXISTS (SELECT 1 FROM json_each(NEW.evidence, '$.candidates') j
+                     WHERE NOT EXISTS (SELECT 1 FROM model_fit
+                                       WHERE fit_id = json_extract(j.value, '$.fit_id')
+                                         AND label = 'research' AND split_id = NEW.selected_on))
+        THEN RAISE(ABORT, 'freeze: every candidate must be a research fit on the split named in selected_on (T7)')
+        WHEN NEW.selected_fit_id IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM json_each(NEW.evidence, '$.candidates') j
+                         WHERE json_extract(j.value, '$.fit_id') = NEW.selected_fit_id)
+        THEN RAISE(ABORT, 'freeze: the selected fit must be one of the candidates (T7)')
         WHEN NEW.selected_fit_id IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM model_fit
                          WHERE fit_id = NEW.selected_fit_id AND label = 'research'
@@ -440,6 +466,62 @@ CREATE TRIGGER freeze_no_delete
 BEFORE DELETE ON freeze
 BEGIN
     SELECT RAISE(ABORT, 'freeze: the row cannot be deleted');
+END;
+
+-- The short tier's choice (H-23; T11): the lowest MAE among the converged candidates of the
+-- freeze row, scored at the reporting origin in the run that writes the choice; an exact tie
+-- (to 1e-9) goes to the lower RMSE, and a remaining tie follows D2.9 in the code (T2.16).
+
+CREATE TRIGGER freeze_choice_new_row
+BEFORE INSERT ON freeze_choice
+BEGIN
+    SELECT CASE
+        WHEN EXISTS (SELECT 1 FROM freeze_choice)
+        THEN RAISE(ABORT, 'freeze_choice: a dataset has one choice, written once')
+        WHEN NOT EXISTS (SELECT 1 FROM freeze WHERE dataset_id = NEW.dataset_id AND tier = 'short')
+        THEN RAISE(ABORT, 'freeze_choice: needs the short-tier freeze row of this dataset (H-23)')
+        WHEN NOT EXISTS (SELECT 1 FROM run
+                         WHERE run_id = NEW.run_id AND stage = 2 AND status = 'running'
+                           AND git_dirty = 0)
+        THEN RAISE(ABORT, 'freeze_choice: needs its own running Stage 2 run of committed code')
+        WHEN NOT EXISTS (SELECT 1 FROM freeze f, json_each(f.evidence, '$.candidates') j
+                         JOIN model_fit m ON m.fit_id = json_extract(j.value, '$.fit_id')
+                         WHERE m.fit_id = NEW.selected_fit_id AND m.model = NEW.selected_model
+                           AND m.converged = 1)
+        THEN RAISE(ABORT, 'freeze_choice: the selected fit must be a converged candidate of the freeze row (T11)')
+        WHEN NOT EXISTS (SELECT 1 FROM validation_metric
+                         WHERE metric_id = NEW.metric_id AND split_id = 'reporting'
+                           AND fit_id = NEW.selected_fit_id AND run_id = NEW.run_id)
+        THEN RAISE(ABORT, 'freeze_choice: needs the reporting metric of the selected fit from its own run (T11)')
+        WHEN EXISTS (SELECT 1 FROM freeze f, json_each(f.evidence, '$.candidates') j
+                     JOIN model_fit m ON m.fit_id = json_extract(j.value, '$.fit_id')
+                     WHERE m.converged = 1
+                       AND NOT EXISTS (SELECT 1 FROM validation_metric v
+                                       WHERE v.fit_id = m.fit_id AND v.split_id = 'reporting'
+                                         AND v.run_id = NEW.run_id))
+        THEN RAISE(ABORT, 'freeze_choice: every converged candidate needs its reporting metric in this run (T11)')
+        WHEN EXISTS (SELECT 1 FROM freeze f, json_each(f.evidence, '$.candidates') j
+                     JOIN model_fit m ON m.fit_id = json_extract(j.value, '$.fit_id')
+                     JOIN validation_metric v ON v.fit_id = m.fit_id AND v.split_id = 'reporting'
+                                             AND v.run_id = NEW.run_id
+                     JOIN validation_metric c ON c.metric_id = NEW.metric_id
+                     WHERE m.converged = 1
+                       AND (v.mae < c.mae - 1e-9
+                            OR (abs(v.mae - c.mae) <= 1e-9 AND v.rmse < c.rmse - 1e-9)))
+        THEN RAISE(ABORT, 'freeze_choice: another candidate has a lower MAE, or the same MAE and a lower RMSE (3.2.6)')
+    END;
+END;
+
+CREATE TRIGGER freeze_choice_no_update
+BEFORE UPDATE ON freeze_choice
+BEGIN
+    SELECT RAISE(ABORT, 'freeze_choice: the row cannot be changed');
+END;
+
+CREATE TRIGGER freeze_choice_no_delete
+BEFORE DELETE ON freeze_choice
+BEGIN
+    SELECT RAISE(ABORT, 'freeze_choice: the row cannot be deleted');
 END;
 
 -- Rows that wait for the freeze. A reporting-origin metric of a long-tier or short-tier dataset
