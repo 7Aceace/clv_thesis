@@ -59,7 +59,7 @@ def test_ui_3_builder_is_loaded_by_path_without_changing_sys_path() -> None:
 
 def test_ui_3_no_upload_widget_on_the_synthetic_steps() -> None:
     """The build box has no uploader; the one uploader is the Seller upload page (UI-11)."""
-    text = (source.__file__.rsplit("/", 1)[0] + "/app.py").replace("\\", "/")
+    text = Path(source.__file__).with_name("app.py")
     with open(text, encoding="utf-8") as handle:
         app = handle.read()
     for page in ("def _build_box", "def _step_build", "def _step_results"):

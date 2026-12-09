@@ -1,17 +1,23 @@
-"""What the demo viewer reads, and the one thing it writes.
+"""What the synthetic pages of the demo viewer read, and the one thing they write.
 
-Reads, always through read-only connections: the `run` and `artifact` rows of the synthetic main
-file, to find the newest Stage 1 run and the report it recorded; that report's JSON file; and,
-in the CDNOW main file, the `gate_check` rows of the pass that `stage2.gate.require_gate`
-accepts. No query reads a customer-level table, so no customer key or customer row reaches the
-viewer.
+This module serves the synthetic pages and the CDNOW gate panel, and checks the demo's own
+folders for every page. Reads, always through read-only connections: the `run` and `artifact`
+rows of the synthetic main file, to find the newest Stage 1 run and the report it recorded; that
+report's JSON file; and, in the CDNOW main file, the `gate_check` rows of the pass that
+`stage2.gate.require_gate` accepts. No query in this module reads a customer-level table.
 
 Writes, only when the build button is pressed: the synthetic export of S1.2 into
 `<CLV_DATA_DIR>/public/synthetic/raw/`, and one Stage 1 run of `synthetic`, which writes the
-main file, the sealed file (through `stage1.splits`), the dataset key and the reports. There is
-no file upload, so no seller export can enter through the viewer.
+main file, the sealed file (through `stage1.splits`), the dataset key and the reports. The build
+box takes no file.
 
-Basis: FX-1 option b (pending initials); UI-3 to UI-8 (Proposed); 3.2.12; 3.3.3; T1.26; SD-88.
+The seller pages are in `local.py`, not here: "Seller results" reads a hashed extract of
+customer rows (UI-10), and "Seller upload" takes a raw export of a local dataset on a custodian
+laptop and runs Stage 1 on it (UI-11, UI-12). `demo_folders` and `claim_demo_folder` below keep
+both kinds of page inside the marked demo folder.
+
+Basis: FX-1 option b, conditions 5 and 8 as amended; UI-3 to UI-8; UI-10 to UI-12; 3.2.12;
+3.3.3; T1.26; SD-88.
 """
 
 from __future__ import annotations
