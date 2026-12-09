@@ -4,6 +4,8 @@ Raised by: Ayes   Date: 2026-12-07   Needed by: every increment still open; Mond
 
 Status: **Decided** on 7 December 2026: the table under "Decision" holds the initials of all three members. The dates were confirmed in the meeting (reported by Ecie, pull request 33). Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes. The dates below replace those of `06_Timeline_to_Dec8_Defense`.
 
+Amendment: on 9 December 2026 Ecie proposed later locks: the backend on Friday 11 December, 22:00, and the frontend on Saturday 12 December, 22:00 (Section "Amendment of 9 December 2026", below). All three members initialled it on 9 December 2026, and it is **Decided**: its dates replace the backend lock, the frontend lock, the signing day of G1 and G2-D, and the N8 times under "Decision".
+
 ## Question
 
 Which dates replace the 8 December plan, now that the defense moves to Wednesday 16 or Thursday 17 December 2026?
@@ -62,3 +64,54 @@ What may merge in each period:
 - Gates: G1 and G2-D are signed on Thursday 10 December on `backend-lock`. G2 keeps no date for now. The Master Specification sets it on Sunday 20 December, three or four days after the defense, and S2.5 to S2.7 take in the panel's comments first, so on Saturday 19 December the group sorts those comments and sets the new date of G2.
 - Adviser: Ayes emailed the new dates and the unchanged scope (N12 channel) on Monday 7 December 2026.
 - Manuscript: none.
+
+## Amendment of 9 December 2026: later backend and frontend locks
+
+Raised by: Ecie   Date: 2026-12-09   Needed by: Friday 11 December 2026, 22:00, the amended backend lock
+
+Status: **Decided** on 9 December 2026: the table below holds the initials of all three members. The dates under "As amended" replace those of the Decision of 7 December; everything else in SC-1 holds.
+
+### Question
+
+Should the backend lock move to Friday 11 December 2026, 22:00, and the frontend lock, which closes the demo viewer, to Saturday 12 December 2026, 22:00?
+
+### Why
+
+The team needs more time to finish the work that is still open before the locks.
+
+That is the case SC-1 rules out: "a lock date never moves to fit unfinished work: unfinished work is cut." This amendment sets that rule aside for these two dates only. Only a decision of all three members can do so, as it set the locks, so the amendment needs the same three initials. The rule holds again for the amended dates.
+
+### What changes
+
+| Date or rule | SC-1, 7 December | As amended |
+|---|---|---|
+| Backend lock | Wednesday 9 December, 18:00, tag `backend-lock` | Friday 11 December 2026, 22:00, tag `backend-lock` |
+| Frontend lock | Friday 11 December, 18:00, tag `defense-50` | Saturday 12 December 2026, 22:00, tag `defense-50` |
+| G1 and G2-D signed on `backend-lock` | Thursday 10 December | Saturday 12 December |
+| N8 warnings (Ayes) | Wednesday 9 and Friday 11 December, 14:00 | Friday 11 and Saturday 12 December, 18:00 |
+| Hard stop | Monday 14 December, 18:00 (defense on 16) or Tuesday 15 December, 18:00 (defense on 17) | Unchanged |
+| No-change day | The day before the defense | Unchanged |
+
+What may merge in each period, as amended:
+
+| Period | May merge | May not merge |
+|---|---|---|
+| Until Fri 11 Dec, 22:00 | Everything in the increment loop (`19_Workflow_Increment_Loop`), as before | |
+| Backend lock to frontend lock (Fri 11 Dec, 22:00 to Sat 12 Dec, 22:00) | `src/clvpipe/demo/`, `tests/demo/`, the UI-7 lines of `pyproject.toml`, and documents | Any change under `src/clvpipe/core`, `stage1` to `stage4`, `config/`, both schema files, `environment.yml`, `conda-lock.yml` or an existing test |
+| Frontend lock to hard stop | Defense materials only: deck, notes, report copies, documents | Any code, test or config |
+| After the hard stop | Nothing | Everything |
+
+The one exception of SC-1 and its rule on the recorded runs are unchanged: the runs that the deck and the G1 pack cite are made on `backend-lock`, now after Friday 11 December, 22:00.
+
+### Consequences
+
+- The window between the locks shrinks from two days to one: the demo viewer has until Saturday 12 December, 22:00.
+- The recorded runs, G1 and G2-D move from Thursday 10 to Saturday 12 December, two days before the hard stop on Monday 14 December.
+- Records that name a lock date name the amended dates: `docs/stages/stage2/DECISIONS.md` here, and FX-1 and the demo records on their own branches (pull requests 33 and 36).
+- Manuscript: none.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 46, comment of 9 December 2026) | 9 Dec 2026 | none |
+| Andre | Andre, filled in by Ecie at Andre's request (group chat, 9 December 2026) | 9 Dec 2026 | none |
+| Ecie | Ecie | 9 Dec 2026 | none |
