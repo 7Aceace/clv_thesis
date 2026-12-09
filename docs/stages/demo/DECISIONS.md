@@ -68,5 +68,5 @@ Initials mean the member accepts UI-10, UI-11, UI-12, the changes in Section 2.1
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 33, comment of 9 December 2026) | 9 Dec 2026 | FX-1, "Manuscript basis" (wording only): the departure from 3.2.12 is the three laptops, not the timing; keeping the export until the defense departs from Real Data Protocol Section 4, step 5, and Stage 1 SPEC Section 9, item 7; the adviser email is not yet recorded on pull request 37. |
-| Andre | pending initials | | UI-11, FX-1 condition 5: clarify that the upload runs Stage 1 on the raw export and the seller view reads the main file; the viewer must not open the sealed holdout file. |
+| Andre | pending initials | | none |
 | Ecie | Ecie | 9 Dec 2026 | none |
