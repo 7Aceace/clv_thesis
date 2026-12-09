@@ -53,7 +53,7 @@ In place of "and refuses a data folder that holds `local/`" read:
 
 Add at the end of condition 5:
 
-> A seller page shows the Stage 1 report and each customer's first 12 characters of its keyed hash, never a raw row, username, name, phone, address, order ID or province. A live upload writes the raw export, a main file, a sealed holdout file and a key into the demo folder. None of them is opened by the viewer, and all are deleted with the demo folder after the defense (SD-119). Upload runs are demo runs, never cited (UI-8).
+> A seller page shows the Stage 1 report and each customer's first 12 characters of its keyed hash, never a raw row, username, name, phone, address, order ID or province. A live upload writes the raw export, a main file, a sealed holdout file and a key into the demo folder. The viewer reaches them in two ways only. `stage1.pipeline.run` reads the raw export, creates and uses the key, and writes the main file and the sealed file, as any Stage 1 run does. The Seller upload page then reads that main file read-only (`local.seller_view`, `core.db.connect(..., readonly=True)`) to show the report and the hash prefixes. The sealed file stays closed: only `stage1.splits` writes it, the post-run check hashes its bytes without opening it as a database (SD-112), and the viewer is a source module of the sealed-file contract (UI-7). Apart from writing the uploaded files into the raw folder (`local.ingest_upload`), the viewer's own code never reads the raw export or the key. It never opens the real data folder, the real key or the recorded runs. All four are deleted with the demo folder after the defense (SD-119). Upload runs are demo runs, never cited (UI-8).
 
 **Condition 6, network.** Add:
 
