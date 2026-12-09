@@ -67,7 +67,7 @@ python -m clvpipe.demo                                      # http://127.0.0.1:8
 
 The viewer shows the synthetic Stage 1 report built before the day. It is labelled as a demo viewer, not the Stage 4 dashboard and not Figure 3.8. For part 7 it also runs on any of the three custodian laptops (SD-119), network off, each with its own demo data folder and key: the Seller upload page takes the raw `ato` export after the custodian guard and hashes it live (SD-118), and the Seller results page shows customers by hash prefix only (SD-117).
 
-**Part 7 on a custodian laptop (only if the seller pages (UI-10 to UI-12) merged).** Start the viewer from a plain terminal opened from the operating system, with the demo's own folders and `CLV_CUSTODIAN=1` in that terminal only (UI-11; `docs/stages/demo/HANDOVER.md`, Section 3). Choose `ato` in the Seller upload page and type `ato` at the guard in the terminal. Stop the viewer with Ctrl+C when part 7 ends; until then the guard stays open for it.
+**Part 7 on a custodian laptop (only if the seller pages (UI-10 to UI-12) merged).** Start the viewer from a plain terminal opened from the operating system, with the demo's own folders and `CLV_CUSTODIAN=1` in that terminal only (UI-11; `docs/stages/demo/HANDOVER.md`, Section 3). Upload in a private browser window with no extensions and no sync (FX-1 condition 6). The viewer opens no browser itself; open the address it prints, normally `http://127.0.0.1:8501`, in that window. Choose `ato` in the Seller upload page and type `ato` at the guard in the terminal. Stop the viewer with Ctrl+C when part 7 ends; until then the guard stays open for it.
 
 ```text
 export CLV_CUSTODIAN=1 CLV_DATA_DIR=~/clv-demo-data CLV_SECRETS_DIR=~/clv-demo-secrets   # this terminal only
@@ -87,7 +87,7 @@ Ayes writes the Seller results extract of the recorded run once, on Tue 15 or We
 
 **Before the day.** On Saturday 12 December, time every command on the demo laptop. Each member sets up their custodian laptop as the Real Data Protocol, Section 2 says, adds the demo folders to their editor and tool deny list (Master Specification 4.4, layer 2), and rehearses part 7 on synthetic data only. The Seller upload page takes only the real `ato` export (UI-11, UI-12), so it is first used on the day; if it refuses there, part 7 falls back to the recorded report. The raw `ato` export reaches Andre's and Ecie's laptops on Tue 15 or Wed 16 December, on an encrypted USB drive handed over in person (SD-119). All of this happens only if the seller pages (UI-10 to UI-12) merged.
 
-**Saturday rehearsal (synthetic only).** The extract cannot go inside the data folder it reads, so the synthetic run is built in a rehearsal folder of its own, never `~/thesis-data` and never the demo folder:
+**Saturday rehearsal (synthetic only, network off).** The viewer runs on a custodian laptop, so the network stays off while it runs (FX-1 condition 6). The extract cannot go inside the data folder it reads, so the synthetic run is built in a rehearsal folder of its own, never `~/thesis-data` and never the demo folder:
 
 ```text
 mkdir -p ~/clv-rehearsal-data ~/clv-demo-data
