@@ -94,7 +94,8 @@ the command logs the reason and stores transaction forecasts without spend. The 
 is also included in the run's configuration hash. A repeat buyer without a finite positive mean
 spend has no monetary forecast; the command logs the count. If every transaction fit has no
 parameters, hiatus gaps are undefined, or transaction forecast parameters are unsupported, the
-run fails rather than publishing partial scores.
+run fails rather than publishing partial scores. If Gamma-Gamma does not converge on `ato`,
+the defense's part 5 and deck should state that its spend forecasts are unavailable.
 
 Reporting-origin scoring, including short-tier scoring, is not implemented here: it requires the
 freeze and post-freeze sealed reader. The command does not open the sealed holdout. Online Retail

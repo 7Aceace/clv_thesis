@@ -218,7 +218,8 @@ def expected_y_mbgnbd(r, alpha, a, b, x, t_x, t_cal, t):
     """Return expected future purchases during horizon ``t``.
 
     Not yet checked against the Wagner and Hoppe (2008) erratum; T2.02 checks the
-    formula by numerical integration.
+    formula by numerical integration. Values of ``a`` close to 1 can lose numerical
+    precision; exactly 1 is rejected.
 
     Basis: Batislam, Denizel and Filiztekin (2007), Eq. 6; Stage 2 SPEC Section 4.1.
     """
