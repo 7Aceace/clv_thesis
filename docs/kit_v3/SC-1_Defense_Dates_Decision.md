@@ -4,7 +4,7 @@ Raised by: Ayes   Date: 2026-12-07   Needed by: every increment still open; Mond
 
 Status: **Decided** on 7 December 2026: the table under "Decision" holds the initials of all three members. The dates were confirmed in the meeting (reported by Ecie, pull request 33). Answers recorded: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes. The dates below replace those of `06_Timeline_to_Dec8_Defense`.
 
-Amendment: on 9 December 2026 Ecie proposed later locks: the backend on Friday 11 December, 22:00, and the frontend on Saturday 12 December, 22:00 (Section "Amendment of 9 December 2026", below). It is **Proposed** until all three members initial it; until then the dates under "Decision" hold.
+Amendment: on 9 December 2026 Ecie proposed later locks: the backend on Friday 11 December, 22:00, and the frontend on Saturday 12 December, 22:00 (Section "Amendment of 9 December 2026", below). All three members initialled it on 9 December 2026, and it is **Decided**: its dates replace the backend lock, the frontend lock, the signing day of G1 and G2-D, and the N8 times under "Decision".
 
 ## Question
 
@@ -69,7 +69,7 @@ What may merge in each period:
 
 Raised by: Ecie   Date: 2026-12-09   Needed by: Friday 11 December 2026, 22:00, the amended backend lock
 
-Status: **Proposed**. Until all three members initial the table below, SC-1 stands as decided on 7 December.
+Status: **Decided** on 9 December 2026: the table below holds the initials of all three members. The dates under "As amended" replace those of the Decision of 7 December; everything else in SC-1 holds.
 
 ### Question
 
@@ -107,12 +107,11 @@ The one exception of SC-1 and its rule on the recorded runs are unchanged: the r
 
 - The window between the locks shrinks from two days to one: the demo viewer has until Saturday 12 December, 22:00.
 - The recorded runs, G1 and G2-D move from Thursday 10 to Saturday 12 December, two days before the hard stop on Monday 14 December.
-- Records that name a lock date (FX-1 and the demo records of pull requests 33 and 36, and `docs/stages/stage2/DECISIONS.md`) name the amended date with "pending initials" until this amendment is initialled.
-- If the amendment is not initialled by all three, the dates under "Decision" hold.
+- Records that name a lock date name the amended dates: `docs/stages/stage2/DECISIONS.md` here, and FX-1 and the demo records on their own branches (pull requests 33 and 36).
 - Manuscript: none.
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes | pending initials | | |
-| Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 46, comment of 9 December 2026) | 9 Dec 2026 | none |
+| Andre | Andre, filled in by Ecie at Andre's request (group chat, 9 December 2026) | 9 Dec 2026 | none |
+| Ecie | Ecie | 9 Dec 2026 | none |
