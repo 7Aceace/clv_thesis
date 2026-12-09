@@ -218,13 +218,14 @@ def expected_y_mbgnbd(r, alpha, a, b, x, t_x, t_cal, t):
     """Return expected future purchases during horizon ``t``.
 
     Not yet checked against the Wagner and Hoppe (2008) erratum; T2.02 checks the
-    formula by numerical integration.
+    formula by numerical integration. Values of ``a`` close to 1 can lose numerical
+    precision; exactly 1 is rejected.
 
     Basis: Batislam, Denizel and Filiztekin (2007), Eq. 6; Stage 2 SPEC Section 4.1.
     """
     _check_positive(r=r, alpha=alpha, a=a, b=b)
-    if a <= 1:
-        raise ValueError("Expected purchases under MBG/NBD need a > 1")
+    if a == 1:
+        raise ValueError("Expected purchases under MBG/NBD need a > 1 or a < 1")
     x, t_x, t_cal = _prep(x, t_x, t_cal)
     t = np.asarray(t, dtype=float)
     shape = r + x
