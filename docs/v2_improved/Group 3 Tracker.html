@@ -226,9 +226,9 @@ ol.cut { padding-left: 1.3em; display: grid; gap: 6px; }
   <h2>What is cut first</h2>
   <ol class="cut">
     <li>The build button of the demo viewer (show a run built beforehand).</li>
-    <li>The demo viewer itself. The demo script and its fallback stay. Part 7 loses the Seller results and Seller upload pages and shows the hand-copied totals only; the raw ato export is not handed over.</li>
+    <li>The demo viewer itself. The demo script and its fallback stay. Part 7 loses the Seller results and Seller upload pages and shows the hand-copied totals only; the raw ato export is not handed over. If only the seller pages (UI-10 to UI-12) miss the frontend lock, part 7 loses the same and the rest of the viewer stays.</li>
     <li>The Pakistan row of the validation table.</li>
-    <li>C2, the ato Stage 2 run. Show ato Stage 1 totals, the customers by hash prefix (SD-117) and the live upload (SD-118), with no Stage 2 claim about Philippine sellers. If no recorded ato Stage 1 run succeeds by Fri 11 Dec, 21:00, part 7 drops the recorded figures but keeps the live upload, which shows the method only; dry-run and live-upload figures never go in the deck.</li>
+    <li>C2, the ato Stage 2 run. Show ato Stage 1 totals, the customers by hash prefix (SD-117) and the live upload (SD-118), with no Stage 2 claim about Philippine sellers. If no recorded ato Stage 1 run succeeds by Fri 11 Dec, 21:00, part 7 drops the recorded figures but keeps the live upload, which shows the method only, unless the recorded run failed because of the export itself, in which case the live upload is dropped too; dry-run and live-upload figures never go in the deck.</li>
     <li>S2.4b reporting-origin accuracy. Show selection-origin accuracy and the freeze record.</li>
   </ol>
   <p>S2.5 (seasonality gap) and S2.6 (deployment refit) stay after the defense. The extra week goes to review time, recorded runs and rehearsal, not to new scope.</p>
@@ -290,7 +290,7 @@ var T = [
  ["vk7","all","Explain-the-code drills, demo files included","Defense Kit v3, Section 4. Initial the HANDOVER explain-it-back tables.",["12T21"]],
  ["vk8","all","Dress rehearsal 1, timed","From the defense-50 checkout, network off. Cut slides, not the fallback.",["13T14"]],
  ["vk9","all","Dress rehearsal 2, then the hard stop","Nothing changes after 18:00, materials included.",["14T18","15T18"]],
- ["vk11","all","Each member sets up their custodian laptop","Only if the viewer merged. Full-disk encryption, Real Data Protocol Section 2 setup on a clean checkout of defense-50, CLV_CUSTODIAN=1 in that terminal only. Upload the synthetic export once in the Seller upload page (SD-119).",["12T12"],{s:1}],
+ ["vk11","all","Each member sets up their custodian laptop and rehearses part 7 on synthetic data","Only if the seller pages (UI-10 to UI-12) merged. Full-disk encryption, Real Data Protocol Section 2 setup on a clean checkout of defense-50, CLV_CUSTODIAN=1 in that terminal only, the demo folders on your tool deny list. Then the synthetic extract, the custodian start, Seller results, Ctrl+C (Defense Kit v3, Section 3, Saturday rehearsal). The Seller upload page takes only the real ato export, so it is first used on the day (SD-119).",["12T12"],{s:1}],
  ["vk10","all","No changes: charge, check offline, pack the USB drive","Report copies, the deck, every laptop used on the day on battery and charger.",["15T18","16T18"]],
  ["vk12","all","Delete the raw ato export, your demo folder and its key; wipe the USB copy","Each member, after the defense, with the Seller results extract. Record the date in the Stage 1 CHECKLIST (SD-117 to SD-119; Real Data Protocol Section 6).",[]],
 
@@ -307,8 +307,8 @@ var T = [
  ["va14","ayes","C1 recorded run: ato Stage 1 on backend-lock (custodian only)","Then the drill and the file-name check (SD-116). Copy L, tier, split dates and P by hand for the G1 pack. If it fails, G1 waits: fix and rerun by Fri 21:00.",["10T17"]],
  ["va10","ayes","C2: run ato Stage 2 on backend-lock (custodian only)","The gate must pass in the custodian laptop's own data folder first. Fits, freeze, then accuracy.",["10T21"]],
  ["va11","ayes","Copy the allowed ato totals by hand for the deck","Real Data Protocol Section 4, step 3. From the recorded run on backend-lock only; if none succeeded, part 7 drops these totals and keeps the live upload (SD-118).",["11T21"]],
- ["va15","ayes","Hand the raw ato export to Andre and Ecie on an encrypted USB drive","Only if the viewer merged. In person; never through the repository, a cloud drive, a chat, email or a shared document (SD-119).",["12T12"],{s:1}],
- ["va16","ayes","Write the Seller results extract of the recorded ato run","Only if the viewer merged. python -m clvpipe.demo extract --dataset ato --to <demo data folder>, in the plain terminal after the guard (SD-117).",["12T12"],{s:1}],
+ ["va15","ayes","Hand the raw ato export to Andre and Ecie on an encrypted USB drive","Only if the seller pages merged. In person; never through the repository, a cloud drive, a chat, email or a shared document. It lets Andre and Ecie run the live upload on their own laptops at the defense (SD-118, SD-119).",["15T12","16T12"],{s:1}],
+ ["va16","ayes","Write the Seller results extract of the recorded ato run","Only if the seller pages merged. export CLV_CUSTODIAN=1, then python -m clvpipe.demo extract --dataset ato --to ~/clv-demo-data, in the plain terminal with the real data folder; type ato at the guard (SD-117).",["15T12","16T12"],{s:1}],
  ["va12","ayes","Prepare defense parts 1, 3, 6 and 8","The problem, Stage 1, selection and the sealed file, and what is left.",["12T21"]],
 
  ["vn1","andre","Answer the S2.2 review, merge, tag s2.2","Pull request 34. The recorded gate run waits for this, because S2.2 changes the gate fingerprint.",["8T12"],{m:"S2.2"}],
@@ -343,13 +343,13 @@ var PARTS = [["S1.0","all",2],["S1.1","ayes",2],["S1.2","ecie",2],["S1.3","ayes"
 var DELIV = {
  ayes: { done: ["S1.0 repository, hooks and CI (PR 4, 7)", "S1.1 core library and database (PR 2, 3; fixes 23, 27, 30)", "S1.3 intake, fields and pseudonyms (PR 6, 12)", "S1.7 splits and sealed file (PR 25)", "S1.9b Stage 1 runner (PR 31)", "S2.1c gate harness (PR 26, 32)"],
    wait: ["SD-116 to SD-119: pull request 37, initialled by all three; merges after pull request 33"],
-   left: ["S2.3b selection and freeze row", "S2.4a sealed reader", "Recorded runs on backend-lock, the gate with Andre", "C1 dry run, the recorded ato Stage 1 run and C2", "The Seller results extract and the USB hand-over of the raw export, if the viewer merged", "Defense parts 1, 3, 6 and 8 (13 of 25 minutes)"] },
+   left: ["S2.3b selection and freeze row", "S2.4a sealed reader", "Recorded runs on backend-lock, the gate with Andre", "C1 dry run, the recorded ato Stage 1 run and C2", "The Seller results extract and the USB hand-over of the raw export, on Tue 15 or Wed 16, if the seller pages merged", "Defense parts 1, 3, 6 and 8 (13 of 25 minutes)"] },
  andre: { done: ["S1.0 environment, published constants, C-01 (PR 5)", "S1.6 RFM-T (PR 11)", "S1.8c CDNOW loader (PR 13)", "S2.1a likelihoods (PR 9, 28)", "S2.1b CDNOW fits (PR 17)"],
    wait: ["S2.2 research fits: PR 34, waits for review"],
-   left: ["S2.3a forecasts, error numbers and both baselines", "S2.4b reporting accuracy, the Stage 2 report and stage2 report", "G1 and G2-D signatures on a fresh clone; tags backend-lock and defense-50", "Review of S2.3b, S2.4a and the demo viewer", "Custodian laptop setup for part 7, if the viewer merged", "Defense parts 4 and 5 (7 of 25 minutes)"] },
+   left: ["S2.3a forecasts, error numbers and both baselines", "S2.4b reporting accuracy, the Stage 2 report and stage2 report", "G1 and G2-D signatures on a fresh clone; tags backend-lock and defense-50", "Review of S2.3b, S2.4a and the demo viewer", "Custodian laptop setup and the synthetic rehearsal of part 7, if the seller pages merged", "Defense parts 4 and 5 (7 of 25 minutes)"] },
  ecie: { done: ["S1.0 papers, downloads and public configs (PR 8)", "S1.2 synthetic export (PR 10)", "S1.4 cleaning rules (PR 15)", "S1.5 orders, occasions, months (PR 16, 24)", "S1.8a Online Retail II loader (PR 18)", "S1.8b Pakistan loader (PR 21)", "S1.9a report writer (PR 22)", "Sign-offs and SD-68 (PR 20)"],
    wait: ["DEMO-UI plan: PR 33, waits for initials", "G1 pack preparation: PR 35, waits for the recorded runs"],
-   left: ["Demo viewer code, if its decisions are initialled", "G1 evidence filled from the recorded runs", "Defense deck, outline to final", "Machine check of the presenter's laptop", "Custodian laptop setup for part 7, if the viewer merged", "Defense parts 2 and 7 (5 of 25 minutes)"] }
+   left: ["Demo viewer code, if its decisions are initialled", "G1 evidence filled from the recorded runs", "Defense deck, outline to final", "Machine check of the presenter's laptop", "Custodian laptop setup and the synthetic rehearsal of part 7, if the seller pages merged", "Defense parts 2 and 7 (5 of 25 minutes)"] }
 };
 
 /* ---------- state ---------- */

@@ -21,7 +21,7 @@ Every claim points to a test or a report. Nothing is claimed that a test does no
 | 4 | Andre | 4 | The CDNOW gate; live run | Gate table |
 | 5 | Andre | 3 | Fits, forecasts, baselines | Stage 2 report |
 | 6 | Ayes | 3 | Selection, freeze, the sealed holdout, reporting accuracy | Freeze record; Stage 2 report |
-| 7 | Ecie | 2 | `ato` results as SD-116 to SD-119 and the NDA allow | Totals copied by hand from the recorded run on `backend-lock`. On their own custodian laptop (all three laptops are, SD-119), the member presenting uploads the raw `ato` export in the viewer's Seller upload page and Stage 1 hashes it live (SD-118; the demo folder's own key, so the recorded run is not touched), then the Seller results page shows the customers by hash prefix (SD-117). Ayes runs `stage1 report --dataset ato` and `stage1 check --dataset ato` on Ayes's laptop, which holds the recorded run, only if the panel asks to see the source. If no recorded run succeeded, the hand-copied totals are dropped; the live upload still shows the method |
+| 7 | Ecie | 2 | `ato` results as SD-116 to SD-119 and the NDA allow | Totals copied by hand from the recorded run on `backend-lock`. On their own custodian laptop (all three laptops are, SD-119), the member presenting uploads the raw `ato` export in the viewer's Seller upload page and Stage 1 hashes it live (SD-118; the demo folder's own key, so the recorded run is not touched), then the Seller results page shows the customers by hash prefix (SD-117). Ayes runs `stage1 report --dataset ato` and `stage1 check --dataset ato` on Ayes's laptop, which holds the recorded run, only if the panel asks to see the source. Upload every export named `Order.completed.<first day>_<last day>.xlsx` that together cover 2020-07-01 to 2026-11-20 with no day missing, normally the monthly files from `Order.completed.20200701_20200731.xlsx` to `Order.completed.20261101_20261120.xlsx` (UI-12; `config/datasets/ato.yaml`); the page refuses a partial upload. If no recorded run succeeded, the hand-copied totals are dropped; the live upload still shows the method, unless the recorded run failed because of the export itself (an unmapped status, a date format), in which case the live upload of the same files fails the same way and is dropped too |
 | 8 | Ayes | 2 | Remaining 50 percent and timeline | Timeline v3, Section 6 |
 | Q&A | All | | Section 5 | |
 
@@ -67,9 +67,49 @@ python -m clvpipe.demo                                      # http://127.0.0.1:8
 
 The viewer shows the synthetic Stage 1 report built before the day. It is labelled as a demo viewer, not the Stage 4 dashboard and not Figure 3.8. For part 7 it also runs on any of the three custodian laptops (SD-119), network off, each with its own demo data folder and key: the Seller upload page takes the raw `ato` export after the custodian guard and hashes it live (SD-118), and the Seller results page shows customers by hash prefix only (SD-117).
 
+**Part 7 on a custodian laptop (only if the seller pages (UI-10 to UI-12) merged).** Start the viewer from a plain terminal opened from the operating system, with the demo's own folders and `CLV_CUSTODIAN=1` in that terminal only (UI-11; `docs/stages/demo/HANDOVER.md`, Section 3). Choose `ato` in the Seller upload page and type `ato` at the guard in the terminal. Stop the viewer with Ctrl+C when part 7 ends; until then the guard stays open for it.
+
+```text
+export CLV_CUSTODIAN=1 CLV_DATA_DIR=~/clv-demo-data CLV_SECRETS_DIR=~/clv-demo-secrets   # this terminal only
+python -m clvpipe.demo                                      # Seller upload, then Seller results
+```
+
+In PowerShell:
+
+```text
+$env:CLV_CUSTODIAN = "1"; $env:CLV_DATA_DIR = "$HOME\clv-demo-data"; $env:CLV_SECRETS_DIR = "$HOME\clv-demo-secrets"
+python -m clvpipe.demo                                      # Seller upload, then Seller results
+```
+
+Ayes writes the Seller results extract of the recorded run once, on Tue 15 or Wed 16 December, in a plain terminal with the real data folder (SD-117): `export CLV_CUSTODIAN=1`, then `python -m clvpipe.demo extract --dataset ato --to ~/clv-demo-data` (in PowerShell, `$env:CLV_CUSTODIAN = "1"` first).
+
 **Fallback.** If anything fails live, open the saved reports from the USB copy (HANDOVER_PROTOCOL Section 6) and continue. Do not debug in front of the panel. Do not open any file under `~/thesis-data/local/` on the projector; the raw export is chosen in the Seller upload page's file dialog, from a copy outside `~/thesis-data`, and never opened on screen (SD-118). If the upload fails, switch to another member's custodian laptop, or show the Seller results page of the recorded run's extract on Ayes's laptop.
 
-**Before the day.** On Saturday 12 December, time every command on the demo laptop. Each member sets up their custodian laptop as the Real Data Protocol, Section 2 says, and runs one upload of the synthetic export in the Seller upload page. The raw `ato` export reaches Andre's and Ecie's laptops only on an encrypted USB drive handed over in person (SD-119). Ayes writes the Seller results extract of the recorded run with `python -m clvpipe.demo extract --dataset ato --to <demo data folder>` (SD-117). Setup, hand-over and extract happen only if the viewer merged. If Online Retail II Stage 1 takes more than two minutes, show the saved report and run only the gate live.
+**Before the day.** On Saturday 12 December, time every command on the demo laptop. Each member sets up their custodian laptop as the Real Data Protocol, Section 2 says, adds the demo folders to their editor and tool deny list (Master Specification 4.4, layer 2), and rehearses part 7 on synthetic data only. The Seller upload page takes only the real `ato` export (UI-11, UI-12), so it is first used on the day; if it refuses there, part 7 falls back to the recorded report. The raw `ato` export reaches Andre's and Ecie's laptops on Tue 15 or Wed 16 December, on an encrypted USB drive handed over in person (SD-119). All of this happens only if the seller pages (UI-10 to UI-12) merged.
+
+**Saturday rehearsal (synthetic only).** The extract cannot go inside the data folder it reads, so the synthetic run is built in a rehearsal folder of its own, never `~/thesis-data` and never the demo folder:
+
+```text
+mkdir -p ~/clv-rehearsal-data ~/clv-demo-data
+export CLV_DATA_DIR=~/clv-rehearsal-data CLV_SECRETS_DIR=~/clv-rehearsal-secrets
+python -m clvpipe.demo                                      # press "Build the synthetic export", then Ctrl+C
+python -m clvpipe.demo extract --dataset synthetic --to ~/clv-demo-data
+export CLV_CUSTODIAN=1 CLV_DATA_DIR=~/clv-demo-data CLV_SECRETS_DIR=~/clv-demo-secrets
+python -m clvpipe.demo                                      # open "Seller results", then Ctrl+C
+```
+
+In PowerShell:
+
+```text
+New-Item -ItemType Directory -Force "$HOME\clv-rehearsal-data", "$HOME\clv-demo-data" | Out-Null
+$env:CLV_DATA_DIR = "$HOME\clv-rehearsal-data"; $env:CLV_SECRETS_DIR = "$HOME\clv-rehearsal-secrets"
+python -m clvpipe.demo                                      # press "Build the synthetic export", then Ctrl+C
+python -m clvpipe.demo extract --dataset synthetic --to "$HOME\clv-demo-data"
+$env:CLV_CUSTODIAN = "1"; $env:CLV_DATA_DIR = "$HOME\clv-demo-data"; $env:CLV_SECRETS_DIR = "$HOME\clv-demo-secrets"
+python -m clvpipe.demo                                      # open "Seller results", then Ctrl+C
+```
+
+The guard asks for a dataset ID only for a local dataset, so it first prompts on the day. If Online Retail II Stage 1 takes more than two minutes, show the saved report and run only the gate live.
 
 ## 4. Explain-the-code drills (Saturday 12 December)
 
@@ -121,6 +161,6 @@ The viewer shows the synthetic Stage 1 report built before the day. It is labell
 
 1. No code changes after Friday 11 December, 18:00, and no pipeline changes after Wednesday 9 December, 18:00, except the N5 exception of Timeline v3, Section 2. Nothing changes after the hard stop.
 2. Every laptop used on the day on battery and charger, network off, notifications off.
-3. Public data only on screen, except part 7. `ato` figures as copied by hand from the recorded run and as the NDA allows, or live from a custodian laptop, any of the three (SD-119), as SD-116 to SD-119 allow (initialled by all three on 7 and 8 December 2026): the totals, the customers by 12-character hash prefix, and a raw export uploaded and hashed live in the viewer. No raw row, username, name, phone, address or order ID reaches the screen.
+3. Public data only on screen, except part 7. `ato` figures as copied by hand from the recorded run and as the NDA allows, or live from a custodian laptop, any of the three (SD-119), as SD-116 to SD-119 (pull request 37) allow: the totals, the customers by 12-character hash prefix, and a raw export uploaded and hashed live in the viewer. No raw row, username, name, phone, address or order ID reaches the screen.
 4. Andre answers first on technical questions; anyone may add.
 5. Write down every panel comment the same day and log it in the conflict register by the day after the defense.

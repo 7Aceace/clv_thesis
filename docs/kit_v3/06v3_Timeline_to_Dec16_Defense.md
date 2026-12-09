@@ -14,10 +14,10 @@ All times are Philippine time (UTC+8). The plan works to **Wednesday 16 December
 | Thu 10 Dec, 12:00 and 20:00 | Gate G2-D (12:00) and gate G1 (20:00) signed on a fresh clone of `backend-lock`. G1 follows the recorded `ato` Stage 1 run (17:00) | Andre |
 | Fri 11 Dec, 14:00 | N8 warning: frontend lock in four hours | Ayes |
 | **Fri 11 Dec, 18:00** | **Frontend lock.** The demo viewer is merged or dropped; no code merges after 18:00. Tag `defense-50` by 21:00, after the fresh-clone check | Andre tags; all three agree |
-| Sat 12 Dec | Explain-the-code drills (Defense Kit v3, Section 4). If the viewer merged: the three custodian laptops set up and the raw `ato` export handed over on an encrypted USB drive (SD-119) | All |
+| Sat 12 Dec | Explain-the-code drills (Defense Kit v3, Section 4). If the seller pages (UI-10 to UI-12) merged: the three custodian laptops set up and part 7 rehearsed on synthetic data only (SD-119) | All |
 | Sun 13 Dec, 14:00 | Dress rehearsal 1, timed, from the `defense-50` checkout, network off | All |
 | Mon 14 Dec, 18:00 / Tue 15 Dec, 18:00 | Dress rehearsal 2, then the **hard stop** for everything, materials included | All |
-| Tue 15 Dec / Wed 16 Dec | No changes. Machines charged, offline demo checked, report copies on the USB drive | All |
+| Tue 15 Dec / Wed 16 Dec | No changes. Machines charged, offline demo checked, report copies on the USB drive. If the seller pages merged: the raw `ato` export handed over on an encrypted USB drive, and Ayes's Seller results extract (SD-117, SD-119) | All |
 | **Wed 16 Dec / Thu 17 Dec** | **Defense** | All |
 
 ## 2. What may change after each lock
@@ -103,15 +103,15 @@ Each row is one item on the Group 3 Tracker, with the same title. "Merges" means
 | Time | Who | Item |
 |---|---|---|
 | Sat 12, 12:00 | Ecie | Machine check on the presenter's laptop: fresh demo folder, network off, time every command of the demo script |
-| Sat 12, 12:00 | Each | Only if the viewer merged: set up your custodian laptop (SD-119): full-disk encryption on, the Real Data Protocol Section 2 setup on a clean checkout of `defense-50`, `CLV_CUSTODIAN=1` in that terminal only, network off while a local file is open. Upload the synthetic export once in the viewer's Seller upload page |
-| Sat 12, 12:00 | Ayes | Only if the viewer merged: hand the raw `ato` export to Andre and Ecie on an encrypted USB drive, in person; never through the repository, a cloud drive, a chat, email or a shared document (SD-119) |
-| Sat 12, 12:00 | Ayes | Only if the viewer merged: write the Seller results extract of the recorded `ato` run with `python -m clvpipe.demo extract --dataset ato --to <demo data folder>`, in the plain terminal after the guard (SD-117) |
+| Sat 12, 12:00 | Each | Only if the seller pages (UI-10 to UI-12) merged: set up your custodian laptop (SD-119): full-disk encryption on, the Real Data Protocol Section 2 setup on a clean checkout of `defense-50`, `CLV_CUSTODIAN=1` in that terminal only, network off while a local file is open, and the demo folders added to your editor and tool deny list beside `~/thesis-data/local` and `~/thesis-secrets` (Master Specification 4.4, layer 2). Then rehearse part 7 on synthetic data only (Defense Kit v3, Section 3, "Saturday rehearsal"): a synthetic extract in the demo folder, the custodian start, the Seller results page, Ctrl+C. The Seller upload page takes only the real `ato` export (UI-11, UI-12), so it is first used on the day |
 | Sat 12, 21:00 | All | Explain-the-code drills, the demo files included; initial the HANDOVER tables |
 | Sat 12, 21:00 | Ecie | Deck draft 2 with the Stage 2 results and the `ato` totals |
 | Sat 12, 21:00 | Each | Prepare your defense parts (Ayes 1, 3, 6, 8; Andre 4, 5; Ecie 2, 7) |
 | Sun 13, 14:00 | All | Dress rehearsal 1, timed |
 | Mon 14 / Tue 15, 12:00 | Ecie | Final deck: every figure traced to a line in a report |
 | Mon 14 / Tue 15, 18:00 | All | Dress rehearsal 2, then the hard stop |
+| Tue 15 / Wed 16, 12:00 | Ayes | Only if the seller pages merged: hand the raw `ato` export to Andre and Ecie on an encrypted USB drive, in person; never through the repository, a cloud drive, a chat, email or a shared document. It lets each of them run the live upload of part 7 on their own laptop at the defense (SD-118, SD-119). It moves as late as this so the export sits on three laptops for the fewest days |
+| Tue 15 / Wed 16, 12:00 | Ayes | Only if the seller pages merged: write the Seller results extract of the recorded `ato` run into the demo folder (Defense Kit v3, Section 3, "Part 7 on a custodian laptop"; SD-117) |
 | Tue 15 / Wed 16 | All | No changes. Charge, check offline, pack the USB drive |
 
 ## 4. Checkpoints at the 21:00 meeting
@@ -130,9 +130,9 @@ Each row is one item on the Group 3 Tracker, with the same title. "Merges" means
 In this order, and only as far as the checkpoints require:
 
 1. The build button of the demo viewer (show a demo run built beforehand).
-2. The demo viewer itself (the demo script and its fallback stay). Part 7 loses the Seller results and Seller upload pages (SD-117, SD-118) and shows the hand-copied totals only, and the raw `ato` export is not handed over to the other two laptops (SD-119).
+2. The demo viewer itself (the demo script and its fallback stay). Part 7 loses the Seller results and Seller upload pages (SD-117, SD-118) and shows the hand-copied totals only, and the raw `ato` export is not handed over to the other two laptops (SD-119). If only the seller pages (UI-10 to UI-12) miss the frontend lock, part 7 loses the same and the rest of the viewer stays.
 3. The Pakistan row of the validation table (S1.8b is on `main`, but its runs are a Should).
-4. C2, the `ato` Stage 2 run (show `ato` Stage 1 totals, the customers by hash prefix (SD-117) and the raw export uploaded and hashed live in the viewer (SD-118), and make no claim about Philippine sellers from Stage 2). If no recorded `ato` Stage 1 run succeeds by Friday 11 December, 21:00, part 7 drops the recorded `ato` figures but keeps the live upload, which shows the method only; the dry-run and live-upload figures never go in the deck (SD-116, SD-118).
+4. C2, the `ato` Stage 2 run (show `ato` Stage 1 totals, the customers by hash prefix (SD-117) and the raw export uploaded and hashed live in the viewer (SD-118), and make no claim about Philippine sellers from Stage 2). If no recorded `ato` Stage 1 run succeeds by Friday 11 December, 21:00, part 7 drops the recorded `ato` figures but keeps the live upload, which shows the method only, unless the recorded run failed because of the export itself (an unmapped status, a date format), in which case the live upload of the same files fails the same way and is dropped too; the dry-run and live-upload figures never go in the deck (SD-116, SD-118).
 5. S2.4b reporting-origin accuracy (show selection-origin accuracy and the freeze record, and say that the sealed holdout opens after the defense).
 
 S2.5 (seasonality gap, Should) and S2.6 (deployment refit, Could) stay after the defense. The extra week goes to review time, recorded runs and rehearsal, not to new scope.
@@ -142,7 +142,7 @@ S2.5 (seasonality gap, Should) and S2.6 (deployment refit, Could) stay after the
 | By | What | Driver |
 |---|---|---|
 | The day after the defense | Every panel comment logged in the conflict register | All |
-| After the defense | Each member deletes the raw `ato` export, their demo data folder and its key, and the Seller results extract; the USB copy is wiped; each records the date in the Stage 1 CHECKLIST (SD-117 to SD-119; Real Data Protocol Section 6) | Each |
+| After the defense | Each member deletes the raw `ato` export, their demo data folder and its key, and the Seller results extract; the USB copy is wiped; each records the date in the Stage 1 CHECKLIST, as SD-119 and the demo HANDOVER (Section 3) say (SD-117 to SD-119; Real Data Protocol Section 6) | Each |
 | Sat 19 Dec | Panel feedback sorted; a new date for gate G2, since 20 Dec is three or four days after the defense | All |
 | G2 (date set on 19 Dec) | S2.5, S2.6, S2.7 | Ayes (S2.5), Andre (S2.6, S2.7) |
 | Sun 3 Jan 2027 | Manuscript fixes, including the Pakistan row of Table 3.7 and C-01 | All |
