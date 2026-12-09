@@ -31,6 +31,7 @@ log = logging.getLogger(__name__)
 _MODULES = {
     "shopee": "clvpipe.stage1.loaders.shopee",
     "online_retail_ii": "clvpipe.stage1.loaders.online_retail_ii",
+    "pakistan": "clvpipe.stage1.loaders.pakistan",
     "cdnow": "clvpipe.stage1.loaders.cdnow",
 }
 

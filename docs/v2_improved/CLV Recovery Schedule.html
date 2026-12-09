@@ -1,0 +1,366 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>CLV Recovery Schedule</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a single reading column; the plan switch drives a member-lane board (days across, people down), then load, checkpoints, scope and decisions. */
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --fg: #17212b;
+  --muted: #586472;
+  --line: #d9dfe6;
+  --tint: #eaeef3;
+  --plan-a: #1f63d6;
+  --plan-b: #b8460f;
+  --ok: #1a7f37;
+  --warn: #8a5a00;
+  --crit: #c4232f;
+  --font-head: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --accent: var(--plan-a);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e141a; --surface: #151d26; --fg: #e4ebf2; --muted: #98a6b5; --line: #2a3542; --tint: #1c2631;
+    --plan-a: #6aa8ff; --plan-b: #f08a4b; --ok: #4cc26a; --warn: #e0a832; --crit: #ff6b74; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e141a; --surface: #151d26; --fg: #e4ebf2; --muted: #98a6b5; --line: #2a3542; --tint: #1c2631;
+  --plan-a: #6aa8ff; --plan-b: #f08a4b; --ok: #4cc26a; --warn: #e0a832; --crit: #ff6b74; color-scheme: dark;
+}
+body.plan-b { --accent: var(--plan-b); }
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 36px; }
+h1, h2, h3 { font-family: var(--font-head); text-wrap: balance; margin: 0; letter-spacing: -0.005em; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 700; line-height: 1.1; }
+h2 { font-size: 1.35rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 14px; min-width: 0; }
+.lead { color: var(--muted); }
+
+header { display: grid; gap: 14px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 0.9rem; }
+
+.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 4px; background: var(--surface); gap: 4px; flex-wrap: wrap; }
+.switch button {
+  font: 600 0.95rem var(--font-head); border: 0; border-radius: 7px; padding: 8px 14px; cursor: pointer;
+  background: transparent; color: var(--muted); display: grid; text-align: left; gap: 0; line-height: 1.25;
+}
+.switch button small { font: 400 0.78rem var(--font-body); }
+.switch button[aria-pressed="true"][data-plan="a"] { background: var(--plan-a); color: var(--surface); }
+.switch button[aria-pressed="true"][data-plan="b"] { background: var(--plan-b); color: var(--surface); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 2px; }
+.fact b { font: 600 1.6rem var(--font-head); font-variant-numeric: tabular-nums; }
+.fact span { color: var(--muted); font-size: 0.85rem; }
+.fact.hot b { color: var(--accent); }
+
+.board-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.board { display: grid; grid-template-columns: 92px repeat(11, minmax(104px, 1fr)); min-width: 1240px; font-size: 0.8rem; }
+.board .cell { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px 6px; display: flex; flex-direction: column; gap: 5px; min-height: 64px; }
+.board .cell:nth-child(12n) { border-right: 0; }
+.board .head { min-height: 0; background: var(--tint); font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.board .head b { color: var(--fg); font-weight: 500; }
+.board .head.holiday b::after { content: " holiday"; color: var(--muted); font-weight: 400; }
+.board .who { font: 600 0.9rem var(--font-head); justify-content: center; background: var(--tint); }
+.board .who small { font: 400 0.72rem var(--font-body); color: var(--muted); }
+.board .past { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--tint) 6px 7px); }
+.chip { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; line-height: 1.3; background: var(--surface); }
+.chip.merge { border-color: var(--ok); }
+.chip.merge::before { content: "merged "; font-family: var(--font-mono); font-size: 0.68rem; color: var(--ok); }
+.chip.run { border-color: var(--warn); border-style: dashed; }
+.chip.run::before { content: "custodian "; font-family: var(--font-mono); font-size: 0.68rem; color: var(--warn); }
+.chip.gate { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); font-weight: 600; }
+.chip.cut { color: var(--muted); border-style: dotted; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 0.82rem; color: var(--muted); align-items: center; }
+.legend .chip { font-size: 0.75rem; }
+
+.load { display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.load-row { display: grid; grid-template-columns: 64px 1fr 92px; gap: 12px; align-items: center; }
+.load-row .name { font: 600 0.95rem var(--font-head); }
+.track { position: relative; height: 34px; }
+.bar { position: absolute; left: 0; height: 14px; border-radius: 3px; }
+.bar.before { top: 0; background: var(--tint); border: 1px solid var(--line); }
+.bar.after { top: 18px; background: var(--fg); opacity: 0.8; }
+.cap { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--accent); }
+.load-row .num { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.load-row .num b { color: var(--fg); font-weight: 500; }
+.scale { display: grid; grid-template-columns: 64px 1fr 92px; gap: 12px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+.scale .ticks { position: relative; height: 14px; }
+.scale .ticks span { position: absolute; transform: translateX(-50%); }
+.load-note { font-size: 0.85rem; color: var(--muted); }
+.load-note .over { color: var(--crit); font-weight: 600; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { font: 600 0.8rem var(--font-head); letter-spacing: 0.02em; color: var(--muted); background: var(--tint); }
+tr:last-child td { border-bottom: 0; }
+td.mono { white-space: nowrap; }
+.pill { display: inline-block; font: 500 0.72rem var(--font-mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.pill.in { border-color: var(--ok); color: var(--ok); }
+.pill.cut { color: var(--muted); }
+.pill.maybe { border-color: var(--warn); color: var(--warn); }
+tr.active-plan td { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card h3 { font-size: 1.05rem; font-weight: 600; }
+.card ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+footer { color: var(--muted); font-size: 0.82rem; display: grid; gap: 6px; }
+@media (max-width: 520px) {
+  .load-row, .scale { grid-template-columns: 52px 1fr 76px; gap: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar, .cap { transition: width .25s ease, left .25s ease; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Group 3 · CLV thesis · 50 percent defense, Tue 8 Dec 2026</span>
+    <h1>Recovery schedule to the code freeze</h1>
+    <p class="lead">Run Plan A until the 21:00 check on Sun 29 Nov. If any item on that check is not on <code>main</code>, switch to Plan B the same evening. Both plans deliver every Must item for gate G2-D.</p>
+    <div class="meta">
+      <span>As of Sat 28 Nov 2026, 15:30 Manila (UTC+8)</span>
+      <span>Repository: <a href="https://github.com/7Aceace/clv_thesis/pulls" target="_blank" rel="noopener">7Aceace/clv_thesis</a></span>
+      <span>Editable version: <a href="https://claude.ai/artifact/NZhgjWXvWiaPDFtmSjsSkX" target="_blank" rel="noopener">the plan doc</a></span>
+    </div>
+    <div class="switch" role="group" aria-label="Choose a plan">
+      <button type="button" id="btn-a" data-plan="a" aria-pressed="true">Plan A<small>freeze Fri 4 Dec, 18:00</small></button>
+      <button type="button" id="btn-b" data-plan="b" aria-pressed="false">Plan B<small>freeze Mon 7 Dec, 12:00</small></button>
+    </div>
+  </header>
+
+  <section aria-labelledby="facts-h">
+    <h2 id="facts-h" class="eyebrow">Where the plan stands</h2>
+    <div class="facts">
+      <div class="fact"><b>3</b><span>increments on <code>main</code> (S1.1, S1.2, CDNOW constants)</span></div>
+      <div class="fact"><b>18</b><span>PRs still to merge before the freeze</span></div>
+      <div class="fact hot"><b id="f-rate">3 / day</b><span>merges needed; about 1 / day so far</span></div>
+      <div class="fact hot"><b id="f-days">6.5</b><span>working days to the freeze</span></div>
+      <div class="fact hot"><b id="f-g1">Tue 1 Dec</b><span>gate G1 (kit date: Mon 30 Nov)</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="board-h">
+    <h2 id="board-h">Who does what, day by day</h2>
+    <p class="lead" id="board-lead"></p>
+    <div class="legend">
+      <span class="chip merge">on main by 21:00</span>
+      <span class="chip">work or review</span>
+      <span class="chip run">Ato run by Ace</span>
+      <span class="chip gate">gate or checkpoint</span>
+      <span class="chip cut">only if ahead</span>
+    </div>
+    <div class="board-scroll" tabindex="0" aria-label="Schedule board, scrolls sideways">
+      <div class="board" id="board"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="load-h">
+    <h2 id="load-h">Load per member against the time left</h2>
+    <p class="lead">Ecie becomes first reviewer of Andre's PRs and builds the two Stage 2 baselines. Grey is the load before the change, dark is after, and the dashed line is the working days the chosen plan leaves. Estimates, in working days.</p>
+    <div class="load" id="load"></div>
+  </section>
+
+  <section aria-labelledby="cp-h">
+    <h2 id="cp-h">Checkpoints that decide the plan</h2>
+    <p class="lead">One miss moves the group to Plan B, announced as an N5 message that evening. There is no switch back.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Checkpoint</th><th>Plan A holds only if</th><th>If it fails</th></tr></thead>
+        <tbody>
+          <tr data-plan-row="a"><td class="mono">Sun 29 Nov, 21:00</td><td>S1.3, S1.6, S2.1a, S1.4 and S1.8c are on <code>main</code>, and the CDNOW gate numbers are within D2.1 in memory</td><td>Switch to Plan B</td></tr>
+          <tr data-plan-row="a"><td class="mono">Tue 1 Dec, 21:00</td><td><code>s1.9</code> and <code>s1-g1</code> exist; C1 has run on Ato</td><td>Switch to Plan B</td></tr>
+          <tr data-plan-row="a"><td class="mono">Thu 3 Dec, 21:00</td><td><code>s2.3</code> exists; S2.4a and S2.4b are in review</td><td>Switch to Plan B; Fri 4 becomes a build day</td></tr>
+          <tr data-plan-row="b"><td class="mono">Sat 5 Dec, 21:00</td><td>Plan B: <code>s2.4</code> exists and C2 has run on Ato</td><td>Cut S2.5. Present Online Retail II's reporting metrics, and Ato's from the last good run</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="scope-h">
+    <h2 id="scope-h">What each plan delivers</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Item</th><th>Priority</th><th>Owner</th><th>Plan A</th><th>Plan B</th></tr></thead>
+        <tbody>
+          <tr><td>S1.0 to S1.9 on synthetic, Online Retail II, CDNOW; Ato Stage 1 (C1)</td><td>Must</td><td>All</td><td><span class="pill in">in · G1 Tue 1</span></td><td><span class="pill in">in · G1 Wed 2</span></td></tr>
+          <tr><td>S2.1 CDNOW gate</td><td>Must</td><td>Andre, Ace</td><td><span class="pill in">in · proved Sun 29</span></td><td><span class="pill in">in · proved Mon 30</span></td></tr>
+          <tr><td>S2.2 to S2.4 on Online Retail II and Ato</td><td>Must</td><td>Andre, Ace</td><td><span class="pill in">in · by Thu 3</span></td><td><span class="pill in">in · by Sat 5</span></td></tr>
+          <tr><td>S1.8b Pakistan loader and its runs</td><td>Should</td><td>Ecie</td><td><span class="pill cut">cut</span></td><td><span class="pill maybe">if ahead on Wed 2</span></td></tr>
+          <tr><td>S2.5 seasonality gap</td><td>Should</td><td>Ace</td><td><span class="pill cut">cut</span></td><td><span class="pill maybe">synthetic only, if green Sun 6</span></td></tr>
+          <tr><td>S2.6 deployment refit and 12-month CLV</td><td>Could</td><td>Andre</td><td><span class="pill cut">cut</span></td><td><span class="pill cut">cut</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="now-h">
+    <h2 id="now-h">Tonight, before any new code</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Unblock the four open PRs</h3>
+        <ul>
+          <li><a href="https://github.com/7Aceace/clv_thesis/pull/6" target="_blank" rel="noopener">#6</a> S1.3: add <code>newline=""</code> to one test write (Andre's Windows failure), then Ecie approves</li>
+          <li><a href="https://github.com/7Aceace/clv_thesis/pull/11" target="_blank" rel="noopener">#11</a> S1.6: T1.18 library check to 1e-9, fill the template</li>
+          <li><a href="https://github.com/7Aceace/clv_thesis/pull/9" target="_blank" rel="noopener">#9</a> S2.1a: <code>Basis:</code> lines, one public API, record the T2.02 deviation</li>
+          <li><a href="https://github.com/7Aceace/clv_thesis/pull/8" target="_blank" rel="noopener">#8</a> configs: after #6; fix the note, add D1.4 and D1.12</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Review rules from today</h3>
+        <ul>
+          <li>Every review ends as Approve or Request changes, never a comment only</li>
+          <li>After fixing, press Re-request review</li>
+          <li>First review within 4 hours, 09:00 to 22:00</li>
+          <li>Checks run in WSL 2, Linux or macOS (the gate hash differs on Windows, K-6)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Close at the 21:00 meeting</h3>
+        <ul>
+          <li>H-11 occasions frame, D1.5, H-09, H-10 / SD-4</li>
+          <li>D1.4, D1.11, D1.12, D1.14, D1.16, H-13</li>
+          <li>H-17 to H-21, K-5, K-6; gate order by doc 27 §5.1 option 1</li>
+          <li>D2.1 to D2.12 by Sun 29; H-23 by Tue 1</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Sources: GitHub PRs #5 to #11 as of 28 Nov 2026; GitFlow v2; doc 27 Dependencies and Git Flow; doc 06 Timeline; Master Spec §3 and the gate table; Stage 2 SPEC §8.</span>
+    <span>Load figures are planning estimates, not measurements.</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var days = [
+    ["Sat", "28 Nov"], ["Sun", "29 Nov"], ["Mon", "30 Nov"], ["Tue", "1 Dec"], ["Wed", "2 Dec"], ["Thu", "3 Dec"],
+    ["Fri", "4 Dec"], ["Sat", "5 Dec"], ["Sun", "6 Dec"], ["Mon", "7 Dec"], ["Tue", "8 Dec"]
+  ];
+  // Each lane: 11 day cells; each cell a list of [kind, text]. Kinds: merge, work, run, gate, cut.
+  var plans = {
+    a: {
+      days: 6.5, rate: "3 / day", g1: "Tue 1 Dec",
+      lead: "Plan A keeps the kit's freeze and defense prep and moves G1 by one day. It has no spare day.",
+      lanes: {
+        Group: [[["gate", "21:00 decision meeting"]], [["gate", "21:00 go / no-go"]], [], [["gate", "G1 signed, s1-g1"], ["gate", "H-23 decided"]], [], [["gate", "21:00 checkpoint"]], [["gate", "18:00 freeze, G2-D, defense-50"]], [["work", "Defense materials"]], [["gate", "Dress rehearsal, 18:00 hard stop"]], [["work", "No changes, offline demo check"]], [["gate", "Defense"]]],
+        Ace: [[["merge", "S1.3 (#6)"], ["work", "Tags s1.1, s1.2"], ["work", "Drafts S2.1c, S1.7"]], [["work", "S2.1c in review"], ["work", "S1.7 on fixture"], ["work", "Review S1.4"]], [["merge", "S2.1c"], ["merge", "S1.7, with Andre"]], [["merge", "S1.9b runner by 15:00"], ["work", "Write gate_pass"], ["run", "C1 Ato Stage 1"]], [["work", "S2.3b selection, freeze"], ["run", "Ato research fits"]], [["merge", "S2.3b by noon"], ["merge", "S2.4a sealed reader"], ["run", "C2 Ato Stage 2"]], [["work", "Fix-only"]], [], [], [], []],
+        Ecie: [[["work", "Review and approve #6"], ["merge", "#8 configs"], ["work", "S1.4 plan (H-09)"]], [["merge", "S1.4"], ["work", "S1.5 started"]], [["merge", "S1.5 by noon"], ["work", "S1.8a loader"], ["work", "Review S2.1b"]], [["merge", "S1.8a, tag s1.8"], ["merge", "S1.9a report writer"], ["work", "G1 evidence pack"]], [["work", "S2.3a baselines"], ["work", "Table 3.7 rows"], ["work", "Deck outline"]], [["merge", "Baselines"], ["work", "Stage 2 tables into deck"]], [["work", "Deck draft 1"]], [], [], [], []],
+        Andre: [[["work", "Move to WSL 2"], ["merge", "S1.6 (#11)"], ["work", "Fix #9"], ["work", "Confirm CDNOW files"]], [["merge", "S2.1a (#9)"], ["merge", "S1.8c CDNOW loader"], ["gate", "Gate proved in memory"]], [["merge", "S2.1b, tag s2.1"], ["work", "S1.7 pairing"], ["work", "S2.2 registry on fakes"]], [["work", "G1 review, fresh clone"], ["work", "S2.2 on synthetic"]], [["merge", "S2.2 by noon"], ["work", "S2.3a forecasts, metrics"]], [["merge", "S2.3a by noon"], ["merge", "S2.4b, Stage 2 report"]], [["work", "Fresh-clone T2.01 to T2.21"], ["work", "Sign G2-D"]], [], [], [], []]
+      }
+    },
+    b: {
+      days: 9, rate: "2 / day", g1: "Wed 2 Dec",
+      lead: "Plan B gives every stage one spare day and moves the freeze to Mon 7 Dec, 12:00. Dress rehearsal follows at 14:00 the same day.",
+      lanes: {
+        Group: [[["gate", "21:00 decision meeting"]], [["gate", "21:00 check"]], [], [["gate", "H-23 decided"]], [["gate", "G1 signed, s1-g1"]], [], [], [["gate", "21:00 checkpoint"]], [["work", "Fix-only"]], [["gate", "12:00 freeze, G2-D, defense-50"], ["gate", "14:00 dress rehearsal"]], [["gate", "Defense"]]],
+        Ace: [[["merge", "S1.3 (#6)"], ["work", "Tags s1.1, s1.2"]], [["work", "S2.1c in review"], ["work", "S1.7 on fakes"]], [["merge", "S2.1c"], ["work", "S1.7 pairing"]], [["merge", "S1.7"], ["work", "S1.9b in review"]], [["merge", "S1.9b, tag s1.9"], ["work", "Write gate_pass"], ["run", "C1 Ato Stage 1"]], [["work", "S2.3b selection, freeze"], ["run", "Ato research fits"]], [["merge", "S2.3b"], ["work", "S2.4a sealed reader"]], [["merge", "S2.4a"], ["run", "C2 Ato Stage 2"]], [["work", "Fix-only"], ["cut", "S2.5 synthetic, if green"]], [["work", "Freeze, then rehearsal"]], []],
+        Ecie: [[["work", "Review and approve #6"], ["merge", "#8 configs"]], [["merge", "S1.4"], ["work", "S1.5 started"]], [["merge", "S1.5"], ["work", "S1.8a started"]], [["merge", "S1.8a, tag s1.8"], ["work", "S1.9a in review"]], [["merge", "S1.9a"], ["work", "G1 evidence pack"], ["cut", "S1.8b Pakistan"]], [["work", "S2.3a baselines"], ["work", "Table 3.7 rows"]], [["merge", "Baselines"], ["work", "Deck on synthetic, ORII"]], [["work", "Ato aggregates into deck, by hand"]], [["work", "Deck draft 1"]], [["work", "Deck final"]], []],
+        Andre: [[["work", "Move to WSL 2"], ["merge", "S1.6 (#11)"], ["work", "Fix #9"]], [["merge", "S2.1a (#9)"], ["merge", "S1.8c CDNOW loader"]], [["work", "S2.1b fits"], ["gate", "Gate proved in memory"]], [["merge", "S2.1b, tag s2.1"], ["work", "S2.2 on fakes"]], [["work", "G1 review, fresh clone"], ["work", "S2.2 on synthetic"]], [["merge", "S2.2"], ["work", "S2.3a forecasts, metrics"]], [["merge", "S2.3a, tag s2.3"], ["work", "S2.4b on fake reader"]], [["merge", "S2.4b, tag s2.4"], ["work", "Stage 2 reports"]], [["work", "Fresh-clone T2.01 to T2.21"]], [["work", "Sign G2-D at 12:00"]], []]
+      }
+    }
+  };
+  var roles = { Group: "all three", Ace: "spine, custodian", Ecie: "data, evidence", Andre: "models" };
+  var load = [
+    { name: "Ace", before: 9.5, after: 8 },
+    { name: "Andre", before: 7.5, after: 6.5 },
+    { name: "Ecie", before: 6, after: 8 }
+  ];
+  var MAX = 10;
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  function renderBoard(p) {
+    var board = document.getElementById("board"); board.textContent = "";
+    board.appendChild(el("div", "cell head", ""));
+    days.forEach(function (d, i) {
+      var c = el("div", "cell head" + (i === 2 ? " holiday" : ""));
+      var b = el("b", null, d[0] + " " + d[1]); c.appendChild(b); board.appendChild(c);
+    });
+    Object.keys(p.lanes).forEach(function (who) {
+      var w = el("div", "cell who", who); w.appendChild(el("small", null, roles[who])); board.appendChild(w);
+      p.lanes[who].forEach(function (items) {
+        var c = el("div", "cell");
+        items.forEach(function (it) { c.appendChild(el("div", "chip" + (it[0] === "work" ? "" : " " + it[0]), it[1])); });
+        board.appendChild(c);
+      });
+    });
+  }
+
+  function renderLoad(p) {
+    var box = document.getElementById("load"); box.textContent = "";
+    var scale = el("div", "scale"); scale.appendChild(el("span", null, ""));
+    var ticks = el("div", "ticks");
+    [0, 2, 4, 6, 8, 10].forEach(function (t) { var s = el("span", null, t + "d"); s.style.left = (t / MAX * 100) + "%"; ticks.appendChild(s); });
+    scale.appendChild(ticks); scale.appendChild(el("span", null, "before → after")); box.appendChild(scale);
+    load.forEach(function (m) {
+      var row = el("div", "load-row");
+      row.appendChild(el("span", "name", m.name));
+      var tr = el("div", "track");
+      var b1 = el("div", "bar before"); b1.style.width = (m.before / MAX * 100) + "%";
+      var b2 = el("div", "bar after"); b2.style.width = (m.after / MAX * 100) + "%";
+      var cap = el("div", "cap"); cap.style.left = (p.days / MAX * 100) + "%";
+      tr.appendChild(b1); tr.appendChild(b2); tr.appendChild(cap); row.appendChild(tr);
+      var num = el("span", "num"); num.appendChild(document.createTextNode(m.before + " → ")); num.appendChild(el("b", null, String(m.after)));
+      row.appendChild(num); box.appendChild(row);
+    });
+    var over = load.filter(function (m) { return m.after > p.days; }).map(function (m) { return m.name; });
+    var note = el("p", "load-note");
+    if (over.length) {
+      note.appendChild(document.createTextNode("With " + p.days + " working days left, "));
+      note.appendChild(el("span", "over", over.join(" and ") + " still carry more work than the time"));
+      note.appendChild(document.createTextNode(". Plan A only works if reviews take less time than estimated, or a Should item moves out."));
+    } else {
+      note.textContent = "With " + p.days + " working days left, every member's load fits, with about one day to spare for Ace and Ecie.";
+    }
+    box.appendChild(note);
+  }
+
+  function setPlan(key) {
+    var p = plans[key];
+    document.body.classList.toggle("plan-b", key === "b");
+    document.getElementById("btn-a").setAttribute("aria-pressed", String(key === "a"));
+    document.getElementById("btn-b").setAttribute("aria-pressed", String(key === "b"));
+    document.getElementById("f-rate").textContent = p.rate;
+    document.getElementById("f-days").textContent = String(p.days);
+    document.getElementById("f-g1").textContent = p.g1;
+    document.getElementById("board-lead").textContent = p.lead;
+    document.querySelectorAll("[data-plan-row]").forEach(function (r) {
+      r.classList.toggle("active-plan", r.getAttribute("data-plan-row") === key);
+    });
+    renderBoard(p); renderLoad(p);
+  }
+
+  function fromHash() { return location.hash === "#plan-b" ? "b" : "a"; }
+  document.querySelectorAll(".switch button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-plan");
+      try { history.replaceState(null, "", "#plan-" + k); } catch (e) { location.hash = "plan-" + k; }
+      setPlan(k);
+    });
+  });
+  window.addEventListener("hashchange", function () { setPlan(fromHash()); });
+  setPlan(fromHash());
+})();
+</script>
+
+</body></html>

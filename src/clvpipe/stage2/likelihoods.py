@@ -19,6 +19,8 @@ def _prep(x, t_x, t_cal):
         raise ValueError("x must contain non-negative integer frequencies")
     if np.any(t_x < 0) or np.any(t_x > t_cal):
         raise ValueError("times must satisfy 0 <= t_x <= t_cal")
+    if np.any((x == 0) & (t_x != 0)):
+        raise ValueError("t_x must be zero when x is zero")
     return x, t_x, t_cal
 
 
@@ -215,11 +217,15 @@ def p_alive_mbgnbd(r, alpha, a, b, x, t_x, t_cal):
 def expected_y_mbgnbd(r, alpha, a, b, x, t_x, t_cal, t):
     """Return expected future purchases during horizon ``t``.
 
+    Not yet checked against the Wagner and Hoppe (2008) erratum; T2.02 checks the
+    formula by numerical integration. Values of ``a`` close to 1 can lose numerical
+    precision; exactly 1 is rejected.
+
     Basis: Batislam, Denizel and Filiztekin (2007), Eq. 6; Stage 2 SPEC Section 4.1.
     """
     _check_positive(r=r, alpha=alpha, a=a, b=b)
-    if a <= 1:
-        raise ValueError("Expected purchases under MBG/NBD need a > 1")
+    if a == 1:
+        raise ValueError("Expected purchases under MBG/NBD need a > 1 or a < 1")
     x, t_x, t_cal = _prep(x, t_x, t_cal)
     t = np.asarray(t, dtype=float)
     shape = r + x
@@ -234,7 +240,8 @@ def expected_y_mbgnbd(r, alpha, a, b, x, t_x, t_cal, t):
 def _gamma_gamma_loglik_i(p, q, gamma, m_x, x):
     """Compute each customer's Gamma-Gamma log-density contribution.
 
-    Basis: Fader and Hardie (2013), note 025, Eq. 3; Stage 2 SPEC Section 4.1.
+    Basis: Fader, Hardie and Lee (2005), Journal of Marketing Research, Eq. 3;
+    Fader and Hardie (2013), note 025, Eq. 1a; Stage 2 SPEC Section 4.1.
     """
     _check_positive(p=p, q=q, gamma=gamma)
     m_x, x = (np.asarray(value, dtype=float) for value in np.broadcast_arrays(m_x, x))
@@ -255,7 +262,8 @@ def _gamma_gamma_loglik_i(p, q, gamma, m_x, x):
 def ll_gamma_gamma(p, q, gamma, x, m_x):
     """Return the summed Gamma-Gamma log-likelihood.
 
-    Basis: Fader and Hardie (2013), note 025, Eq. 3; Stage 2 SPEC Section 4.1.
+    Basis: Fader, Hardie and Lee (2005), Journal of Marketing Research, Eq. 3;
+    Fader and Hardie (2013), note 025, Eq. 1a; Stage 2 SPEC Section 4.1.
     """
     return float(np.sum(_gamma_gamma_loglik_i(p, q, gamma, m_x, x)))
 
@@ -263,7 +271,8 @@ def ll_gamma_gamma(p, q, gamma, x, m_x):
 def expected_m(p, q, gamma, x, m_x):
     """Return expected monetary value conditional on repeat frequency and mean.
 
-    Basis: Stage 2 SPEC Section 4.1, Eq. 8; Fader and Hardie (2013), note 025.
+    Basis: Stage 2 SPEC Section 4.1, Eq. 8; Fader, Hardie and Lee (2005),
+    Journal of Marketing Research, Eq. 4; Fader and Hardie (2013), note 025, Eq. 5.
     """
     _check_positive(p=p, q=q, gamma=gamma)
     if q <= 1:
@@ -390,14 +399,19 @@ def fit_mle(
     usable = [attempt for attempt in attempts if attempt.loglik is not None]
     if not usable:
         raise RuntimeError("all fit_mle starts produced non-finite log-likelihoods")
-    converged = [attempt for attempt in usable if attempt.success]
-    best = max(converged or usable, key=lambda attempt: attempt.loglik)
+    from clvpipe.stage2.fit import _select_best_start
+
+    best_index, converged = _select_best_start(
+        [attempt.loglik for attempt in usable],
+        [attempt.success for attempt in usable],
+    )
+    best = usable[best_index]
     if best.loglik is None:
         raise RuntimeError("the selected fit_mle attempt has no finite log-likelihood")
     return {
         "params": best.params,
         "loglik": best.loglik,
-        "converged": best.success,
+        "converged": converged,
         "starts": [
             {
                 "params": attempt.params,

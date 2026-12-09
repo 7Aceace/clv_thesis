@@ -224,6 +224,20 @@ def test_t2_02_customer_outputs_are_float64_arrays() -> None:
         assert output.shape == x.shape
 
 
+@pytest.mark.parametrize(
+    ("model", "params"),
+    [
+        (p_alive_pareto_nbd, (1.6, 7.0, 0.606, 11.0)),
+        (p_alive_bgnbd, (1.6, 7.0, 2.2, 3.1)),
+        (p_alive_mbgnbd, (1.6, 7.0, 2.2, 3.1)),
+        (ll_mbgnbd, (1.6, 7.0, 2.2, 3.1)),
+    ],
+)
+def test_t2_02_rejects_nonzero_recency_for_zero_repeats(model, params) -> None:
+    with pytest.raises(ValueError, match="t_x must be zero when x is zero"):
+        model(*params, x=[0, 0, 1], t_x=[0, 1, 0], t_cal=10)
+
+
 def test_t2_02_mbgnbd_alive_and_expected_purchases() -> None:
     params = {"r": 1.6, "alpha": 7.0, "a": 2.2, "b": 3.1}
     x = np.array([0.0, 3.0])
@@ -267,6 +281,47 @@ def test_t2_02_mbgnbd_alive_and_expected_purchases() -> None:
             t_cal=t_cal,
             t=future,
         )
+
+
+@pytest.mark.parametrize(
+    ("x", "t_x", "future", "a"),
+    [
+        (0, 0.0, 12.0, 2.2),
+        (3, 12.0, 12.0, 2.2),
+        (1, 4.0, 40.0, 1.15),
+        (0, 0.0, 12.0, 0.7),
+        (3, 12.0, 12.0, 0.7),
+    ],
+)
+def test_t2_02_mbgnbd_forecast_matches_latent_probability_integral(
+    x: int, t_x: float, future: float, a: float
+) -> None:
+    r, alpha, b, t_cal = 1.6, 7.0, 3.1, 26.0
+    beta_density = stats.beta(a, b).pdf
+    shape = r + x
+    rate = alpha + t_cal
+
+    def alive_weight(p: float) -> float:
+        return beta_density(p) * (1 - p) ** (x + 1)
+
+    def dead_weight(p: float) -> float:
+        return beta_density(p) * p * (1 - p) ** x
+
+    alive_mass = integrate.quad(alive_weight, 0, 1, epsabs=1e-12)[0]
+    dead_mass = integrate.quad(dead_weight, 0, 1, epsabs=1e-12)[0]
+    denominator = alive_mass + dead_mass * (rate / (alpha + t_x)) ** shape
+
+    def future_weight(p: float) -> float:
+        # Integrate the conditional Poisson/dropout expectation over the gamma rate posterior.
+        expected_given_p = -np.expm1(-shape * np.log1p(p * future / rate)) / p
+        return alive_weight(p) * expected_given_p
+
+    numerator = integrate.quad(future_weight, 0, 1, epsabs=1e-12)[0]
+    params = {"r": r, "alpha": alpha, "a": a, "b": b, "x": x, "t_x": t_x, "t_cal": t_cal}
+    assert p_alive_mbgnbd(**params) == pytest.approx(alive_mass / denominator, rel=1e-9, abs=1e-9)
+    assert expected_y_mbgnbd(**params, t=future) == pytest.approx(
+        numerator / denominator, rel=1e-9, abs=1e-9
+    )
 
 
 def test_t2_02_pareto_nbd_alpha_ge_beta_matches_independent_integral() -> None:
@@ -689,3 +744,56 @@ def test_t2_03_fit_mle_uses_best_finite_start_when_none_converge(
     for name, value in second.items():
         assert fit["params"][name] == pytest.approx(value)
     assert fit["loglik"] == pytest.approx(-10.0)
+
+
+def test_t2_03_fit_mle_keeps_highest_likelihood_even_if_unconverged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    unconverged = {"r": 0.8, "alpha": 12.0, "a": 1.2, "b": 5.0}
+    converged = {"r": 3.0, "alpha": 4.0, "a": 3.5, "b": 2.0}
+    data = {"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]}
+    objectives = iter((1.0, 5.0))
+    statuses = iter((False, True))
+
+    def return_results(objective, initial, args, **kwargs):
+        success = next(statuses)
+        return OptimizeResult(
+            x=initial,
+            fun=next(objectives),
+            success=success,
+            status=0 if success else 1,
+            message="converged" if success else "iteration limit",
+        )
+
+    monkeypatch.setattr(likelihoods, "minimize", return_results)
+    fit = fit_mle("bg_nbd", data, [unconverged, converged])
+
+    assert fit["converged"] is False
+    assert fit["params"] == pytest.approx(unconverged)
+    assert fit["loglik"] == pytest.approx(-2.0)
+
+
+def test_t2_03_fit_mle_selects_lower_converged_start_within_near_tie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    highest = {"r": 2.0, "alpha": 8.0, "a": 1.0, "b": 3.0}
+    lower = {"r": 1.0, "alpha": 8.0, "a": 1.0, "b": 3.0}
+    data = {"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]}
+
+    def return_near_tie(objective, initial, args, **kwargs):
+        converged = round(float(np.exp(initial[0]))) == 1
+        loglik = -100.00005 if converged else -100.0
+        return OptimizeResult(
+            x=initial,
+            fun=-loglik / len(data["x"]),
+            success=converged,
+            status=0 if converged else 1,
+            message="converged" if converged else "iteration limit",
+        )
+
+    monkeypatch.setattr(likelihoods, "minimize", return_near_tie)
+    result = fit_mle("bg_nbd", data, [highest, lower])
+
+    assert result["params"] == pytest.approx(lower)
+    assert result["loglik"] == pytest.approx(-100.00005)
+    assert result["converged"] is True

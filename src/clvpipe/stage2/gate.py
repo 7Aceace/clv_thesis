@@ -207,6 +207,30 @@ def relevant_files() -> tuple[Path, ...]:
     return tuple(sorted(p for p in files if p.is_file()))
 
 
+def stage1_run_succeeded(conn: sqlite3.Connection, split_ids: Sequence[str] = (SPLIT,)) -> bool:
+    """Return True when the newest Stage 1 run and all specified split builders succeeded.
+
+    A run whose checks fail keeps its files for inspection, so its split can still be in the
+    file. A newer run that failed or never finished also stops the gate, even when the split
+    is that of an older run.
+
+    Basis: Section 11 of the Stage 1 to Stage 2 contract (`run` status); 3.2.11; R3 of S2.1c.
+    """
+    newest = conn.execute(
+        "SELECT status FROM run WHERE stage = 1 ORDER BY rowid DESC LIMIT 1"
+    ).fetchone()
+    if newest != ("succeeded",) or not split_ids:
+        return False
+    for split_id in split_ids:
+        built = conn.execute(
+            "SELECT r.status FROM split s JOIN run r ON r.run_id = s.run_id WHERE s.split_id = ?",
+            (split_id,),
+        ).fetchone()
+        if built != ("succeeded",):
+            return False
+    return True
+
+
 def stage1_data_is_current(conn: sqlite3.Connection) -> bool:
     """Return True when the code that built the CDNOW data is the code of the current commit.
 
@@ -491,12 +515,13 @@ def run_gate(
     """Run the gate on the saved CDNOW file and save a pass when all 30 numbers are right.
 
     Everything that can be refused is refused before the run starts, so a trial run never
-    becomes the newest run. The attempt is saved before the fits. A number outside its limit, or
-    a Python fit that did not converge, raises `GateFailed` after the rows are saved. The seven
-    values are worked out again before the pass is saved.
+    becomes the newest run. That includes CDNOW data whose newest Stage 1 run, or the run that
+    built its split, did not succeed. The attempt is saved before the fits. A number outside its
+    limit, or a Python fit that did not converge, raises `GateFailed` after the rows are saved.
+    The seven values are worked out again before the pass is saved.
 
     Basis: 3.2.1.3; 3.2.2.2; Stage 2 SPEC 4.2; D2.1; D2.12; C-01; C-13; decisions 2, 5, 7, 11,
-    13, 15 and 22 of S2.1c.
+    13, 15 and 22 of S2.1c; R3 of S2.1c.
     """
     if cfg.dataset_id != DATASET:
         raise GateRefused(f"the gate runs on {DATASET} only, not on {cfg.dataset_id}")
@@ -504,6 +529,10 @@ def run_gate(
         raise GateRefused("the working tree has uncommitted changes; commit them first")
     with closing(db.open_main(cfg, readonly=True)) as conn:
         _input_rows(conn)
+        if not stage1_run_succeeded(conn):
+            raise GateRefused(
+                "the newest Stage 1 run of the CDNOW data did not succeed; run stage1 run again"
+            )
         if not stage1_data_is_current(conn):
             raise GateRefused(
                 "the CDNOW data was built by older Stage 1 code; run stage1 run again"

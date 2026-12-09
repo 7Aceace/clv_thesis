@@ -9,14 +9,16 @@ Paths are relative to `src/clvpipe/`.
 
 | File | Job | Basis | Key functions | Tests | Increment | Status |
 |---|---|---|---|---|---|---|
-| `stage2/likelihoods.py` | Our own log-likelihoods, P(alive), E[Y(t)] and E[M], in NumPy and SciPy; MLE fitting | Equations 4 to 8; Fader, Hardie and Lee (2005); Fader and Hardie (2013); D2.12 | `ll_bgnbd`, `ll_pareto_nbd`, `ll_mbgnbd`, `ll_gamma_gamma`, `p_alive_*`, `expected_y_*`, `expected_m`, `fit_mle` | T2.01 to T2.03, T2.12 | S2.1 | merged in `s2.1` for the likelihoods and `fit_mle` (S2.1a); `fit_mle` minimizes mean negative log-likelihood (D2.12); the forecast functions are planned |
-| `stage2/fit.py` | Builds PyMC-Marketing models with flat priors, fits by MAP with several starts, saves NetCDF, writes model_fit and model_param | 3.2.4, D2.2, D2.12; C-13; H-18 | `build(model, data, priors)`, `build_gate_models(data)`, `fit_map(model, data, starts)` | T2.04, T2.10, T2.11; S2.1b checks | S2.1, S2.2 | `build`, `build_gate_models` and `fit_map` merged in `s2.1` (S2.1b); `build` supports `pareto_nbd` and `bg_nbd`, MBG/NBD arrives in S2.2; NetCDF and the research rows of `model_fit` and `model_param` planned; `require_gate` moves to `gate.py` (decision 1 of S2.1c) |
-| `stage2/gate.py` | Runs the CDNOW gate: fits, compares 30 numbers, saves the pass, and refuses every other fit without a valid pass | 3.2.1.3, 3.2.2.2, D2.1, D2.12, C-01, C-13; decisions 1 to 22 of S2.1c | `run_gate(cfg)`, `require_gate()`, `compare(fits, published)`, `read_btydplus(cfg)`, `fingerprint(conn)`, `code_sha256()`, `relevant_files()`, `stage1_data_is_current(conn)` | T2.05, T2.06, T2.28; S2.1c rule tests | S2.1c | built; the recorded gate run waits for S1.9b |
-| `stage2/commands.py` | The `stage2 gate` step of the command line | Stage 2 SPEC 4.2 | `COMMANDS` | S2.1c rule tests | S2.1c | built |
-| `core/schema/stage2.sql` | The Stage 2 tables and their rules; the same text is in `docs/stages/stage2/schema.sql` | Table 3.12; decisions 8, 9, 10, 15 and 22 of S2.1c | `model_fit`, `model_param`, `gate_check`, `gate_attempt`, `gate_pass` | T2.05; S2.1c rule tests | S2.1c | gate and fit tables built; the other defense tables wait for their columns |
-| `stage2/forecast.py` | Forecast rows from a fit: expected_purchases, expected_probability_alive, expected_customer_spend | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split)` | T2.12 | S2.3 | planned |
-| `stage2/metrics.py` | MAE, RMSE, Spearman, classification metrics | Equations 15, 16, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion` | T2.13, T2.15, T2.20 | S2.3, S2.4 | planned |
-| `stage2/baselines.py` | Persistence and hiatus baselines | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | planned |
+| `stage2/likelihoods.py` | Our own log-likelihoods, P(alive), E[Y(t)] and E[M], in NumPy and SciPy; MLE fitting | Equations 4 to 8; Fader, Hardie and Lee (2005), Marketing Science and note 008; Batislam, Denizel and Filiztekin (2007); Gamma-Gamma: Fader, Hardie and Lee (2005), Journal of Marketing Research, Eqs. 3 and 4, and Fader and Hardie (2013), note 025, Eqs. 1a and 5; D2.12 | `ll_bgnbd`, `ll_pareto_nbd`, `ll_mbgnbd`, `ll_gamma_gamma`, `p_alive_*`, `expected_y_*`, `expected_m`, `fit_mle` | T2.01 to T2.03, T2.12 | S2.1 | merged in `s2.1` for the likelihoods and `fit_mle` (S2.1a); `fit_mle` minimizes mean negative log-likelihood (D2.12); the MBG/NBD expected-purchase formula has an independent integration check, but its published correction awaits source review |
+| `stage2/fit.py` | Builds the four research models and provides the gate MAP fitter | 3.2.4, D2.2, D2.12; C-13; H-18 | `build(model, data, priors)`, `build_gate_models(data)`, `fit_map(model, data, starts)` | T2.04; S2.1b checks | S2.1, S2.2 | Gate models are `pareto_nbd` and `bg_nbd`; research orchestration is in `research.py` |
+| `stage2/research.py` | Runs five-start MAP research fits, records trigger/independence evidence, and registers NetCDF outputs | 3.2.4, 3.2.5; Table 3.6; D2.3, D2.4, D2.12 | `run_research_fits(cfg)`, `fit_research_map(model, data, starts)`, `gamma_gamma_independence(data)` | T2.07 to T2.11 | S2.2 | implemented; each start status and fit fallback are stored in `model_fit.starts`; live runs require a current gate pass and Stage 1 data |
+| `stage2/gate.py` | Runs the CDNOW gate: fits, compares 30 numbers, saves the pass, and refuses every other fit without a valid pass | 3.2.1.3, 3.2.2.2, D2.1, D2.12, C-01, C-13; decisions 1 to 22 and R3 of S2.1c | `run_gate(cfg)`, `require_gate()`, `compare(fits, published)`, `read_btydplus(cfg)`, `fingerprint(conn)`, `code_sha256()`, `relevant_files()`, `stage1_run_succeeded(conn)`, `stage1_data_is_current(conn)` | T2.05, T2.06, T2.28; S2.1c rule tests | S2.1c | built; refuses CDNOW data whose newest Stage 1 run, or the run that built its split, did not succeed (R3, 5 Dec 2026); the recorded gate run waits for S1.9b |
+| `stage2/commands.py` | The `stage2 gate`, `stage2 fit` and `stage2 validate` command-line steps | Stage 2 SPEC 4.2 to 4.4 | `COMMANDS` | T2.07 to T2.15; S2.1c rule tests | S2.1c to S2.3a | built |
+| `core/schema/stage2.sql` | The Stage 2 tables and their rules; the same text is in `docs/stages/stage2/schema.sql` | Table 3.12; decisions 8, 9, 10, 15 and 22 of S2.1c; R1, R2; H-23; T1 to T11 of the Stage 2 defense tables | `model_fit`, `model_param`, `gate_check`, `gate_attempt`, `gate_pass`, `model_trigger`, `independence_check`, `forecast`, `validation_metric`, `classification_metric`, `freeze`, `freeze_choice`, `seasonality_gap`, `customer_full_features` | T2.05, T2.07, T2.08, T2.11; S2.1c rule tests; `test_s2_defense_tables.py` | S2.1c, S2.2 | every defense table built; T1 to T11 and H-23 initialled by all three (8 Dec 2026, at `b40e6ed`); T1 to T3 use the agreed trigger, independence and fallback records |
+| `stage2/forecast.py` | Expected transactions, P(alive), and optional expected spend for every eligible calibration customer | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split, gamma_fit=None)`; `ForecastSplit` carries dates and `customer_calib` | T2.12 | S2.3 | built; supports Pareto/NBD, BG/NBD and MBG/NBD |
+| `stage2/metrics.py` | MAE, RMSE, Spearman and classification metrics | Equations 28, 29, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion`, `classification_metrics` | T2.13, T2.15, T2.20 | S2.3, S2.4 | built |
+| `stage2/baselines.py` | Persistence forecast and hiatus activity classifier | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | built |
+| `stage2/validation.py` | Scores selection-origin forecasts and baselines and writes their rows atomically | 3.2.6; 3.2.12; SPEC 4.4 | `run_selection_validation(cfg)`, `score_selection(conn, run_id, fit_run_id)` | T2.12 to T2.15; `test_s2_3a_validation.py` | S2.3a | selection implemented; reporting awaits freeze and sealed reader |
 | `stage2/selection.py` | Applies the selection rule and writes the freeze row | 3.2.6, D2.9 | `select_and_freeze(dataset)` | T2.16, T2.17 | S2.3 | planned |
 | `stage2/holdout.py` | The only reader of the sealed file: checks the freeze and the hash, opens read-only | 3.2.5, 3.2.12, Table 3.13 | `open_reporting(id)`, `read_reporting_occasions(id)`, `read_customer_full(id)` | T2.18 | S2.4 | planned |
 | `stage2/report.py` | Aggregate Stage 2 report per dataset | 3.3.5 | `write_report(conn, cfg)` | T2.21 | S2.4 | planned |
@@ -59,6 +61,46 @@ Run the gate again after a change in `core/`, `stage1/`, `stage2/fit.py`, `stage
 version, and after a Stage 1 rerun on CDNOW. A change in a document, a test or another stage
 needs no rerun.
 
+Run the S2.2 research fits after Stage 1 has saved the dataset's calibration windows and a
+current CDNOW gate pass exists:
+
+```powershell
+python -m clvpipe stage2 fit --dataset online_retail_ii --seed 0
+```
+
+The command records the five MAP optimizer attempts for every fit, the earliest-window MBG/NBD
+trigger and a per-split Gamma-Gamma independence result. Fit results and optimizer
+attempt/fallback records go to `model_fit`; fitted parameters go to `model_param`. Selected
+MAP outputs are saved with the library as NetCDF
+artifacts, including calibration data needed to rebuild the model. If Gamma-Gamma has no
+eligible customers, its zero-customer fallback is stored in `model_fit` with a NULL
+log-likelihood and `converged = 0` (T3 of #39).
+
+Score the latest successful research run on the unsealed selection holdout:
+
+```powershell
+python -m clvpipe stage2 validate --dataset synthetic
+```
+
+This requires a current gate pass, a successful Stage 1 run, a complete latest research fit
+run, calibration occasions and selection actuals for exactly the calibration customers.
+It writes forecasts for each transaction model, MAE and RMSE for those models and persistence,
+and classification counts for those models and hiatus. Each run records the excluded new-customer
+count. Existing forecasts for the same fit and horizon are reused only if they match exactly;
+each validation run adds its own metric rows. A transaction fit without finite parameters is
+skipped; its model name is included in the resolved configuration hash and logged. When
+Gamma-Gamma has no finite parameters, is non-converged, has invalid parameters or has `q <= 1`,
+the command logs the reason and stores transaction forecasts without spend. The fallback reason
+is also included in the run's configuration hash. A repeat buyer without a finite positive mean
+spend has no monetary forecast; the command logs the count. If every transaction fit has no
+parameters, hiatus gaps are undefined, or transaction forecast parameters are unsupported, the
+run fails rather than publishing partial scores. If Gamma-Gamma does not converge on `ato`,
+the defense's part 5 and deck should state that its spend forecasts are unavailable.
+
+Reporting-origin scoring, including short-tier scoring, is not implemented here: it requires the
+freeze and post-freeze sealed reader. The command does not open the sealed holdout. Online Retail
+II is short-tier and receives no S2.3a scores until the reporting scorer exists.
+
 ## 4. What the tests prove
 
 - T2.01 checks published CDNOW log-likelihoods from the configured public sample.
@@ -73,23 +115,63 @@ needs no rerun.
 - T2.05 checks the gate itself: real CDNOW passes and saves one pass, and one number outside
   its limit saves none.
 - T2.06 checks `require_gate`: it refuses without a pass and after a change in the model code.
+- T2.03 and T2.04 cover the shared near-tie selection rule when a lower-likelihood converged
+  start is within tolerance of the best finite likelihood.
+- T2.07 to T2.11 cover the trigger and its ordering, Gamma-Gamma filtering and independence,
+  optimizer-status/fallback records, real model reloads, and the NetCDF-to-registry hash. A
+  selection exclusion test remains outstanding until selection is implemented.
 - T2.28 checks the R result against `fit_mle` on real CDNOW.
 - The S2.1c rule tests check each decision of S2.1c in a small Git repository of their own.
+- T2.12 compares expected transactions and P(alive) with PyMC-Marketing at fixed MAP parameters,
+  and checks the MBG/NBD formulas against the independent likelihood functions.
+- T2.13 checks hand-computed MAE and RMSE and that RMSE is not below MAE.
+- T2.14 checks persistence counts, including the first-purchase exclusion, and zero-count customers.
+- T2.15 checks the rounded hiatus horizon, active flags and classification metrics.
+- The synthetic S2.3a integration tests check persisted model and baseline metrics, fit linkage,
+  reruns, missing actuals, atomic rollback and refusal to score without a selection split.
+  T2.12's PyMC-Marketing comparison still uses fixed parameters, not a live MAP fit.
 
 ## Deviation and dependency record
 
 - MLE minimizes mean negative log-likelihood over log parameters and restores the summed log-likelihood after optimization.
-- MAP fits use five fixed starts, pass each start through `map_kwargs={"initvals": start}`, keep the highest-LL point, and record a finite-difference independent mean-loglikelihood gradient for each start.
+- Gate MAP fits use five fixed starts, pass each through `map_kwargs={"initvals": start}`, and
+  record a finite-difference independent mean-loglikelihood gradient for each start.
+- `fit_map`, `fit_mle` and research fits share `_select_best_start`: choose the highest-LL
+  converged point within `1e-6 * abs(best finite LL)` of the best finite point; if none qualifies,
+  keep the best finite point and mark it non-converged. MAP uses the gradient threshold, MLE uses
+  the L-BFGS-B success flag, and research uses its gradient check to determine convergence.
+- S2.2 generates one default MAP start and four seeded log-scale perturbations per model/window.
+  Trigger and independence rows commit before optimization begins, so they remain available if a
+  later fit fails. The starting values and 0.5 log-scale spread are implementation choices.
+- The MBG/NBD decision is included in `resolved_config` before `run_context`, so its hash binds
+  the trigger; `model_trigger` is the readable copy required by T1 of #39 and is a deviation from
+  SPEC 4.3.
+- `independence_check` stores `pearson_r`, nullable `passed` and `reason`; undefined results have
+  `passed = NULL` and a reason. A finite r with fewer than four eligible customers may have no
+  Fisher interval (T2 of #39).
+- A Gamma-Gamma fit with no eligible customers stores its fallback with zero customers, NULL
+  log-likelihood and `converged = 0` (T3 of #39).
+- Selection validation skips a transaction fit with no finite parameters and records the model
+  names in its configuration hash and logs. A missing, non-converged or invalid Gamma-Gamma fit
+  leaves spend empty without stopping transaction scores. The expected-value functions reject
+  `a = 1` for BG/NBD and MBG/NBD, `s = 1` for Pareto/NBD, and `q <= 1` for Gamma-Gamma.
+- The hiatus boundary includes the date `calib_end - h` calendar months. Model classification
+  treats `P(alive) >= 0.5` as active and `y >= 1` as the active truth.
+- The S2.3a change to the S2.1a MBG/NBD forecast permits `0 < a < 1` and changes a gate file.
+  Existing gate passes no longer count. After it merges, rerun the gate, research fits and
+  validation in that order before recording results.
 - The S2.1b fit check builds its CDNOW calibration with `stage1.features.rfm_t`, because it is older than the S1.7 split module. The gate of S2.1c reads the saved `customer_calib` rows.
 - The hash of the model code is saved in `gate_attempt`, and `gate_pass` points to it by `attempt_id`.
-- `stage2.sql` holds the gate and fit tables. The other six defense tables wait for final columns and go in before Stage 1 saves the CDNOW file for the recorded gate run. This is a deviation from G7 and stays open until all three members approve it (`DECISIONS.md`, section S2.1c).
+- `stage2.sql` holds every defense table (T1 to T11, `DECISIONS.md`, section "The Stage 2 defense tables"). Rows that hold anything dated after the reporting cutoff wait for the `freeze` row, and the triggers say which test or decision refuses them. The short tier freezes its candidates and the rule first, and `freeze_choice` records the model the rule picks after the sealed file opens (H-23). The tables of a run are append-only (T5); `customer_full_features` is the exception, because S2.6 reruns replace it. A file built with the previous script refuses writing and is rebuilt by rerunning Stage 1; the change to `core/` also ends every earlier gate pass (decision 11).
 - The R script prints fixed texts for file problems, so no path of a laptop is shown.
 - T2.28 and the R script move from S2.7 to S2.1c (G1, G3).
 
 ## 5. Panel questions
 
 - Why divide the MLE objective by customer count? It stabilizes optimizer scaling; reporting multiplies back to the summed log-likelihood.
-- Why record a MAP gradient when MAP is selected by highest likelihood? It makes optimizer status observable; the highest-LL point, not the illustrative gradient threshold alone, is selected.
+- Why record a MAP gradient when selection is likelihood-based? The gradient determines whether a
+  near-tie point qualifies as converged; the shared selector then chooses the highest-LL
+  converged point within tolerance.
 - Why three ways to fit the same two models? MAP is the method of the thesis, the R fit is other people's code in another language, and `fit_mle` is our own second method.
 - Why does only the newest gate run count? An older pass can come from code or data that is no longer used.
 - How will later local-data fits reuse the same model implementation? Call `build(model, data, priors)` with their registered model ID, calibration data and chosen priors.
@@ -100,6 +182,9 @@ needs no rerun.
 - S2.2 calls `gate.require_gate()` before its first fit and saves `run_id` of the returned pass in `model_fit.gate_run_id`.
 - S2.2 tests make a pass with `tests/helpers/gate.py`.
 - A change in `fit.py` or `likelihoods.py` cancels the pass, so the gate runs again after S2.2.
+- The S2.2 registry writes use the defense-table schema from #39: trigger values are bound into
+  the run configuration and stored readably, independence values use the agreed columns, and
+  empty Gamma-Gamma eligibility is recorded as a fallback row.
 - The recorded gate run needs the saved CDNOW file of S1.9b and the R result.
 - The CDNOW fit check is an S2.1b check named `test_s2_1b_cdnow_map_and_mle_match_published_values`.
 - C-01 is recorded as `-9582.4` with the manuscript page and settled environment decision cited in Stage 1 `DECISIONS.md`.
