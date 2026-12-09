@@ -19,6 +19,12 @@ A read-only demo viewer for the 50 percent defense. The synthetic pages show the
 
 Requirements: a clean Git checkout of `defense-50` installed with `pip install -e .` (a Stage 1 run refuses outside a checkout, `core.registry.git_state`); the CDNOW file in the demo folder for the gate panel. The seller pages run only on a custodian laptop (SD-119), with the viewer started from a plain terminal with `CLV_CUSTODIAN=1`.
 
+On a custodian laptop, every time the seller pages are used (FX-1, condition 6 as amended):
+
+1. The network is off for the whole time the viewer runs.
+2. The upload is made in a private browser window with no extensions and no sync.
+3. The viewer is stopped with Ctrl+C in its terminal as soon as the demo ends, because the guard's confirmation lasts for the whole process (`core/guard.py`).
+
 ```text
 conda activate clv-thesis
 cd <the clv_thesis checkout>
