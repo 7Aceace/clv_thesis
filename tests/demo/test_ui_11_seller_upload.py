@@ -1,11 +1,12 @@
 """UI-11 and SD-118: a raw export of a local dataset uploaded in the viewer, hashed by Stage 1.
 
-A seller export is played by the synthetic Shopee-like workbooks, uploaded as `ato` under a test
-copy of the configs whose declared range covers them. A passed guard is played by adding the
+A seller export is played by the synthetic Shopee-like workbooks, uploaded as `ato` under the
+file names Seller Centre gives (UI-12) and a test copy of the configs whose declared range is the
+one those names cover. A passed guard is played by adding the
 dataset to the confirmed set, as the custodian's terminal gives (see
 `tests/stage1/test_s1_9b_runner_rules.py`); no test sets CLV_CUSTODIAN or reads a real export.
 
-Basis: UI-11; SD-118; UI-4; SD-14; SD-89; T1.26; 3.2.12 (keyed hash); 3.3.3.
+Basis: UI-11; UI-12; SD-118; SD-117; UI-4; SD-14; D1.4; T1.26; 3.2.12 (keyed hash); 3.3.3.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import sqlite3
 import stat
 from collections.abc import Iterator
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -32,6 +34,14 @@ FAKE = registry.GitState(commit="c" * 40, dirty=False)
 LOCAL_OPTIONS = (("server.address", "127.0.0.1"), ("browser.gatherUsageStats", False))
 TIMEOUT = 300
 EXPORTS = ("shopee_like_a.xlsx", "shopee_like_b.xlsx")
+# The builder's two windows (15 Jun 2021 to 30 Jun 2023; 1 May 2023 to 9 Jan 2025), named as
+# Seller Centre names an export (UI-12). The windows overlap, as R3 allows.
+UPLOAD_NAMES = {
+    "shopee_like_a.xlsx": "Order.completed.20210615_20230630.xlsx",
+    "shopee_like_b.xlsx": "Order.completed.20230501_20250109.xlsx",
+}
+DECLARED = (date(2021, 6, 15), date(2025, 1, 9))
+CUSTOMER_COLUMN = "customer (hash prefix)"
 
 
 def _config_copy(base: Path) -> Path:
@@ -40,8 +50,8 @@ def _config_copy(base: Path) -> Path:
     shutil.copytree(paths.repo_root() / "config", copy)
     ato = copy / "datasets" / "ato.yaml"
     data = yaml.safe_load(ato.read_text(encoding="utf-8"))
-    data["files"][0]["declared_start"] = "2021-06-01"
-    data["files"][0]["declared_end"] = "2025-01-31"
+    data["files"][0]["declared_start"] = DECLARED[0].isoformat()
+    data["files"][0]["declared_end"] = DECLARED[1].isoformat()
     ato.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
     return copy
 
@@ -49,7 +59,7 @@ def _config_copy(base: Path) -> Path:
 def _exports(base: Path) -> list[tuple[str, bytes]]:
     raw = base / "built"
     source._builder().build(source.DEFAULT_BUILD_SEED, raw)
-    return [(name, (raw / name).read_bytes()) for name in EXPORTS]
+    return [(UPLOAD_NAMES[name], (raw / name).read_bytes()) for name in EXPORTS]
 
 
 @pytest.fixture(scope="module")
@@ -81,7 +91,7 @@ def uploaded(tmp_path_factory) -> Iterator[SimpleNamespace]:
 
 def test_ui_11_upload_is_written_owner_only_into_the_demo_raw_folder(uploaded) -> None:
     raw = uploaded.demo / "local" / "ato" / "raw"
-    assert sorted(p.name for p in raw.iterdir()) == sorted(EXPORTS)
+    assert sorted(p.name for p in raw.iterdir()) == sorted(UPLOAD_NAMES.values())
     for name, data in uploaded.files:
         assert (raw / name).read_bytes() == data
         assert stat.S_IMODE((raw / name).stat().st_mode) == 0o600
@@ -178,6 +188,70 @@ def test_ui_11_upload_page_shows_the_view_after_a_run(uploaded) -> None:
             st_config.set_option(name, value)
     assert not at.exception
     assert any("Seller upload for the 50 percent defense (SD-118)" in w.value for w in at.warning)
-    assert len(at.dataframe) == 1
-    text = at.dataframe[0].value.to_string()
+    tables = [t.value for t in at.table if CUSTOMER_COLUMN in t.value.columns]
+    assert len(tables) == 1
+    assert not at.dataframe  # a static table only, so nobody can re-sort it by spend
+    shown = list(tables[0][CUSTOMER_COLUMN])
+    assert shown == sorted(shown)
+    text = tables[0].to_string()
     assert not any(key in text for _split, key in uploaded.rows)
+
+
+def _cfg(start: date | None, end: date | None) -> SimpleNamespace:
+    spec = SimpleNamespace(declared_start=start, declared_end=end)
+    return SimpleNamespace(dataset_id="ato", files=[spec])
+
+
+MONTHS = [
+    "Order.completed.20221101_20221130.xlsx",
+    "Order.completed.20221201_20221231.xlsx",
+    "Order.completed.20230101_20230131.xlsx",
+    "Order.completed.20230201_20230220.xlsx",
+]
+RANGE = (date(2022, 11, 1), date(2023, 2, 20))
+
+
+@pytest.mark.parametrize(
+    "names",
+    [MONTHS, list(reversed(MONTHS)), [*MONTHS, "Order.completed.20221115_20221215.xlsx"]],
+)
+def test_ui_12_monthly_exports_that_cover_the_declared_range_pass(names) -> None:
+    local.check_upload_coverage(_cfg(*RANGE), names)
+
+
+@pytest.mark.parametrize(
+    ("names", "message"),
+    [
+        ([MONTHS[0], *MONTHS[2:]], "No uploaded file covers 2022-12-01 to 2022-12-31"),
+        (MONTHS[1:], "starts on 2022-12-01, not on the declared start 2022-11-01"),
+        (MONTHS[:3], "ends on 2023-01-31, not on the declared end 2023-02-20"),
+        ([*MONTHS, "Order.completed.20230221_20230228.xlsx"], "outside the declared range"),
+        ([*MONTHS, "Order.completed.20230101_20230115.xlsx"], "start on the same day"),
+        ([*MONTHS[:3], "Order.completed.20230201_20230220 (1).xlsx"], "must read Order.completed"),
+        ([*MONTHS[:3], "orders_feb.xlsx"], "must read Order.completed"),
+        (["Order.completed.20221131_20221130.xlsx"], "date that does not exist"),
+        (["Order.completed.20221130_20221101.xlsx"], "ends on 2022-11-01 before it starts"),
+    ],
+)
+def test_ui_12_an_upload_with_a_gap_or_a_foreign_name_is_refused(names, message) -> None:
+    with pytest.raises(source.DemoRefused, match=message) as refused:
+        local.check_upload_coverage(_cfg(*RANGE), names)
+    assert "Order.completed.2022" not in str(refused.value)  # dates only, never a file name
+
+
+def test_ui_12_a_dataset_without_a_declared_range_is_refused() -> None:
+    with pytest.raises(source.DemoRefused, match="declares no export range yet"):
+        local.check_upload_coverage(_cfg(None, None), MONTHS)
+
+
+def test_ui_12_a_gap_refuses_before_anything_is_written(uploaded, tmp_path, monkeypatch) -> None:
+    demo = tmp_path / "demo"
+    demo.mkdir()
+    monkeypatch.setenv("CLV_DATA_DIR", str(demo))
+    monkeypatch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+    monkeypatch.setattr(guard, "_confirmed", {"ato"})
+    first_window_only = uploaded.files[:1]
+    with pytest.raises(source.DemoRefused, match="not on the declared end 2025-01-09"):
+        local.ingest_upload("ato", first_window_only, config_dir=uploaded.cfg_dir)
+    assert not (demo / "local").exists()
+    assert not (tmp_path / "demo-secrets").exists()

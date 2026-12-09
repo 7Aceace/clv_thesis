@@ -7,19 +7,25 @@ export of a local dataset, the member types the dataset ID at the guard in that 
 `ingest_upload` writes the files into `local/<id>/raw/` of the demo folder and runs Stage 1 on
 them. The loader replaces every buyer by a keyed hash with the demo folder's own key, so the
 recorded runs in Ayes's real folders are never touched. The page then shows the run's report and
-one row per calibration customer, by hash prefix.
+one row per calibration customer, by hash prefix. Before anything is written, the file names
+must cover the dataset's declared range with no missing day (UI-12): Shopee names each export
+`Order.completed.<first day>_<last day>.xlsx`, and coverage comes from the declared range, not
+from the files (D1.4), so a missing month would otherwise count as a complete month with no
+orders.
 
 Extract (UI-10, SD-117). `python -m clvpipe.demo extract --dataset ato --to <demo data folder>`
 writes the same view of a recorded run into `extracts/<id>.json`, which the Seller results page
 reads.
 
 What reaches the screen is fixed in both: the Stage 1 report (counts, dates and hash prefixes,
-T1.26) and the columns in `CUSTOMER_COLUMNS`. No raw row is shown, and no username, name, phone,
-address, order ID or province exists in the main file to copy (SD-67, SD-68). The sealed file is
-never opened, so nothing from the holdout reaches the screen before the freeze (Rule S).
+T1.26) and the columns in `CUSTOMER_COLUMNS`. No raw row is shown. The main file does hold the
+order ID (`order_header.order_id`) and the province (`line_item.delivery_province`), but the
+customer rows are read from `customer_calib` only (`_customers`), which holds neither, and no
+username, name, phone or address reaches the main file (SD-67, SD-68). The sealed file is never
+opened, so nothing from the holdout reaches the screen before the freeze (Rule S).
 
-Basis: SD-118; SD-117; UI-11; UI-10; SD-14; SD-89 (12-character prefixes); T1.26; 3.3.3;
-Rule S.
+Basis: SD-118; SD-117 (12-character customer prefixes); UI-12; UI-11; UI-10; SD-14; D1.4;
+SD-16; T1.26; 3.3.3; Rule S.
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ import json
 import os
 import re
 from contextlib import closing
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from clvpipe.core import config, db, guard, hashing, paths
@@ -48,6 +55,8 @@ SPLITS = frozenset({"selection", "reporting"})
 UPLOAD_DATASETS = ("ato", "joenel")
 UPLOAD_SUFFIXES = frozenset(paths.EXPORT_SUFFIXES)
 _PREFIX = re.compile(rf"[0-9a-f]{{{PREFIX_LENGTH}}}")
+_EXPORT_NAME = re.compile(r"Order\.completed\.(\d{8})_(\d{8})\.(?:xlsx|csv|zip)", re.IGNORECASE)
+EXPORT_NAME_FORM = "Order.completed.<YYYYMMDD>_<YYYYMMDD>.xlsx"
 
 
 def _inside(path: Path, folder: Path) -> bool:
@@ -133,7 +142,7 @@ def write_extract(dataset_id: str, out_dir: Path, *, config_dir: Path | None = N
     succeeded and its report must be the one it recorded. The main file is opened read-only
     and the sealed file is never opened. The file is written whole, then renamed, owner-only.
 
-    Basis: SD-117; UI-10; SD-14; SD-41; SD-89; T1.26; 3.3.3; Rule S.
+    Basis: SD-117; UI-10; SD-14; SD-41; T1.26; 3.3.3; Rule S.
     """
     cfg = config.load_dataset_config(dataset_id, config_dir)
     if cfg.role not in EXTRACT_ROLES:
@@ -174,7 +183,7 @@ def write_extract(dataset_id: str, out_dir: Path, *, config_dir: Path | None = N
 def _check(data: object, name: str) -> dict[str, object]:
     """Return the extract if it has exactly the fixed shape; otherwise refuse.
 
-    Basis: UI-10; SD-117; SD-89.
+    Basis: UI-10; SD-117.
     """
     if not isinstance(data, dict) or set(data) != TOP_KEYS or data.get("format") != FORMAT:
         raise DemoRefused(f"{name} is not an extract this viewer reads.")
@@ -243,6 +252,65 @@ def _upload_name(name: str) -> str:
     return base
 
 
+def _export_dates(name: str) -> tuple[date, date]:
+    """Return the first and last day that a Shopee export's file name says it holds.
+
+    Basis: UI-12; D1.4.
+    """
+    match = _EXPORT_NAME.fullmatch(name)
+    if match is None:
+        raise DemoRefused(
+            f"Every file name must read {EXPORT_NAME_FORM}, as Seller Centre names it."
+        )
+    try:
+        first, last = (datetime.strptime(day, "%Y%m%d").date() for day in match.groups())
+    except ValueError as exc:
+        raise DemoRefused(
+            f"A file name holds a date that does not exist ({EXPORT_NAME_FORM})."
+        ) from exc
+    if last < first:
+        raise DemoRefused(f"A file name ends on {last} before it starts on {first}.")
+    return first, last
+
+
+def check_upload_coverage(cfg: DatasetConfig, names: list[str]) -> None:
+    """Refuse an upload whose file names leave a day of the declared range uncovered.
+
+    Coverage of a local dataset is its declared range, not the dates in the files (D1.4), so a
+    missing monthly export would count as a complete month with no orders and bias every model.
+    The names are sorted by the first day they hold, not by name. Each file must start on or
+    before the day after the files before it end (SD-16; overlaps are allowed, R3 removes
+    repeated lines), no two files may start on the same day, no file may fall outside the
+    declared range, and together they must run from the declared start to the declared end.
+    Messages name dates only, never a file.
+
+    Basis: UI-12; UI-11; SD-118; D1.4; SD-16; SD-58.
+    """
+    spec = cfg.files[0]
+    start, end = spec.declared_start, spec.declared_end
+    if start is None or end is None:
+        raise DemoRefused(f"The config of {cfg.dataset_id} declares no export range yet (SD-58).")
+    spans = sorted(_export_dates(name) for name in names)
+    if len({first for first, _last in spans}) != len(spans):
+        raise DemoRefused("Two uploaded files start on the same day. Upload each export once.")
+    for first, last in spans:
+        if first < start or last > end:
+            raise DemoRefused(
+                f"A file holds {first} to {last}, outside the declared range {start} to {end}."
+            )
+    if spans[0][0] != start:
+        raise DemoRefused(f"The upload starts on {spans[0][0]}, not on the declared start {start}.")
+    reach = spans[0][1]
+    for first, last in spans[1:]:
+        if first > reach + timedelta(days=1):
+            missing_from = reach + timedelta(days=1)
+            missing_to = first - timedelta(days=1)
+            raise DemoRefused(f"No uploaded file covers {missing_from} to {missing_to}.")
+        reach = max(reach, last)
+    if reach != end:
+        raise DemoRefused(f"The upload ends on {reach}, not on the declared end {end}.")
+
+
 def ingest_upload(
     dataset_id: str, files: list[tuple[str, bytes]], *, config_dir: Path | None = None
 ) -> pipeline.RunOutcome:
@@ -250,12 +318,13 @@ def ingest_upload(
 
     In order: the demo folders (UI-4); the dataset must be `ato` or `joenel` with role local;
     the custodian guard, which asks for the dataset ID in the terminal that started the viewer;
-    the file names. Only then is anything written: the export files of an earlier upload in the
-    raw folder are removed, the new files are written owner-only, and `stage1.pipeline.run`
-    loads them, hashes every buyer with the demo folder's own key and writes the report. The
-    real data folder, the real key and the recorded runs are never opened.
+    the file names; the dates in the names must cover the declared range (UI-12). Only then is
+    anything written: the export files of an earlier upload in the raw folder are removed, the
+    new files are written owner-only, and `stage1.pipeline.run` loads them, hashes every buyer
+    with the demo folder's own key and writes the report. The real data folder, the real key
+    and the recorded runs are never opened.
 
-    Basis: UI-11; SD-118; SD-14; SD-41; 3.2.1; 3.2.12 (keyed hash); 3.3.3.
+    Basis: UI-11; UI-12; SD-118; SD-14; SD-41; D1.4; 3.2.1; 3.2.12 (keyed hash); 3.3.3.
     """
     source.demo_folders()
     if dataset_id not in UPLOAD_DATASETS:
@@ -270,6 +339,7 @@ def ingest_upload(
     if len(set(names)) != len(names):
         raise DemoRefused("Two uploaded files have the same name.")
     raw = _raw_folder(cfg)
+    check_upload_coverage(cfg, names)
     raw.mkdir(mode=0o700, parents=True, exist_ok=True)
     for old in raw.iterdir():
         if old.is_file() and old.suffix.lower() in UPLOAD_SUFFIXES:
@@ -288,7 +358,7 @@ def seller_view(dataset_id: str, *, config_dir: Path | None = None) -> dict[str,
     The dataset must have passed the guard in this process, as `ingest_upload` does; the main
     file of the demo folder is opened read-only and the sealed file never.
 
-    Basis: UI-11; SD-118; SD-89; T1.26; Rule S.
+    Basis: UI-11; SD-118; SD-117; T1.26; Rule S.
     """
     source.demo_folders()
     if dataset_id not in UPLOAD_DATASETS:

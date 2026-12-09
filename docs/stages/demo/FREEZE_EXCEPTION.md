@@ -35,26 +35,6 @@ The dashboard of the thesis is Stage 4 increment S4.6, planned for 22 February t
 7. **Review.** Andre reviews the pull request under `19_Workflow_Increment_Loop.pdf`, Sections 4 and 6, and every member can explain each file of `src/clvpipe/demo/` by the drills of Saturday 12 December (`23v3_Defense_Kit_Dec16`, Section 4).
 8. **Machine.** The viewer runs from a clean Git checkout of `defense-50` with `pip install -e .`, because a Stage 1 run refuses outside a checkout (`core.registry.git_state`). It never runs on the custodian laptop.
 
-## Amendment of 8 December 2026: seller results (SD-117, UI-10)
-
-The group decided that the panel sees the actual figures of the seller datasets, customer by customer, with every customer hashed (SD-117). Conditions 5 and 8 read as above for the build button and the synthetic steps, with these additions:
-
-- **Condition 5, data.** The "Seller results" page also shows the extract of a seller dataset that the custodian wrote with `python -m clvpipe.demo extract` (UI-10): the Stage 1 report and one row per calibration customer, each customer named by a 12-character hash prefix. The viewer never loads a local config, opens `local/` or the secrets folder, or reads the key; the custodian guard stays as it is.
-- **Condition 8, machine.** To show seller results, the viewer runs on the custodian laptop, with the network off and its own demo data folder.
-- **Condition 1, scope.** Still met: the change is `src/clvpipe/demo/local.py`, the page, `tests/demo/` and these documents.
-
-Initials: `docs/stages/demo/DECISIONS.md`, Section 4.
-
-## Second amendment of 8 December 2026: raw upload of a local dataset (SD-118, UI-11)
-
-The group decided that the defense shows the pipeline ingesting the raw export of a seller and hashing it inside the pipeline (SD-118).
-
-- **Condition 5, data.** The viewer also takes the raw Seller Centre export of `ato` or `joenel` on its "Seller upload" page (UI-11). The custodian guard asks for the dataset ID in the custodian's terminal before anything is written. The files go into `local/<id>/raw/` of the demo data folder, which has its own key, and Stage 1 hashes every buyer. The page shows the report and hash prefixes only. The synthetic build box still takes no file.
-- **Condition 8, machine.** An upload runs on a custodian laptop only, with the network off. Each of the three members' laptops is a custodian laptop for the defense, under the Real Data Protocol's setup, with its own demo data folder and key (SD-119).
-- **Condition 1, scope.** Still met: `src/clvpipe/demo/`, `tests/demo/` and these documents. `clvpipe.core`, including the guard, does not change.
-
-Initials: `docs/stages/demo/DECISIONS.md`, Section 5.
-
 ## SD-116 amendment (applied by its owner, Ayes, in `d221125`)
 
 In SD-116 (`docs/stages/stage1/DECISIONS.md`, Section 18, branch `docs/c1-ato-at-defense`), replace "and no viewer or other interface is built for the day" with:
