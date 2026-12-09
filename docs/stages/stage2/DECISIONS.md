@@ -191,3 +191,22 @@ Initials mean the member accepts T1 to T11 and H-23, including the deviations fr
 | Ayes | Ayes | 8 Dec 2026 | none |
 | Andre | Andre, filled in by Ayes from Andre's confirmation in pull request 39 (at `b40e6ed`) | 8 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 39) | 8 Dec 2026 | none |
+
+## S2.4a: the sealed reader (9 December 2026)
+
+Ayes writes `stage2/holdout.py` and Andre reviews. The reader calls `core.sealed.open_sealed_reader` (SD-1), which checks the custodian guard, the freeze row and the file's SHA-256, and opens the file read-only; S2.4a adds no check of its own to those and changes no schema. H-25 asks the group to agree what the reader returns before code. That agreement is not recorded, so decision 1 answers it here and waits for Andre's initials.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | What does the reader hand out (H-25)? | `open_reporting(dataset)` is a context manager that yields the read-only connection and closes it on exit. Four readers return tables and close the file again: `read_holdout_actual(dataset, split_id)` gives `customer_key, y` for `reporting` or `adversarial`, ordered by customer; `read_reporting_occasions(dataset)` gives `holdout_orders`; `read_adversarial_calib(dataset)` gives the adversarial `customer_calib` rows; `read_customer_full(dataset)` gives `customer_full`. Each takes a dataset ID or its config and leaves out `run_id`. The selection counts stay in the main file | SPEC 2 and 4.6 name `open_reporting`, `read_reporting_occasions` and `read_customer_full`. The pack of S2.4a prefers tables to the connection, so no caller runs a query of its own on the sealed file, and names the reporting counts by split and the adversarial calibration as likely needs. S2.4b needs the reporting counts in the frame that S2.3a reads for the selection split (pull request 43); S2.5 needs the occasions, the adversarial calibration and its counts (SPEC 4.7); S2.6 needs `customer_full` (SPEC 4.8). All five go in at once, so S2.5 and S2.6 need no second change to the only module that may open the sealed file |
+| 2 | Where is the hash of a gate dataset checked? | On the `gate` split row, as `core.sealed` does, but no gate dataset ever opens: its tier is `gate`, and the `freeze` table takes only a long or a short tier (T7), so the reader refuses for want of a freeze row. T2.18 shows both: the rules of `stage2.sql` refuse a gate freeze row of any tier, and with a stand-in freeze table the reader checks the gate row's hash | The pack of S2.4a (item 2) says the reader checks the gate row for CDNOW. T7 of the defense tables, initialled on 8 December 2026, closes that path, and the gate uses the calibration rows only (SPEC 4.2), so nothing needs the CDNOW holdout. A change to the `freeze` table would change the schema after its sign-off and before the backend lock |
+| 3 | What if the adversarial split is missing, skipped or reuses the reporting calibration? | `read_adversarial_calib` and `read_holdout_actual(dataset, "adversarial")` refuse a split that is missing or skipped (`IntegrityFailure`). `read_adversarial_calib` also refuses a split whose `calib_ref` is `reporting`, and says the rows are the reporting rows of the main file | An empty table would read as a split with no customers. The sealed file holds no adversarial calibration when the reporting one is reused (S1.7), and SPEC 4.7 step 1 then reuses the reporting fit |
+| 4 | Can a statement on the handed-out connection write anywhere? | No. Besides `mode=ro`, the connection runs with `query_only` and allows no attached database, so ATTACH fails | A connection opened with `mode=ro` can still attach another file for writing. In this environment, a read-only connection to the sealed file wrote a table into the main file that way. The pack of S2.4a (item 3) says any write through the connection fails |
+
+Initials mean the member accepts decisions 1 to 4 of S2.4a; Andre's initials also record the H-25 agreement for S2.4b and S2.6. This sign-off does not approve the S2.4a pull request for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | | | |
+| Andre | | | |
+| Ecie | | | |
