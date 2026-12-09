@@ -159,8 +159,9 @@ on the commit recorded in the freeze row (T11).
   scores that are missing, failed or of older fits, when a newer fit or validation run
   failed, on fits older than the newest Stage 1 run, on a split built by a failed Stage 1
   run, on fits of a gate pass that is no longer current or with no pass at all, or when no
-  model converged, and that the choice needs the short-tier freeze, its commit, both
-  baselines and a score for every converged candidate.
+  model converged; that `choose` refuses a converged candidate whose MAE or RMSE is missing
+  or not finite, instead of ranking it; and that the choice needs the short-tier freeze, its
+  commit, both baselines and a score for every converged candidate.
 - T2.28 checks the R result against `fit_mle` on real CDNOW.
 - The S2.1c rule tests check each decision of S2.1c in a small Git repository of their own.
 - T2.12 compares expected transactions and P(alive) with PyMC-Marketing at fixed MAP parameters,

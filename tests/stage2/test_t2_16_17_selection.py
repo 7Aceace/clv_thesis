@@ -562,6 +562,20 @@ def test_s2_3b_refuses_when_no_candidate_converged(synthetic_cfg, fake_git, tier
     assert _not_frozen(synthetic_cfg)
 
 
+@pytest.mark.parametrize("field", ["mae", "rmse"])
+@pytest.mark.parametrize("value", [None, float("nan")], ids=["missing", "nan"])
+def test_s2_3b_choose_needs_a_finite_mae_and_rmse(field: str, value: float | None) -> None:
+    # bg_nbd has its metric row, but one of its two scores is missing or not a number.
+    scores = {"mae": 0.5, "rmse": 0.8}
+    candidates = [
+        selection.Candidate("pareto_nbd", 1, True, metric_id=1, mae=0.5, rmse=0.8),
+        selection.Candidate("bg_nbd", 2, True, metric_id=2, **(scores | {field: value})),
+        selection.Candidate("mbg_nbd", 3, True, metric_id=3, mae=0.6, rmse=0.9),
+    ]
+    with pytest.raises(IntegrityFailure, match="no finite MAE and RMSE for bg_nbd"):
+        selection.choose(candidates)
+
+
 @pytest.mark.parametrize(
     ("case", "match"),
     [

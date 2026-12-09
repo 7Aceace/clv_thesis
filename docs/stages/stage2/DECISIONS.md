@@ -199,7 +199,7 @@ Initials mean the member accepts T1 to T11 and H-23, including the deviations fr
 
 ## S2.3b: selection and the freeze (9 December 2026)
 
-Ayes writes `stage2/selection.py` and Andre reviews. The freeze uses the tables and rules of T6, T7 and T11 above, so S2.3b changes no schema. The SPEC and the decisions above leave four questions open; this section answers them.
+The freeze uses the tables and rules of T6, T7 and T11 above, so S2.3b changes no schema. The SPEC and the decisions above leave four questions open; this section answers them.
 
 | # | Question | Decision | Why |
 |---|---|---|---|

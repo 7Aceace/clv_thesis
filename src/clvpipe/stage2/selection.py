@@ -10,6 +10,7 @@ never change (T7, T11).
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from collections.abc import Sequence
 from contextlib import closing
@@ -120,19 +121,32 @@ def _converged(candidates: Sequence[Candidate]) -> list[Candidate]:
     return eligible
 
 
+def _has_finite_score(candidate: Candidate) -> bool:
+    """True when the candidate has its metric row and a finite MAE and RMSE.
+
+    Basis: manuscript 3.2.6, Equations (28) and (29); Stage 2 SPEC 4.5.
+    """
+    if candidate.metric_id is None:
+        return False
+    return all(
+        value is not None and math.isfinite(value) for value in (candidate.mae, candidate.rmse)
+    )
+
+
 def choose(candidates: Sequence[Candidate]) -> Candidate:
     """Return the candidate that the rule of Section 3.2.6 selects.
 
-    Only converged candidates compete, and each needs its MAE and RMSE. The lowest MAE wins.
-    An MAE within 1e-9 of the lowest is a tie, which goes to the lower RMSE, again to 1e-9;
-    a remaining tie follows the order of D2.9.
+    Only converged candidates compete, and each needs its MAE and RMSE, both finite; a
+    candidate without them is refused, never ranked. The lowest MAE wins. An MAE within 1e-9
+    of the lowest is a tie, which goes to the lower RMSE, again to 1e-9; a remaining tie
+    follows the order of D2.9.
 
     Basis: manuscript 3.2.6, Equations (28) and (29); Stage 2 SPEC 4.5; D2.9; D2.12; T2.16.
     """
     eligible = _converged(candidates)
-    unscored = [candidate.model for candidate in eligible if candidate.metric_id is None]
+    unscored = [candidate.model for candidate in eligible if not _has_finite_score(candidate)]
     if unscored:
-        raise IntegrityFailure("selection", "no score for " + ", ".join(unscored))
+        raise IntegrityFailure("selection", "no finite MAE and RMSE for " + ", ".join(unscored))
     best_mae = min(candidate.mae for candidate in eligible)
     tied = [candidate for candidate in eligible if candidate.mae - best_mae <= TIE]
     best_rmse = min(candidate.rmse for candidate in tied)
