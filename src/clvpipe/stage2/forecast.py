@@ -171,5 +171,7 @@ def forecast_split(
             x=frame.loc[repeat, "x"].to_numpy(dtype=float),
             m_x=means[repeat],
         )
+        if not np.isfinite(expected_spend[repeat]).all() or np.any(expected_spend[repeat] < 0):
+            raise ValueError("model returned invalid expected spend values")
         result["expected_spend_amt"] = expected_spend
     return result

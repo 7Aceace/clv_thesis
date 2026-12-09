@@ -29,7 +29,16 @@ def _occasions_frame(occasions: pd.DataFrame, split: ForecastSplit) -> pd.DataFr
     calib_end = _day(split.calib_end, "calib_end")
     if calib_start > calib_end:
         raise ValueError("calib_start must not follow calib_end")
-    return frame.loc[frame["occasion_date"] <= calib_end].copy()
+    keys = _customer_keys(split)
+    frame = frame.loc[
+        (frame["occasion_date"] <= calib_end) & frame["customer_key"].isin(keys)
+    ].copy()
+    calibration_keys = frame.loc[
+        frame["occasion_date"] >= calib_start, "customer_key"
+    ].unique()
+    if not keys.isin(calibration_keys).all():
+        raise ValueError("every calibration customer must have a calibration occasion")
+    return frame
 
 
 def _customer_keys(split: ForecastSplit) -> pd.Series:

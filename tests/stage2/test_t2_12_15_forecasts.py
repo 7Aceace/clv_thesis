@@ -154,7 +154,8 @@ def test_t2_14_persistence_excludes_first_purchase_in_trailing_year() -> None:
     )
     calibration = pd.DataFrame({"customer_key": ["first", "old", "new", "outside"]})
 
-    result = persistence(occasions, _split(calibration)).set_index("customer_key")
+    split = _split(calibration, calib_start=date(2023, 1, 1))
+    result = persistence(occasions, split).set_index("customer_key")
 
     assert result["expected_txn"].to_dict() == {
         "first": 1,
@@ -214,3 +215,14 @@ def test_metrics_refuse_empty_or_mismatched_inputs() -> None:
         mae([], [])
     with pytest.raises(ValueError, match="same length"):
         rmse([1], [1, 2])
+
+
+def test_baselines_refuse_missing_calibration_customer() -> None:
+    split = _split(pd.DataFrame({"customer_key": ["a", "missing"]}))
+    occasions = pd.DataFrame(
+        {"customer_key": ["a"], "occasion_date": ["2024-12-01"]}
+    )
+    with pytest.raises(ValueError, match="every calibration customer"):
+        persistence(occasions, split)
+    with pytest.raises(ValueError, match="every calibration customer"):
+        hiatus_active(occasions, split, 1)
