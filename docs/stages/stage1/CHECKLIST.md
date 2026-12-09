@@ -20,7 +20,7 @@ Write the evidence on the line under its box, then tick the box in the same pull
 | Decision | `DECISIONS.md` Section and ID, with the date of the third set of initials |
 | Gate exception | Only under "Gate exceptions" at the end of Section D, never on the evidence line of the item it excepts |
 
-The G1 pack cites only runs and test runs made on the commit tagged `backend-lock` (SC-1, Decided 7 December 2026, pull request 38). A run on any other commit is a dry run and is not cited here.
+The G1 pack cites only runs and test runs made on the commit tagged `backend-lock` (SC-1, Decided 7 December 2026, pull request 38; the tag is made at the backend lock, Friday 11 December 2026, 22:00, by the amendment of 9 December 2026, pull request 46). A run on any other commit is a dry run and is not cited here.
 
 Never write a full 64-character hash, a customer key, a username, an order ID, a home path or any customer-level value here (SD-89, CONTRIBUTING rule 1).
 
@@ -274,7 +274,7 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
   - Status: pending
   - Evidence:
 
-## D. Gate G1 (kit date Monday 30 November; Thursday 10 December 2026, on a fresh clone of `backend-lock`, by SC-1, Decided 7 December 2026; pack at 19:00 and sign-off at 20:00, after the recorded `ato` run at 17:00, item 3)
+## D. Gate G1 (kit date Monday 30 November; Saturday 12 December 2026, on a fresh clone of `backend-lock`, by SC-1 as amended on 9 December 2026, pull request 46; the hours of the recorded `ato` run, the G1 pack and the sign-off on that day are not yet set, item 3)
 
 G1 does not pass while an item of this section is open. N6 lists open items carried forward, but that does not waive a gate condition. An exception the group chooses is recorded under "Gate exceptions" below, and never as evidence of the item (Andre, comment on pull request 35).
 
@@ -299,10 +299,10 @@ The first box of Section D holds when all eight hold.
   - Status: pending
   - Evidence:
 - [ ] 2. Stage 1 reports exist for `synthetic`, `online_retail_ii`, `orii_bench` and `cdnow` (and `pakistan` if ready), and match SP Section 5 or explain each difference
-  - Status: pending; the recorded runs on `backend-lock` are planned for Thursday 10 December 2026 (SC-1). `pakistan` is not ready: its load waits for the status mapping (SD-85, SD-86)
+  - Status: pending; the recorded runs on `backend-lock` are planned for Saturday 12 December 2026 (SC-1 as amended on 9 December 2026, pull request 46). `pakistan` is not ready: its load waits for the status mapping (SD-85, SD-86)
   - Evidence: the table "Recorded runs (item 2)" below
 - [ ] 3. The custodian has run `ato` under REAL_DATA_PROTOCOL; its report gives L, tier, split dates and P; the dates match Table 3.7 or the table is flagged for update
-  - Status: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, `f88a87c`) and Timeline v3 (pull request 40), neither merged yet, set the sequence that Andre agreed on pull request 35 on 8 December 2026: the tag `s1.9` on `dfc85fd` (created on 8 December 2026) and a dry run of `ato` on Tuesday 8 December at 21:00; the backend lock on Wednesday 9 December, 18:00; if the dry run succeeds, the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 17:00, the G1 pack at 19:00 and the G1 sign-off at 20:00, with C2 at 21:00. If Thursday's recorded run fails, it is rerun on `backend-lock` by Friday 11 December, 21:00, and G1 is signed after it. A presentation that drops `ato` (the cut order of Timeline v3) does not waive this item (Andre, comment on pull request 35)
+  - Status: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, `f88a87c`) and Timeline v3 (pull request 40), neither merged yet, set the sequence that Andre agreed on pull request 35 on 8 December 2026: the tag `s1.9` on `dfc85fd` (created on 8 December 2026) and a dry run of `ato` on Tuesday 8 December at 21:00; the backend lock on Wednesday 9 December, 18:00; if the dry run succeeds, the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 17:00, the G1 pack at 19:00 and the G1 sign-off at 20:00, with C2 at 21:00. If Thursday's recorded run fails, it is rerun on `backend-lock` by Friday 11 December, 21:00, and G1 is signed after it. A presentation that drops `ato` (the cut order of Timeline v3) does not waive this item (Andre, comment on pull request 35). That sequence was for Thursday: SC-1 as amended on 9 December 2026, pull request 46, moves the backend lock to Friday 11 December 2026, 22:00, and G1 to Saturday 12 December 2026, so the recorded `ato` run on `backend-lock` is on Saturday 12 December; the hours of the recorded `ato` run, the G1 pack and the sign-off on that day are not yet set, and neither is the day of a rerun if it fails (for the group, question 12)
   - Evidence:
 - [ ] 4. T1.27 determinism holds on a second laptop
   - Status: pending
@@ -337,7 +337,7 @@ Closed: D1.7, D1.9 and D1.15 (Sections 2 and 7).
 
 ### Recorded runs (item 2)
 
-One row per public dataset of item 2, filled after the recorded runs on `backend-lock` (Thursday 10 December 2026, SC-1), in the formats of "How to record evidence". Empty until then.
+One row per public dataset of item 2, filled after the recorded runs on `backend-lock` (Saturday 12 December 2026, SC-1 as amended on 9 December 2026, pull request 46), in the formats of "How to record evidence". Empty until then.
 
 | Dataset | Run ID | `stage1_run.json` sha256 (12) | `stage1_run.md` sha256 (12) | `backend-lock` commit | Matches SP Section 5, or the difference explained |
 |---|---|---|---|---|---|
