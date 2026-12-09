@@ -108,8 +108,8 @@ through `stage2.holdout` (S2.4a), with a dataset ID or its config:
 from clvpipe.stage2 import holdout
 
 actual = holdout.read_holdout_actual("online_retail_ii", "reporting")  # customer_key, y
-occasions = holdout.read_reporting_occasions("online_retail_ii")       # holdout_orders
-full = holdout.read_customer_full("online_retail_ii")                   # customer_full
+occasions = holdout.read_reporting_occasions("online_retail_ii")  # holdout_orders
+full = holdout.read_customer_full("online_retail_ii")  # customer_full
 ```
 
 `read_adversarial_calib` and `read_holdout_actual(dataset, "adversarial")` give S2.5 the
@@ -242,7 +242,13 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - S2.6 (Andre) reads `read_customer_full`. A dataset without a split (too short) has no
   sealed file and no freeze; its `customer_full` rows are in the main file (S1.7), and T9
   leaves that case to S2.6.
-- H-25 (what the reader returns) waits for Andre's agreement in the S2.4a pull request.
+- H-25 (what the reader returns) is agreed: Andre initialled it with decisions 1 to 4 of
+  S2.4a in pull request 45 on 9 December 2026, as design agreement and not merge approval.
+- SC-1: S2.4a missed the backend lock (Wednesday 9 December 2026, 18:00), and the exception of
+  SC-1 covers only a test that fails or a bug that a recorded run exposes. Andre recommends
+  deferring it. Without it, G2-D item 3 (freeze and reporting metrics) cannot be met on
+  `backend-lock`. SC-2 (proposed on branch `docs/sc-2-backend-lock`) moves the backend
+  lock to Friday 11 December 2026, 22:00; the group chooses between SC-1 and SC-2.
 
 ## 7. Explain-it-back check
 
