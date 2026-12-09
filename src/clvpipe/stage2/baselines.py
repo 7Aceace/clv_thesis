@@ -1,3 +1,5 @@
+"""Persistence and hiatus baselines for a calibration window."""
+
 from __future__ import annotations
 
 import math
@@ -33,9 +35,7 @@ def _occasions_frame(occasions: pd.DataFrame, split: ForecastSplit) -> pd.DataFr
     frame = frame.loc[
         (frame["occasion_date"] <= calib_end) & frame["customer_key"].isin(keys)
     ].copy()
-    calibration_keys = frame.loc[
-        frame["occasion_date"] >= calib_start, "customer_key"
-    ].unique()
+    calibration_keys = frame.loc[frame["occasion_date"] >= calib_start, "customer_key"].unique()
     if not keys.isin(calibration_keys).all():
         raise ValueError("every calibration customer must have a calibration occasion")
     return frame
@@ -93,7 +93,10 @@ def persistence(occasions: pd.DataFrame, split: ForecastSplit) -> pd.DataFrame:
 
 
 def hiatus_h(occasions: pd.DataFrame, split: ForecastSplit) -> int:
-    """Estimate the hiatus threshold as the rounded-up 90th-percentile gap in months."""
+    """Estimate the hiatus threshold as the rounded-up 90th-percentile gap in months.
+
+    Basis: manuscript 3.2.6; Stage 2 SPEC 4.4; D2.6; T2.15.
+    """
     frame = _occasions_frame(occasions, split)
     calib_start = _day(split.calib_start, "calib_start")
     calib_end = _day(split.calib_end, "calib_end")
@@ -104,8 +107,7 @@ def hiatus_h(occasions: pd.DataFrame, split: ForecastSplit) -> int:
         calibration.sort_values(["customer_key", "occasion_date"])
         .groupby("customer_key")["occasion_date"]
         .diff()
-        .dt.days
-        .dropna()
+        .dt.days.dropna()
         .to_numpy(dtype=float)
     )
     if gaps.size == 0:
@@ -116,7 +118,13 @@ def hiatus_h(occasions: pd.DataFrame, split: ForecastSplit) -> int:
 def hiatus_active(
     occasions: pd.DataFrame, split: ForecastSplit, h_months: int | None = None
 ) -> pd.DataFrame:
-    """Classify calibration customers as active when their last occasion is within h months."""
+    """Classify customers using an inclusive rolling calendar-month boundary.
+
+    The cutoff is the calibration end minus h calendar months. An occasion exactly on
+    that date is active; month-end dates are adjusted by the calendar offset.
+
+    Basis: manuscript 3.2.6; Stage 2 SPEC 4.4; D2.6; T2.15.
+    """
     if h_months is None:
         h_months = hiatus_h(occasions, split)
     if isinstance(h_months, bool) or not isinstance(h_months, int) or h_months < 1:

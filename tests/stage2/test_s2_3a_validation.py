@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from clvpipe.core import db, registry
-from clvpipe.core.errors import IntegrityFailure, SealedReadRefused
+from clvpipe.core import db, hashing, registry
+from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import gate, validation
 
 KEYS = ("a" * 64, "b" * 64, "c" * 64)
@@ -21,7 +21,8 @@ PARAMS = {
 
 
 @pytest.fixture
-def ready(synthetic_cfg, fake_git, monkeypatch):
+def ready(request, synthetic_cfg, fake_git, monkeypatch):
+    options = getattr(request, "param", {})
     with registry.run_context(
         synthetic_cfg, stage=1, step="run", increment="S1.6", resolved_config={}, seed=0
     ) as run:
@@ -69,19 +70,119 @@ def ready(synthetic_cfg, fake_git, monkeypatch):
             (run.run_id, synthetic_cfg.dataset_id),
         )
         for model, params in PARAMS.items():
+            params = dict(params)
+            if model == "gamma_gamma" and "gamma_q" in options:
+                params["q"] = options["gamma_q"]
+            failed = (
+                model == options.get("failed_model")
+                or model in options.get("failed_models", ())
+                or model == options.get("nonconverged_model")
+            )
             fit_id = run.conn.execute(
                 "INSERT INTO model_fit (split_id, model, method, label, converged, loglik,"
                 " n_customers, starts, gate_run_id, run_id) VALUES"
-                " ('selection', ?, 'map', 'research', 1, -1.0, 3, '{}', ?, ?)",
-                (model, GATE_RUN, run.run_id),
+                " ('selection', ?, 'map', 'research', ?, ?, 3, '{}', ?, ?)",
+                (model, int(not failed), None if failed else -1.0, GATE_RUN, run.run_id),
             ).lastrowid
             run.conn.executemany(
                 "INSERT INTO model_param (fit_id, param, estimate, run_id) VALUES (?, ?, ?, ?)",
-                [(fit_id, name, value, run.run_id) for name, value in params.items()],
+                []
+                if failed and model != options.get("nonconverged_model")
+                else [(fit_id, name, value, run.run_id) for name, value in params.items()],
             )
         fit_run = run.run_id
     monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
     return SimpleNamespace(cfg=synthetic_cfg, fit_run=fit_run)
+
+
+@pytest.mark.parametrize("ready", [{"failed_model": "mbg_nbd"}], indirect=True)
+def test_failed_transaction_fit_does_not_block_other_scores(ready, caplog):
+    run_id = validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        rows = conn.execute(
+            "SELECT predictor FROM validation_metric WHERE run_id = ? ORDER BY predictor", (run_id,)
+        ).fetchall()
+        assert [row[0] for row in rows] == ["bg_nbd", "pareto_nbd", "persistence"]
+        assert conn.execute(
+            "SELECT count(*) FROM classification_metric WHERE run_id = ?", (run_id,)
+        ).fetchone() == (3,)
+        recorded = conn.execute(
+            "SELECT config_sha256 FROM run WHERE run_id = ?", (run_id,)
+        ).fetchone()[0]
+        config = {
+            **ready.cfg.model_dump(mode="json"),
+            "fit_run_id": ready.fit_run,
+            "skipped_models": ["mbg_nbd"],
+            "gamma_fallback": None,
+        }
+        assert recorded == hashing.config_sha256(config)
+    assert "mbg_nbd" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "ready", [{"failed_models": ("bg_nbd", "mbg_nbd", "pareto_nbd")}], indirect=True
+)
+def test_all_failed_transaction_fits_are_refused(ready):
+    with pytest.raises(IntegrityFailure, match="no transaction fit has finite parameters"):
+        validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        assert conn.execute("SELECT count(*) FROM validation_metric").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM classification_metric").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM forecast").fetchone() == (0,)
+
+
+@pytest.mark.parametrize(
+    ("ready", "reason"),
+    [
+        ({"failed_model": "gamma_gamma"}, "no finite parameters"),
+        ({"gamma_q": 0.8}, "q is not greater than 1"),
+        ({"nonconverged_model": "gamma_gamma"}, "fit did not converge"),
+    ],
+    indirect=["ready"],
+)
+def test_unusable_gamma_does_not_block_transaction_scores(ready, reason, caplog):
+    run_id = validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        assert conn.execute(
+            "SELECT count(*) FROM validation_metric WHERE run_id = ?", (run_id,)
+        ).fetchone() == (4,)
+        assert conn.execute(
+            "SELECT count(*) FROM forecast WHERE run_id = ? AND"
+            " expected_spend_amt IS NULL AND monetary_fit_id IS NULL",
+            (run_id,),
+        ).fetchone() == (9,)
+        recorded = conn.execute(
+            "SELECT config_sha256 FROM run WHERE run_id = ?", (run_id,)
+        ).fetchone()[0]
+        assert recorded == hashing.config_sha256(
+            {
+                **ready.cfg.model_dump(mode="json"),
+                "fit_run_id": ready.fit_run,
+                "skipped_models": [],
+                "gamma_fallback": reason,
+            }
+        )
+    assert f"Gamma-Gamma spend forecasts unavailable: {reason}" in caplog.text
+
+
+def test_changed_fallback_is_refused_before_scoring(ready, monkeypatch):
+    original = validation._research_fits
+    calls = 0
+
+    def changed_fits(conn, fit_run_id):
+        nonlocal calls
+        fits, gamma, skipped, fallback = original(conn, fit_run_id)
+        calls += 1
+        if calls > 1:
+            fallback = "no finite parameters"
+        return fits, gamma, skipped, fallback
+
+    monkeypatch.setattr(validation, "_research_fits", changed_fits)
+    with pytest.raises(IntegrityFailure, match="fit fallbacks changed during validation"):
+        validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        assert conn.execute("SELECT count(*) FROM forecast").fetchone() == (0,)
+        assert conn.execute("SELECT count(*) FROM validation_metric").fetchone() == (0,)
 
 
 def test_selection_writes_all_models_and_baselines_and_supports_reruns(ready):
@@ -96,11 +197,10 @@ def test_selection_writes_all_models_and_baselines_and_supports_reruns(ready):
         for run_id in (first, second):
             scores = conn.execute(
                 "SELECT predictor, mae, rmse, n_scored, n_new_excluded"
-                " FROM validation_metric WHERE run_id = ? ORDER BY predictor", (run_id,)
+                " FROM validation_metric WHERE run_id = ? ORDER BY predictor",
+                (run_id,),
             ).fetchall()
-            assert {row[0] for row in scores} == {
-                "bg_nbd", "mbg_nbd", "pareto_nbd", "persistence"
-            }
+            assert {row[0] for row in scores} == {"bg_nbd", "mbg_nbd", "pareto_nbd", "persistence"}
             assert all(row[2] >= row[1] and row[3:] == (3, 2) for row in scores)
             assert scores[-1][1:3] == pytest.approx((2 / 3, np.sqrt(2 / 3)))
             for predictor, mae, rmse, _, _ in scores[:-1]:
@@ -109,17 +209,22 @@ def test_selection_writes_all_models_and_baselines_and_supports_reruns(ready):
                     " JOIN model_fit m ON m.fit_id = f.fit_id"
                     " JOIN holdout_actual h ON h.split_id = f.split_id"
                     " AND h.customer_key = f.customer_key"
-                    " WHERE m.model = ? ORDER BY f.customer_key", (predictor,)
+                    " WHERE m.model = ? ORDER BY f.customer_key",
+                    (predictor,),
                 ).fetchall()
                 errors = np.array([predicted - actual for predicted, actual in values])
                 assert mae == pytest.approx(np.mean(np.abs(errors)))
                 assert rmse == pytest.approx(np.sqrt(np.mean(errors**2)))
             classification = conn.execute(
                 "SELECT predictor, tp, fp, tn, fn, n_scored, n_new_excluded"
-                " FROM classification_metric WHERE run_id = ?", (run_id,)
+                " FROM classification_metric WHERE run_id = ?",
+                (run_id,),
             ).fetchall()
             assert {row[0] for row in classification} == {
-                "bg_nbd", "mbg_nbd", "pareto_nbd", "hiatus"
+                "bg_nbd",
+                "mbg_nbd",
+                "pareto_nbd",
+                "hiatus",
             }
             assert all(sum(row[1:5]) == 3 and row[5:] == (3, 2) for row in classification)
         assert conn.execute(
@@ -168,12 +273,12 @@ def test_bad_later_fit_rolls_back_earlier_forecasts_and_metrics(ready, monkeypat
         ).fetchone() == ("failed",)
 
 
-def test_short_tier_never_reads_or_scores_reporting_without_sealed_reader(ready):
+def test_missing_selection_origin_is_refused_without_writes(ready):
     with closing(db.open_main(ready.cfg)) as conn:
         conn.execute("DELETE FROM holdout_actual")
         conn.execute("DELETE FROM customer_calib")
         conn.execute("DELETE FROM split")
-    with pytest.raises(SealedReadRefused, match="post-freeze sealed reader"):
+    with pytest.raises(IntegrityFailure, match="no selection origin"):
         validation.run_selection_validation(ready.cfg)
     with closing(db.open_main(ready.cfg, readonly=True)) as conn:
         assert conn.execute("SELECT count(*) FROM forecast").fetchone() == (0,)

@@ -79,7 +79,7 @@ log-likelihood and `converged = 0` (T3 of #39).
 Score the latest successful research run on the unsealed selection holdout:
 
 ```powershell
-python -m clvpipe stage2 validate --dataset online_retail_ii
+python -m clvpipe stage2 validate --dataset synthetic
 ```
 
 This requires a current gate pass, a successful Stage 1 run, a complete latest research fit
@@ -87,12 +87,18 @@ run, calibration occasions and selection actuals for exactly the calibration cus
 It writes forecasts for each transaction model, MAE and RMSE for those models and persistence,
 and classification counts for those models and hiatus. Each run records the excluded new-customer
 count. Existing forecasts for the same fit and horizon are reused only if they match exactly;
-each validation run adds its own metric rows. No-finite-parameter fits, missing repeat-buyer
-Gamma-Gamma parameters, undefined hiatus gaps, or unsupported forecast parameters fail the run
-instead of publishing partial scores.
+each validation run adds its own metric rows. A transaction fit without finite parameters is
+skipped; its model name is included in the resolved configuration hash and logged. When
+Gamma-Gamma has no finite parameters, is non-converged, has invalid parameters or has `q <= 1`,
+the command logs the reason and stores transaction forecasts without spend. The fallback reason
+is also included in the run's configuration hash. A repeat buyer without a finite positive mean
+spend has no monetary forecast; the command logs the count. If every transaction fit has no
+parameters, hiatus gaps are undefined, or transaction forecast parameters are unsupported, the
+run fails rather than publishing partial scores.
 
 Reporting-origin scoring, including short-tier scoring, is not implemented here: it requires the
-freeze and post-freeze sealed reader. The command does not open the sealed holdout.
+freeze and post-freeze sealed reader. The command does not open the sealed holdout. Online Retail
+II is short-tier and receives no S2.3a scores until the reporting scorer exists.
 
 ## 4. What the tests prove
 
@@ -144,9 +150,15 @@ freeze and post-freeze sealed reader. The command does not open the sealed holdo
   Fisher interval (T2 of #39).
 - A Gamma-Gamma fit with no eligible customers stores its fallback with zero customers, NULL
   log-likelihood and `converged = 0` (T3 of #39).
-- Selection validation stops if a transaction fit has no finite parameters, or if repeat buyers
-  have no finite Gamma-Gamma fit. The existing expected-value functions also reject `a = 1`
-  for BG/NBD and MBG/NBD, `s = 1` for Pareto/NBD, and `q <= 1` for Gamma-Gamma.
+- Selection validation skips a transaction fit with no finite parameters and records the model
+  names in its configuration hash and logs. A missing, non-converged or invalid Gamma-Gamma fit
+  leaves spend empty without stopping transaction scores. The expected-value functions reject
+  `a = 1` for BG/NBD and MBG/NBD, `s = 1` for Pareto/NBD, and `q <= 1` for Gamma-Gamma.
+- The hiatus boundary includes the date `calib_end - h` calendar months. Model classification
+  treats `P(alive) >= 0.5` as active and `y >= 1` as the active truth.
+- The S2.3a change to the S2.1a MBG/NBD forecast permits `0 < a < 1` and changes a gate file.
+  Existing gate passes no longer count. After it merges, rerun the gate, research fits and
+  validation in that order before recording results.
 - The S2.1b fit check builds its CDNOW calibration with `stage1.features.rfm_t`, because it is older than the S1.7 split module. The gate of S2.1c reads the saved `customer_calib` rows.
 - The hash of the model code is saved in `gate_attempt`, and `gate_pass` points to it by `attempt_id`.
 - `stage2.sql` holds every defense table (T1 to T11, `DECISIONS.md`, section "The Stage 2 defense tables"). Rows that hold anything dated after the reporting cutoff wait for the `freeze` row, and the triggers say which test or decision refuses them. The short tier freezes its candidates and the rule first, and `freeze_choice` records the model the rule picks after the sealed file opens (H-23). The tables of a run are append-only (T5); `customer_full_features` is the exception, because S2.6 reruns replace it. A file built with the previous script refuses writing and is rebuilt by rerunning Stage 1; the change to `core/` also ends every earlier gate pass (decision 11).

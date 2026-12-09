@@ -47,7 +47,10 @@ def _fit(args: argparse.Namespace) -> int:
 
 
 def _validate(args: argparse.Namespace) -> int:
-    """Score selection-origin forecasts and baselines."""
+    """Score selection-origin forecasts and baselines.
+
+    Basis: Stage 2 SPEC 4.4; D2.10.
+    """
     from clvpipe.stage2 import validation
 
     cfg = config.load_dataset_config(args.dataset, args.config_dir)

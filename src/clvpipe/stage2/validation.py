@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -11,12 +12,17 @@ import numpy as np
 import pandas as pd
 
 from clvpipe.core import db, registry
-from clvpipe.core.errors import IntegrityFailure, SealedReadRefused
+from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import baselines, gate, metrics
 from clvpipe.stage2.forecast import ForecastSplit, forecast_split
 
 if TYPE_CHECKING:
     from clvpipe.core.config import DatasetConfig
+
+log = logging.getLogger(__name__)
+
+type TransactionFit = tuple[int, str, dict[str, float]]
+type MonetaryFit = tuple[int, dict[str, float]]
 
 
 def _selection_inputs(
@@ -56,12 +62,17 @@ def _selection_inputs(
         conn,
         params=(end,),
     )
-    return ForecastSplit("selection", start, end, holdout_end, calibration), actual, occasions, n_new
+    return (
+        ForecastSplit("selection", start, end, holdout_end, calibration),
+        actual,
+        occasions,
+        n_new,
+    )
 
 
 def _research_fits(
     conn: sqlite3.Connection, fit_run_id: str
-) -> tuple[list[tuple[int, str, dict[str, float]]], tuple[int, dict[str, float]] | None]:
+) -> tuple[list[TransactionFit], MonetaryFit | None, list[str], str | None]:
     run = conn.execute(
         "SELECT rowid, status FROM run WHERE run_id = ? AND stage = 2 AND step = 'fit'",
         (fit_run_id,),
@@ -74,7 +85,7 @@ def _research_fits(
     if not gate.stage1_run_succeeded(conn, ("selection",)):
         raise IntegrityFailure("stage1_run", "the latest Stage 1 run or split builder failed")
     rows = conn.execute(
-        "SELECT fit_id, model FROM model_fit WHERE run_id = ? AND split_id = 'selection'"
+        "SELECT fit_id, model, converged FROM model_fit WHERE run_id = ? AND split_id = 'selection'"
         " AND label = 'research' AND method = 'map' ORDER BY model",
         (fit_run_id,),
     ).fetchall()
@@ -91,7 +102,9 @@ def _research_fits(
         raise IntegrityFailure("research_fits", "the selection research fits are incomplete")
     fits = []
     gamma = None
-    for fit_id, model in rows:
+    skipped = []
+    gamma_fallback = None
+    for fit_id, model, converged in rows:
         params = dict(
             conn.execute(
                 "SELECT param, estimate FROM model_param WHERE fit_id = ? ORDER BY param",
@@ -99,19 +112,40 @@ def _research_fits(
             ).fetchall()
         )
         if model == "gamma_gamma":
-            gamma = (fit_id, params)
+            if not params:
+                gamma_fallback = "no finite parameters"
+            elif not converged:
+                gamma_fallback = "fit did not converge"
+            elif (
+                set(params) != {"p", "q", "gamma"}
+                or not np.isfinite(list(params.values())).all()
+                or any(value <= 0 for value in params.values())
+            ):
+                gamma_fallback = "invalid parameters"
+            elif params["q"] <= 1:
+                gamma_fallback = "q is not greater than 1"
+            else:
+                gamma = (fit_id, params)
         else:
             if not params:
-                raise IntegrityFailure("research_fits", f"{model} has no finite fit parameters")
+                if converged:
+                    raise IntegrityFailure("research_fits", f"{model} has no fit parameters")
+                skipped.append(model)
+                continue
             fits.append((fit_id, model, params))
-    return fits, gamma
+    if not fits:
+        raise IntegrityFailure("research_fits", "no transaction fit has finite parameters")
+    return fits, gamma, skipped, gamma_fallback
 
 
 def score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> None:
     """Write all selection forecasts and both baseline scores atomically.
 
     Only Stage 1's unsealed selection actuals are used. Reporting remains the responsibility
-    of the post-freeze sealed reader.
+    of the post-freeze sealed reader. A model predicts active when P(alive) is at least 0.5;
+    the observed outcome is active when the holdout count is at least one.
+
+    Basis: Stage 2 SPEC 4.4; D2.6; D2.10; T5.
     """
     with db.transaction(conn):
         _score_selection(conn, run_id, fit_run_id)
@@ -124,23 +158,23 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
     if latest != (fit_run_id,):
         raise IntegrityFailure("research_fits", "the research fit is no longer the latest run")
     split, actual, occasions, n_new = _selection_inputs(conn)
-    fits, gamma = _research_fits(conn, fit_run_id)
+    fits, gamma, skipped, gamma_fallback = _research_fits(conn, fit_run_id)
+    for model in skipped:
+        log.warning("Selection validation skipped %s: no finite fit parameters", model)
+    if gamma_fallback is not None:
+        log.warning("Gamma-Gamma spend forecasts unavailable: %s", gamma_fallback)
     truth = actual["y"].to_numpy(dtype=float)
     active_truth = truth >= 1
     persistence = baselines.persistence(occasions, split)
     hiatus_months = baselines.hiatus_h(occasions, split)
     hiatus = baselines.hiatus_active(occasions, split, hiatus_months)
     horizon_weeks = (pd.Timestamp(split.holdout_end) - pd.Timestamp(split.calib_end)).days / 7
-    eligible = bool((split.customer_calib["x"] > 0).any())
-    if eligible and (gamma is None or not gamma[1]):
-        raise IntegrityFailure("research_fits", "repeat buyers need a finite Gamma-Gamma fit")
-
     with db.transaction(conn):
         for fit_id, model, params in fits:
             forecast = forecast_split(
                 {"model": model, "params": params},
                 split,
-                gamma_fit=gamma[1] if eligible and gamma is not None else None,
+                gamma_fit=gamma[1] if gamma is not None else None,
             )
             for record in forecast.itertuples(index=False):
                 spend = getattr(record, "expected_spend_amt", None)
@@ -174,25 +208,53 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
                     (*values, run_id),
                 )
             _save_error_metrics(
-                conn, run_id, model, fit_id, truth, forecast["expected_txn"].to_numpy(), n_new
+                conn,
+                run_id,
+                split.split_id,
+                model,
+                fit_id,
+                truth,
+                forecast["expected_txn"].to_numpy(),
+                n_new,
             )
             _save_classification(
-                conn, run_id, model, fit_id, active_truth,
-                forecast["p_alive"].to_numpy() >= 0.5, n_new, threshold=0.5,
+                conn,
+                run_id,
+                split.split_id,
+                model,
+                fit_id,
+                active_truth,
+                forecast["p_alive"].to_numpy() >= 0.5,
+                n_new,
+                threshold=0.5,
             )
         _save_error_metrics(
-            conn, run_id, "persistence", None, truth,
-            persistence["expected_txn"].to_numpy(), n_new,
+            conn,
+            run_id,
+            split.split_id,
+            "persistence",
+            None,
+            truth,
+            persistence["expected_txn"].to_numpy(),
+            n_new,
         )
         _save_classification(
-            conn, run_id, "hiatus", None, active_truth,
-            hiatus["hiatus_active"].to_numpy(), n_new, hiatus_months=hiatus_months,
+            conn,
+            run_id,
+            split.split_id,
+            "hiatus",
+            None,
+            active_truth,
+            hiatus["hiatus_active"].to_numpy(),
+            n_new,
+            hiatus_months=hiatus_months,
         )
 
 
 def _save_error_metrics(
     conn: sqlite3.Connection,
     run_id: str,
+    split_id: str,
     predictor: str,
     fit_id: int | None,
     actual: np.ndarray,
@@ -204,15 +266,25 @@ def _save_error_metrics(
         rank = metrics.spearman(actual, predicted)
     conn.execute(
         "INSERT INTO validation_metric (split_id, predictor, fit_id, mae, rmse, spearman,"
-        " n_scored, n_new_excluded, run_id) VALUES ('selection', ?, ?, ?, ?, ?, ?, ?, ?)",
-        (predictor, fit_id, metrics.mae(actual, predicted), metrics.rmse(actual, predicted),
-         rank, len(actual), n_new, run_id),
+        " n_scored, n_new_excluded, run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            split_id,
+            predictor,
+            fit_id,
+            metrics.mae(actual, predicted),
+            metrics.rmse(actual, predicted),
+            rank,
+            len(actual),
+            n_new,
+            run_id,
+        ),
     )
 
 
 def _save_classification(
     conn: sqlite3.Connection,
     run_id: str,
+    split_id: str,
     predictor: str,
     fit_id: int | None,
     actual: np.ndarray,
@@ -226,9 +298,21 @@ def _save_classification(
     conn.execute(
         "INSERT INTO classification_metric (split_id, predictor, fit_id, threshold,"
         " hiatus_months, tp, fp, tn, fn, n_scored, n_new_excluded, run_id)"
-        " VALUES ('selection', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (predictor, fit_id, threshold, hiatus_months, counts["tp"], counts["fp"],
-         counts["tn"], counts["fn"], len(actual), n_new, run_id),
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            split_id,
+            predictor,
+            fit_id,
+            threshold,
+            hiatus_months,
+            counts["tp"],
+            counts["fp"],
+            counts["tn"],
+            counts["fn"],
+            len(actual),
+            n_new,
+            run_id,
+        ),
     )
 
 
@@ -239,14 +323,20 @@ def run_selection_validation(
     config_dir: Path | None = None,
     allow_dirty: bool = False,
 ) -> str:
-    """Score the newest research run using only unsealed selection data."""
+    """Score the newest research run using only unsealed selection data.
+
+    Basis: Stage 2 SPEC 4.4; D2.10; T5.
+    """
     gate_pass = gate.require_gate(config_dir=config_dir)
     with closing(db.open_main(cfg, readonly=True)) as conn:
-        if conn.execute(
-            "SELECT 1 FROM split WHERE split_id = 'selection' AND skipped = 0"
-        ).fetchone() is None:
-            raise SealedReadRefused(
-                cfg.dataset_id, "reporting scoring requires the post-freeze sealed reader"
+        if (
+            conn.execute(
+                "SELECT 1 FROM split WHERE split_id = 'selection' AND skipped = 0"
+            ).fetchone()
+            is None
+        ):
+            raise IntegrityFailure(
+                "selection_split", "no selection origin; reporting scoring needs the sealed reader"
             )
         newest = conn.execute(
             "SELECT run_id, status FROM run WHERE stage = 2 AND step = 'fit'"
@@ -255,19 +345,33 @@ def run_selection_validation(
         if newest is None or newest[1] != "succeeded":
             raise IntegrityFailure("research_fits", "the latest research fit run did not succeed")
         fit_run_id = newest[0]
-        fits, _ = _research_fits(conn, fit_run_id)
+        _, _, skipped, gamma_fallback = _research_fits(conn, fit_run_id)
         fit_gate_ids = {
-            row[0] for row in conn.execute(
+            row[0]
+            for row in conn.execute(
                 "SELECT DISTINCT gate_run_id FROM model_fit WHERE run_id = ?",
                 (fit_run_id,),
             )
         }
-        if not fits or fit_gate_ids != {gate_pass.run_id}:
+        if fit_gate_ids != {gate_pass.run_id}:
             raise IntegrityFailure("research_fits", "the fit does not use the current gate pass")
     with registry.run_context(
-        cfg, stage=2, step="validate", increment="S2.3a",
-        resolved_config={**cfg.model_dump(mode="json"), "fit_run_id": fit_run_id},
-        seed=seed, allow_dirty=allow_dirty,
+        cfg,
+        stage=2,
+        step="validate",
+        increment="S2.3a",
+        resolved_config={
+            **cfg.model_dump(mode="json"),
+            "fit_run_id": fit_run_id,
+            "skipped_models": skipped,
+            "gamma_fallback": gamma_fallback,
+        },
+        seed=seed,
+        allow_dirty=allow_dirty,
     ) as run:
-        score_selection(run.conn, run.run_id, fit_run_id)
+        with db.transaction(run.conn):
+            _, _, current_skipped, current_gamma_fallback = _research_fits(run.conn, fit_run_id)
+            if (current_skipped, current_gamma_fallback) != (skipped, gamma_fallback):
+                raise IntegrityFailure("research_fits", "fit fallbacks changed during validation")
+            score_selection(run.conn, run.run_id, fit_run_id)
         return run.run_id

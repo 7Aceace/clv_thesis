@@ -1,9 +1,11 @@
+"""Forecast transaction activity and optional spend over a holdout horizon."""
+
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import TypeAlias
 
 import numpy as np
 import pandas as pd
@@ -18,7 +20,9 @@ from clvpipe.stage2.likelihoods import (
     p_alive_pareto_nbd,
 )
 
-DayLike: TypeAlias = str | date | datetime | pd.Timestamp
+type DayLike = str | date | datetime | pd.Timestamp
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -99,7 +103,8 @@ def forecast_split(
     ``fit`` contains a model ID and its ``params`` mapping, as returned by ``fit_map``
     or ``fit_mle`` with the model ID added. ``split`` carries the matching calibration
     frame and the calibration and holdout end dates. When ``gamma_fit`` is supplied,
-    expected spend is forecast for repeat buyers using the paired Gamma-Gamma parameters.
+    expected spend is forecast for repeat buyers with finite positive mean spend using the
+    paired Gamma-Gamma parameters. Other customers have no monetary forecast.
 
     Basis: manuscript §3.2.6; Stage 2 SPEC §§4.4 and D2.7; T2.12.
     """
@@ -163,15 +168,19 @@ def forecast_split(
             raise ValueError("customer_calib must contain m_x_amt for expected spend")
         repeat = frame["x"].to_numpy(dtype=float) >= 1
         means = split.customer_calib["m_x_amt"].to_numpy(dtype=float)
-        if np.any(~np.isfinite(means[repeat])) or np.any(means[repeat] <= 0):
-            raise ValueError("repeat buyers need finite positive m_x_amt values")
+        eligible = repeat & np.isfinite(means) & (means > 0)
+        n_missing = int(np.count_nonzero(repeat & ~eligible))
+        if n_missing:
+            log.warning(
+                "No monetary forecast for %d repeat buyers with invalid mean spend", n_missing
+            )
         expected_spend = np.full(len(frame), np.nan, dtype=float)
-        expected_spend[repeat] = expected[repeat] * expected_m(
+        expected_spend[eligible] = expected[eligible] * expected_m(
             **gamma_params,
-            x=frame.loc[repeat, "x"].to_numpy(dtype=float),
-            m_x=means[repeat],
+            x=frame.loc[eligible, "x"].to_numpy(dtype=float),
+            m_x=means[eligible],
         )
-        if not np.isfinite(expected_spend[repeat]).all() or np.any(expected_spend[repeat] < 0):
+        if not np.isfinite(expected_spend[eligible]).all() or np.any(expected_spend[eligible] < 0):
             raise ValueError("model returned invalid expected spend values")
         result["expected_spend_amt"] = expected_spend
     return result

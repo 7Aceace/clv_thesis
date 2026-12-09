@@ -49,9 +49,7 @@ def _split(
         ("bg_nbd", {"r": 0.8, "alpha": 6.0, "a": 2.2, "b": 3.1}),
     ],
 )
-def test_t2_12_forecasts_match_pymc_marketing(
-    model_id: str, params: dict[str, float]
-) -> None:
+def test_t2_12_forecasts_match_pymc_marketing(model_id: str, params: dict[str, float]) -> None:
     calibration = _calibration()
     split = _split(calibration)
     forecast = forecast_split({"model": model_id, "params": params}, split)
@@ -79,7 +77,7 @@ def test_t2_12_forecasts_match_pymc_marketing(
     assert set(forecast["label"]) == {"validated_calibration"}
 
 
-def test_t2_12_mbgnbd_forecast_uses_independent_likelihood_functions() -> None:
+def test_mbgnbd_forecast_dispatches_to_likelihood_functions() -> None:
     calibration = _calibration()
     params = {"r": 0.8, "alpha": 6.0, "a": 2.2, "b": 3.1}
     split = _split(calibration)
@@ -121,9 +119,20 @@ def test_forecast_includes_spend_for_repeat_customers_when_gamma_fit_is_supplied
         x=calibration.loc[1:, "x"].to_numpy(),
         m_x=calibration.loc[1:, "m_x_amt"].to_numpy(),
     )
-    assert forecast.loc[1:, "expected_spend_amt"].to_numpy() == pytest.approx(
-        expected_spend
+    assert forecast.loc[1:, "expected_spend_amt"].to_numpy() == pytest.approx(expected_spend)
+
+
+def test_forecast_keeps_transactions_when_repeat_spend_is_unusable(caplog) -> None:
+    calibration = _calibration().assign(m_x_amt=[0.0, 0.0, 120.0])
+    forecast = forecast_split(
+        {"model": "bg_nbd", "params": {"r": 0.8, "alpha": 6.0, "a": 2.2, "b": 3.1}},
+        _split(calibration),
+        gamma_fit={"p": 6.8, "q": 3.7, "gamma": 35.0},
     )
+    assert np.isfinite(forecast["expected_txn"]).all()
+    assert np.isnan(forecast.loc[1, "expected_spend_amt"])
+    assert forecast.loc[2, "expected_spend_amt"] > 0
+    assert "monetary" in caplog.text
 
 
 def test_t2_13_mae_and_rmse_match_hand_computed_example() -> None:
@@ -210,6 +219,22 @@ def test_t2_15_hiatus_threshold_and_classification_metrics() -> None:
     }
 
 
+def test_t2_15_hiatus_includes_exact_calendar_month_boundary() -> None:
+    split = _split(pd.DataFrame({"customer_key": ["before", "boundary", "after"]}))
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["before", "boundary", "after"],
+            "occasion_date": ["2024-10-30", "2024-10-31", "2024-11-01"],
+        }
+    )
+    active = hiatus_active(occasions, split, 2).set_index("customer_key")
+    assert active["hiatus_active"].to_dict() == {
+        "before": False,
+        "boundary": True,
+        "after": True,
+    }
+
+
 def test_metrics_refuse_empty_or_mismatched_inputs() -> None:
     with pytest.raises(ValueError, match="must not be empty"):
         mae([], [])
@@ -219,9 +244,7 @@ def test_metrics_refuse_empty_or_mismatched_inputs() -> None:
 
 def test_baselines_refuse_missing_calibration_customer() -> None:
     split = _split(pd.DataFrame({"customer_key": ["a", "missing"]}))
-    occasions = pd.DataFrame(
-        {"customer_key": ["a"], "occasion_date": ["2024-12-01"]}
-    )
+    occasions = pd.DataFrame({"customer_key": ["a"], "occasion_date": ["2024-12-01"]})
     with pytest.raises(ValueError, match="every calibration customer"):
         persistence(occasions, split)
     with pytest.raises(ValueError, match="every calibration customer"):

@@ -1,3 +1,5 @@
+"""Error, rank and classification metrics for validation."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -43,7 +45,10 @@ def rmse(actual: ArrayLike, predicted: ArrayLike) -> float:
 
 
 def spearman(actual: ArrayLike, predicted: ArrayLike) -> float:
-    """Return Spearman rank correlation, including average ranks for ties."""
+    """Return Spearman rank correlation, including average ranks for ties.
+
+    Basis: Stage 2 SPEC 4.6; D2.11.
+    """
     observed, forecast = _numeric_pair(actual, predicted)
     if np.all(observed == observed[0]) or np.all(forecast == forecast[0]):
         raise ValueError("Spearman correlation is undefined for constant input")
@@ -51,7 +56,10 @@ def spearman(actual: ArrayLike, predicted: ArrayLike) -> float:
 
 
 def confusion(actual: ArrayLike, predicted: ArrayLike) -> dict[str, int]:
-    """Return true-positive, false-positive, true-negative and false-negative counts."""
+    """Return true-positive, false-positive, true-negative and false-negative counts.
+
+    Basis: Stage 2 SPEC 4.4; D2.6; T2.15.
+    """
     observed, forecast = _numeric_pair(actual, predicted)
     if np.any(~np.isin(observed, (0.0, 1.0))) or np.any(~np.isin(forecast, (0.0, 1.0))):
         raise ValueError("classification values must contain only booleans or 0/1")
@@ -65,10 +73,11 @@ def confusion(actual: ArrayLike, predicted: ArrayLike) -> dict[str, int]:
     }
 
 
-def classification_metrics(
-    actual: ArrayLike, predicted: ArrayLike
-) -> dict[str, float | int]:
-    """Return confusion counts, accuracy, balanced accuracy, precision, recall and F1."""
+def classification_metrics(actual: ArrayLike, predicted: ArrayLike) -> dict[str, float | int]:
+    """Return confusion counts, accuracy, balanced accuracy, precision, recall and F1.
+
+    Basis: Stage 2 SPEC 4.4; D2.6; T2.15.
+    """
     counts = confusion(actual, predicted)
     tp, fp, tn, fn = (counts[name] for name in ("tp", "fp", "tn", "fn"))
     recall = tp / (tp + fn) if tp + fn else 0.0
