@@ -78,3 +78,57 @@ Checks on 8 December 2026: `ruff format --check .` and `ruff check .` (ruff 0.17
 5. **HANDOVER.** "What it is" and the code map describe both kinds of page, a paragraph says what each page reads and writes, and the status line gives the initials as they stand.
 
 Checks on 8 December 2026, in a clean clone of this branch: with the tests of `fc7e32a` and the earlier code, 17 tests failed as expected (three tests of the static table, 13 UI-12 cases without `check_upload_coverage`, and the gap test). With the code, `pytest -q -m "not local_data"` gives 806 passed and 2 skipped (the Pakistan data is not downloaded), and `ruff format --check .`, `ruff check .` and `lint-imports` (4 kept, 0 broken) pass.
+
+## Layout of 9 December 2026, design C (Ecie)
+
+Layout and navigation only, after Ecie's design file "Customer Intelligence Dashboard combined layout (C)" (pages Ingestion, Pipeline run, Results report and Error state). No decision changes. The code reads and writes what it did before; the only new code paths are two callbacks, `on_built` in `source.build_and_run` and `on_written` in `local.ingest_upload`, called after the export is written so the run page can mark the first step done. The design's sample numbers are not used: every value on screen is a report field with its `source:` line (UI-5).
+
+The flow, on both starts:
+
+1. **Ingestion** (a normal start), or **Upload your orders** (a start with `CLV_CUSTODIAN=1`). The build card has the seed and one button, "Build the synthetic export". The upload card has the dataset, the one uploader with its Browse button in the middle, and "Start" in the middle under it. Start with no file chosen says "Choose at least one Seller Centre export file, then press Start." under the button and stays on the page.
+2. **Pipeline run** builds the export, or takes the upload, and runs Stage 1. Six steps go Waiting, Running, Done or Failed when the pipeline logs that each one ended (`src/clvpipe/demo/progress.py`). The page reads the existing Stage 1 log lines, takes no number from them, and uses no timer or simulation. After the run each step shows its value from the report. A refusal marks the running step Failed and shows the red error card; a refusal before the export was written marks "Ingest file" failed in the step bar.
+3. **Results report** shows the report cards: Key figures, Cleaning ledger with the rules in the words of `stage1/clean.py`, Complete months and splits, and Run. The synthetic path adds the CDNOW gate and the model results as not built yet; the upload path adds the Customers card by hash prefix and shows no gate. A sidebar links to each card.
+
+| From the design | In the viewer | Rule it keeps |
+|---|---|---|
+| Dark top bar with the app name | Kept, with the pill "Demo viewer" and "Stage 1 pipeline · demo runs only" | UI-1 |
+| Amber "Demo only" strip under the top bar | Kept as a strip under the top bar, with the full UI-8 banner text. "Demo only." leads it on the synthetic pages only; the seller pages carry their own banner. With the sidebar open, the strip runs to the right of the sidebar | UI-8, UI-10, UI-11 |
+| Step bar: Ingest file, Run pipeline, Results report | Kept. A step is ticked only after it happened; Ingestion ticks nothing | UI-5 |
+| Ingestion with a drop zone | The synthetic build card takes no file. The drop zone is on the upload page only, on a custodian start | UI-3, UI-11 |
+| Pipeline run with a timed progress | Live steps from the Stage 1 log lines; no timer, no simulation; the numbers appear after the run, read from the report | UI-5; 3.3.5 |
+| Results report with sample key figures, "Rows after cleaning −10.8%", "Data-quality gate passed" | Report fields only, each with its field. No percentage is computed. The only gate shown is the CDNOW gate | UI-5, UI-6 |
+| Sidebar: Ingestion, Pipeline run, Results report, section links, "Last run" box | Kept as text links. The section last jumped to is marked, by CSS only. "Quality gate" is the CDNOW gate. The run box shows the run ID with its field, not "Gate passed" or a clock time. "Pipeline run" in the sidebar shows the steps of the newest run and never builds | UI-5, UI-6 |
+| Forecast and Model results | Shown as "not built yet", with no value | UI-6 |
+| Error state with an error code | The red card with the refusal as the pipeline words it, and no code: the pipeline has none. A local refusal names dates only, never a file | UI-11, UI-12, SD-110 |
+| Fonts from Google Fonts | System fonts only | UI-9 |
+
+Buttons: none carries an arrow.
+- The main buttons (Build the synthetic export, Start, Open results report, and the upload's Browse) are filled in `#031e4a` and sit at the bottom right of their card or page; Start and Browse sit in the middle of the upload card.
+- "Back to step 1" is a text link under the page title. On Pipeline run it is greyed while the run goes on, since a click would stop the run.
+- "Upload a seller export", "Use the synthetic export" and "Seller results" are text links at the top right of the title:
+  - "Upload a seller export" shows on a custodian start only: on any other start the guard refuses every upload.
+  - "Seller results" shows only when the demo folder holds an extract.
+  - None shows on Pipeline run.
+
+Removed: "Open results report" on Ingestion. No rule asked for it, and UI-3 gives step 1 one button, "Build the synthetic export". The results open from Pipeline run, after a run.
+
+Tests:
+- `tests/demo/test_ui_3_run_progress.py` (new) checks the steps against the log lines, and a real build that ends them in order.
+- `test_ui_5_viewer.py` covers:
+  - one button on step 1;
+  - the build on the run page;
+  - nothing ticked on step 1;
+  - the cards;
+  - the sidebar links and run ID;
+  - the sidebar Pipeline run, which never builds;
+  - a refused build.
+- `test_ui_11_seller_upload.py` covers:
+  - the links on step 1;
+  - a refused upload;
+  - Start with no file;
+  - a real upload through the run page;
+  - the results after an upload.
+
+In WSL, `pytest -q tests/demo` gives 99 passed, `pytest -q -m "not local_data"` gives 923 passed and 1 xfailed (the Pakistan file, which waits for D1.2), and `ruff format --check .`, `ruff check .` and `lint-imports` (4 kept, 0 broken) pass.
+
+This layout can still change by the frontend lock, Friday 11 December 2026, 18:00 (SC-1). A change that keeps to the rules above is a layout change and needs no new decision; a change that would show a value that is not a report field, a fit, a forecast or a segment, or take a file on the synthetic steps, needs a decision initialled by all three first.

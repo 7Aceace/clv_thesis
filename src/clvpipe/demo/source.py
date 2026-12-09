@@ -26,6 +26,7 @@ import importlib.util
 import json
 import os
 import sys
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 from types import ModuleType
@@ -223,8 +224,13 @@ def _builder() -> ModuleType:
     return module
 
 
-def build_and_run(seed: int = DEFAULT_BUILD_SEED) -> pipeline.RunOutcome:
+def build_and_run(
+    seed: int = DEFAULT_BUILD_SEED, on_built: Callable[[], None] | None = None
+) -> pipeline.RunOutcome:
     """Build the synthetic export from `seed`, then run Stage 1 of `synthetic` on it.
+
+    `on_built`, when given, is called once the builder has written the export and before the
+    run starts, so the Pipeline run page marks the build step done when it is.
 
     Before anything is written, the export folder may hold only the builder's own `FILES` (two
     workbooks and `fixtures/`); any other file, such as a seller export copied there by hand,
@@ -251,5 +257,7 @@ def build_and_run(seed: int = DEFAULT_BUILD_SEED) -> pipeline.RunOutcome:
                 " write. Empty public/synthetic/raw/ and build again."
             )
     builder.build(seed, raw)
+    if on_built is not None:
+        on_built()
     allow_dirty = os.environ.get(ALLOW_DIRTY_ENV) == "1"
     return pipeline.run(cfg, seed=cfg.seed, allow_dirty=allow_dirty)

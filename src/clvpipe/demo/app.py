@@ -1,36 +1,71 @@
 """The demo viewer page. Start it with `python -m clvpipe.demo`, never with a bare `streamlit run`.
 
-The page follows the two-step flow of Figure 3.8 with its layout and colours: step 1 builds the
-synthetic export in a box where the figure has its drop zone, and "Open my dashboard" stays disabled
-until a succeeded Stage 1 run of `synthetic` exists; step 2 shows that run's report fields, each
-with its field name, the CDNOW gate table when a gate pass exists, and fixed placeholders for every
-model result that does not exist. A banner on both steps says this is a demo viewer, not S4.6, not
-Figure 3.8 and not the real upload. A third page, "Seller results", opened from either step, shows
-the extract the custodian wrote with `python -m clvpipe.demo extract`: the real report of a seller
-dataset and one row per customer, each customer named by a 12-character hash prefix only (SD-117,
-UI-10). The page reads that file only. The page refuses to render unless the server listens on
-127.0.0.1 with usage statistics off. Refusals show their message; any other error shows its class
-name only. All HTML on the page is fixed text; no report value is placed inside HTML.
+Every page has a dark top bar that names the app and labels it "Demo viewer", the page banner, and,
+on the synthetic and upload pages, a step bar (Ingest file, Run pipeline, Results report); system
+fonts only. Step 1, "Ingestion", holds only the build card, a plain card since it takes no file, and
+shows nothing as done; its one button is "Build the synthetic export" (UI-3), with no results
+button. "Build the synthetic export" opens step 2, "Pipeline run", which builds the export and runs
+Stage 1 there: each of six steps is marked running, done or failed when the pipeline logs that it
+ended (`progress`), with no timer and no simulation, and the numbers appear only after the run, read
+from its report; then "Open results report". The results page, "Results report", has a sidebar
+(Ingestion, Pipeline run, links to its cards, the forecast and model results as not built yet, and
+the newest run ID with its field) and shows that run's report fields in cards (key figures, cleaning
+ledger with a fixed legend of the rules, complete months and splits, run), each value in a tile with
+its field name, and a "Later stages" card with the CDNOW gate table when a gate pass exists and
+fixed placeholders for every model result that does not exist. A refused build or upload marks step
+1 failed and shows a red error card with the refusal as the pipeline words it, and no error code. A
+banner strip right under the top bar says this is a demo viewer, not S4.6, not Figure 3.8 and not
+the real upload. A third page, "Seller results", opened from step 1 or the results page only when
+the data folder holds an extract, shows the extract the custodian wrote with `python -m clvpipe.demo
+extract`: the real report of a seller dataset and one row per customer, each customer named by a
+12-character hash prefix only (SD-117, UI-10). The page reads that file only. The page refuses to
+render unless the server listens on 127.0.0.1 with usage statistics off. Refusals show their
+message; any other error shows its class name only. All HTML on the page is fixed text; no report
+value is placed inside HTML.
 
-A fourth page, "Seller upload", takes the raw export of a local dataset and runs Stage 1 on it in
-the demo folder after the custodian guard (SD-118, UI-11); it shows the same report and hashed
-customer table, read from the demo folder's main file through a read-only connection, never a
-raw row. No page opens a sealed file (UI-7).
+A fourth page, "Upload your orders", is step 1 of a custodian start: the same layout with the upload
+card instead of the build card. Its "Start" hands the dataset and the file bytes to the same
+Pipeline run page, which runs the custodian guard, the name and coverage checks and Stage 1 in the
+demo folder (SD-118, UI-11, UI-12) with the same live steps; "Open results report" then shows the
+report cards and the customers by hash prefix, read from the demo folder's main file through a
+read-only connection, never a raw row, under the seller banner and without the gate. A viewer
+started with `CLV_CUSTODIAN=1` opens on this page and shows a small text link to it at the top right
+of step 1; any other start opens on step 1 with no such link, since the guard would refuse every
+upload. Buttons carry no arrows. The main ones are filled in #031e4a and sit at the bottom right of
+their card or page (in the middle of the upload card, where Start with no file chosen says so under
+it and stays on the page). "Back to step 1" is a text link under the page title, greyed on Pipeline
+run while the run goes on; the switches between the ingestions and to Seller results are text links
+at the top right of the title. The sidebar items are text links; the section last jumped to is
+marked, by CSS only. The uploader stays on this page only (UI-3, UI-11). No page opens a sealed file
+(UI-7).
 
-Basis: FX-1 option b; UI-1 to UI-12; SD-117 to SD-119; Figure 3.8 (layout only); 3.3.3.
+Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-12; SD-117 to SD-119;
+Figure 3.8 (layout only); 3.3.3.
 """
 
 from __future__ import annotations
 
+import os
+from collections.abc import Callable
+
 import pandas as pd
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
 from clvpipe.core.errors import ClvError
 from clvpipe.demo import figures, local, source
+from clvpipe.demo.progress import STEPS as PROGRESS_STEPS
+from clvpipe.demo.progress import Progress, listening
 
 APP_NAME = "Customer Intelligence Dashboard"
-STEP_BUILD = "Step 1 of 2 · Build"
-STEP_RESULTS = "Step 2 of 2 · Results"
+APP_PILL = "Demo viewer"
+APP_RIGHT = "Stage 1 pipeline · demo runs only"
+# The three steps of the step bar; a run is one call, so step 2 is shown as done, never live.
+STEPS = ("Ingest file", "Run pipeline", "Results report")
+STEP_BUILD = "Step 1 of 3 · Ingest file"
+STEP_RUN = "Step 2 of 3 · Run pipeline"
+STEP_RESULTS = "Step 3 of 3 · Results report"
+BANNER_LEAD = "**Demo only.** "
 BANNER = (
     "Demo viewer for the 50 percent defense. This is not the Stage 4 dashboard (S4.6), not"
     " Figure 3.8 and not the real upload. Synthetic data only on these two steps: every value"
@@ -44,28 +79,80 @@ FOOTER = (
     " report of a synthetic run and labelled with its field; none is a study result. The"
     " seller pages are separate (UI-10, UI-11)."
 )
-CARDS = (
-    "Press Build to make a synthetic, Shopee-like order export from a seed. Every value is"
-    " made up.",
-    "The export comes as two period files whose dates overlap, as when a seller exports each"
-    " period.",
-    "Stage 1 reads both files together. Lines repeated across the files are counted once"
-    " (rule R3).",
-)
 NOT_BUILT = "Not built yet. No results."
 NO_GATE = "No valid gate pass in this data folder: no CDNOW main file. No results."
 NO_RUN = "No Stage 1 run of synthetic in this data folder yet. Press the build button."
-OPEN_LABEL = "Open my dashboard →"
+OPEN_LABEL = "Start"
+OPEN_REPORT = "Open results report"
+BUILD_TITLE = "Ingestion"
+RUN_PAGE_TITLE = "Pipeline run"
+RUN_CARD_TITLE = "Stage 1 steps"
+RUN_LIVE_TEXT = (
+    "Each step is marked done when the pipeline logs that it ended; nothing is timed or"
+    " simulated. The numbers appear after the run, read from its report."
+)
+RUN_DONE_TEXT = "The steps of the newest succeeded Stage 1 run of synthetic, read from its report."
+# (block of figures.BLOCKS, card title, one line on what the card holds)
+SECTIONS = (
+    (
+        "Counts",
+        "Key figures",
+        "What Stage 1 builds from the rows that are kept: aggregates only, no customer or order"
+        " rows.",
+    ),
+    (
+        "Cleaning",
+        "Cleaning ledger",
+        "Five rules remove rows the models cannot use. Every removed row is counted.",
+    ),
+    (
+        "Data",
+        "Complete months and splits",
+        "What the export covers. The models learn from the calibration months; the holdout"
+        " months stay in the sealed file until the freeze.",
+    ),
+    ("Run", "Run", "The run, commit and configuration these figures come from."),
+)
+RESULTS_TITLE = "Results report"
+RESULTS_SUB = (
+    "synthetic · aggregates of the newest succeeded Stage 1 run only; no customer or order rows"
+    " are shown"
+)
+# What each rule removes, in the words of `stage1/clean.py`; fixed text, not a report value.
+RULE_LEGEND = (
+    '<dl class="cid-legend">'
+    "<dt>R1_unattributed</dt><dd>rows with an empty order ID or an empty username</dd>"
+    "<dt>R2_status</dt><dd>rows whose mapped status is not completed</dd>"
+    "<dt>R3_duplicate</dt><dd>exact duplicate lines; the first copy is kept</dd>"
+    "<dt>R4_non_positive</dt><dd>rows with a quantity or line value at or below 0, then orders"
+    " at 0 or less</dd>"
+    "<dt>R5_outside_months</dt><dd>rows dated outside the complete months</dd></dl>"
+)
+# (anchor, label) of the sidebar's section links, in the order of the cards.
+SIDE_LINKS = (
+    ("figures", "Key figures"),
+    ("ledger", "Cleaning ledger"),
+    ("months", "Complete months and splits"),
+    ("run", "Run"),
+    ("later", "CDNOW gate"),
+)
+LATER_TEXT = "Stage 2 and later. Only the CDNOW gate table is shown in this viewer (UI-6)."
+LATER_TILES = (
+    ("Forecast", "Forecasts are not shown in this viewer."),
+    ("Model results", "Fitted parameters and segments are not shown in this viewer."),
+)
 STEP_SELLER = "Seller results"
-SELLER_LABEL = "Seller results →"
+SELLER_LABEL = "Seller results"
+BACK_LABEL = "Back to step 1"
+# The custodian start of UI-11; the guard refuses every upload without it.
+CUSTODIAN_ENV = "CLV_CUSTODIAN"
 SELLER_BANNER = (
     "Seller results for the 50 percent defense (SD-117). These are real figures of a seller"
     " dataset, shown to the panel under its NDA and with the sellers' agreement. Each customer"
     " appears only as the first 12 characters of a keyed hash: the extract holds no name,"
     " username, phone, address, order ID or province, and the holdout stays sealed."
 )
-STEP_UPLOAD = "Seller upload"
-UPLOAD_LABEL = "Upload a seller export →"
+UPLOAD_LABEL = "Upload a seller export"
 UPLOAD_BANNER = (
     "Seller upload for the 50 percent defense (SD-118). The raw Seller Centre export of a local"
     " dataset goes into this demo folder on a custodian laptop only (each member's laptop,"
@@ -76,8 +163,43 @@ UPLOAD_BANNER = (
     " Shopee export after another with no missing day (UI-12). Stop the viewer (Ctrl+C in its"
     " terminal) when the demo ends; until then the guard stays open."
 )
+UPLOAD_TITLE = "Upload your orders"
 UPLOAD_WAIT = (
-    "Running Stage 1 on the upload. Type the dataset ID at the guard in the custodian terminal."
+    "The first step waits at the custodian guard: type the dataset ID in the terminal that started"
+    " the viewer. Nothing is written before the guard and the file names pass."
+)
+# The first step of an upload run: (label, what it did, said after a succeeded run).
+UPLOAD_FIRST = (
+    "Check the guard and the file names, write the upload",
+    "the export files are written owner-only to the demo folder's raw folder",
+)
+UPLOAD_FAILED_TITLE = "The upload did not run"
+UPLOAD_FAILED = (
+    "Nothing is shown from it. Go back to step 1, choose other files and press Start again. In"
+    " front of the panel, show the recorded report instead; nothing is debugged live (UI-11)."
+)
+UPLOAD_RESULTS_SUB = (
+    "Seller upload · the report and each customer by a 12-character hash prefix only; no raw"
+    " row is shown"
+)
+NO_UPLOAD = "No upload run in this session yet. Go back to step 1 and upload the exports."
+CUSTOMERS_TEXT = (
+    "One row per calibration customer, named by the first 12 characters of a keyed hash, in"
+    " hash-prefix order (UI-10)."
+)
+SYNTHETIC_LABEL = "Use the synthetic export"
+NO_FILE = "Choose at least one Seller Centre export file, then press Start."
+UPLOAD_SIDE_LINKS = (
+    ("figures", "Key figures"),
+    ("ledger", "Cleaning ledger"),
+    ("months", "Complete months and splits"),
+    ("run", "Run"),
+    ("customers", "Customers"),
+)
+BUILD_FAILED_TITLE = "The build did not run"
+BUILD_FAILED_HINT = (
+    "Nothing is shown from it: the page shows only the newest succeeded Stage 1 run of"
+    " synthetic (UI-5). Press the build button again once the cause above is fixed."
 )
 NO_EXTRACT = (
     "No seller extract in this data folder. The custodian writes one with python -m clvpipe.demo"
@@ -92,40 +214,192 @@ CUSTOMER_HEADINGS = {
     "m_x_amt": "average repeat spend (m_x)",
 }
 
-NAVY = "#233982"
-INK = "#111827"
+INK = "#0f172a"
+BLUE = "#1d4ed8"
+# The colour of every filled button and the current sidebar item.
+BUTTON = "#031e4a"
+BUTTON_HOVER = "#0a2f6b"
+MUTED = "#475569"
+LINE = "#dbe2ea"
+PAGE = "#eef2f7"
+# System fonts only: the viewer makes no call outside the laptop (UI-9; 3.3.3).
+FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+# A sidebar section link is marked while the page is scrolled to its card by that link: the
+# browser marks the card's anchor as the URL target, and CSS alone marks the link (no script).
+ACTIVE = "\n".join(
+    f'.stApp:has(#cid-{a}:target) .cid-side-links a[href="#cid-{a}"] {{background: #e0e9fb;'
+    f" color: {BUTTON}; font-weight: 600;}}"
+    for a in dict(SIDE_LINKS + UPLOAD_SIDE_LINKS)
+)
 STYLE = f"""
 <style>
 header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
-.stApp {{background: #f3f5fa;}}
-.block-container {{padding-top: 4.6rem; max-width: 900px;}}
-.cid-topbar {{position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 999990;
-  background: {INK}; color: #fff; display: flex; align-items: center;
-  justify-content: space-between; padding: 0 24px; font-size: 15px; font-weight: 700;}}
-.cid-topbar span.cid-step {{font-weight: 400; font-size: 14px;}}
-.cid-title {{font-size: 2.1rem; font-weight: 800; color: {INK}; margin: 4px 0 18px 0;}}
-.cid-cards {{display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-  margin-bottom: 20px;}}
-.cid-card {{background: #fff; border: 1px solid #e3e8f0; border-radius: 8px; padding: 16px;
-  display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: #1f2937;}}
-.cid-num {{flex: 0 0 26px; height: 26px; border-radius: 50%; background: {NAVY}; color: #fff;
-  font-weight: 700; font-size: 13px; display: flex; align-items: center;
-  justify-content: center;}}
-.st-key-build_box {{border: 2px dashed #b4bfd2; border-radius: 10px; background: #fff;
-  padding: 26px 24px 18px 24px;}}
+.stApp {{background: {PAGE}; color: {INK}; font-family: {FONT};}}
+.block-container {{padding-top: 64px; max-width: 1200px; padding-left: 32px;
+  padding-right: 32px;}}
+[data-testid="stMain"] {{overflow-x: hidden;}}
+[data-testid="stElementContainer"]:has(.cid-topbar) {{position: absolute;}}
+.cid-topbar {{position: fixed; top: 0; left: 0; right: 0; min-height: 64px; z-index: 1000000;
+  background: {INK}; color: #fff; display: flex; align-items: center; gap: 16px;
+  justify-content: space-between; padding: 0 32px; font-family: {FONT};}}
+.cid-brand {{display: flex; align-items: center; gap: 12px;}}
+.cid-name {{font-weight: 600; font-size: 17px;}}
+.cid-pill {{font-size: 12px; padding: 3px 8px; border: 1px solid #334155; border-radius: 999px;
+  color: #cbd5e1;}}
+.cid-right {{font-size: 13px; color: #cbd5e1;}}
+.st-key-banner {{width: 100vw !important; max-width: 100vw; margin: 0 0 6px calc(50% - 50vw);}}
+.stApp:has(section[data-testid="stSidebar"]) .st-key-banner {{width: calc(100vw - 260px) !important;
+  margin-left: calc(50% - 50vw + 130px);}}
+.st-key-banner [data-testid="stAlertContainer"] {{background: #fffbeb; color: #78350f; border: 0;
+  border-bottom: 1px solid #fcd34d; border-radius: 0; padding: 10px 32px;}}
+.st-key-banner [data-testid="stAlertContainer"] * {{color: #78350f;}}
+.cid-steps {{background: #fff; border: 1px solid {LINE}; border-radius: 12px;
+  padding: 16px 24px; margin: 2px 0 18px 0;}}
+.cid-steps ol {{list-style: none; margin: 0; padding: 0; display: flex; align-items: center;
+  gap: 16px; flex-wrap: wrap;}}
+.cid-steps li {{display: flex; align-items: center; gap: 10px; margin: 0; color: {MUTED};}}
+.cid-steps li.cid-bar {{flex: 1 1 60px; height: 2px; background: {LINE};}}
+.cid-steps li.cid-bar.cid-on {{background: {BLUE};}}
+.cid-dot {{width: 30px; height: 30px; border-radius: 999px; display: flex; align-items: center;
+  justify-content: center; font-weight: 600; font-size: 14px; box-sizing: border-box;
+  background: #fff; border: 2px solid #94a3b8; color: {MUTED};}}
+.cid-current .cid-dot {{background: {BLUE}; border-color: {BLUE}; color: #fff;}}
+.cid-current {{color: {INK} !important; font-weight: 600;}}
+.cid-done .cid-dot {{background: #dbeafe; border-color: #dbeafe; color: {BLUE};}}
+.cid-done {{color: {INK} !important;}}
+.cid-failed .cid-dot {{background: #fee2e2; border-color: #b91c1c; color: #b91c1c;}}
+.cid-failed {{color: #991b1b !important; font-weight: 600;}}
+.cid-kicker {{margin: 0 0 4px 0; font-size: 13px; color: {MUTED};}}
+.cid-title {{font-size: 28px; font-weight: 700; color: {INK}; margin: 0 0 18px 0;
+  line-height: 1.25;}}
+.st-key-build_box, .st-key-run_steps {{background: #fff; border: 1px solid {LINE};
+  border-radius: 12px; padding: 22px;}}
+.st-key-upload_box {{border: 1px solid #e3e8f0; border-radius: 8px;
+  background: #fff; padding: 26px 24px 18px 24px;}}
+.st-key-upload_box [data-testid="stFileUploaderDropzone"] {{background: #f3f5fa;
+  border: 2px dashed #b4bfd2; border-radius: 8px;}}
+.st-key-upload_box [data-testid="stFileUploaderDropzone"] button {{background: {BUTTON};
+  border: 1px solid {BUTTON}; color: #fff; font-weight: 600; border-radius: 8px;}}
+.cid-h2 {{font-size: 17px; font-weight: 600; color: {INK}; margin: 0 0 4px 0;}}
+.cid-build {{display: flex; gap: 14px; align-items: center; background: #f8fafc;
+  border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;}}
+.cid-build-title {{font-weight: 600; color: {INK};}}
+.cid-build-text {{font-size: 13px; color: {MUTED};}}
+.cid-dot-done {{width: 30px; height: 30px; border-radius: 999px; background: #dbeafe;
+  display: inline-flex; align-items: center; justify-content: center;}}
+.cid-badge {{display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px;
+  border-radius: 999px; background: #dcfce7; color: #166534;}}
+.cid-badge-run {{background: {INK}; color: #fff;}}
+.cid-anchor {{scroll-margin-top: 84px;}}
+section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LINE};
+  width: 260px !important; min-width: 260px !important; max-width: 260px !important;}}
+[data-testid="stSidebarHeader"] {{display: none;}}
+[data-testid="stSidebarUserContent"] {{padding: 84px 16px 24px 16px;}}
+[data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] {{gap: 4px;}}
+[data-testid="stSidebar"] div.stButton > button[kind="tertiary"] {{width: 100%;
+  justify-content: flex-start; padding: 10px 14px; border-radius: 8px; color: {INK};
+  font-weight: 500;}}
+[data-testid="stSidebar"] div.stButton > button[kind="tertiary"] p {{font-size: 15px;
+  line-height: 22px;}}
+[data-testid="stSidebar"] div.stButton > button[kind="tertiary"]:hover {{color: {BUTTON};
+  text-decoration: none; background: #f1f5f9;}}
+.cid-side-current {{background: #e0e9fb; color: {BUTTON}; font-weight: 600; font-size: 15px;
+  line-height: 22px; border-radius: 8px; padding: 10px 14px; margin: 0 0 4px 0;}}
+.cid-side-links, .cid-side-later {{list-style: none; margin: 0; padding: 0 0 0 20px;}}
+.cid-side-links li, .cid-side-later li {{margin: 0; font-size: 14px; line-height: 20px;}}
+.cid-side-later li {{padding: 6px 14px; color: #94a3b8;}}
+.cid-side-links a {{display: block; padding: 6px 14px; border-radius: 8px; color: {MUTED};
+  text-decoration: none;}}
+.cid-side-links a:hover {{color: {BUTTON}; background: #f1f5f9;}}
+.stApp:has(.cid-anchor:target) .cid-side-current {{background: none; color: {INK};
+  font-weight: 500;}}
+{ACTIVE}
+.st-key-side_run {{background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+  padding: 12px 14px; margin-top: 14px; gap: 4px;}}
+.st-key-side_run [data-testid="stMarkdownContainer"] p {{margin: 0;}}
+.st-key-side_run code {{background: none; color: {INK}; padding: 0; font-size: 12px;
+  word-break: break-all; white-space: normal;}}
+.cid-side-label {{font-size: 11px; font-weight: 600; color: {MUTED}; letter-spacing: .06em;
+  text-transform: uppercase;}}
+.cid-badge-fail {{background: #fee2e2; color: #991b1b;}}
+.cid-live {{list-style: none; margin: 4px 0 0 0; padding: 0;}}
+.cid-live li {{display: flex; align-items: center; gap: 12px; padding: 10px 0; margin: 0;
+  border-bottom: 1px solid #e2e8f0;}}
+.cid-live li:last-child {{border-bottom: 0;}}
+.cid-live-label {{flex: 1 1 auto; color: {INK};}}
+.cid-live-waiting .cid-live-label {{color: {MUTED};}}
+.cid-live-done .cid-dot {{background: #dbeafe; border-color: #dbeafe;}}
+.cid-live-running .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
+.cid-live-running .cid-live-label {{font-weight: 600;}}
+.cid-live-failed .cid-dot {{background: #fee2e2; border-color: #b91c1c; color: #b91c1c;}}
+.cid-section-text {{font-size: 14px; color: #374151; margin: -6px 0 10px 0;}}
 .cid-drop {{text-align: center; color: {INK};}}
 .cid-drop .cid-drop-title {{font-size: 17px; font-weight: 700; margin: 8px 0 6px 0;}}
 .cid-drop .cid-drop-text {{font-size: 14px; color: #374151;}}
 .st-key-block_Data, .st-key-block_Cleaning, .st-key-block_Counts, .st-key-block_Run,
-.st-key-tables, .st-key-models, .st-key-customers {{background: #fff; border: 1px solid #e3e8f0;
-  border-radius: 8px; padding: 14px;}}
-div.stButton > button[kind="primary"] {{background: {NAVY}; border: 1px solid {NAVY};
-  color: #fff; font-weight: 700; border-radius: 6px; padding: 0.55rem 1.3rem;}}
-div.stButton > button[kind="primary"]:hover {{background: #1b2d68; border-color: #1b2d68;
-  color: #fff;}}
-div.stButton > button[kind="primary"]:disabled {{background: #a7b1cc; border-color: #a7b1cc;
-  color: #f3f5fa;}}
-[data-testid="stMetricValue"] {{font-size: 1.45rem; color: {INK};}}
+.st-key-models, .st-key-customers {{background: #fff; border: 1px solid {LINE};
+  border-radius: 12px; padding: 22px;}}
+.cid-h3 {{font-size: 15px; font-weight: 600; color: {INK}; margin: 8px 0 6px 0;}}
+.cid-sub {{margin: -10px 0 6px 0; font-size: 14px; color: {MUTED};}}
+[class*="st-key-tile_"] {{background: #f1f5f9; border-radius: 8px; padding: 10px 12px;
+  gap: 2px;}}
+[class*="st-key-tile_"] [data-testid="stMetricLabel"] p {{font-size: 12px; color: {MUTED};}}
+[class*="st-key-tile_"] [data-testid="stMetricValue"] {{font-size: 20px; font-weight: 700;}}
+[class*="st-key-tile_"] [data-testid="stCaptionContainer"] p {{font-size: 11.5px;
+  font-family: ui-monospace, Consolas, monospace; color: #64748b;}}
+[data-testid="stTable"] table {{width: 100%; border-collapse: separate; border-spacing: 0;
+  border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; font-size: 14px;
+  background: #fff;}}
+[data-testid="stTable"] th, [data-testid="stTable"] td {{padding: 11px 12px; border: 0;
+  border-bottom: 1px solid #e2e8f0; text-align: left; color: {INK};}}
+[data-testid="stTable"] thead th {{background: #f1f5f9; color: #334155; font-size: 12px;
+  font-weight: 600;}}
+[data-testid="stTable"] tbody tr:last-child td, [data-testid="stTable"] tbody tr:last-child th
+  {{border-bottom: 0;}}
+.cid-legend {{display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px;
+  margin: 4px 0 8px 0; font-size: 13px; color: {MUTED};}}
+.cid-legend dt {{font-family: ui-monospace, Consolas, monospace; color: {INK};}}
+.cid-legend dd {{margin: 0;}}
+.cid-later {{border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;
+  background: #f8fafc;}}
+.cid-later-head {{display: flex; align-items: center; justify-content: space-between;
+  gap: 10px;}}
+.cid-later p {{margin: 6px 0 0 0; font-size: 14px; color: {MUTED};}}
+.cid-badge-grey {{background: #e2e8f0; color: #334155;}}
+.st-key-build_error, .st-key-upload_error_card {{background: #fff; border: 2px solid #b91c1c;
+  border-radius: 12px; padding: 22px; margin-bottom: 8px;}}
+.st-key-build_error p, .st-key-upload_error_card p {{color: #334155; font-size: 14px;
+  line-height: 1.5;}}
+.cid-err-head {{display: flex; gap: 14px; align-items: center;}}
+.cid-err-icon {{flex: none; width: 40px; height: 40px; border-radius: 999px;
+  background: #fee2e2; display: flex; align-items: center; justify-content: center;}}
+.cid-err-title {{font-size: 19px; font-weight: 600; color: #7f1d1d;}}
+.cid-err-hint {{font-size: 13px; color: {MUTED};}}
+div.stButton > button {{min-height: 46px; border-radius: 8px; font-size: 15px;}}
+div.stButton > button[kind="primary"] {{background: {BUTTON}; border: 1px solid {BUTTON};
+  color: #fff; font-weight: 600; padding: 0 22px;}}
+div.stButton > button[kind="primary"]:hover {{background: {BUTTON_HOVER};
+  border-color: {BUTTON_HOVER}; color: #fff;}}
+div.stButton > button[kind="secondary"] {{background: #fff; border: 1px solid #cbd5e1;
+  color: {INK}; padding: 0 18px;}}
+div.stButton > button[kind="secondary"]:hover {{border-color: {INK}; color: {INK};
+  background: #f1f5f9;}}
+div.stButton > button[kind="tertiary"] {{min-height: 0; padding: 4px 0; background: none;
+  border: 0; color: {BUTTON}; font-size: 14px; font-weight: 600;}}
+div.stButton > button[kind="tertiary"]:hover {{color: {BUTTON_HOVER};
+  text-decoration: underline;}}
+.st-key-switch {{align-items: flex-end;}}
+div.stButton > button[kind="tertiary"]:disabled,
+div.stButton > button[kind="tertiary"]:disabled:hover {{background: none; border: 0;
+  color: #94a3b8; text-decoration: none; cursor: not-allowed;}}
+.cid-field-error {{color: #b91c1c; font-size: 14px; text-align: center; margin-top: -4px;}}
+.st-key-upload_box [data-testid="stFileUploaderDropzone"] {{flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px; text-align: center;}}
+.st-key-upload_box [data-testid="stFileUploaderDropzoneInstructions"] {{margin: 0;
+  justify-content: center; text-align: center;}}
+div.stButton > button:disabled, div.stButton > button:disabled:hover {{background: #e2e8f0;
+  border-color: #e2e8f0; color: #94a3b8;}}
+[data-testid="stMetricValue"] {{font-size: 20px; font-weight: 700; color: {INK};}}
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] * {{
   white-space: normal !important; overflow: visible !important;
   text-overflow: clip !important; overflow-wrap: anywhere !important;
@@ -138,11 +412,26 @@ div.stButton > button[kind="primary"]:disabled {{background: #a7b1cc; border-col
 </style>
 """
 ICON = (
-    '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="' + NAVY + '"'
+    '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="' + BLUE + '"'
     ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
     '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1'
     ' 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/>'
     '<path d="M12 22V12"/></svg>'
+)
+LOGO = (
+    '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#93c5fd"'
+    ' stroke-width="2" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1"/>'
+    '<rect x="11.5" y="9" width="5" height="15" rx="1"/>'
+    '<rect x="20" y="4" width="5" height="20" rx="1"/></svg>'
+)
+ALERT = (
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b91c1c"'
+    ' stroke-width="2.4" stroke-linecap="round" aria-hidden="true">'
+    '<path d="M12 7v6M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>'
+)
+TICK = (
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + BLUE + '"'
+    ' stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
 )
 
 
@@ -158,50 +447,348 @@ def _refusal(exc: Exception) -> str:
     return f"The step stopped with {type(exc).__name__}. See the terminal."
 
 
-def _chrome(step: str, title: str, banner: str = BANNER) -> None:
-    st.markdown(STYLE, unsafe_allow_html=True)
+def _chrome(banner: str = BANNER, lead: str = BANNER_LEAD) -> DeltaGenerator:
+    """Draw the top bar and the banner, and return an empty slot for the step bar and title.
+
+    The top bar names the app and labels it a demo viewer (UI-1). The banner leads with
+    "Demo only." on the synthetic steps only: the seller pages show real seller data, so their
+    banners carry no such lead (UI-8, UI-10, UI-11). The slot is filled by `_head` once the page
+    knows whether its run succeeded or failed. All HTML here is fixed text.
+
+    Basis: UI-1; UI-8; UI-9 (system fonts, no outside call).
+    """
     st.markdown(
-        f'<div class="cid-topbar"><span>{APP_NAME}</span>'
-        f'<span class="cid-step">{step}</span></div>'
-        f'<div class="cid-title">{title}</div>',
+        f'{STYLE}<div class="cid-topbar"><div class="cid-brand">{LOGO}'
+        f'<span class="cid-name">{APP_NAME}</span><span class="cid-pill">{APP_PILL}</span></div>'
+        f'<span class="cid-right">{APP_RIGHT}</span></div>',
         unsafe_allow_html=True,
     )
-    st.warning(banner)
+    with st.container(key="banner"):
+        st.warning(lead + banner)
+    return st.empty()
 
 
-def _cards() -> None:
-    cards = "".join(
-        f'<div class="cid-card"><div class="cid-num">{n}</div><div>{text}</div></div>'
-        for n, text in enumerate(CARDS, start=1)
+def _head(
+    slot: DeltaGenerator,
+    step: str,
+    title: str,
+    states: tuple[str, str, str] | None,
+    *,
+    links: Callable[[], None] | None = None,
+    below: Callable[[], None] | None = None,
+) -> None:
+    """Fill the slot of `_chrome`: the step bar when `states` is given, then the page title.
+
+    `links` draws the small text links at the top right of the title (the other ingestion and
+    Seller results); `below` draws what sits right under the title ("Back to step 1").
+
+    Each of STEPS is "current", "done", "todo" or "failed". Step 2 is never shown as running:
+    `stage1.pipeline.run` is one call with no progress, so the bar shows it done only after the
+    run, from its report (3.3.5). The Seller results page passes no states: it is outside the
+    flow. All HTML here is fixed text.
+
+    Basis: UI-5; UI-11.
+    """
+    with slot.container():
+        if states is not None:
+            _steps(states)
+        heading = f'<p class="cid-kicker">{step}</p><div class="cid-title">{title}</div>'
+        if links is None:
+            st.markdown(heading, unsafe_allow_html=True)
+        else:
+            left, right = st.columns([3, 1.2], vertical_alignment="center")
+            left.markdown(heading, unsafe_allow_html=True)
+            with right, st.container(key="switch"):
+                links()
+        if below is not None:
+            below()
+
+
+def _steps(states: tuple[str, str, str]) -> None:
+    items: list[str] = []
+    for i, (label, state) in enumerate(zip(STEPS, states, strict=True)):
+        if i:
+            on = " cid-on" if state in ("done", "current") else ""
+            items.append(f'<li class="cid-bar{on}" aria-hidden="true"></li>')
+        mark = {"done": TICK, "failed": "!"}.get(state, str(i + 1))
+        text = f"{label} · failed" if state == "failed" else label
+        current = ' aria-current="step"' if state in ("current", "failed") else ""
+        items.append(
+            f'<li class="cid-{state}"{current}><span class="cid-dot">{mark}</span>'
+            f"<span>{text}</span></li>"
+        )
+    st.markdown(
+        f'<nav class="cid-steps" aria-label="Pipeline steps"><ol>{"".join(items)}</ol></nav>',
+        unsafe_allow_html=True,
     )
-    st.markdown(f'<div class="cid-cards">{cards}</div>', unsafe_allow_html=True)
 
 
 def _build_box() -> None:
+    """The build card of step 1: the seed and its one button, "Build the synthetic export".
+
+    The card takes no file and runs nothing itself: the build button opens the Pipeline run page,
+    which builds the export and runs Stage 1 there (UI-3). The results open from that page only,
+    after the run, so step 1 offers no results button. Nothing on this page is shown as done.
+
+    Basis: UI-3; UI-5; UI-8.
+    """
     with st.container(key="build_box"):
         st.markdown(
-            f'<div class="cid-drop">{ICON}'
-            '<div class="cid-drop-title">Build the synthetic export</div>'
-            '<div class="cid-drop-text">Made-up Shopee-like orders from a seed, written to the'
-            " demo's own data folder. This box takes no file; a real export goes only through"
-            " the Seller upload page, on a custodian laptop (UI-11).</div></div>",
+            f'<div class="cid-build">{ICON}<div><div class="cid-build-title">Build the synthetic'
+            ' export</div><div class="cid-build-text">Made-up Shopee-like orders from a seed,'
+            " written to the demo's own data folder. This card takes no file; a real export"
+            " goes only through the Seller upload page, on a custodian laptop (UI-11).</div>"
+            "</div></div>",
             unsafe_allow_html=True,
         )
-        _left, middle, _right = st.columns([1, 1.4, 1])
-        with middle:
+        seed_col, _gap, build_col = st.columns([1.1, 2.3, 1.5], vertical_alignment="bottom")
+        with seed_col:
             seed = st.number_input(
                 "Builder seed", min_value=0, value=source.DEFAULT_BUILD_SEED, step=1, key="seed"
             )
-            clicked = st.button(
+        with build_col:
+            if st.button(
                 "Build the synthetic export", key="build", type="primary", use_container_width=True
+            ):
+                st.session_state["pending"] = {"kind": "synthetic", "seed": int(seed)}
+                st.session_state["mode"] = "synthetic"
+                st.session_state["step"] = 5
+                st.rerun()
+
+
+def _mode() -> str:
+    """ "synthetic" or "upload": which ingestion the run and results pages belong to."""
+    return st.session_state.get("mode", "synthetic")
+
+
+def _ingest_step() -> int:
+    """The page of step 1 for the current mode: the build card or the upload card."""
+    return 4 if _mode() == "upload" else 1
+
+
+def _page_banner() -> tuple[str, str]:
+    """The banner and its lead: "Demo only." on the synthetic pages only (UI-8, UI-11)."""
+    return (UPLOAD_BANNER, "") if _mode() == "upload" else (BANNER, BANNER_LEAD)
+
+
+def _step_labels() -> list[str]:
+    """The six step labels; the first is the build or the upload, the rest are Stage 1's."""
+    first = UPLOAD_FIRST[0] if _mode() == "upload" else PROGRESS_STEPS[0][1]
+    return [first] + [label for _key, label in PROGRESS_STEPS[1:]]
+
+
+def _mode_view() -> tuple[dict[str, object] | None, dict[str, object] | None]:
+    """The report to show and, for an upload, its seller view with the hashed customers.
+
+    The synthetic mode reads the newest succeeded run of `synthetic` (UI-5); the upload mode
+    reads the newest upload run of the dataset uploaded in this session, read-only (UI-11).
+    """
+    if _mode() != "upload":
+        return _newest_report(), None
+    shown = st.session_state.get("uploaded")
+    if not shown:
+        return None, None
+    try:
+        view = local.seller_view(shown)
+    except Exception as exc:  # noqa: BLE001
+        st.error(_refusal(exc))
+        return None, None
+    return view["report"], view
+
+
+def _live_steps(progress: Progress) -> str:
+    """The six steps as fixed HTML, each with its state; no number goes into it (UI-5)."""
+    badge = {
+        "done": ("cid-badge", "Done"),
+        "running": ("cid-badge cid-badge-run", "Running"),
+        "waiting": ("cid-badge cid-badge-grey", "Waiting"),
+        "failed": ("cid-badge cid-badge-fail", "Failed"),
+    }
+    items: list[str] = []
+    for i, (label, state) in enumerate(zip(_step_labels(), progress.states(), strict=True)):
+        mark = {"done": TICK, "failed": "!"}.get(state, str(i + 1))
+        css, word = badge[state]
+        items.append(
+            f'<li class="cid-live-{state}"><span class="cid-dot">{mark}</span>'
+            f'<span class="cid-live-label">{label}</span><span class="{css}">{word}</span></li>'
+        )
+    return f'<ol class="cid-live">{"".join(items)}</ol>'
+
+
+def _done_steps(report: dict[str, object]) -> None:
+    """The six steps after a succeeded run, each with its value from the report and its field.
+
+    Two steps have no report value and say so in words: the build or upload writes the export,
+    and the post-run checks all passed, since a run whose check fails is never marked succeeded.
+
+    Basis: UI-5; T1.26; `stage1/pipeline.py` (`run`).
+    """
+    ledger = report.get("cleaning_ledger")
+    last = ledger[-1] if isinstance(ledger, list) and ledger else {}
+    kept = figures.shown(last.get("rows_out")) if isinstance(last, dict) else figures.MISSING
+    first = UPLOAD_FIRST[1] if _mode() == "upload" else "the made-up export is written"
+    values = {
+        "build": (None, first, None),
+        "read": (figures.shown(figures.value_at(report, "raw_rows")), "rows read", "raw_rows"),
+        "clean": (kept, "rows kept after R1 to R5", "cleaning_ledger[].rows_out"),
+        "splits": (
+            figures.shown(figures.value_at(report, "dataset.L")),
+            "complete months",
+            "dataset.L",
+        ),
+        "report": (figures.shown(figures.value_at(report, "run.run_id")), "run", "run.run_id"),
+        "checks": (None, "every post-run check passed; the run is marked succeeded", None),
+    }
+    for (key, _label), label in zip(PROGRESS_STEPS, _step_labels(), strict=True):
+        value, what, field = values[key]
+        tick, middle, badge = st.columns([0.07, 0.75, 0.18], vertical_alignment="center")
+        with tick:
+            st.markdown(f'<span class="cid-dot cid-dot-done">{TICK}</span>', unsafe_allow_html=True)
+        with middle:
+            st.markdown(
+                f"**{label}** · {what}" if value is None else f"**{label}** · {value} {what}"
             )
-        if clicked:
-            try:
-                with st.spinner("Building the export and running Stage 1 of synthetic"):
-                    outcome = source.build_and_run(int(seed))
-                st.success(f"Stage 1 run {outcome.run_id} of synthetic {outcome.status}.")
-            except Exception as exc:  # noqa: BLE001
-                st.error(_refusal(exc))
+            if field is not None:
+                st.caption(f"source: {field}")
+        with badge:
+            st.markdown('<span class="cid-badge">Done</span>', unsafe_allow_html=True)
+
+
+def _back_run() -> None:
+    """ "Back to step 1" under the title of the Pipeline run page, once no run is going on."""
+    if st.button(BACK_LABEL, key="back_run", type="tertiary"):
+        st.session_state["step"] = _ingest_step()
+        st.rerun()
+
+
+def _back_wait() -> None:
+    """The same link, greyed and not clickable while the run goes on: a click would stop it."""
+    st.button(BACK_LABEL, key="back_wait", type="tertiary", disabled=True)
+
+
+def _run_actions(*, can_open: bool) -> None:
+    """The bottom-right button of the Pipeline run page: "Open results report" after a run."""
+    if not can_open:
+        return
+    _gap, action = st.columns([3, 1.3])
+    with action:
+        if st.button(OPEN_REPORT, key="open_results", type="primary", use_container_width=True):
+            st.session_state["step"] = 2
+            st.rerun()
+
+
+def _step_run() -> None:
+    """Step 2, Pipeline run: build or take the upload, run Stage 1, tick each step as it ends.
+
+    Step 1 leaves its pending work in the session: the seed of a synthetic build, or the dataset
+    and the file bytes of an upload. This page takes it once, so a rerun never runs again. Each
+    step is marked done when the pipeline logs that it ended (`progress`); the numbers appear
+    only after the run, read from its report. An upload waits at the custodian guard in the
+    terminal during its first step (UI-11). A refusal marks the running step failed and shows
+    the red card; a refusal before the export was written marks step 1, "Ingest file", failed.
+    Opened without pending work, the page shows the steps of the newest succeeded run of the
+    mode, or says there is none.
+
+    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; 3.3.5.
+    """
+    banner, lead = _page_banner()
+    slot = _chrome(banner, lead=lead)
+    pending = st.session_state.pop("pending", None)
+    if pending is None:
+        report, _view = _mode_view()
+        _head(
+            slot,
+            STEP_RUN,
+            RUN_PAGE_TITLE,
+            ("done", "done" if report else "current", "todo"),
+            below=_back_run,
+        )
+        if report is None:
+            st.info(NO_RUN)
+        else:
+            with st.container(key="run_steps"):
+                _card_title(RUN_CARD_TITLE, RUN_DONE_TEXT)
+                _done_steps(report)
+        _run_actions(can_open=report is not None)
+        _footer()
+        return
+    _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), below=_back_wait)
+    upload = pending["kind"] == "upload"
+    if upload:
+        st.info(UPLOAD_WAIT)
+    progress = Progress()
+    with st.container(key="run_steps"):
+        _card_title(RUN_CARD_TITLE, RUN_LIVE_TEXT)
+        live = st.empty()
+
+    def show() -> None:
+        live.markdown(_live_steps(progress), unsafe_allow_html=True)
+
+    def first_done() -> None:
+        progress.finish(0)
+        show()
+
+    show()
+    try:
+        with listening(progress, show):
+            if upload:
+                st.session_state.pop("uploaded", None)
+                outcome = local.ingest_upload(
+                    pending["dataset"], pending["files"], on_written=first_done
+                )
+                st.session_state["uploaded"] = pending["dataset"]
+            else:
+                outcome = source.build_and_run(pending["seed"], on_built=first_done)
+    except Exception as exc:  # noqa: BLE001
+        progress.failed = True
+        show()
+        # Before the export was written the ingestion itself failed, as in the mock-up.
+        states = ("failed", "todo", "todo") if progress.done == 0 else ("done", "failed", "todo")
+        _head(slot, STEP_RUN, RUN_PAGE_TITLE, states, below=_back_run)
+        if upload:
+            _error_card("upload_error_card", UPLOAD_FAILED_TITLE, _refusal(exc), UPLOAD_FAILED)
+        else:
+            _error_card("build_error", BUILD_FAILED_TITLE, _refusal(exc), BUILD_FAILED_HINT)
+        _run_actions(can_open=False)
+        _footer()
+        return
+    name = pending["dataset"] if upload else source.DATASET_ID
+    st.success(f"Stage 1 run {outcome.run_id} of {name} {outcome.status}.")
+    report, _view = _mode_view()
+    if report is not None:
+        with live.container():
+            _done_steps(report)
+    _head(
+        slot,
+        STEP_RUN,
+        RUN_PAGE_TITLE,
+        ("done", "done", "todo"),
+        below=_back_run,
+    )
+    _run_actions(can_open=report is not None)
+    _footer()
+
+
+def _error_card(key: str, title: str, message: str, hint: str) -> DeltaGenerator:
+    """The red card of a refused build or upload, after the error state of the mock-up.
+
+    The title and the hint are fixed text in HTML; the refusal message, which is not fixed,
+    goes through `st.markdown` without HTML. No error code is shown: the pipeline has none.
+    The message is the refusal as the pipeline words it; for a local dataset that names dates
+    only, never a file (SD-110, UI-12). Returns the card, so a page can add its buttons.
+
+    Basis: UI-5; UI-11; UI-12; SD-110.
+    """
+    card = st.container(key=key)
+    with card:
+        st.markdown(
+            f'<div class="cid-err-head"><span class="cid-err-icon">{ALERT}</span>'
+            f'<span class="cid-err-title">{title}</span></div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(message)
+        st.markdown(f'<div class="cid-err-hint">{hint}</div>', unsafe_allow_html=True)
+    return card
 
 
 def _newest_report() -> dict[str, object] | None:
@@ -217,81 +804,139 @@ def _footer() -> None:
 
 
 def _step_build() -> None:
-    _chrome(STEP_BUILD, "Build your demo orders")
-    _cards()
+    """Step 1, Ingestion: the build card only; step 1 is current and nothing is shown as done.
+
+    Basis: UI-3; UI-5; UI-8.
+    """
+
+    def links() -> None:
+        _upload_button()
+        _seller_button("seller_from_build")
+
+    _head(_chrome(), STEP_BUILD, BUILD_TITLE, ("current", "todo", "todo"), links=links)
     _build_box()
-    report = _newest_report()
-    _hint, right = st.columns([2.6, 1])
-    with _hint:
-        if report is None:
-            st.caption(NO_RUN)
-    with right:
-        if st.button(
-            OPEN_LABEL,
-            key="open",
-            type="primary",
-            disabled=report is None,
-            use_container_width=True,
-        ):
-            st.session_state["step"] = 2
-            st.rerun()
-    _seller_button("seller_from_build")
-    _upload_button()
     _footer()
 
 
+def _is_custodian() -> bool:
+    return os.environ.get(CUSTODIAN_ENV) == "1"
+
+
+def _has_extract() -> bool:
+    try:
+        return bool(local.extract_names())
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _seller_button(key: str) -> None:
-    """Open the Seller results page; it works without a synthetic run (UI-10)."""
-    _gap, right = st.columns([2.6, 1])
-    with right:
-        if st.button(SELLER_LABEL, key=key, use_container_width=True):
-            st.session_state["step"] = 3
-            st.rerun()
+    """Open the Seller results page, shown only when the folder holds an extract (UI-10).
+
+    No rule asks for the button; without an extract the page could only say there is none.
+    It does not depend on the custodian start: the presenting laptop may show an extract.
+    """
+    if _has_extract() and st.button(SELLER_LABEL, key=key, type="tertiary"):
+        st.session_state["step"] = 3
+        st.rerun()
 
 
 def _upload_button() -> None:
-    """Open the Seller upload page (UI-11)."""
-    _gap, right = st.columns([2.6, 1])
-    with right:
-        if st.button(UPLOAD_LABEL, key="upload_page", use_container_width=True):
-            st.session_state["step"] = 4
-            st.rerun()
+    """Open the Seller upload page, shown only on a custodian start (UI-11).
+
+    On any other start the guard refuses every upload, so the button could only lead there.
+    """
+    if _is_custodian() and st.button(UPLOAD_LABEL, key="upload_page", type="tertiary"):
+        st.session_state["step"] = 4
+        st.rerun()
+
+
+def _section(report: dict[str, object], block: str, title: str, text: str) -> None:
+    """One report card: its title, a line on what it holds, and its figures as grey tiles.
+
+    Each tile holds the value and, under it, its field (UI-5).
+
+    Basis: UI-5; figures.FIGURES.
+    """
+    _card_title(title, text)
+    # The Run block holds long identifiers, so it keeps two columns.
+    inner = st.columns(2 if block == "Run" else 4)
+    for i, (label, value, field) in enumerate(figures.figures(report, block)):
+        with inner[i % len(inner)], st.container(key=f"tile_{block}_{i}"):
+            st.metric(label, value)
+            st.caption(f"source: {field}")
+
+
+def _card_title(title: str, text: str) -> None:
+    """The fixed title and one-line text of a card; no report value goes into this HTML."""
+    st.markdown(
+        f'<div class="cid-h2">{title}</div><div class="cid-section-text">{text}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _sub_title(title: str) -> None:
+    st.markdown(f'<div class="cid-h3">{title}</div>', unsafe_allow_html=True)
+
+
+def _table(frame: pd.DataFrame) -> None:
+    """A static table without the row index and with row lines only; the data is unchanged.
+
+    `st.table` is static, so nobody can re-sort it (UI-10).
+    """
+    st.table(frame, hide_index=True, border="horizontal")
 
 
 def _stage1_panel(report: dict[str, object]) -> None:
+    """The Stage 1 report as cards: key figures, cleaning ledger, months and splits, run.
+
+    Every value is a report field with its path under it; the tables are the report's lists,
+    unchanged. The rule legend under the ledger is fixed text, not a value.
+
+    Basis: UI-5; T1.26; `stage1/report.py`.
+    """
     st.caption("Source: reports/stage1_run.json of the newest succeeded run")
-    for pair in (figures.BLOCKS[:2], figures.BLOCKS[2:]):
-        for column, block in zip(st.columns(2), pair, strict=True):
-            with column, st.container(key=f"block_{block}"):
-                st.subheader(block)
-                # The Run block holds long identifiers, so it keeps one column.
-                inner = st.columns(1 if block == "Run" else 2)
-                for i, (label, text, field) in enumerate(figures.figures(report, block)):
-                    with inner[i % len(inner)]:
-                        st.metric(label, text)
-                        st.caption(f"source: {field}")
-    with st.container(key="tables"):
-        st.subheader("Cleaning ledger")
-        st.table(pd.DataFrame(figures.rows(report.get("cleaning_ledger"), figures.LEDGER_COLUMNS)))
+    titles = {block: (title, text) for block, title, text in SECTIONS}
+    with st.container(key="block_Counts"):
+        _anchor("figures")
+        _section(report, "Counts", *titles["Counts"])
+    with st.container(key="block_Cleaning"):
+        _anchor("ledger")
+        _section(report, "Cleaning", *titles["Cleaning"])
+        _sub_title("Rows removed by each rule")
+        _table(pd.DataFrame(figures.rows(report.get("cleaning_ledger"), figures.LEDGER_COLUMNS)))
         st.caption("source: cleaning_ledger[]")
+        st.markdown(RULE_LEGEND, unsafe_allow_html=True)
         statuses = figures.value_at(report, "extras.status_counts")
         if isinstance(statuses, dict):
-            st.subheader("Order status counts")
-            st.table(pd.DataFrame([{"status": k, "count": str(v)} for k, v in statuses.items()]))
+            _sub_title("Order status counts")
+            _table(pd.DataFrame([{"status": k, "count": str(v)} for k, v in statuses.items()]))
             st.caption("source: extras.status_counts")
-        st.subheader("Splits")
+    with st.container(key="block_Data"):
+        _anchor("months")
+        _section(report, "Data", *titles["Data"])
+        _sub_title("Splits")
         split_rows = figures.rows(report.get("splits"), figures.SPLIT_COLUMNS)
         if split_rows:
-            st.table(pd.DataFrame(split_rows))
+            _table(pd.DataFrame(split_rows))
         else:
             st.write("No split: the tier has no calibration window.")
         st.caption("source: splits[]")
+    with st.container(key="block_Run"):
+        _anchor("run")
+        _section(report, "Run", *titles["Run"])
 
 
 def _model_panel() -> None:
+    """The "Later stages" card: the CDNOW gate table, then the model results not built yet.
+
+    Fits, forecasts and segments are never shown in the viewer, so their tiles say so (UI-6).
+
+    Basis: UI-6; 3.3.5.
+    """
     with st.container(key="models"):
-        st.subheader("Model results")
-        st.markdown("**CDNOW gate**")
+        _anchor("later")
+        _card_title("Later stages", LATER_TEXT)
+        _sub_title("CDNOW gate")
         try:
             gate = source.gate_rows()
         except source.DemoRefused as exc:
@@ -304,24 +949,107 @@ def _model_panel() -> None:
             else:
                 run_id, rows = gate
                 table = [{k: figures.shown(v) for k, v in r.items()} for r in rows]
-                st.table(pd.DataFrame(table))
+                _table(pd.DataFrame(table))
                 st.caption(f"source: gate_check of the pass require_gate accepts, run {run_id}")
-        st.markdown("**Fitted parameters, forecasts, segments**")
-        st.info(NOT_BUILT)
+        for column, (name, text) in zip(st.columns(2), LATER_TILES, strict=True):
+            with column:
+                st.markdown(
+                    f'<div class="cid-later"><div class="cid-later-head"><span class="cid-h3">'
+                    f'{name}</span><span class="cid-badge cid-badge-grey">Not built yet</span>'
+                    f"</div><p>{text} {NOT_BUILT}</p></div>",
+                    unsafe_allow_html=True,
+                )
+
+
+def _anchor(name: str) -> None:
+    """A fixed, empty target the sidebar links jump to; no value goes into it."""
+    st.markdown(f'<div id="cid-{name}" class="cid-anchor"></div>', unsafe_allow_html=True)
+
+
+def _sidebar(report: dict[str, object] | None) -> None:
+    """The sidebar of the results page, after the mock-up's `<aside>`.
+
+    Ingestion and Pipeline run are text buttons; "Pipeline run" opens the steps of the newest
+    succeeded run and never builds. The section links jump to the cards of this page; the one
+    last used is marked, and "Results report" is marked while none is (CSS `:target` only). The
+    mock-up's "Quality gate" is the CDNOW gate, the only gate the viewer shows (UI-6), and its
+    "Last run" box shows the run ID with its field only: "Gate passed" and the clock time are
+    not report fields (UI-5). All HTML here is fixed text; the run ID goes through markdown.
+
+    After an upload the links end with "Customers" instead of the CDNOW gate, since that page
+    shows the hashed customer table and no gate (UI-11).
+
+    Basis: UI-5; UI-6; UI-11.
+    """
+    side_links = UPLOAD_SIDE_LINKS if _mode() == "upload" else SIDE_LINKS
+    with st.sidebar:
+        if st.button(BUILD_TITLE, key="nav_build", type="tertiary"):
+            st.session_state["step"] = _ingest_step()
+            st.rerun()
+        if st.button(RUN_PAGE_TITLE, key="nav_run", type="tertiary"):
+            st.session_state["step"] = 5
+            st.rerun()
+        links = "".join(
+            f'<li><a href="#cid-{anchor}">{label}</a></li>' for anchor, label in side_links
+        )
+        later = "".join(f"<li>{label} · not built yet</li>" for label, _text in LATER_TILES)
+        st.markdown(
+            f'<div class="cid-side-current">{RESULTS_TITLE}</div>'
+            f'<ul class="cid-side-links">{links}</ul>'
+            f'<ul class="cid-side-later">{later}</ul>',
+            unsafe_allow_html=True,
+        )
+        if report is not None:
+            with st.container(key="side_run"):
+                st.markdown(
+                    '<div class="cid-side-label">Newest succeeded run</div>', unsafe_allow_html=True
+                )
+                st.markdown(f"`{figures.shown(figures.value_at(report, 'run.run_id'))}`")
+                st.caption("source: run.run_id")
 
 
 def _step_results() -> None:
-    _chrome(STEP_RESULTS, "Your dashboard (demo)")
-    if st.button("← Back to step 1", key="back"):
-        st.session_state["step"] = 1
-        st.rerun()
-    _seller_button("seller")
-    report = _newest_report()
+    """Step 3, Results report: the sidebar and the report cards of the mode's newest run.
+
+    After a synthetic build: the cards of the newest succeeded run of `synthetic`, then the
+    later stages (UI-5, UI-6). After an upload: the seller banner, the cards of the upload run
+    and the customers by 12-character hash prefix, read-only from the demo folder (UI-11); no
+    raw row and no gate.
+
+    Basis: UI-5; UI-6; UI-8; UI-10; UI-11.
+    """
+    upload = _mode() == "upload"
+    banner, lead = _page_banner()
+
+    def below() -> None:
+        st.markdown(
+            f'<p class="cid-sub">{UPLOAD_RESULTS_SUB if upload else RESULTS_SUB}</p>',
+            unsafe_allow_html=True,
+        )
+        if st.button(BACK_LABEL, key="back", type="tertiary"):
+            st.session_state["step"] = _ingest_step()
+            st.rerun()
+
+    _head(
+        _chrome(banner, lead=lead),
+        STEP_RESULTS,
+        RESULTS_TITLE,
+        ("done", "done", "current"),
+        links=lambda: _seller_button("seller"),
+        below=below,
+    )
+    report, view = _mode_view()
+    _sidebar(report)
     if report is None:
-        st.info(NO_RUN)
+        st.info(NO_UPLOAD if upload else NO_RUN)
     else:
+        if view is not None:
+            st.caption(f"Upload of {view['dataset_id']}, Stage 1 run {view['run_id']}")
         _stage1_panel(report)
-    _model_panel()
+        if view is not None:
+            _customer_table(view)
+    if not upload:
+        _model_panel()
     _footer()
 
 
@@ -336,7 +1064,8 @@ def _customer_table(extract: dict[str, object]) -> None:
     """
     customers = pd.DataFrame(extract["customers"], columns=list(CUSTOMER_HEADINGS))
     with st.container(key="customers"):
-        st.subheader("Customers")
+        _anchor("customers")
+        _card_title("Customers", CUSTOMERS_TEXT)
         counts = customers["split_id"].value_counts().sort_index()
         if counts.empty:
             st.info("The extract holds no customer.")
@@ -351,7 +1080,7 @@ def _customer_table(extract: dict[str, object]) -> None:
             .reset_index(drop=True)
             .rename(columns=CUSTOMER_HEADINGS)
         )
-        st.table(shown)
+        _table(shown)
         st.caption(
             f"source: customer_calib of run {extract['run_id']}; weeks are 7-day periods;"
             f" spend in {extract['currency']}; rows in hash-prefix order"
@@ -359,8 +1088,8 @@ def _customer_table(extract: dict[str, object]) -> None:
 
 
 def _step_seller() -> None:
-    _chrome(STEP_SELLER, "Seller results", SELLER_BANNER)
-    if st.button("← Back to step 1", key="back_seller"):
+    _head(_chrome(SELLER_BANNER, lead=""), STEP_SELLER, "Seller results", None)
+    if st.button(BACK_LABEL, key="back_seller", type="tertiary"):
         st.session_state["step"] = 1
         st.rerun()
     names = local.extract_names()
@@ -381,38 +1110,78 @@ def _step_seller() -> None:
     _customer_table(extract)
 
 
+def _upload_box() -> tuple[str, list, bool]:
+    """The drop box of the Seller upload page: the dataset, then the one uploader (UI-11).
+
+    The uploader and Start sit in the middle. Start with no file chosen stays on this page and
+    says so under the button; it never opens the Pipeline run page.
+
+    Basis: UI-11; UI-12; SD-118.
+    """
+    with st.container(key="upload_box"):
+        st.markdown(
+            f'<div class="cid-drop">{ICON}'
+            '<div class="cid-drop-title">Drop your Seller Centre exports here</div>'
+            '<div class="cid-drop-text">Every monthly file named'
+            " Order.completed.&lt;first day&gt;_&lt;last day&gt; (.xlsx, .csv or .zip), together"
+            " covering the declared range with no missing day (UI-12).</div></div>",
+            unsafe_allow_html=True,
+        )
+        _left, middle, _right = st.columns([1, 2.4, 1])
+        with middle:
+            dataset_id = st.selectbox("Local dataset", local.UPLOAD_DATASETS, key="upload_dataset")
+            uploads = st.file_uploader(
+                "Seller Centre order export (.xlsx, .csv or .zip)",
+                type=["xlsx", "csv", "zip"],
+                accept_multiple_files=True,
+                key="upload_files",
+            )
+        _left, start, _right = st.columns([1.35, 1, 1.35])
+        with start:
+            clicked = st.button(
+                OPEN_LABEL, key="upload_run", type="primary", use_container_width=True
+            )
+        if clicked and not uploads:
+            # Nothing to run: stay on this page and say so under Start (fixed text).
+            st.markdown(f'<div class="cid-field-error">{NO_FILE}</div>', unsafe_allow_html=True)
+            clicked = False
+    return dataset_id, list(uploads or []), clicked
+
+
 def _step_upload() -> None:
-    _chrome(STEP_UPLOAD, "Upload a seller export", UPLOAD_BANNER)
-    if st.button("← Back to step 1", key="back_upload"):
-        st.session_state["step"] = 1
-        st.rerun()
-    dataset_id = st.selectbox("Local dataset", local.UPLOAD_DATASETS, key="upload_dataset")
-    uploads = st.file_uploader(
-        "Seller Centre order export (.xlsx, .csv or .zip)",
-        type=["xlsx", "csv", "zip"],
-        accept_multiple_files=True,
-        key="upload_files",
+    """Step 1 of a custodian start: the upload card only, the same layout as the build card.
+
+    "Start" hands the dataset and the file bytes, which the browser has already read, to the
+    Pipeline run page, which runs the guard, the name and coverage checks and Stage 1 there
+    (UI-11, UI-12); nothing is written from this page. The bytes stay in this session only and
+    are taken once. "Use the synthetic export" opens the synthetic step 1 instead.
+
+    Basis: UI-3; UI-11; UI-12; SD-118.
+    """
+
+    def links() -> None:
+        if st.button(SYNTHETIC_LABEL, key="back_upload", type="tertiary"):
+            st.session_state["mode"] = "synthetic"
+            st.session_state["step"] = 1
+            st.rerun()
+
+    _head(
+        _chrome(UPLOAD_BANNER, lead=""),
+        STEP_BUILD,
+        UPLOAD_TITLE,
+        ("current", "todo", "todo"),
+        links=links,
     )
-    if st.button("Run Stage 1 on the upload", key="upload_run", type="primary"):
-        try:
-            with st.spinner(UPLOAD_WAIT):
-                outcome = local.ingest_upload(
-                    dataset_id, [(f.name, f.getvalue()) for f in uploads or []]
-                )
-            st.success(f"Stage 1 run {outcome.run_id} of {dataset_id} {outcome.status}.")
-            st.session_state["uploaded"] = dataset_id
-        except Exception as exc:  # noqa: BLE001
-            st.error(_refusal(exc))
-    shown = st.session_state.get("uploaded")
-    if shown:
-        try:
-            view = local.seller_view(shown)
-        except Exception as exc:  # noqa: BLE001
-            st.error(_refusal(exc))
-            return
-        st.caption(f"Upload of {view['dataset_id']}, Stage 1 run {view['run_id']}")
-        _stage1_panel(view["report"])
-        _customer_table(view)
+    dataset_id, uploads, clicked = _upload_box()
+    if clicked:
+        st.session_state["pending"] = {
+            "kind": "upload",
+            "dataset": dataset_id,
+            "files": [(f.name, f.getvalue()) for f in uploads],
+        }
+        st.session_state["mode"] = "upload"
+        st.session_state["step"] = 5
+        st.rerun()
 
 
 def main() -> None:
@@ -429,8 +1198,14 @@ def main() -> None:
         st.markdown(STYLE, unsafe_allow_html=True)
         st.error(_refusal(exc))
         st.stop()
-    step = st.session_state.get("step", 1)
-    if step == 4:
+    if "step" not in st.session_state:
+        # A custodian start opens on the upload page; any other start on the synthetic step 1
+        # (UI-11; FX-1 condition 8 as amended).
+        st.session_state["step"] = 4 if _is_custodian() else 1
+    step = st.session_state["step"]
+    if step == 5:
+        _step_run()
+    elif step == 4:
         _step_upload()
     elif step == 3:
         _step_seller()

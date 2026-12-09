@@ -64,20 +64,27 @@ def viewer(tmp_path_factory) -> Iterator[SimpleNamespace]:
         saved = _set_options(LOCAL_OPTIONS)
         at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
         empty_text = _page_text(at)
-        open_disabled_before = at.button(key="open").disabled
+        empty_keys = {b.key for b in at.button}
+        # The build button opens the Pipeline run page, which builds and runs there.
         at.button(key="build").click().run()
         built_text = _page_text(at)
-        open_disabled_after = at.button(key="open").disabled
+        run_page_keys = {b.key for b in at.button}
         main = data / "public" / "synthetic" / "synthetic.sqlite"
         before = hashing.sha256_file(main)
-        again = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
-        again.button(key="open").click().run()
+        step_1 = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+        step_1_text = _page_text(step_1)
+        step_1_keys = {b.key for b in step_1.button}
+        # The results open from the Pipeline run page only, after the run.
+        at.button(key="open_results").click().run()
+        again = at
         report_path = data / "public" / "synthetic" / "reports" / "stage1_run.json"
         yield SimpleNamespace(
             empty_text=empty_text,
             built_text=built_text,
-            open_disabled_before=open_disabled_before,
-            open_disabled_after=open_disabled_after,
+            run_page_keys=run_page_keys,
+            step_1_text=step_1_text,
+            empty_keys=empty_keys,
+            step_1_keys=step_1_keys,
             at=again,
             text=_page_text(again),
             report=json.loads(report_path.read_text(encoding="utf-8")),
@@ -90,20 +97,87 @@ def viewer(tmp_path_factory) -> Iterator[SimpleNamespace]:
 
 
 def test_ui_6_empty_folder_shows_step_1_and_no_figure(viewer) -> None:
-    assert "Step 1 of 2 · Build" in viewer.empty_text
+    assert "Step 1 of 3 · Ingest file" in viewer.empty_text
     assert "Build the synthetic export" in viewer.empty_text
-    assert "No Stage 1 run of synthetic in this data folder yet" in viewer.empty_text
     assert "source: counts." not in viewer.empty_text
 
 
-def test_ui_6_open_my_dashboard_is_disabled_until_a_run_exists(viewer) -> None:
-    assert viewer.open_disabled_before is True
-    assert viewer.open_disabled_after is False
+def test_ui_3_step_1_has_one_button_with_or_without_a_run(viewer) -> None:
+    # UI-3: one button, "Build the synthetic export"; the results open after a run only.
+    assert viewer.empty_keys == {"build"}
+    assert viewer.step_1_keys == {"build"}
     assert "of synthetic succeeded" in viewer.built_text
 
 
+def test_ui_5_the_build_runs_on_the_pipeline_run_page(viewer) -> None:
+    assert "Step 2 of 3 · Run pipeline" in viewer.built_text
+    assert "Pipeline run" in viewer.built_text
+    # After the run each step carries its value from the report and its field (UI-5).
+    rows = figures.shown(figures.value_at(viewer.report, "raw_rows"))
+    assert f"**Start the run and read the export** · {rows} rows read" in viewer.built_text
+    assert "source: raw_rows" in viewer.built_text
+    assert "source: run.run_id" in viewer.built_text
+    assert {"open_results", "back_run"} <= viewer.run_page_keys
+
+
+def test_ui_5_step_1_never_shows_a_step_as_done(viewer) -> None:
+    # Even with a succeeded run in the folder, step 1 lists no steps and ticks nothing.
+    for text in (viewer.empty_text, viewer.step_1_text):
+        assert "Stage 1 steps" not in text
+        assert '<li class="cid-done"' not in text
+        assert '<li class="cid-current" aria-current="step"><span class="cid-dot">1' in text
+        assert "source: raw_rows" not in text
+
+
+def test_ui_5_results_report_shows_its_cards_and_no_invented_check(viewer) -> None:
+    for title in (
+        "Results report",
+        "Key figures",
+        "Cleaning ledger",
+        "Complete months and splits",
+        "Later stages",
+    ):
+        assert title in viewer.text, title
+    # The rule legend is the wording of stage1/clean.py, one line per ledger rule.
+    for rule in ("R1_unattributed", "R2_status", "R3_duplicate", "R4_non_positive"):
+        assert f"<dt>{rule}</dt>" in viewer.text
+    # The mock-up's data-quality gate and PDF export have no rule behind them (UI-5, UI-6).
+    assert "Data-quality gate" not in viewer.text
+    assert "PDF" not in viewer.text
+
+
+def test_ui_5_results_sidebar_links_the_cards_and_shows_the_run_id(viewer) -> None:
+    side = viewer.at.sidebar
+    assert {"nav_build", "nav_run"} <= {b.key for b in side.button}
+    side_text = "\n".join(str(m.value) for m in side.markdown)
+    side_text += "\n".join(str(c.value) for c in side.caption)
+    for anchor in ("figures", "ledger", "months", "run", "later"):
+        assert f'href="#cid-{anchor}"' in side_text
+        assert f'id="cid-{anchor}"' in viewer.text
+    # The mock-up's quality gate is the CDNOW gate; "Gate passed" and a clock time are not
+    # report fields (UI-5, UI-6).
+    assert "CDNOW gate" in side_text
+    assert "Quality gate" not in side_text
+    assert "Gate passed" not in side_text
+    assert f"`{viewer.report['run']['run_id']}`" in side_text
+    assert "source: run.run_id" in side_text
+
+
+def test_ui_5_the_sidebar_pipeline_run_never_builds(viewer) -> None:
+    before = hashing.sha256_file(viewer.main)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+    at.session_state["step"] = 2
+    at.run()
+    at.sidebar.button(key="nav_run").click().run()
+    assert not at.exception
+    text = _page_text(at)
+    assert "Step 2 of 3 · Run pipeline" in text
+    assert "source: raw_rows" in text
+    assert hashing.sha256_file(viewer.main) == before
+
+
 def test_ui_6_step_2_shows_model_placeholders(viewer) -> None:
-    assert "Step 2 of 2 · Results" in viewer.text
+    assert "Step 3 of 3 · Results report" in viewer.text
     assert "No valid gate pass in this data folder: no CDNOW main file. No results." in viewer.text
     assert "Not built yet. No results." in viewer.text
 
@@ -153,6 +227,36 @@ def test_ui_5_page_refuses_without_local_server_options() -> None:
         _set_options(saved)
     assert "listens on 127.0.0.1 only" in _page_text(at)
     assert not at.metric
+
+
+def test_ui_5_a_refused_build_shows_the_error_card_and_a_failed_step(tmp_path) -> None:
+    data = tmp_path / "demo-data"
+    data.mkdir()
+
+    def refuse(_seed: int, **_kwargs: object) -> None:
+        raise source.DemoRefused("made-up refusal for the test")
+
+    saved = _set_options(LOCAL_OPTIONS)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(data))
+            patch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+            patch.delenv("CLV_CUSTODIAN", raising=False)
+            patch.setattr(source, "build_and_run", refuse)
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+            at.button(key="build").click().run()
+    finally:
+        _set_options(saved)
+    assert not at.exception
+    text = _page_text(at)
+    # The refusal came before the builder wrote anything, so the ingestion itself failed.
+    assert "Ingest file · failed" in text
+    assert '<li class="cid-live-failed"><span class="cid-dot">!</span>' in text
+    assert "The build did not run" in text
+    assert "made-up refusal for the test" in text
+    keys = {b.key for b in at.button}
+    assert "open_results" not in keys
+    assert "back_run" in keys
 
 
 def _fake_cdnow_main(data_dirs) -> None:

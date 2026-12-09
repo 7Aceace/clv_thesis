@@ -33,6 +33,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Callable
 from contextlib import closing
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -312,9 +313,16 @@ def check_upload_coverage(cfg: DatasetConfig, names: list[str]) -> None:
 
 
 def ingest_upload(
-    dataset_id: str, files: list[tuple[str, bytes]], *, config_dir: Path | None = None
+    dataset_id: str,
+    files: list[tuple[str, bytes]],
+    *,
+    config_dir: Path | None = None,
+    on_written: Callable[[], None] | None = None,
 ) -> pipeline.RunOutcome:
     """Write an uploaded raw export of a local dataset into the demo folder and run Stage 1.
+
+    `on_written`, when given, is called once the files are written and before the run starts,
+    so the Pipeline run page marks its first step done when it is.
 
     The browser has read the files before this runs; the page passes their bytes. In order: the
     demo folders (UI-4); the dataset must be `ato` or `joenel` with role local; the custodian
@@ -351,6 +359,8 @@ def ingest_upload(
         descriptor = os.open(raw / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(descriptor, "wb") as handle:
             handle.write(data)
+    if on_written is not None:
+        on_written()
     allow_dirty = os.environ.get(source.ALLOW_DIRTY_ENV) == "1"
     return pipeline.run(cfg, seed=cfg.seed, allow_dirty=allow_dirty, config_dir=config_dir)
 

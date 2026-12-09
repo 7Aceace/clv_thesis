@@ -4,7 +4,10 @@ A seller export is played by the synthetic Shopee-like workbooks, uploaded as `a
 file names Seller Centre gives (UI-12) and a test copy of the configs whose declared range is the
 one those names cover. A passed guard is played by adding the
 dataset to the confirmed set, as a custodian's terminal gives (see
-`tests/stage1/test_s1_9b_runner_rules.py`); no test sets CLV_CUSTODIAN or reads a real export.
+`tests/stage1/test_s1_9b_runner_rules.py`). Tests that set CLV_CUSTODIAN either press nothing,
+replace `ingest_upload` with a refusal, or confirm `ato` first, so the guard never asks; the one
+upload through the page sends the synthetic workbooks under Seller Centre names to its own demo
+folder. No test reads a real export.
 
 Basis: UI-11; UI-12; SD-118; SD-117; UI-4; SD-14; D1.4; T1.26; 3.2.12 (keyed hash); 3.3.3.
 """
@@ -166,11 +169,189 @@ def test_ui_11_real_data_folder_is_never_a_demo_folder(tmp_path, monkeypatch) ->
 def test_ui_11_the_uploader_is_on_the_seller_upload_page_only() -> None:
     text = Path(APP).read_text(encoding="utf-8")
     assert text.count("st.file_uploader(") == 1
+    upload_box = text.split("def _upload_box", 1)[1].split("\ndef ", 1)[0]
+    assert "st.file_uploader(" in upload_box
     upload_page = text.split("def _step_upload", 1)[1].split("\ndef ", 1)[0]
-    assert "st.file_uploader(" in upload_page
+    assert "_upload_box()" in upload_page
 
 
-def test_ui_11_upload_page_shows_the_view_after_a_run(uploaded) -> None:
+@pytest.mark.parametrize(("custodian", "expected"), [("1", "Upload your orders"), (None, "Step 1")])
+def test_ui_11_a_custodian_start_opens_on_the_upload_page(tmp_path, custodian, expected) -> None:
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    demo = tmp_path / "demo-data"
+    demo.mkdir()
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(demo))
+            patch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+            if custodian is None:
+                patch.delenv("CLV_CUSTODIAN", raising=False)
+            else:
+                patch.setenv("CLV_CUSTODIAN", custodian)
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+    assert not at.exception
+    page = "\n".join(str(m.value) for m in at.markdown)
+    assert expected in page
+    upload_banner = "Seller upload for the 50 percent defense (SD-118)"
+    assert any(upload_banner in w.value for w in at.warning) is (custodian == "1")
+    # The top bar labels the app a demo viewer on every start (UI-1); "Demo only." leads the
+    # synthetic banner only, since the upload page runs real seller data (UI-8, UI-11).
+    assert "Demo viewer" in page
+    assert '<nav class="cid-steps"' in page
+    assert any(w.value.startswith("**Demo only.**") for w in at.warning) is (custodian is None)
+    assert not (demo / "local").exists()  # opening the page writes nothing
+
+
+@pytest.mark.parametrize("custodian", ["1", None])
+def test_ui_11_step_1_shows_only_the_buttons_that_can_work(tmp_path, custodian) -> None:
+    # Upload only on a custodian start (the guard refuses any other); Seller results only with
+    # an extract in the folder, and this folder holds none (UI-10, UI-11).
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    demo = tmp_path / "demo-data"
+    demo.mkdir()
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(demo))
+            patch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+            if custodian is None:
+                patch.delenv("CLV_CUSTODIAN", raising=False)
+            else:
+                patch.setenv("CLV_CUSTODIAN", custodian)
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+            at.session_state["step"] = 1
+            at.run()
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+    assert not at.exception
+    keys = {b.key for b in at.button}
+    assert ("upload_page" in keys) is (custodian == "1")
+    assert "seller_from_build" not in keys
+    assert not any("→" in b.label or "←" in b.label for b in at.button)
+
+
+def test_ui_11_a_refused_upload_shows_the_error_card_and_a_failed_step(tmp_path) -> None:
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    demo = tmp_path / "demo-data"
+    demo.mkdir()
+    refusal = "The upload starts on 2022-12-01, after the declared start 2022-11-01."
+
+    def refuse(_dataset_id: str, _files: object, **_kwargs: object) -> None:
+        raise source.DemoRefused(refusal)
+
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(demo))
+            patch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+            patch.setenv("CLV_CUSTODIAN", "1")
+            patch.setattr(local, "ingest_upload", refuse)
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+            # What "Start" on the upload card hands to the Pipeline run page.
+            at.session_state["pending"] = {"kind": "upload", "dataset": "ato", "files": []}
+            at.session_state["mode"] = "upload"
+            at.session_state["step"] = 5
+            at.run()
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+    assert not at.exception
+    page = "\n".join(str(m.value) for m in at.markdown)
+    # Refused before anything was written, so the ingestion itself failed, as in the mock-up.
+    assert "Ingest file · failed" in page
+    assert "The upload did not run" in page
+    # The refusal goes through markdown without HTML, word for word; no invented error code.
+    assert any(m.value == refusal for m in at.markdown)
+    assert "INGEST-" not in page
+    keys = {b.key for b in at.button}
+    assert "back_run" in keys
+    assert "open_results" not in keys
+    assert not any(w.value.startswith("**Demo only.**") for w in at.warning)
+    assert not (demo / "local").exists()
+    # "Back to step 1" is a live link again once the run has stopped.
+    assert at.button(key="back_run").disabled is False
+
+
+def test_ui_11_start_without_a_file_stays_on_the_upload_page(tmp_path) -> None:
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    demo = tmp_path / "demo-data"
+    demo.mkdir()
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(demo))
+            patch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+            patch.setenv("CLV_CUSTODIAN", "1")
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+            at.button(key="upload_run").click().run()
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+    assert not at.exception
+    assert at.session_state["step"] == 4
+    assert "pending" not in at.session_state
+    page = "\n".join(str(m.value) for m in at.markdown)
+    assert "Choose at least one Seller Centre export file, then press Start." in page
+    assert "Pipeline run" not in page
+    assert not (demo / "local").exists()
+
+
+def test_ui_11_start_runs_the_upload_on_the_pipeline_run_page(uploaded, tmp_path) -> None:
+    # A real upload through the page, in its own demo folder: the steps end from the pipeline's
+    # log, then "Open results report" shows the seller results with the hashed customers.
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    demo = tmp_path / "demo"
+    demo.mkdir()
+    real_ingest = local.ingest_upload
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(demo))
+            patch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+            patch.setenv("CLV_CUSTODIAN", "1")
+            patch.setattr(registry, "git_state", lambda: FAKE)
+            patch.setattr(guard, "_confirmed", {"ato"})
+            patch.setattr(
+                local,
+                "ingest_upload",
+                lambda d, f, **kw: real_ingest(d, f, config_dir=uploaded.cfg_dir, **kw),
+            )
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+            at.session_state["pending"] = {
+                "kind": "upload",
+                "dataset": "ato",
+                "files": uploaded.files,
+            }
+            at.session_state["mode"] = "upload"
+            at.session_state["step"] = 5
+            at.run()
+            run_text = "\n".join(str(m.value) for m in at.markdown)
+            run_text += "\n".join(str(c.value) for c in at.caption)
+            at.button(key="open_results").click().run()
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+    assert not at.exception
+    assert "**Check the guard and the file names, write the upload** · the export files" in run_text
+    assert "source: raw_rows" in run_text
+    tables = [t.value for t in at.table if CUSTOMER_COLUMN in t.value.columns]
+    assert len(tables) == 1
+    side = "\n".join(str(m.value) for m in at.sidebar.markdown)
+    assert 'href="#cid-customers"' in side
+    assert 'href="#cid-later"' not in side
+
+
+def test_ui_11_results_after_an_upload_show_the_hashed_customers(uploaded) -> None:
     saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
     for name, value in LOCAL_OPTIONS:
         st_config.set_option(name, value)
@@ -180,7 +361,8 @@ def test_ui_11_upload_page_shows_the_view_after_a_run(uploaded) -> None:
             patch.setenv("CLV_SECRETS_DIR", str(uploaded.base / "demo-secrets"))
             patch.setattr(guard, "_confirmed", {"ato"})
             at = AppTest.from_file(APP, default_timeout=TIMEOUT)
-            at.session_state["step"] = 4
+            at.session_state["step"] = 2
+            at.session_state["mode"] = "upload"
             at.session_state["uploaded"] = "ato"
             at.run()
     finally:
@@ -188,6 +370,7 @@ def test_ui_11_upload_page_shows_the_view_after_a_run(uploaded) -> None:
             st_config.set_option(name, value)
     assert not at.exception
     assert any("Seller upload for the 50 percent defense (SD-118)" in w.value for w in at.warning)
+    assert "No valid gate pass" not in "\n".join(str(i.value) for i in at.info)
     tables = [t.value for t in at.table if CUSTOMER_COLUMN in t.value.columns]
     assert len(tables) == 1
     assert not at.dataframe  # a static table only, so nobody can re-sort it by spend

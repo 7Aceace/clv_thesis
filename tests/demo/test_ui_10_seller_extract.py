@@ -215,8 +215,9 @@ def test_ui_10_seller_page_opens_from_step_1_without_a_synthetic_run(built) -> N
         with pytest.MonkeyPatch.context() as patch:
             patch.setenv("CLV_DATA_DIR", str(built.demo))
             patch.setenv("CLV_SECRETS_DIR", str(built.base / "demo-secrets"))
+            patch.delenv("CLV_CUSTODIAN", raising=False)  # a custodian start opens on upload
             at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
-            assert at.button(key="open").disabled is True
+            assert "open" not in {b.key for b in at.button}
             at.button(key="seller_from_build").click().run()
     finally:
         for name, value in saved:
