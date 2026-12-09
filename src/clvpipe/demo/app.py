@@ -33,13 +33,16 @@ STEP_BUILD = "Step 1 of 2 · Build"
 STEP_RESULTS = "Step 2 of 2 · Results"
 BANNER = (
     "Demo viewer for the 50 percent defense. This is not the Stage 4 dashboard (S4.6), not"
-    " Figure 3.8 and not the real upload: no file can be uploaded here. Synthetic data only:"
-    " every value is made up by the synthetic builder. A run started here is a demo run, not a"
-    " result of this study (UI-8)."
+    " Figure 3.8 and not the real upload. Synthetic data only on these two steps: every value"
+    " is made up by the synthetic builder, and no file is uploaded here. The seller pages"
+    " (Seller results, Seller upload) are separate, run only on a custodian laptop and carry"
+    " their own banner (UI-10, UI-11). A run started here is a demo run, not a result of this"
+    " study (UI-8)."
 )
 FOOTER = (
-    "Demo viewer for the defense. Every figure is read from the Stage 1 report of a synthetic"
-    " run and labelled with its field; none is a study result."
+    "Demo viewer for the defense. On these two steps every figure is read from the Stage 1"
+    " report of a synthetic run and labelled with its field; none is a study result. The"
+    " seller pages are separate (UI-10, UI-11)."
 )
 CARDS = (
     "Press Build to make a synthetic, Shopee-like order export from a seed. Every value is"
@@ -180,8 +183,8 @@ def _build_box() -> None:
             f'<div class="cid-drop">{ICON}'
             '<div class="cid-drop-title">Build the synthetic export</div>'
             '<div class="cid-drop-text">Made-up Shopee-like orders from a seed, written to the'
-            " demo's own data folder. No file is uploaded, so a real export cannot be added"
-            " here.</div></div>",
+            " demo's own data folder. This box takes no file; a real export goes only through"
+            " the Seller upload page, on a custodian laptop (UI-11).</div></div>",
             unsafe_allow_html=True,
         )
         _left, middle, _right = st.columns([1, 1.4, 1])

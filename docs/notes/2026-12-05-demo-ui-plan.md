@@ -80,7 +80,7 @@ Test names carry the UI prefix. The tests build the synthetic export in temporar
 
 ## Decisions used
 
-SC-1 (initialled by all three, pull request 38, not merged), FX-1 (option b, initialled by all three), UI-1 to UI-9 (Closed), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged).
+SC-1 (initialled by all three, pull request 38, merged), FX-1 (option b, initialled by all three; amended on 8 December 2026 for seller data, pending initials of Ayes and Andre), UI-1 to UI-9 (Closed), UI-10 to UI-12 (Accepted, `docs/stages/demo/DECISIONS.md` Section 4), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged), SD-117 to SD-119 (pull request 37, not merged).
 
 ## Manuscript basis
 
@@ -95,11 +95,11 @@ Section 3.2.13 (dashboard), previewed on Stage 1 and Stage 2 outputs only; Secti
 
 1. The day of the defense: Wed 16 or Thu 17 December 2026 (day to be confirmed). The locks do not depend on it (SC-1).
 2. Keep the build button, or show a run built beforehand (strict option b)?
-3. Which laptop runs the viewer? It must not be the custodian laptop that holds `~/thesis-data/local/` (FX-1, condition 8).
+3. Which laptop runs the viewer? As first asked, it must not be the custodian laptop that holds `~/thesis-data/local/` (FX-1, condition 8 as initialled on 7 December 2026). Answered on 8 December 2026: the synthetic pages run on any member's laptop, the seller pages on a custodian laptop only (FX-1, condition 8 as amended; SD-119).
 4. Who removes the `stage2 report` line from the demo script if S2.4b does not add that command? (`23v3_Defense_Kit_Dec16`, Section 3, assigns it to the machine check on Saturday 12 December.)
 
 Answered since the first version: the deadline (the frontend lock, SC-1); whether a viewer may merge after the freeze (SC-1 gives it a window); whether the adviser approves (the kit emails the adviser about decisions that touch the manuscript, and FX-1 touches none; SC-1 plans an adviser email from Ayes on Monday 7 December; whether it names the viewer is unknown). The dates were confirmed in the meeting (reported by Ecie).
 
 ## Next
 
-SC-1, FX-1, the SD-116 amendment and UI-1 to UI-9 are initialled; next, the code pull request from `feature/demo-ui` by Tuesday 8 December, 21:00.
+SC-1, FX-1, the SD-116 amendment and UI-1 to UI-9 are initialled; next, the code pull request from `feature/demo-ui` by Tuesday 8 December, 21:00. On 8 December 2026 the group widened the viewer to seller data (SD-117 to SD-119, pull request 37). FX-1 conditions 5, 6 and 8 are amended and UI-10 and UI-11 added (`FREEZE_EXCEPTION.md`, "Amendment of 8 December 2026"; `DECISIONS.md` Sections 2.1 and 4). The code is the reference of pull request 41; it merges into `feature/demo-ui` once Ayes and Andre initial Section 4. On 8 December 2026 Ecie added UI-12 from the review of pull request 41: an upload of monthly `Order.completed.<YYYYMMDD>_<YYYYMMDD>` exports must cover the declared range with no day missing, because a missing month would otherwise count as a month with no orders (D1.4). The real `ato` exports cover exactly 1 July 2020 to 20 November 2026, the range declared in `config/datasets/ato.yaml` (reported by Ecie, 8 December 2026), so `ato.yaml` stays as it is. On 8 December 2026 Andre held his initials of Section 4 until the summaries that still said "synthetic-only" and "never on the custodian laptop" were updated or marked as history; `FREEZE_EXCEPTION.md`, `HANDOVER.md` and question 3 above now do that, and UI-10 states what a hash prefix does and does not protect.

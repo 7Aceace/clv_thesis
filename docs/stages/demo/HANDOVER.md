@@ -56,7 +56,7 @@ Type the dataset ID at the guard. Then start the viewer as above, with `CLV_DATA
 
 On Windows, "owner-only" (`0o600`, `0o700`) is not applied: a file or folder takes the permissions of the folder it is in. Keep the demo folders under your own user profile (for example `C:/Users/<you>/clv-demo-data`), which only your account can read, and keep the laptop's disk encryption on (SD-119). Stop the viewer with Ctrl+C in its terminal when the demo ends; until then the guard stays open for that viewer.
 
-Seller upload (any member's custodian laptop, network off; SD-118, SD-119, UI-11). The raw export reaches the laptop on an encrypted USB drive handed over in person, never through a cloud drive, chat or email. In that member's plain terminal, opened from the operating system with editor integrations and automation tools closed, with the demo's own folders, never `~/thesis-data` or `~/thesis-secrets`:
+Seller upload (any member's custodian laptop, network off; SD-118, SD-119, UI-11). The raw export reaches the laptop on an encrypted USB drive handed over in person, never through a cloud drive, chat or email. FX-1 condition 6, as amended, applies every time: the network stays off while the viewer runs; the upload is made in a private browser window with no extensions and no sync; and the viewer is stopped with Ctrl+C as soon as the demo ends. In that member's plain terminal, opened from the operating system with editor integrations and automation tools closed, with the demo's own folders, never `~/thesis-data` or `~/thesis-secrets`:
 
 ```text
 export CLV_CUSTODIAN=1 CLV_DATA_DIR=~/clv-demo-data CLV_SECRETS_DIR=~/clv-demo-secrets

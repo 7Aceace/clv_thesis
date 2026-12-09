@@ -738,3 +738,56 @@ def test_t2_03_fit_mle_uses_best_finite_start_when_none_converge(
     for name, value in second.items():
         assert fit["params"][name] == pytest.approx(value)
     assert fit["loglik"] == pytest.approx(-10.0)
+
+
+def test_t2_03_fit_mle_keeps_highest_likelihood_even_if_unconverged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    unconverged = {"r": 0.8, "alpha": 12.0, "a": 1.2, "b": 5.0}
+    converged = {"r": 3.0, "alpha": 4.0, "a": 3.5, "b": 2.0}
+    data = {"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]}
+    objectives = iter((1.0, 5.0))
+    statuses = iter((False, True))
+
+    def return_results(objective, initial, args, **kwargs):
+        success = next(statuses)
+        return OptimizeResult(
+            x=initial,
+            fun=next(objectives),
+            success=success,
+            status=0 if success else 1,
+            message="converged" if success else "iteration limit",
+        )
+
+    monkeypatch.setattr(likelihoods, "minimize", return_results)
+    fit = fit_mle("bg_nbd", data, [unconverged, converged])
+
+    assert fit["converged"] is False
+    assert fit["params"] == pytest.approx(unconverged)
+    assert fit["loglik"] == pytest.approx(-2.0)
+
+
+def test_t2_03_fit_mle_selects_lower_converged_start_within_near_tie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    highest = {"r": 2.0, "alpha": 8.0, "a": 1.0, "b": 3.0}
+    lower = {"r": 1.0, "alpha": 8.0, "a": 1.0, "b": 3.0}
+    data = {"x": [0, 1], "t_x": [0.0, 2.0], "t_cal": [10.0, 10.0]}
+
+    def return_near_tie(objective, initial, args, **kwargs):
+        converged = round(float(np.exp(initial[0]))) == 1
+        loglik = -100.00005 if converged else -100.0
+        return OptimizeResult(
+            x=initial,
+            fun=-loglik / len(data["x"]),
+            success=converged,
+            status=0 if converged else 1,
+            message="converged" if converged else "iteration limit",
+        )
+
+    monkeypatch.setattr(likelihoods, "minimize", return_near_tie)
+    result = fit_mle("bg_nbd", data, [highest, lower])
+
+    assert result["params"] == pytest.approx(lower)
+    assert result["loglik"] == pytest.approx(-100.00005)
+    assert result["converged"] is True
