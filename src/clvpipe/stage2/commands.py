@@ -46,11 +46,29 @@ def _fit(args: argparse.Namespace) -> int:
     return 0
 
 
+def _validate(args: argparse.Namespace) -> int:
+    """Score selection-origin forecasts and baselines.
+
+    Basis: Stage 2 SPEC 4.4; D2.10.
+    """
+    from clvpipe.stage2 import validation
+
+    cfg = config.load_dataset_config(args.dataset, args.config_dir)
+    run_id = validation.run_selection_validation(
+        cfg, seed=args.seed or 0, config_dir=args.config_dir, allow_dirty=args.allow_dirty
+    )
+    print(f"Selection validation run {run_id} completed.")
+    return 0
+
+
 COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "gate"): CommandSpec(
         help="compare the CDNOW fits with the published values (S2.1c)", run=_gate
     ),
     ("stage2", "fit"): CommandSpec(
         help="fit Stage 2 models on every calibration window (S2.2)", run=_fit
+    ),
+    ("stage2", "validate"): CommandSpec(
+        help="score selection-origin forecasts and baselines (S2.3a)", run=_validate
     ),
 }
