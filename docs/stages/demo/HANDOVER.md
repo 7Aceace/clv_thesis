@@ -4,7 +4,7 @@ Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 Dece
 
 ## 1. What it is
 
-A read-only demo viewer for the 50 percent defense. The synthetic pages show the Stage 1 report and the CDNOW gate table on any member's laptop; on a custodian laptop only, the seller pages show a hashed extract or a live upload of `ato` or `joenel` (UI-10 to UI-12, SD-117 to SD-119). It is for the defense on Wed 16 or Thu 17 December 2026 (day to be confirmed). It merges by the frontend lock, Friday 11 December, 18:00, or is dropped (SC-1, FX-1). Not S4.6, not Figure 3.8 (`docs/stages/demo/DECISIONS.md`, UI-1).
+A read-only demo viewer for the 50 percent defense. The synthetic pages show the Stage 1 report and the CDNOW gate table on any member's laptop; on a custodian laptop only, the seller pages show a hashed extract or a live upload of `ato` or `joenel` (UI-10 to UI-12, SD-117 to SD-119). It is for the defense on Wed 16 or Thu 17 December 2026 (day to be confirmed). It merges by the frontend lock, Saturday 12 December 2026, 22:00 (SC-1, as amended on 9 December 2026), or is dropped (SC-1, FX-1). Not S4.6, not Figure 3.8 (`docs/stages/demo/DECISIONS.md`, UI-1).
 
 ## 2. Code map
 
