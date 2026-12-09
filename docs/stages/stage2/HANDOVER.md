@@ -13,13 +13,13 @@ Paths are relative to `src/clvpipe/`.
 | `stage2/fit.py` | Builds the four research models and provides the gate MAP fitter | 3.2.4, D2.2, D2.12; C-13; H-18 | `build(model, data, priors)`, `build_gate_models(data)`, `fit_map(model, data, starts)` | T2.04; S2.1b checks | S2.1, S2.2 | Gate models are `pareto_nbd` and `bg_nbd`; research orchestration is in `research.py` |
 | `stage2/research.py` | Runs five-start MAP research fits, records trigger/independence evidence, and registers NetCDF outputs | 3.2.4, 3.2.5; Table 3.6; D2.3, D2.4, D2.12 | `run_research_fits(cfg)`, `fit_research_map(model, data, starts)`, `gamma_gamma_independence(data)` | T2.07 to T2.11 | S2.2 | implemented; each start status and fit fallback are stored in `model_fit.starts`; live runs require a current gate pass and Stage 1 data |
 | `stage2/gate.py` | Runs the CDNOW gate: fits, compares 30 numbers, saves the pass, and refuses every other fit without a valid pass | 3.2.1.3, 3.2.2.2, D2.1, D2.12, C-01, C-13; decisions 1 to 22 and R3 of S2.1c | `run_gate(cfg)`, `require_gate()`, `compare(fits, published)`, `read_btydplus(cfg)`, `fingerprint(conn)`, `code_sha256()`, `relevant_files()`, `stage1_run_succeeded(conn)`, `stage1_data_is_current(conn)` | T2.05, T2.06, T2.28; S2.1c rule tests | S2.1c | built; refuses CDNOW data whose newest Stage 1 run, or the run that built its split, did not succeed (R3, 5 Dec 2026); the recorded gate run waits for S1.9b |
-| `stage2/commands.py` | The `stage2 gate`, `stage2 fit` and `stage2 validate` command-line steps | Stage 2 SPEC 4.2 to 4.4 | `COMMANDS` | T2.07 to T2.15; S2.1c rule tests | S2.1c to S2.3a | built |
+| `stage2/commands.py` | The `stage2 gate`, `stage2 fit`, `stage2 validate` and `stage2 freeze` command-line steps | Stage 2 SPEC 4.2 to 4.5; decision 1 of S2.3b | `COMMANDS` | T2.07 to T2.15; S2.1c rule tests; `test_s2_3b_freeze_command_prints_the_record` | S2.1c to S2.3b | built |
 | `core/schema/stage2.sql` | The Stage 2 tables and their rules; the same text is in `docs/stages/stage2/schema.sql` | Table 3.12; decisions 8, 9, 10, 15 and 22 of S2.1c; R1, R2; H-23; T1 to T11 of the Stage 2 defense tables | `model_fit`, `model_param`, `gate_check`, `gate_attempt`, `gate_pass`, `model_trigger`, `independence_check`, `forecast`, `validation_metric`, `classification_metric`, `freeze`, `freeze_choice`, `seasonality_gap`, `customer_full_features` | T2.05, T2.07, T2.08, T2.11; S2.1c rule tests; `test_s2_defense_tables.py` | S2.1c, S2.2 | every defense table built; T1 to T11 and H-23 initialled by all three (8 Dec 2026, at `b40e6ed`); T1 to T3 use the agreed trigger, independence and fallback records |
 | `stage2/forecast.py` | Expected transactions, P(alive), and optional expected spend for every eligible calibration customer | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split, gamma_fit=None)`; `ForecastSplit` carries dates and `customer_calib` | T2.12 | S2.3 | built; supports Pareto/NBD, BG/NBD and MBG/NBD |
 | `stage2/metrics.py` | MAE, RMSE, Spearman and classification metrics | Equations 28, 29, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion`, `classification_metrics` | T2.13, T2.15, T2.20 | S2.3, S2.4 | built |
 | `stage2/baselines.py` | Persistence forecast and hiatus activity classifier | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | built |
 | `stage2/validation.py` | Scores selection-origin forecasts and baselines and writes their rows atomically | 3.2.6; 3.2.12; SPEC 4.4 | `run_selection_validation(cfg)`, `score_selection(conn, run_id, fit_run_id)` | T2.12 to T2.15; `test_s2_3a_validation.py` | S2.3a | selection implemented; reporting awaits freeze and sealed reader |
-| `stage2/selection.py` | Applies the selection rule and writes the freeze row | 3.2.6, D2.9 | `select_and_freeze(dataset)` | T2.16, T2.17 | S2.3 | planned |
+| `stage2/selection.py` | Applies the selection rule of Section 3.2.6, writes the freeze row once, and writes the short tier's choice after the sealed file opens | 3.2.5, 3.2.6, Equations 28 and 29; D2.9, D2.12; C-25; H-23; T7, T11; R3 and decision 22 of S2.1c; decisions 1 to 4 of S2.3b | `select_and_freeze(cfg, *, config_dir=None)`, `record_choice(conn, run_id)`, `choose(candidates)` | T2.16, T2.17; the T2.11 selection exclusion; S2.3b refusal tests | S2.3b | built; the S2.4b reporting run of a short-tier dataset calls `record_choice` |
 | `stage2/holdout.py` | The only reader of the sealed file: checks the freeze and the hash, opens read-only | 3.2.5, 3.2.12, Table 3.13 | `open_reporting(id)`, `read_reporting_occasions(id)`, `read_customer_full(id)` | T2.18 | S2.4 | planned |
 | `stage2/report.py` | Aggregate Stage 2 report per dataset | 3.3.5 | `write_report(conn, cfg)` | T2.21 | S2.4 | planned |
 | `stage2/seasonality.py` | Adversarial expectations per month and the seasonality gap | 3.2.5, 3.2.9 | `seasonality_gap(dataset)` | T2.22, T2.23 | S2.5 | planned |
@@ -101,6 +101,32 @@ Reporting-origin scoring, including short-tier scoring, is not implemented here:
 freeze and post-freeze sealed reader. The command does not open the sealed holdout. Online Retail
 II is short-tier and receives no S2.3a scores until the reporting scorer exists.
 
+Write the freeze after the research fits and, for a long-tier dataset, after the
+selection-origin scores of `stage2 validate` (S2.3a). The fits must name the current gate
+pass: after a change to a gate file, run `stage2 gate`, `stage2 fit` and `stage2 validate`
+again, in that order, before the freeze:
+
+```powershell
+python -m clvpipe stage2 freeze --dataset online_retail_ii
+```
+
+The freeze row is written once and never changes. Before the command runs on a real dataset,
+Ecie and Ayes confirm that no Stage 1 change is pending for that dataset (H-29): after the
+freeze, Stage 1 refuses to rerun (SD-8). A dry run uses a temporary `CLV_DATA_DIR`. The
+command runs on committed code only, and the recorded runs use the `backend-lock` commit
+(SC-1). A long-tier dataset freezes the converged model with the lowest selection-origin MAE.
+A short-tier dataset freezes its candidates and the rule; the S2.4b reporting run then opens
+the sealed file, scores every converged candidate and both baselines, and calls
+`selection.record_choice`, which writes the model to `freeze_choice` (H-23). The choice runs
+on the commit recorded in the freeze row (T11).
+
+| Exit code | Meaning |
+|---|---|
+| 0 | The freeze row is written |
+| 2 | Refused: uncommitted code, or no main file |
+| 3 | Refused: the gate has no current pass |
+| 4 | Refused: the tier is not validated, the freeze row exists already, a fit or score is missing, failed or out of date, the fits do not name the current gate pass, a failed Stage 1 run built the split, or no model converged |
+
 ## 4. What the tests prove
 
 - T2.01 checks published CDNOW log-likelihoods from the configured public sample.
@@ -118,8 +144,23 @@ II is short-tier and receives no S2.3a scores until the reporting scorer exists.
 - T2.03 and T2.04 cover the shared near-tie selection rule when a lower-likelihood converged
   start is within tolerance of the best finite likelihood.
 - T2.07 to T2.11 cover the trigger and its ordering, Gamma-Gamma filtering and independence,
-  optimizer-status/fallback records, real model reloads, and the NetCDF-to-registry hash. A
-  selection exclusion test remains outstanding until selection is implemented.
+  optimizer-status/fallback records, real model reloads, and the NetCDF-to-registry hash. The
+  T2.11 selection exclusion is in S2.3b: a fit with no converged start is listed in the freeze
+  evidence as not converged and is never selected.
+- T2.16 checks the rule through `select_and_freeze` on constructed scores: the lowest MAE wins
+  even with the highest RMSE, an MAE tie within 1e-9 goes to the lower RMSE while a gap of
+  2e-9 is no tie, a full tie follows D2.9, and a model that did not converge is excluded. The
+  short tier's freeze names no model and is flagged, and its choice through `record_choice`
+  follows the same rule at the reporting origin. The freeze row refuses an update, a delete
+  and a second row.
+- T2.17 checks that a reporting-origin score of a long-tier dataset is refused before
+  `select_and_freeze` and accepted after it.
+- The S2.3b refusal tests check that nothing is frozen for a tier that is not validated, on
+  scores that are missing, failed or of older fits, when a newer fit or validation run
+  failed, on fits older than the newest Stage 1 run, on a split built by a failed Stage 1
+  run, on fits of a gate pass that is no longer current or with no pass at all, or when no
+  model converged, and that the choice needs the short-tier freeze, its commit, both
+  baselines and a score for every converged candidate.
 - T2.28 checks the R result against `fit_mle` on real CDNOW.
 - The S2.1c rule tests check each decision of S2.1c in a small Git repository of their own.
 - T2.12 compares expected transactions and P(alive) with PyMC-Marketing at fixed MAP parameters,
@@ -165,6 +206,22 @@ II is short-tier and receives no S2.3a scores until the reporting scorer exists.
 - `stage2.sql` holds every defense table (T1 to T11, `DECISIONS.md`, section "The Stage 2 defense tables"). Rows that hold anything dated after the reporting cutoff wait for the `freeze` row, and the triggers say which test or decision refuses them. The short tier freezes its candidates and the rule first, and `freeze_choice` records the model the rule picks after the sealed file opens (H-23). The tables of a run are append-only (T5); `customer_full_features` is the exception, because S2.6 reruns replace it. A file built with the previous script refuses writing and is rebuilt by rerunning Stage 1; the change to `core/` also ends every earlier gate pass (decision 11).
 - The R script prints fixed texts for file problems, so no path of a laptop is shown.
 - T2.28 and the R script move from S2.7 to S2.1c (G1, G3).
+- The freeze has a command of its own, `stage2 freeze`, and its own Stage 2 run
+  (`step = 'freeze'`); the kit names no command for it (decision 1 of S2.3b).
+- The freeze reads the newest `stage2 fit` run and, for the long tier, the newest
+  `stage2 validate` run, as S2.3a reads them. It refuses when either did not succeed, when
+  the scores belong to older fits or miss a converged model, when a fit does not name the
+  current gate pass, and when the newest Stage 1 run failed or is newer than the fits, or a
+  failed run built the split that decides (decision 2 of S2.3b; T5; R3 and decision 22 of
+  S2.1c).
+- Each candidate of the evidence also names its model, and a scored one its `n_scored` and
+  `n_new_excluded`; the evidence also names the research run and the scoring run. T7 requires
+  `fit_id` and `converged`, and for a converged long-tier candidate `metric_id`, `mae` and
+  `rmse`.
+- With no converged model the freeze is refused and the group decides (decision 4 of S2.3b);
+  SPEC 4.5 and D2.12 do not cover that case.
+- `record_choice` writes `freeze_choice` with the same rule function as the freeze (H-23;
+  decision 3 of S2.3b).
 
 ## 5. Panel questions
 
@@ -175,6 +232,8 @@ II is short-tier and receives no S2.3a scores until the reporting scorer exists.
 - Why three ways to fit the same two models? MAP is the method of the thesis, the R fit is other people's code in another language, and `fit_mle` is our own second method.
 - Why does only the newest gate run count? An older pass can come from code or data that is no longer used.
 - How will later local-data fits reuse the same model implementation? Call `build(model, data, priors)` with their registered model ID, calibration data and chosen priors.
+- How is the model of a short export such as Online Retail II chosen? The freeze fixes the candidates and the rule before the sealed holdout opens; the rule then picks the lowest reporting-origin MAE, and every figure carries the same-data flag (H-23).
+- What if a model wins on MAE and loses on RMSE? The rule stands; the freeze evidence keeps the MAE and RMSE of every candidate, so the report shows it (SPEC 4.5).
 
 ## 6. Handover record
 
@@ -189,6 +248,16 @@ II is short-tier and receives no S2.3a scores until the reporting scorer exists.
 - The CDNOW fit check is an S2.1b check named `test_s2_1b_cdnow_map_and_mle_match_published_values`.
 - C-01 is recorded as `-9582.4` with the manuscript page and settled environment decision cited in Stage 1 `DECISIONS.md`.
 - H-18 records the reusable `build(model, data, priors)` interface and the MAP fit result contract.
+- S2.4b calls `selection.record_choice(run.conn, run.run_id)` inside its reporting run of a
+  short-tier dataset, after it writes the reporting `validation_metric` row of every converged
+  candidate of the freeze row, the persistence row and the hiatus row. That run is on the
+  commit of the freeze row (T11).
+- The freeze reads the selection-origin rows of S2.3a (H-22): one `validation_metric` row
+  per scored transaction fit, with `predictor` the model and `fit_id` set, and the
+  persistence row with no `fit_id`. A fit with no finite parameters gets no row, and the
+  freeze lists it as not converged (D2.12). `record_choice` reads the reporting-origin rows
+  of S2.4b the same way, with the hiatus row as `predictor = 'hiatus'` in
+  `classification_metric`.
 
 ## 7. Explain-it-back check
 
