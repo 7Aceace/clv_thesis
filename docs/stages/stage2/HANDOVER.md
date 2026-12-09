@@ -244,11 +244,10 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   leaves that case to S2.6.
 - H-25 (what the reader returns) is agreed: Andre initialled it with decisions 1 to 4 of
   S2.4a in pull request 45 on 9 December 2026, as design agreement and not merge approval.
-- SC-1: S2.4a missed the backend lock (Wednesday 9 December 2026, 18:00), and the exception of
-  SC-1 covers only a test that fails or a bug that a recorded run exposes. Andre recommends
-  deferring it. Without it, G2-D item 3 (freeze and reporting metrics) cannot be met on
-  `backend-lock`. The SC-1 amendment of 9 December (pull request 46) moves the backend
-  lock to Friday 11 December 2026, 22:00, once all three members initial it.
+- SC-1: the amendment of 9 December 2026 (pull request 46, decided) moves the backend lock to
+  Friday 11 December 2026, 22:00. S2.4a merges after S2.3b and before that lock, because
+  G2-D item 3 (freeze and reporting metrics) needs both on `backend-lock`. The recorded runs
+  that read the sealed file are made on `backend-lock` on Saturday 12 December.
 
 ## 7. Explain-it-back check
 

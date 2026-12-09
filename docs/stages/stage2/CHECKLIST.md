@@ -41,8 +41,8 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 ### S2.4 Reporting-origin validation (Must, 3 Dec)
 
 - [ ] D2.11 closed
-- [x] T2.18 passes: the sealed reader `stage2.holdout` (S2.4a)
-- [x] H-25 agreed: Andre's initials on decisions 1 to 4 of S2.4a (pull request 45, 9 Dec)
+- [ ] T2.18 passes: the sealed reader `stage2.holdout` (S2.4a)
+- [ ] H-25 agreed: Andre's initials on decisions 1 to 4 of S2.4a (pull request 45, 9 Dec)
 - [ ] T2.18 to T2.21 pass
 - [ ] Stage 2 reports written for every dataset with a freeze
 - [ ] Increment note; tag s2.4
