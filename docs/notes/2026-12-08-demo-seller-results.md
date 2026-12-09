@@ -131,4 +131,8 @@ Tests:
 
 In WSL, `pytest -q tests/demo` gives 99 passed, `pytest -q -m "not local_data"` gives 923 passed and 1 xfailed (the Pakistan file, which waits for D1.2), and `ruff format --check .`, `ruff check .` and `lint-imports` (4 kept, 0 broken) pass.
 
-This layout can still change by the frontend lock, Friday 11 December 2026, 18:00 (SC-1). A change that keeps to the rules above is a layout change and needs no new decision; a change that would show a value that is not a report field, a fit, a forecast or a segment, or take a file on the synthetic steps, needs a decision initialled by all three first.
+This layout can still change by the frontend lock, Saturday 12 December 2026, 22:00 (SC-1, as amended on 9 December 2026). A change that keeps to the rules above is a layout change and needs no new decision; a change that would show a value that is not a report field, a fit, a forecast or a segment, or take a file on the synthetic steps, needs a decision initialled by all three first.
+
+## Dates brought to the SC-1 amendment (10 December 2026)
+
+The SC-1 amendment of 9 December 2026 is decided: Ayes, Andre and Ecie initialled it, and pull request 46 merged it into `main`. The backend lock is Friday 11 December 2026, 22:00, and the frontend lock is Saturday 12 December 2026, 22:00; the recorded runs, G1 and G2-D move to Saturday 12 December. This note, the demo-UI plan note, `DECISIONS.md` (the status line, UI-8 and the dates under Section 3), `FREEZE_EXCEPTION.md` (Needed by, Context and conditions 2 and 3) and `HANDOVER.md` now give these dates, with no condition. The comment at the top of `src/clvpipe/demo/progress.py` names the backend lock of SC-1 instead of its old date. The dates of 7 December stay where a line records what was decided then. No code or test changes.

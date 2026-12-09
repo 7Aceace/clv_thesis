@@ -2,7 +2,7 @@
 
 The Pipeline run page lists six steps and marks each as waiting, running, done or failed. A step
 ends only when the pipeline itself logs that it ended: this module listens to the existing log
-records of `clvpipe.stage1` and changes no pipeline code (backend lock, 9 December 2026). It
+records of `clvpipe.stage1` and changes no pipeline code (the backend lock of SC-1). It
 reads only which line was logged, never a number from it; the numbers on the page come from the
 report after the run (UI-5). Nothing is timed or simulated, so the page claims no step before it
 happened (3.3.5).

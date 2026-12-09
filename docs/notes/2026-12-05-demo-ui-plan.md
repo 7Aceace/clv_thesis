@@ -2,7 +2,7 @@
 
 Stage: 1 and 2 (demo only)   Driver: Ecie (proposed, pending initials)   Reviewer: Andre (proposed, pending initials)   Branch: `docs/demo-ui-plan` (this plan); code on `feature/demo-ui`   PR: 33 (plan), code PR (blank)   Tag: none
 
-Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 initialled by all three on 7 December 2026 (pull request 38, not yet merged). The viewer is frontend work: it is merged by Fri 11 Dec 2026 18:00, or dropped (FX-1, condition 3). Answers recorded for FX-1 option b: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes (7 December 2026, asked Ecie to enter the initials). FX-1 and UI-1 to UI-9 are initialled by all three (Ayes and Andre filled in by Ecie at their request).
+Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 initialled by all three on 7 December 2026 (pull request 38, not yet merged). The viewer is frontend work: it is merged by Sat 12 Dec 2026 22:00 (SC-1, as amended on 9 December 2026, pull request 46), or dropped (FX-1, condition 3). Answers recorded for FX-1 option b: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes (7 December 2026, asked Ecie to enter the initials). FX-1 and UI-1 to UI-9 are initialled by all three (Ayes and Andre filled in by Ecie at their request).
 
 ## What changes, in plain words
 
@@ -47,7 +47,7 @@ A local prototype exists outside the repository, so the remaining tasks are the 
 | 1 | Group decision: SC-1, FX-1, UI-1 to UI-9, the SD-116 amendment, driver and reviewer | Ecie sends, Ayes announces | All three | Mon 7 Dec, 21:00 |
 | 2 | Code pull request from `feature/demo-ui`: `src/clvpipe/demo/`, `tests/demo/`, the UI-7 contract | Ecie | Andre | Open Tue 8 Dec, 21:00; first review Thu 10 Dec, 21:00 |
 | 3 | Checks on a fresh clone: `ruff format --check .`, `ruff check .`, `lint-imports`, `pytest -q -m "not local_data"` | Ecie | Andre reruns | Before the merge |
-| 4 | Merge, or record that the viewer is dropped | Andre | | Fri 11 Dec, 17:00 (frontend lock 18:00) |
+| 4 | Merge, or record that the viewer is dropped | Andre | | Sat 12 Dec, 21:00 (frontend lock 22:00, SC-1, as amended on 9 December 2026) |
 | 5 | Machine check on the presenter's laptop: clean checkout of `defense-50`, fresh demo folder, build once, gate run, time it, network off | Ecie | | Sat 12 Dec, 12:00 |
 | 6 | Explain-it-back on the demo files (Defense Kit v3, Section 4) | All | All | Sat 12 Dec, 21:00 |
 
