@@ -247,8 +247,8 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - SC-1: S2.4a missed the backend lock (Wednesday 9 December 2026, 18:00), and the exception of
   SC-1 covers only a test that fails or a bug that a recorded run exposes. Andre recommends
   deferring it. Without it, G2-D item 3 (freeze and reporting metrics) cannot be met on
-  `backend-lock`. SC-2 (proposed on branch `docs/sc-2-backend-lock`) moves the backend
-  lock to Friday 11 December 2026, 22:00; the group chooses between SC-1 and SC-2.
+  `backend-lock`. The SC-1 amendment of 9 December (pull request 46) moves the backend
+  lock to Friday 11 December 2026, 22:00, once all three members initial it.
 
 ## 7. Explain-it-back check
 
