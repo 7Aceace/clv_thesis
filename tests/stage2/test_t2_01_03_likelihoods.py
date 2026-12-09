@@ -285,7 +285,13 @@ def test_t2_02_mbgnbd_alive_and_expected_purchases() -> None:
 
 @pytest.mark.parametrize(
     ("x", "t_x", "future", "a"),
-    [(0, 0.0, 12.0, 2.2), (3, 12.0, 12.0, 2.2), (1, 4.0, 40.0, 1.15)],
+    [
+        (0, 0.0, 12.0, 2.2),
+        (3, 12.0, 12.0, 2.2),
+        (1, 4.0, 40.0, 1.15),
+        (0, 0.0, 12.0, 0.7),
+        (3, 12.0, 12.0, 0.7),
+    ],
 )
 def test_t2_02_mbgnbd_forecast_matches_latent_probability_integral(
     x: int, t_x: float, future: float, a: float
