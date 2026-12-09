@@ -83,7 +83,10 @@ def test_s2_1c_btydplus_result_from_another_input_is_refused(world, change) -> N
 
 
 def test_s2_1c_code_hash_ignores_line_endings(world) -> None:
-    names = ("src/clvpipe/stage2/fit.py", "src/clvpipe/stage2/likelihoods.py")
+    names = (
+        "src/clvpipe/stage2/fit.py",
+        "src/clvpipe/stage2/likelihoods.py",
+    )
     lines = [
         f"{name}\0{hashlib.sha256((world.root / name).read_bytes()).hexdigest()}\n"
         for name in names

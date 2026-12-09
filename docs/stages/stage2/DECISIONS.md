@@ -6,10 +6,10 @@
 | H-17 zero-repeat validation | Transaction-model likelihood, alive-probability, expected-purchase and `fit_mle` inputs with `x = 0` and nonzero `t_x` raise `ValueError` rather than being normalized | The Stage 1 `customer_calib` constraint requires zero recency for zero repeats | Proposed; Ecie signed off 5 December 2026; remaining group sign-off pending |
 | D2.1 CDNOW gate tolerances | MAP and MLE parameters are accepted at relative tolerance `1%`; independent log-likelihood values are accepted at absolute tolerance `0.5` | `config/constants/published.yaml` records the settled gate thresholds and uses manuscript §3.2.1.3 | Closed 2 December 2026 |
 | D2.2 Estimation method (C-23) | MAP under `HalfFlat` priors (equal to MLE) for the gate, research fits, selection and reporting by 4 December. MCMC with the same priors for the frozen model in S2.7, falling back to the library defaults with a sensitivity note if sampling fails | Meets the defense schedule, keeps the point estimates comparable with BTYDplus, and still delivers the credible intervals Section 3.2.4 promises | Closed 2 December 2026 |
-| D2.3 MBG/NBD trigger | Fit MBG/NBD on every calibration split when `share_x0` in the earliest calibration table is strictly above `0.40`. Record the decision before the first fit of the dataset | The SPEC default fixes the threshold before fitting rather than choosing it after seeing results | Proposed SPEC default; group review pending in S2.2 |
-| D2.4 Gamma-Gamma independence | On customers with `x >= 1` and `m_x > 0`, pass when the absolute Pearson correlation between `x` and `m_x` is strictly below `0.3`. Report the correlation and its 95% Fisher-transformation interval; fit Gamma-Gamma either way and flag a failed check | The SPEC default uses `0.3` as a weak-correlation boundary; a pass does not prove independence | Proposed SPEC default; group review pending in S2.2 |
-| D2.12 Convergence and multiple starts | SPEC default: five starts per MAP fit (default start plus four from seeded perturbations); keep the highest LL; if no start converges, mark the model non-converged and exclude it from selection for that split. S2.1b keeps the exclusion rule: `converged` is `False` when the kept start fails the check below, and S2.3b excludes such a model (H-22). **S2.1b deviation, open for sign-off (sign-off table below):** `fit_map` and `fit_mle` take the starts from the caller, and the CDNOW gate passes five fixed starts; seeded perturbation of the default start arrives with S2.2. `fit_map` forwards each start as `map_kwargs={"initvals": start}`, keeps the highest-LL start whatever its status, and records for each start the maximum absolute gradient of the independent mean log-likelihood in log parameters. A start has succeeded when that gradient is below `1e-4`; this is the threshold the code uses, and `converged` comes from it. `fit_mle` keeps the highest-LL start among those that converged under L-BFGS-B, and the highest-LL finite start when none did; the two selection rules differ as they stand, and S2.2 aligns them or records why not | Pareto/NBD likelihoods are flat near the maximum (Section 3.2.2.2) and can stall; several starts protect the gate while keeping per-start optimizer evidence | Pending group sign-off |
-| H-18 fit API | `build(model, data, priors)` builds a model with the supplied per-parameter priors; `fit_mle` supports `pareto_nbd`, `bg_nbd` and `mbg_nbd`, while `fit_map` supports `pareto_nbd` and `bg_nbd` using the shared `_gate_model()` and `HalfFlat` priors. Parameter keys match `published.yaml`; every fit result includes `params`, `loglik`, `converged` and per-start records. MAP reports the independent log-likelihood at its returned highest-LL point, with gradient and status evidence for every start | A shared build interface lets later research fits use the same model implementation as the gate | Agreed 2 December 2026 |
+| D2.3 MBG/NBD trigger | Fit MBG/NBD on every calibration split when `share_x0` in the earliest calibration table is strictly above `0.40`. Record the decision before the first fit of the dataset | The SPEC default fixes the threshold before fitting rather than choosing it after seeing results | Proposed SPEC default; see S2.2 D2.3 sign-off below |
+| D2.4 Gamma-Gamma independence | On customers with `x >= 1` and `m_x > 0`, pass when the absolute Pearson correlation between `x` and `m_x` is strictly below `0.3`. Report the correlation and its 95% Fisher-transformation interval; fit Gamma-Gamma either way and flag a failed check | The SPEC default uses `0.3` as a weak-correlation boundary; a pass does not prove independence | Proposed SPEC default; see S2.2 D2.4 sign-off below |
+| D2.12 Convergence and multiple starts | The gate passes five fixed starts from `gate.STARTS` to both Python methods; research MAP uses one default start plus four seeded perturbations. `fit_map`, `fit_mle` and research fits use one selector: choose the highest-LL converged start within `1e-6 * abs(best finite LL)` of the best finite LL; if none qualifies, keep the best finite start and mark it non-converged. MAP convergence requires the largest absolute gradient of the mean log-likelihood in log parameters to be strictly below `1e-4`; MLE uses the L-BFGS-B success flag. Previously `fit_mle` selected the best converged start regardless of its distance below the best finite LL. Now a converged start outside the tolerance is not selected; if no converged start is within tolerance, the fit is non-converged and fails the gate (T2.03). S2.3b excludes a non-converged model from selection for that split (H-22). Every start records optimizer status and message, and a research fit with no finite start records a fallback. | Pareto/NBD likelihoods are flat near the maximum (Section 3.2.2.2) and can stall; the shared selector permits a converged near-tie while retaining each method's own convergence check and per-start evidence | Pending group sign-off |
+| H-18 fit API | `build(model, data, priors)` builds a model with the supplied per-parameter priors; `fit_mle` supports `pareto_nbd`, `bg_nbd` and `mbg_nbd`, while `fit_map` supports `pareto_nbd` and `bg_nbd` using the shared `_gate_model()` and `HalfFlat` priors. Parameter keys match `published.yaml`; every fit result includes `params`, `loglik`, `converged` and per-start records. MAP reports the independent log-likelihood at its returned selected point, with gradient and status evidence for every start | A shared build interface lets later research fits use the same model implementation as the gate | Agreed 2 December 2026 |
 | T2.02 catalogue comparison | Compare each independent BG/NBD, Pareto/NBD and MBG/NBD log-likelihood with PyMC-Marketing's observed log-probability to absolute tolerance `1e-6`; retain the independent numerical-integration checks | Implements the catalogue comparison without losing the integration check | Approved 29 November 2026 |
 | SC-1 Defense dates and locks | Option b, decided 2026-12-07 by Ayes, Andre, Ecie: backend lock Wednesday 9 December 2026, 18:00 (`backend-lock`); frontend lock Friday 11 December, 18:00 (`defense-50`); hard stop Monday 14 or Tuesday 15 December, 18:00. G1 and G2-D are signed on Thursday 10 December on `backend-lock`; the new date of G2 is set on Saturday 19 December. Record: `docs/kit_v3/SC-1_Defense_Dates_Decision.md` | The defense moves to Wednesday 16 or Thursday 17 December. The recorded runs and both gates need one fixed backend, because the gate pass stores a fingerprint of the code (`stage2.gate.require_gate`) | Closed 7 December 2026 |
 
@@ -20,9 +20,31 @@ Initials mean the member accepts the S2.1b deviation from the SPEC default in D2
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 26) | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection. Ecie confirms it met at `f5f2df1` (pull request 34, 8 Dec 2026) |
 | Ayes | Ayes | 4 Dec 2026 | none |
-| Andre | Andre | 4 Dec 2026 | Condition: S2.2 aligns the start-selection rules of `fit_map` and `fit_mle`, or records why not, before research fits are used for selection |
+| Andre | Andre | 4 Dec 2026 | Condition met in S2.2: `fit_map`, `fit_mle` and research use the shared start-selection rule |
+
+## S2.2 D2.3 and D2.4 sign-off
+
+Initials mean the member accepts D2.3 and D2.4 above. This sign-off does not approve
+the S2.2 pull request for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Andre at Ayes's request (pull request 34) | 8 Dec 2026 | none |
+| Andre | Andre | 7 Dec 2026 | none |
+| Ecie | Ecie, filled in by Andre at Ecie's request (pull request 34) | 7 Dec 2026 | none |
+
+## S2.2 revised D2.12 sign-off
+
+Initials mean the member accepts the shared near-tie rule for gate MAP, MLE and research in D2.12 above.
+This sign-off does not approve the S2.2 pull request for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Andre at Ayes's request (pull request 34) | 8 Dec 2026 | none |
+| Andre | Andre | 8 Dec 2026 | none |
+| Ecie | Ecie, filled in by Andre at Ecie's request (pull request 34) | 8 Dec 2026 | none |
 
 ## S2.1c: the CDNOW gate (3 December 2026)
 
