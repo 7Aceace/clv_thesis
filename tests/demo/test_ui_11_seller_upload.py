@@ -3,7 +3,7 @@
 A seller export is played by the synthetic Shopee-like workbooks, uploaded as `ato` under the
 file names Seller Centre gives (UI-12) and a test copy of the configs whose declared range is the
 one those names cover. A passed guard is played by adding the
-dataset to the confirmed set, as the custodian's terminal gives (see
+dataset to the confirmed set, as a custodian's terminal gives (see
 `tests/stage1/test_s1_9b_runner_rules.py`); no test sets CLV_CUSTODIAN or reads a real export.
 
 Basis: UI-11; UI-12; SD-118; SD-117; UI-4; SD-14; D1.4; T1.26; 3.2.12 (keyed hash); 3.3.3.

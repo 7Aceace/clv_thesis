@@ -316,15 +316,18 @@ def ingest_upload(
 ) -> pipeline.RunOutcome:
     """Write an uploaded raw export of a local dataset into the demo folder and run Stage 1.
 
-    In order: the demo folders (UI-4); the dataset must be `ato` or `joenel` with role local;
-    the custodian guard, which asks for the dataset ID in the terminal that started the viewer;
-    the file names; the dates in the names must cover the declared range (UI-12). Only then is
-    anything written: the export files of an earlier upload in the raw folder are removed, the
-    new files are written owner-only, and `stage1.pipeline.run` loads them, hashes every buyer
-    with the demo folder's own key and writes the report. The real data folder, the real key
-    and the recorded runs are never opened.
+    The browser has read the files before this runs; the page passes their bytes. In order: the
+    demo folders (UI-4); the dataset must be `ato` or `joenel` with role local; the custodian
+    guard, which asks for the dataset ID in the terminal that started the viewer and holds for
+    that dataset until the viewer stops; the file names; the dates in the names must cover the
+    declared range (UI-12), a check of the names, not of the rows. Only then is anything
+    written: the export files of an earlier upload in the raw folder are removed, the new files
+    are written owner-only, and `stage1.pipeline.run` loads them, hashes every buyer with the
+    demo folder's own key and writes the main file, the sealed file and the report there. Only
+    `stage1.splits` writes the sealed file, and the viewer never opens it (UI-7). The real data
+    folder, the real key and the recorded runs are never opened.
 
-    Basis: UI-11; UI-12; SD-118; SD-14; SD-41; D1.4; 3.2.1; 3.2.12 (keyed hash); 3.3.3.
+    Basis: UI-11; UI-12; UI-7; SD-118; SD-14; SD-41; D1.4; 3.2.1; 3.2.12 (keyed hash); 3.3.3.
     """
     source.demo_folders()
     if dataset_id not in UPLOAD_DATASETS:

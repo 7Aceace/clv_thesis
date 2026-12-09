@@ -1,7 +1,7 @@
 """UI-10 and SD-117: the hashed seller extract and the Seller results page.
 
 One module fixture builds the synthetic export and runs Stage 1 in a temporary data folder, as
-the custodian's real data folder would hold a seller dataset; the extract is then written to a
+a real data folder would hold a seller dataset; the extract is then written to a
 separate demo data folder. A local dataset is played by the synthetic config with role local.
 
 Basis: UI-10; SD-117; SD-14; T1.26; 3.3.3.

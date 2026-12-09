@@ -38,7 +38,7 @@ def test_ui_4_data_folder_without_local_is_marked(data_dirs) -> None:
 
 
 def test_ui_4_unmarked_folder_with_local_refused(data_dirs) -> None:
-    """The custodian's real data folder, under any name, has content and no marker (UI-11)."""
+    """A real data folder, under any name, has content and no marker (UI-11)."""
     (data_dirs.data / "local" / "ato").mkdir(parents=True)
     with pytest.raises(source.DemoRefused, match="holds local/ and has no .clvpipe-demo marker"):
         source.demo_folders()

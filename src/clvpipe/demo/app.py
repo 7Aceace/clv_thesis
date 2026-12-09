@@ -14,9 +14,10 @@ name only. All HTML on the page is fixed text; no report value is placed inside 
 
 A fourth page, "Seller upload", takes the raw export of a local dataset and runs Stage 1 on it in
 the demo folder after the custodian guard (SD-118, UI-11); it shows the same report and hashed
-customer table, never a raw row.
+customer table, read from the demo folder's main file through a read-only connection, never a
+raw row. No page opens a sealed file (UI-7).
 
-Basis: FX-1 option b; UI-1 to UI-11; SD-117; SD-118; Figure 3.8 (layout only); 3.3.3.
+Basis: FX-1 option b; UI-1 to UI-12; SD-117 to SD-119; Figure 3.8 (layout only); 3.3.3.
 """
 
 from __future__ import annotations
@@ -68,9 +69,9 @@ UPLOAD_BANNER = (
     " SD-119). The member at this laptop types the dataset ID at the guard in the terminal that"
     " started the viewer; Stage 1 then loads the export and replaces every buyer by a keyed hash"
     " inside the pipeline. No raw row is shown: only the report and each customer's 12-character"
-    " hash prefix. The upload must cover the dataset's declared range, one Shopee export after"
-    " another with no missing day (UI-12). Stop the viewer (Ctrl+C in its terminal) when the demo"
-    " ends; until then the guard stays open."
+    " hash prefix. The dates in the file names must cover the dataset's declared range, one"
+    " Shopee export after another with no missing day (UI-12). Stop the viewer (Ctrl+C in its"
+    " terminal) when the demo ends; until then the guard stays open."
 )
 UPLOAD_WAIT = (
     "Running Stage 1 on the upload. Type the dataset ID at the guard in the custodian terminal."
