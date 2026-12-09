@@ -94,9 +94,9 @@ def demo_folders() -> tuple[Path, Path]:
 
     Both must be set, and neither may be the default `~/thesis-data` or `~/thesis-secrets`. The
     data folder must carry the `.clvpipe-demo` marker, or hold no `local/` folder, in which case
-    it gets the marker. So the viewer never writes into the custodian's real data folder, under
-    any name, where the recorded runs live; a seller upload (UI-11) writes into `local/` of the
-    marked demo folder only.
+    it gets the marker. So the viewer never writes into a real data folder, under any name,
+    where the recorded runs live; a seller upload (UI-11) writes into `local/` of the marked
+    demo folder only.
 
     Basis: UI-4; UI-11; SD-118; REAL_DATA_PROTOCOL Section 1; 3.3.3.
     """
@@ -112,8 +112,8 @@ def claim_demo_folder(folder: Path) -> None:
     """Accept a folder that carries the demo marker; refuse an unmarked one that holds `local/`.
 
     An unmarked folder without `local/` gets the marker. An unmarked folder with `local/` looks
-    like the custodian's real data folder, whatever its name, so the viewer refuses it before an
-    upload could write next to the recorded runs.
+    like a real data folder, whatever its name, so the viewer refuses it before an upload could
+    write next to the recorded runs.
 
     Basis: UI-4; UI-11; SD-118.
     """
@@ -122,10 +122,10 @@ def claim_demo_folder(folder: Path) -> None:
         return
     if (folder / "local").exists():
         raise DemoRefused(
-            f"This data folder holds local/ and has no {DEMO_MARKER} marker, like the"
-            " custodian's real data folder. Use the demo's own folder."
+            f"This data folder holds local/ and has no {DEMO_MARKER} marker, like a real data"
+            " folder. Use the demo's own folder."
         )
-    marker.write_text("clvpipe demo data folder; never the custodian's real data folder\n")
+    marker.write_text("clvpipe demo data folder; never a real data folder\n")
 
 
 def newest_report() -> dict[str, object] | None:

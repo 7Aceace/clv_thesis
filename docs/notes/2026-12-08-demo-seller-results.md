@@ -2,28 +2,30 @@
 
 Stage: demo   Driver: Ayes   Reviewer: Ecie   Branch: `feature/demo-ui-local`   PR: into `feature/demo-ui`   Tag: none
 
-Status: reference for Ecie, who builds DEMO-UI (pull request 41, not for merge). UI-10, UI-11, SD-117 and SD-118 initialled by all three on 8 December 2026 (Andre's and Ecie's rows filled in by Ayes at their request).
+Status: reference for Ecie, who builds DEMO-UI into `feature/demo-ui` (pull request 36); pull request 41 is not for merge. SD-117 to SD-119 are initialled by all three (pull request 37, not merged: Andre's rows in his own commit `8929756`, Ecie's entered by Ayes at her request and confirmed by her on pull request 37). UI-10 to UI-12 and the amendment of FX-1 conditions 5, 6 and 8 are on pull request 33: Accepted, initialled by Ecie, Ayes's initials pending, and Andre's row records an objection to UI-11 and FX-1 condition 5 (`6388850`).
 
 ## What changed, in plain words
 
-The group decided that the panel sees the actual figures of the seller datasets, customer by customer, with customers hashed (SD-117). The custodian writes a hashed extract with a new command, and the viewer shows it on a new "Seller results" page. The custodian guard does not change: the command passes it, and the viewer never opens the raw export, the main file of a seller or the key.
+The group decided that the panel sees the actual figures of the seller datasets, customer by customer, with customers hashed (SD-117). On Ayes's laptop, which holds the recorded run, a new command writes a hashed extract of that run, and the viewer shows it on a new "Seller results" page. The custodian guard does not change: the command passes it, and the Seller results page reads the extract only, never the raw export, the main file of a seller or the key.
 
 ## The raw upload (SD-118, UI-11)
 
-The group decided that the defense shows the pipeline ingesting a raw seller export and hashing it inside the pipeline. The "Seller upload" page takes the Seller Centre export of `ato` or `joenel`. The custodian started the viewer from the plain terminal with `CLV_CUSTODIAN=1`; the guard, unchanged, asks for the dataset ID there before anything is written. The files go owner-only into `local/<id>/raw/` of the demo folder, and Stage 1 hashes every buyer with the demo folder's own key. The page shows the report and hash prefixes, never a raw row. The demo folder carries a `.clvpipe-demo` marker, and an unmarked folder that holds `local/` is refused, so an upload never writes next to the recorded runs.
+The group decided that the defense shows the pipeline ingesting a raw seller export and hashing it inside the pipeline (SD-118), on any of the three members' laptops, each a custodian laptop for the defense (SD-119). The "Seller upload" page takes the Seller Centre export of `ato` or `joenel`. The member at the laptop starts the viewer from the plain terminal with `CLV_CUSTODIAN=1`. The browser reads the files first; the guard, unchanged, then asks for the dataset ID in that terminal, and nothing reaches the disk before it. A confirmation holds for that dataset until the viewer stops (`core/guard.py`). The dates in the file names must cover the declared range (UI-12). The files go owner-only into `local/<id>/raw/` of the demo folder, and Stage 1 runs on them: it hashes every buyer with the demo folder's own key and writes the main file, the sealed file and the report there. The page shows the report and the hash prefixes read from that main file through a read-only connection, never a raw row, and never opens the sealed file. The demo folder carries a `.clvpipe-demo` marker, and an unmarked folder that holds `local/` is refused, so an upload never writes next to the recorded runs.
 
 ## Files
 
 | File | Change | What it holds |
 |---|---|---|
-| `src/clvpipe/demo/local.py` | New | `write_extract` (guard, then the newest succeeded Stage 1 run, read-only, to `extracts/<id>.json`) and `read_extract` (the fixed shape, or a refusal); `ingest_upload` and `seller_view` for the raw upload |
+| `src/clvpipe/demo/local.py` | New | `write_extract` (guard, then the newest succeeded Stage 1 run, read-only, to `extracts/<id>.json`) and `read_extract` (the fixed shape, or a refusal); `ingest_upload` and `seller_view` for the raw upload; `check_upload_coverage` for the file names of an upload (UI-12) |
 | `src/clvpipe/demo/source.py` | Changed | `demo_folders` marks the demo folder and refuses an unmarked one that holds `local/` (UI-4 as amended by UI-11) |
-| `tests/demo/test_ui_11_seller_upload.py` | New | UI-11 and SD-118 |
+| `tests/demo/test_ui_11_seller_upload.py` | New | UI-11, UI-12 and SD-118 |
 | `tests/demo/test_ui_3_refused_datasets.py`, `test_ui_4_demo_folders.py` | Changed | No uploader on the synthetic steps; the marker rule |
 | `src/clvpipe/demo/__main__.py` | Changed | `extract --dataset <id> --to <folder>`; exit codes of the refusal, class name only for any other error (SD-14) |
 | `src/clvpipe/demo/app.py` | Changed | The "Seller results" page with its own banner, opened from steps 1 and 2; the "Seller upload" page with the one uploader, opened from step 1 |
 | `tests/demo/test_ui_10_seller_extract.py` | New | UI-10 and SD-117 |
-| Demo `DECISIONS.md`, `FREEZE_EXCEPTION.md`, `HANDOVER.md` | Changed | UI-10 with its sign-off; the amendment of FX-1 conditions 5 and 8; the code map and the custodian's steps |
+| Demo `HANDOVER.md` | Changed | Both kinds of page, the code map, what each page reads and writes, and the steps on each laptop |
+
+The records are not part of this branch: UI-10 to UI-12, the changes to UI-1 to UI-9 (Section 2.1), the amendment of FX-1 and its sign-off reach `main` through pull request 33. `DECISIONS.md`, `FREEZE_EXCEPTION.md` and the plan note stay as on `feature/demo-ui` at `72ea817`.
 
 No change to `clvpipe.core`, a stage package, the schema or the configs (FX-1, condition 1).
 
@@ -33,20 +35,20 @@ The Stage 1 report of the newest succeeded run (counts, dates and hash prefixes,
 
 ## Tests
 
-- `pytest -q tests/demo`: 67 passed. Removing the guard call from `write_extract` or `ingest_upload` fails a test; writing full keys fails every UI-10 test.
+- `tests/demo` holds 81 tests (67 before UI-12), and all pass. Removing the guard call from `write_extract` or `ingest_upload` fails a test; writing full keys fails every UI-10 test.
 - `pytest -q -m "not local_data"`, `ruff format --check .`, `ruff check .` and `lint-imports` pass.
 - Not run on `ato`, and the live guard prompt is not tested: a development session never passes the guard (CONTRIBUTING Section 1, rule 2). The tests play a passed guard as the Stage 1 tests do. The custodian's first upload and first extract are the check.
 
 ## Decisions used
 
-- SD-117 and SD-118 (Stage 1 `DECISIONS.md`, Sections 18.4 to 18.7, pull request 37): customer-level results of a seller dataset may be shown, hashed; a raw export may be uploaded and hashed live.
-- UI-10, UI-11 and the two FX-1 amendments (this change). UI-3 keeps the synthetic build box without an upload; UI-4's `local/` refusal becomes the marker rule.
-- SD-14, SD-41 (the guard), SD-117 (12-character customer prefixes; SD-89 covers file hashes only), T1.26.
+- SD-117 to SD-119 (Stage 1 `DECISIONS.md`, Sections 18.4 to 18.9, pull request 37): customer-level results of a seller dataset may be shown, hashed; a raw export may be uploaded and hashed live; each member's laptop is a custodian laptop for the defense.
+- UI-10 to UI-12, the changes to UI-1, UI-3, UI-4, UI-5 and UI-8, and the amendment of FX-1 conditions 5, 6 and 8 (pull request 33). UI-3 keeps the synthetic build box without an upload; UI-4's `local/` refusal becomes the marker rule.
+- SD-14, SD-41 (the guard), SD-117 (12-character customer prefixes; SD-89 covers file hashes only), D1.4 and SD-16 (coverage is the declared range), T1.26.
 
 ## Next
 
 - Stage 2 figures per customer (fitted model, P(alive), expected purchases, CLV) join the extract once S2.3a writes `forecast` rows and the C2 run of `ato` exists.
-- The deck and the kit (pull request 40) name the Seller results page in part 7.
+- Kit v3 (pull request 40, `7340522` and `e4659b7`) puts the seller pages in part 7: the customers by hash prefix and a live upload on the presenting member's custodian laptop. The deck follows the kit.
 
 ## Built into `feature/demo-ui` (8 December 2026)
 
@@ -64,3 +66,15 @@ The real `ato` exports cover exactly 1 July 2020 to 20 November 2026, the range 
 Later on 8 December 2026, after Ayes's review of pull request 37 (item 2): the module docstring of `local.py` said no order ID or province exists in the main file. Both do (`order_header.order_id`, `line_item.delivery_province`); the outcome holds because the extract reads `customer_calib` only. The docstring now gives that reason. The page banner was already right: it speaks of the extract.
 
 Checks on 8 December 2026: `ruff format --check .` and `ruff check .` (ruff 0.17.6) pass. The coverage check was run by hand on 14 sets of file names. `pytest` and `lint-imports` were not run on Ecie's laptop, which has no project environment; CI is the first full run.
+
+## This branch brought up to date (8 December 2026)
+
+`feature/demo-ui-local` holds the code, tests, HANDOVER and this note as built into `feature/demo-ui` at `fc7e32a`, with the review fixes and UI-12 above, and no longer changes the records (Files, above). It adds the following, for Ecie to copy into pull request 36 by the frontend lock:
+
+1. **One custodian per laptop (SD-119).** Every member's laptop is a custodian laptop, so no text speaks of the custodian's data folder or terminal as if there were one (review of pull request 37, 8 December 2026, item 9). `source.py` says "a real data folder" in the docstrings of `demo_folders` and `claim_demo_folder`, in the refusal message and in the marker file; the docstrings of `test_ui_4_demo_folders.py`, `test_ui_10_seller_extract.py` and `test_ui_11_seller_upload.py` follow. No test asserts these words.
+2. **What the upload opens (Andre's objection on pull request 33, `6388850`).** The `ingest_upload` docstring, HANDOVER and this note say that the upload runs Stage 1 on the raw export, that Stage 1 writes the main file and the sealed file of the demo folder, that the page reads that main file through a read-only connection, and that no page opens the sealed file.
+3. **The order of the upload and the guard (review of pull request 37, item 5).** The browser reads the files first; the guard asks before anything reaches the disk, and its confirmation holds for that dataset until the viewer stops.
+4. **What UI-12 checks.** The dates in the file names, not the rows inside the files; the upload banner and HANDOVER say so.
+5. **HANDOVER.** "What it is" and the code map describe both kinds of page, a paragraph says what each page reads and writes, and the status line gives the initials as they stand.
+
+Checks on 8 December 2026, in a clean clone of this branch: with the tests of `fc7e32a` and the earlier code, 17 tests failed as expected (three tests of the static table, 13 UI-12 cases without `check_upload_coverage`, and the gap test). With the code, `pytest -q -m "not local_data"` gives 806 passed and 2 skipped (the Pakistan data is not downloaded), and `ruff format --check .`, `ruff check .` and `lint-imports` (4 kept, 0 broken) pass.
