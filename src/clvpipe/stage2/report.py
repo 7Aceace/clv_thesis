@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import sqlite3
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from clvpipe.core import logs, paths, registry
+from clvpipe.core import paths, registry
 from clvpipe.core.errors import IntegrityFailure
+from clvpipe.stage1.report import _redacted
 
 if TYPE_CHECKING:
     from clvpipe.core.config import DatasetConfig
@@ -63,7 +65,10 @@ def build_report(
     skipped_models: list[str],
     n_new_excluded: int,
 ) -> dict[str, object]:
-    """Build the report using aggregate rows only; no customer-level query is made."""
+    """Build the report using aggregate rows only; no customer-level query is made.
+
+    Basis: Stage 2 SPEC 4.6; T2.19, T2.21; H-23.
+    """
     dataset = conn.execute("SELECT dataset_id, role, tier, currency FROM dataset").fetchone()
     if dataset is None or dataset[0] != cfg.dataset_id:
         raise IntegrityFailure("dataset", "the main file does not match the configured dataset")
@@ -112,7 +117,10 @@ def build_report(
             {
                 "model": model,
                 "converged": bool(converged),
-                "parameters": {row["param"]: row["estimate"] for row in estimates},
+                "parameters": {
+                    row["param"]: row["estimate"] if math.isfinite(row["estimate"]) else None
+                    for row in estimates
+                },
             }
         )
 
@@ -132,9 +140,10 @@ def build_report(
     selection_metrics = (
         _dict_rows(
             conn,
-            "SELECT predictor, fit_id, mae, rmse, spearman, n_scored, n_new_excluded"
-            " FROM validation_metric WHERE run_id = ? AND split_id = 'selection'"
-            " ORDER BY predictor",
+            "SELECT v.predictor, v.fit_id, v.mae, v.rmse, v.spearman, v.n_scored,"
+            " v.n_new_excluded, f.converged FROM validation_metric AS v"
+            " LEFT JOIN model_fit AS f ON f.fit_id = v.fit_id"
+            " WHERE v.run_id = ? AND v.split_id = 'selection' ORDER BY v.predictor",
             (metric_run_id,),
         )
         if isinstance(metric_run_id, str)
@@ -142,9 +151,10 @@ def build_report(
     )
     reporting_metrics = _dict_rows(
         conn,
-        "SELECT predictor, fit_id, mae, rmse, spearman, n_scored, n_new_excluded"
-        " FROM validation_metric WHERE run_id = ? AND split_id = 'reporting'"
-        " ORDER BY predictor",
+        "SELECT v.predictor, v.fit_id, v.mae, v.rmse, v.spearman, v.n_scored,"
+        " v.n_new_excluded, f.converged FROM validation_metric AS v"
+        " LEFT JOIN model_fit AS f ON f.fit_id = v.fit_id"
+        " WHERE v.run_id = ? AND v.split_id = 'reporting' ORDER BY v.predictor",
         (run_id,),
     )
     if not reporting_metrics or any(
@@ -156,9 +166,10 @@ def build_report(
         )
     classification_metrics = _dict_rows(
         conn,
-        "SELECT predictor, fit_id, threshold, hiatus_months, tp, fp, tn, fn,"
-        " n_scored, n_new_excluded FROM classification_metric"
-        " WHERE run_id = ? AND split_id = 'reporting' ORDER BY predictor",
+        "SELECT c.predictor, c.fit_id, c.threshold, c.hiatus_months, c.tp, c.fp, c.tn, c.fn,"
+        " c.n_scored, c.n_new_excluded, f.converged FROM classification_metric AS c"
+        " LEFT JOIN model_fit AS f ON f.fit_id = c.fit_id"
+        " WHERE c.run_id = ? AND c.split_id = 'reporting' ORDER BY c.predictor",
         (run_id,),
     )
     choice = conn.execute(
@@ -188,6 +199,19 @@ def build_report(
             "reporting_metrics", "the frozen model has no reporting-origin score"
         )
 
+    error_by_model = {row["predictor"]: row for row in reporting_metrics}
+    class_by_model = {row["predictor"]: row for row in classification_metrics}
+    headline_class = class_by_model[headline_model]
+    hiatus_class = class_by_model["hiatus"]
+    headline_errors = headline_class["fp"] + headline_class["fn"]
+    hiatus_errors = hiatus_class["fp"] + hiatus_class["fn"]
+    same_data = frozen["tier"] == "short"
+    for row in selection_metrics + reporting_metrics + classification_metrics:
+        row["converged"] = None if row["converged"] is None else bool(row["converged"])
+        row["flagged_same_data"] = same_data
+    for row in parameters:
+        row["flagged_same_data"] = same_data
+
     return {
         "dataset": {
             "dataset_id": dataset[0],
@@ -201,6 +225,7 @@ def build_report(
             "share_x0": trigger[0],
             "threshold": trigger[1],
             "enabled": bool(trigger[2]),
+            "flagged_same_data": same_data,
         },
         "parameters": parameters,
         "independence_check": {
@@ -210,15 +235,25 @@ def build_report(
             "ci_high": independence[3],
             "passed": None if independence[4] is None else bool(independence[4]),
             "reason": independence[5],
+            "flagged_same_data": same_data,
         },
         "selection_origin_metrics": selection_metrics,
         "freeze": frozen,
         "headline_model": headline_model,
         "reporting_origin_metrics": reporting_metrics,
         "classification_metrics": classification_metrics,
+        "baseline_comparison": {
+            "persistence_lower_mae": (
+                error_by_model["persistence"]["mae"] < error_by_model[headline_model]["mae"]
+            ),
+            "hiatus_fewer_errors": hiatus_errors < headline_errors,
+            "headline_classification_errors": headline_errors,
+            "hiatus_classification_errors": hiatus_errors,
+            "flagged_same_data": same_data,
+        },
         "new_customers_excluded": n_new_excluded,
         "skipped_models": sorted(skipped_models),
-        "selected_and_scored_on_same_twelve_months": frozen["tier"] == "short",
+        "selected_and_scored_on_same_twelve_months": same_data,
     }
 
 
@@ -227,6 +262,8 @@ def _cell(value: object) -> str:
         return "n/a"
     if isinstance(value, bool):
         return "yes" if value else "no"
+    if isinstance(value, float):
+        return f"{value:.4f}"
     return str(value).replace("|", "/")
 
 
@@ -237,7 +274,11 @@ def _table(header: tuple[str, ...], rows: Iterable[Iterable[object]]) -> list[st
 
 
 def to_markdown(data: Mapping[str, object]) -> str:
-    """Render the aggregate Stage 2 report, with the short-tier limitation beside every score."""
+    """Render the aggregate report with the short-tier limitation beside each figure.
+
+    Basis: Stage 2 SPEC 4.6; Walkthrough 3; T2.21; H-23.
+    """
+    data = _redacted(data)
     dataset = data["dataset"]
     run = data["run"]
     frozen = data["freeze"]
@@ -249,7 +290,8 @@ def to_markdown(data: Mapping[str, object]) -> str:
         f"Tier: {dataset['tier']}. Gate: {'passed' if data['gate']['passed'] else 'not passed'}.",
         f"MBG/NBD trigger: {'enabled' if data['trigger']['enabled'] else 'disabled'}"
         f" (share x=0 {data['trigger']['share_x0']:.4f}; threshold"
-        f" {data['trigger']['threshold']:.4f}).",
+        f" {data['trigger']['threshold']:.4f})."
+        f" Same-data flag: {'yes' if data['selected_and_scored_on_same_twelve_months'] else 'no'}.",
         "",
         "No customer-level rows are included.",
         "",
@@ -257,21 +299,28 @@ def to_markdown(data: Mapping[str, object]) -> str:
         "",
     ]
     parameter_rows = [
-        (model["model"], model["converged"], name, estimate)
+        (
+            model["model"],
+            model["converged"],
+            name,
+            estimate,
+            data["selected_and_scored_on_same_twelve_months"],
+        )
         for model in data["parameters"]
         for name, estimate in model["parameters"].items()
     ]
     lines.extend(
         _table(
-            ("Model", "Converged", "Parameter", "Estimate"),
-            parameter_rows or [("n/a", "n/a", "n/a", "n/a")],
+            ("Model", "Converged", "Parameter", "Estimate", "Same-data flag"),
+            parameter_rows
+            or [("n/a", "n/a", "n/a", "n/a", data["selected_and_scored_on_same_twelve_months"])],
         )
     )
     lines += ["", "## Gamma-Gamma independence", ""]
     check = data["independence_check"]
     lines.extend(
         _table(
-            ("Customers", "Pearson r", "95% CI", "Passed", "Reason"),
+            ("Customers", "Pearson r", "95% CI", "Passed", "Reason", "Same-data flag"),
             [
                 (
                     check["n_customers"],
@@ -279,6 +328,7 @@ def to_markdown(data: Mapping[str, object]) -> str:
                     f"{_cell(check['ci_low'])} to {_cell(check['ci_high'])}",
                     check["passed"],
                     check["reason"],
+                    data["selected_and_scored_on_same_twelve_months"],
                 )
             ],
         )
@@ -287,18 +337,29 @@ def to_markdown(data: Mapping[str, object]) -> str:
     selection_rows = [
         (
             row["predictor"],
+            None if row["converged"] is None else bool(row["converged"]),
             row["mae"],
             row["rmse"],
             row["spearman"],
             row["n_scored"],
             row["n_new_excluded"],
+            data["selected_and_scored_on_same_twelve_months"],
         )
         for row in data["selection_origin_metrics"]
     ]
     lines.extend(
         _table(
-            ("Predictor", "MAE", "RMSE", "Spearman", "Scored", "New excluded"),
-            selection_rows or [("n/a", "n/a", "n/a", "n/a", "n/a", "n/a")],
+            (
+                "Predictor",
+                "Converged",
+                "MAE",
+                "RMSE",
+                "Spearman",
+                "Scored",
+                "New excluded",
+                "Same-data flag",
+            ),
+            selection_rows or [("n/a",) * 7 + (data["selected_and_scored_on_same_twelve_months"],)],
         )
     )
     lines += [
@@ -317,6 +378,7 @@ def to_markdown(data: Mapping[str, object]) -> str:
         (
             row["predictor"]
             + (" (headline)" if row["predictor"] == data["headline_model"] else ""),
+            None if row["converged"] is None else bool(row["converged"]),
             row["mae"],
             row["rmse"],
             row["spearman"],
@@ -330,6 +392,7 @@ def to_markdown(data: Mapping[str, object]) -> str:
         _table(
             (
                 "Predictor",
+                "Converged",
                 "MAE",
                 "RMSE",
                 "Spearman",
@@ -344,6 +407,7 @@ def to_markdown(data: Mapping[str, object]) -> str:
     classification_rows = [
         (
             row["predictor"],
+            None if row["converged"] is None else bool(row["converged"]),
             row["threshold"],
             row["hiatus_months"],
             row["tp"],
@@ -352,6 +416,7 @@ def to_markdown(data: Mapping[str, object]) -> str:
             row["fn"],
             row["n_scored"],
             row["n_new_excluded"],
+            data["selected_and_scored_on_same_twelve_months"],
         )
         for row in data["classification_metrics"]
     ]
@@ -359,6 +424,7 @@ def to_markdown(data: Mapping[str, object]) -> str:
         _table(
             (
                 "Predictor",
+                "Converged",
                 "Threshold",
                 "Hiatus months",
                 "TP",
@@ -367,10 +433,24 @@ def to_markdown(data: Mapping[str, object]) -> str:
                 "FN",
                 "Scored",
                 "New excluded",
+                "Same-data flag",
             ),
             classification_rows,
         )
     )
+    comparison = data["baseline_comparison"]
+    same_data = "yes" if data["selected_and_scored_on_same_twelve_months"] else "no"
+    lines += [
+        "",
+        "## Baseline comparison",
+        "",
+        f"Persistence has {'lower' if comparison['persistence_lower_mae'] else 'no lower'} MAE"
+        f" than the headline model. Same-data flag: {same_data}.",
+        f"Hiatus has {'fewer' if comparison['hiatus_fewer_errors'] else 'no fewer'}"
+        " classification errors (FP + FN) than the headline model"
+        f" ({comparison['hiatus_classification_errors']} vs"
+        f" {comparison['headline_classification_errors']}). Same-data flag: {same_data}.",
+    ]
     if data["selected_and_scored_on_same_twelve_months"]:
         lines += [
             "",
@@ -380,11 +460,11 @@ def to_markdown(data: Mapping[str, object]) -> str:
     if data["skipped_models"]:
         lines += [
             "",
-            "Models without finite parameters and not scored: "
+            "Models with incomplete or non-finite parameters and not scored: "
             + ", ".join(data["skipped_models"])
             + ".",
         ]
-    return logs.redact("\n".join(lines) + "\n")
+    return "\n".join(lines) + "\n"
 
 
 def write_report(
@@ -397,7 +477,10 @@ def write_report(
     skipped_models: list[str],
     n_new_excluded: int,
 ) -> tuple[Path, Path]:
-    """Write and register a per-run aggregate JSON and Markdown report."""
+    """Write and register a per-run aggregate JSON and Markdown report.
+
+    Basis: Stage 2 SPEC 4.6; T2.21; H-23.
+    """
     data = build_report(
         conn,
         cfg,
@@ -407,8 +490,9 @@ def write_report(
         skipped_models=skipped_models,
         n_new_excluded=n_new_excluded,
     )
-    json_text = logs.redact(
-        json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    json_text = (
+        json.dumps(_redacted(data), sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+        + "\n"
     ).encode("utf-8")
     markdown_text = to_markdown(data).encode("utf-8")
     folder = paths.reports_dir(cfg)

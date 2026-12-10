@@ -17,14 +17,18 @@ from clvpipe.core import db, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import baselines, gate, holdout, selection
 from clvpipe.stage2.forecast import ForecastSplit, forecast_split
-from clvpipe.stage2.validation import save_classification_metrics, save_error_metrics
+from clvpipe.stage2.validation import (
+    monetary_fit,
+    save_classification_metrics,
+    save_error_metrics,
+    save_forecasts,
+)
 
 if TYPE_CHECKING:
     from clvpipe.core.config import DatasetConfig
 
 log = logging.getLogger(__name__)
 
-TRANSACTION_MODELS = ("pareto_nbd", "bg_nbd", "mbg_nbd")
 PARAMETERS = {
     "pareto_nbd": ("r", "alpha", "s", "beta"),
     "bg_nbd": ("r", "alpha", "a", "b"),
@@ -112,7 +116,7 @@ def _reporting_fits(conn: sqlite3.Connection, fit_run_id: str, gate_run_id: str)
     ).fetchone()
     if trigger is None:
         raise IntegrityFailure("model_trigger", "the research fit run has no MBG/NBD decision")
-    expected = {"pareto_nbd", "bg_nbd"}
+    expected = set(selection.TRANSACTION_MODELS) - {"mbg_nbd"}
     if trigger[2]:
         expected.add("mbg_nbd")
     rows = conn.execute(
@@ -135,7 +139,9 @@ def _reporting_fits(conn: sqlite3.Connection, fit_run_id: str, gate_run_id: str)
                 (fit_id,),
             ).fetchall()
         )
-        if set(params) != set(PARAMETERS[model]) and converged:
+        if converged and (
+            set(params) != set(PARAMETERS[model]) or not np.isfinite(list(params.values())).all()
+        ):
             raise IntegrityFailure("research_fits", f"the converged {model} fit is incomplete")
         fits.append(_Fit(int(fit_id), model, converged == 1, params))
 
@@ -227,6 +233,19 @@ def _score_reporting(
 ) -> tuple[_Freeze, list[_Fit], list[str], int]:
     frozen = _read_freeze(conn, cfg)
     fits = _reporting_fits(conn, fit_run_id, gate_run_id)
+    gamma_id, gamma_converged = conn.execute(
+        "SELECT fit_id, converged FROM model_fit WHERE run_id = ? AND split_id = 'reporting'"
+        " AND label = 'research' AND method = 'map' AND model = 'gamma_gamma'",
+        (fit_run_id,),
+    ).fetchone()
+    gamma_params = dict(
+        conn.execute(
+            "SELECT param, estimate FROM model_param WHERE fit_id = ? ORDER BY param", (gamma_id,)
+        ).fetchall()
+    )
+    gamma, fallback = monetary_fit(gamma_id, bool(gamma_converged), gamma_params)
+    if fallback is not None:
+        log.warning("Gamma-Gamma spend forecasts unavailable: %s", fallback)
     split, actual, occasions, n_new = _reporting_inputs(conn, cfg)
     truth = actual["y"].to_numpy(dtype=float)
     if not np.isfinite(truth).all() or np.any(truth < 0):
@@ -235,14 +254,25 @@ def _score_reporting(
     scored: list[_Fit] = []
     skipped: list[str] = []
     for fit in fits:
-        if set(fit.params) != set(PARAMETERS[fit.model]):
+        if (
+            set(fit.params) != set(PARAMETERS[fit.model])
+            or not np.isfinite(list(fit.params.values())).all()
+        ):
             if fit.converged:
                 raise IntegrityFailure(
                     "research_fits", f"the converged {fit.model} fit has incomplete parameters"
                 )
             skipped.append(fit.model)
+            log.warning(
+                "Reporting validation skipped %s: incomplete or non-finite parameters", fit.model
+            )
             continue
-        forecast = forecast_split({"model": fit.model, "params": fit.params}, split)
+        forecast = forecast_split(
+            {"model": fit.model, "params": fit.params},
+            split,
+            gamma_fit=gamma[1] if gamma is not None else None,
+        )
+        save_forecasts(conn, run_id, split, fit.fit_id, gamma, forecast)
         expected = forecast["expected_txn"].to_numpy(dtype=float)
         alive = forecast["p_alive"].to_numpy(dtype=float)
         save_error_metrics(
@@ -295,6 +325,11 @@ def _score_reporting(
     return frozen, scored, skipped, n_new
 
 
+def _require_unrecorded_choice(conn: sqlite3.Connection, frozen: _Freeze) -> None:
+    if frozen.tier == "short" and conn.execute("SELECT 1 FROM freeze_choice").fetchone():
+        raise IntegrityFailure("freeze_choice", "the short-tier choice is already recorded (T11)")
+
+
 def run_reporting_validation(
     cfg: DatasetConfig,
     *,
@@ -311,11 +346,13 @@ def run_reporting_validation(
     gate_pass = gate.require_gate(config_dir=config_dir)
     with closing(db.open_main(cfg, readonly=True)) as source:
         frozen = _read_freeze(source, cfg)
+        _require_unrecorded_choice(source, frozen)
         current_commit = registry.git_state().commit
         if frozen.git_commit != current_commit:
             raise IntegrityFailure(
                 "freeze",
-                "the reporting run must use the commit recorded in the freeze row (T11)",
+                "the reporting run must use the commit recorded in the freeze row"
+                " (T11; S2.4b reporting commit decision)",
             )
         fit_run_id = str(frozen.evidence["fit_run_id"])
         _reporting_fits(source, fit_run_id, gate_pass.run_id)
@@ -324,7 +361,7 @@ def run_reporting_validation(
         "freeze_run_id": frozen.run_id,
         "fit_run_id": fit_run_id,
         "gate_run_id": gate_pass.run_id,
-        "spearman_policy": "average ranks for ties; null for a constant input (D2.11)",
+        "spearman_policy": "average ranks for ties (T2.20); null for a constant input",
     }
     with registry.run_context(
         cfg,
@@ -341,9 +378,11 @@ def run_reporting_validation(
         if report_commit != frozen.git_commit:
             raise IntegrityFailure(
                 "freeze",
-                "the reporting run must use the commit recorded in the freeze row (T11)",
+                "the reporting run must use the commit recorded in the freeze row"
+                " (T11; S2.4b reporting commit decision)",
             )
         with db.transaction(run.conn):
+            _require_unrecorded_choice(run.conn, _read_freeze(run.conn, cfg))
             frozen, scored, skipped, n_new = _score_reporting(
                 run.conn, run.run_id, fit_run_id, gate_pass.run_id, cfg
             )

@@ -129,14 +129,20 @@ python -m clvpipe stage2 report --dataset online_retail_ii
 
 The report command requires a current gate pass and a successful reporting fit run from the
 freeze evidence. It opens the reporting counts only through `stage2.holdout`, scores each
-reporting fit with finite parameters plus the persistence and hiatus baselines, and stores the
-metrics in one `report` run. A short-tier run calls `selection.record_choice` after all
+reporting fit with complete finite parameters plus the persistence and hiatus baselines, and
+stores the metrics and per-customer reporting forecasts in one `report` run. A usable converged
+Gamma-Gamma fit supplies spend forecasts; otherwise the command logs the fallback and stores
+transaction forecasts without spend. A short-tier run calls `selection.record_choice` after all
 converged candidates and both baselines have been scored. The command refuses if the freeze
-commit differs from the reporting run's commit. It writes one aggregate-only JSON/Markdown pair
+commit differs from the reporting run's commit, for both tiers. A long-tier report after later
+backend changes therefore requires checking out the freeze commit. A short-tier rerun refuses
+before opening the sealed file because its choice is written once. The command writes one
+aggregate-only JSON/Markdown pair
 under the dataset's `reports/` folder and records both files as artifacts of the run. The report
 includes the gate, trigger, fit parameters, independence check, selection and reporting metrics,
 freeze evidence, excluded new-customer count and the short-tier same-data flag; it contains no
-customer-level rows.
+customer-level rows. It identifies non-converged fits and compares the headline with persistence
+on MAE and with hiatus on total classification errors (FP + FN).
 
 | Exit code | Meaning |
 |---|---|

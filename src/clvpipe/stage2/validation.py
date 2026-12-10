@@ -25,6 +25,74 @@ type TransactionFit = tuple[int, str, dict[str, float]]
 type MonetaryFit = tuple[int, dict[str, float]]
 
 
+def monetary_fit(
+    fit_id: int, converged: bool, params: dict[str, float]
+) -> tuple[MonetaryFit | None, str | None]:
+    """Select a usable Gamma-Gamma fit or explain the spend forecast fallback.
+
+    Basis: Stage 2 SPEC 4.4; S2.3a Gamma-Gamma fallback.
+    """
+    if not params:
+        return None, "no finite parameters"
+    if not converged:
+        return None, "fit did not converge"
+    if (
+        set(params) != {"p", "q", "gamma"}
+        or not np.isfinite(list(params.values())).all()
+        or any(value <= 0 for value in params.values())
+    ):
+        return None, "invalid parameters"
+    if params["q"] <= 1:
+        return None, "q is not greater than 1"
+    return (fit_id, params), None
+
+
+def save_forecasts(
+    conn: sqlite3.Connection,
+    run_id: str,
+    split: ForecastSplit,
+    fit_id: int,
+    gamma: MonetaryFit | None,
+    forecast: pd.DataFrame,
+) -> None:
+    """Persist forecasts, reusing existing rows only when their values agree.
+
+    Basis: Stage 2 SPEC 4.4 and 9; T2.12.
+    """
+    horizon_weeks = (pd.Timestamp(split.holdout_end) - pd.Timestamp(split.calib_end)).days / 7
+    for record in forecast.itertuples(index=False):
+        spend = getattr(record, "expected_spend_amt", None)
+        spend = None if spend is None or pd.isna(spend) else float(spend)
+        values = (
+            fit_id,
+            gamma[0] if spend is not None and gamma is not None else None,
+            split.split_id,
+            record.customer_key,
+            "validated_calibration",
+            "holdout",
+            horizon_weeks,
+            float(record.expected_txn),
+            float(record.p_alive),
+            spend,
+        )
+        previous = conn.execute(
+            "SELECT fit_id, monetary_fit_id, split_id, customer_key, label, horizon,"
+            " horizon_weeks, expected_txn, p_alive, expected_spend_amt"
+            " FROM forecast WHERE fit_id = ? AND customer_key = ? AND horizon = 'holdout'",
+            (fit_id, record.customer_key),
+        ).fetchone()
+        if previous is not None:
+            if previous != values:
+                raise IntegrityFailure("forecast", "existing forecast disagrees with fit")
+            continue
+        conn.execute(
+            "INSERT INTO forecast (fit_id, monetary_fit_id, split_id, customer_key,"
+            " label, horizon, horizon_weeks, expected_txn, p_alive, expected_spend_amt,"
+            " run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (*values, run_id),
+        )
+
+
 def _selection_inputs(
     conn: sqlite3.Connection,
 ) -> tuple[ForecastSplit, pd.DataFrame, pd.DataFrame, int]:
@@ -112,20 +180,7 @@ def _research_fits(
             ).fetchall()
         )
         if model == "gamma_gamma":
-            if not params:
-                gamma_fallback = "no finite parameters"
-            elif not converged:
-                gamma_fallback = "fit did not converge"
-            elif (
-                set(params) != {"p", "q", "gamma"}
-                or not np.isfinite(list(params.values())).all()
-                or any(value <= 0 for value in params.values())
-            ):
-                gamma_fallback = "invalid parameters"
-            elif params["q"] <= 1:
-                gamma_fallback = "q is not greater than 1"
-            else:
-                gamma = (fit_id, params)
+            gamma, gamma_fallback = monetary_fit(fit_id, bool(converged), params)
         else:
             if not params:
                 if converged:
@@ -168,7 +223,6 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
     persistence = baselines.persistence(occasions, split)
     hiatus_months = baselines.hiatus_h(occasions, split)
     hiatus = baselines.hiatus_active(occasions, split, hiatus_months)
-    horizon_weeks = (pd.Timestamp(split.holdout_end) - pd.Timestamp(split.calib_end)).days / 7
     with db.transaction(conn):
         for fit_id, model, params in fits:
             forecast = forecast_split(
@@ -176,37 +230,7 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
                 split,
                 gamma_fit=gamma[1] if gamma is not None else None,
             )
-            for record in forecast.itertuples(index=False):
-                spend = getattr(record, "expected_spend_amt", None)
-                spend = None if spend is None or pd.isna(spend) else float(spend)
-                values = (
-                    fit_id,
-                    gamma[0] if spend is not None and gamma is not None else None,
-                    "selection",
-                    record.customer_key,
-                    "validated_calibration",
-                    "holdout",
-                    horizon_weeks,
-                    float(record.expected_txn),
-                    float(record.p_alive),
-                    spend,
-                )
-                previous = conn.execute(
-                    "SELECT fit_id, monetary_fit_id, split_id, customer_key, label, horizon,"
-                    " horizon_weeks, expected_txn, p_alive, expected_spend_amt"
-                    " FROM forecast WHERE fit_id = ? AND customer_key = ? AND horizon = 'holdout'",
-                    (fit_id, record.customer_key),
-                ).fetchone()
-                if previous is not None:
-                    if previous != values:
-                        raise IntegrityFailure("forecast", "existing forecast disagrees with fit")
-                    continue
-                conn.execute(
-                    "INSERT INTO forecast (fit_id, monetary_fit_id, split_id, customer_key,"
-                    " label, horizon, horizon_weeks, expected_txn, p_alive, expected_spend_amt,"
-                    " run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (*values, run_id),
-                )
+            save_forecasts(conn, run_id, split, fit_id, gamma, forecast)
             save_error_metrics(
                 conn,
                 run_id,
@@ -261,6 +285,10 @@ def save_error_metrics(
     predicted: np.ndarray,
     n_new: int,
 ) -> None:
+    """Store aggregate error metrics, including tied-rank Spearman when defined.
+
+    Basis: Stage 2 SPEC 4.4, 4.6; T2.13, T2.19, T2.20.
+    """
     rank = None
     if np.ptp(actual) != 0 and np.ptp(predicted) != 0:
         rank = metrics.spearman(actual, predicted)
@@ -294,6 +322,10 @@ def save_classification_metrics(
     threshold: float | None = None,
     hiatus_months: int | None = None,
 ) -> None:
+    """Store aggregate classification counts for a model or the hiatus baseline.
+
+    Basis: Stage 2 SPEC 4.4, 4.6; D2.6; T2.15, T2.19.
+    """
     counts = metrics.confusion(actual, predicted)
     conn.execute(
         "INSERT INTO classification_metric (split_id, predictor, fit_id, threshold,"
