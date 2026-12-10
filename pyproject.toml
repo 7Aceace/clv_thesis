@@ -40,7 +40,7 @@ source_modules = ["clvpipe.stage1", "clvpipe.stage2", "clvpipe.stage3", "clvpipe
                   "clvpipe.core.logs", "clvpipe.core.errors", "clvpipe.__main__",
                   "clvpipe.demo"]   # SD-40; UI-7
 forbidden_modules = ["clvpipe.core.sealed"]
-unmatched_ignore_imports_alerting = "none"        # set to "error" once S2.4a adds stage2/holdout.py
+unmatched_ignore_imports_alerting = "error"       # both exceptions must match a real import
 ignore_imports = [
     "clvpipe.stage1.splits -> clvpipe.core.sealed",
     "clvpipe.stage2.holdout -> clvpipe.core.sealed",
