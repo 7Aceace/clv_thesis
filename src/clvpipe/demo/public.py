@@ -17,7 +17,12 @@ from the demo folder's main file through a read-only connection. The sealed file
 (UI-7), so nothing from the holdout reaches the screen. These runs are demo runs, never cited
 (UI-8); the recorded runs of both datasets are made on `backend-lock` in the real data folder.
 
-Basis: UI-15; UI-7; UI-8; UI-11 (the view); SD-117 (12-character prefixes); 3.2.1.3; 3.3.3;
+Sample (`sample_rows`, UI-16). After a run, five consecutive rows of the uploaded file and the
+`line_item` rows of the same invoices and stock codes, as the synthetic card of UI-13 shows them.
+The workbook is streamed up to the chosen rows only (`streamed_window`), since reading the whole
+Online Retail II file takes about 46 seconds.
+
+Basis: UI-15; UI-16; UI-7; UI-8; UI-11 (the view); SD-117 (12-character prefixes); 3.2.1.3; 3.3.3;
 T1.26; Rule S.
 """
 
@@ -25,9 +30,12 @@ from __future__ import annotations
 
 import hashlib
 import os
+import random
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
+
+import openpyxl
 
 from clvpipe.core import config, db, paths
 from clvpipe.core.config import DatasetConfig, FileSpec
@@ -48,6 +56,22 @@ WAITING = {
         " implemented (15 rows with an empty status cell)."
     ),
 }
+
+
+# The before-and-after rows of an upload (UI-16): which columns of the published file are shown,
+# as the file holds them, and which hold the order ID and its date. Customer ID is a number the
+# UCI file publishes, not a name. Pakistan gets its columns once it is offered.
+PUBLIC_SAMPLES = {
+    "online_retail_ii": source.SampleColumns(
+        raw=("Invoice", "Customer ID", "InvoiceDate", "StockCode", "Quantity", "Price"),
+        order="Invoice",
+        day="InvoiceDate",
+        sku="StockCode",
+    ),
+}
+# The most `line_item` rows the after side shows. The lines are those of the invoice and stock
+# code of a shown row, so there are at most a few; the limit is a guard.
+SAMPLE_LIMIT = 20
 
 
 def offered() -> tuple[str, ...]:
@@ -167,3 +191,83 @@ def public_view(dataset_id: str, *, config_dir: Path | None = None) -> dict[str,
         "customers": customers,
     }
     return local.check_view(view, f"{cfg.dataset_id}.json", roles=PUBLIC_ROLES)
+
+
+def sample_rows(
+    dataset_id: str,
+    pick: int,
+    *,
+    size: int = source.SAMPLE_SIZE,
+    config_dir: Path | None = None,
+) -> source.Sample | None:
+    """The before-and-after rows of the newest upload run of a public dataset (UI-16).
+
+    None for a public dataset with no sample columns. Otherwise the newest Stage 1 run in the
+    demo folder must have succeeded and its report must be the one it recorded, as for
+    `public_view`. Then `source.sample_of_run` checks the uploaded file against the run's hash,
+    reads `size` consecutive rows of it at a place chosen by `pick` (`streamed_window`) and the
+    `line_item` rows of the same invoices and stock codes in the main file, read-only, since one
+    invoice can have hundreds of lines; at most `SAMPLE_LIMIT`. The sealed file is not opened.
+
+    Basis: UI-16; UI-13; UI-15; UI-7; SD-113.
+    """
+    columns = PUBLIC_SAMPLES.get(dataset_id)
+    if columns is None:
+        return None
+    source.demo_folders()
+    cfg = dataset_config(dataset_id, config_dir)
+    main = paths.main_path(cfg)
+    if not main.is_file():
+        raise DemoRefused(f"No upload of {dataset_id} in this demo folder yet.")
+    with closing(db.connect(main, readonly=True)) as conn:
+        run_id = local.newest_run(conn)
+        local.recorded_report(conn, cfg, run_id)
+    return source.sample_of_run(
+        cfg, run_id, pick, columns, read=streamed_window, size=size, limit=SAMPLE_LIMIT
+    )
+
+
+def streamed_window(
+    path: Path,
+    rel_path: str,
+    cfg: DatasetConfig,
+    columns: source.SampleColumns,
+    rng: random.Random,
+    size: int,
+) -> tuple[str | None, int, list[tuple[object, ...]]]:
+    """`size` consecutive rows of one sheet of a large workbook, read up to those rows only.
+
+    Reading the whole Online Retail II workbook takes about 46 seconds and 500 MB, so the sheet
+    is streamed (`openpyxl`, read-only) from its header to the chosen rows, and only the shown
+    columns of those rows are kept. The sheet is one of those the config lists, and row 1 is
+    its header, as in the published file.
+
+    Basis: UI-16; Table 3.3 (Accepted Formats).
+    """
+    if path.suffix.lower() != ".xlsx":
+        raise DemoRefused(f"Rows of {rel_path} are shown for a workbook (.xlsx) only.")
+    spec = pinned_file(cfg)
+    book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    try:
+        names = list(spec.sheets or book.sheetnames[:1])
+        name = names[rng.randrange(len(names))]
+        if name not in book.sheetnames:
+            raise DemoRefused(f"{rel_path} has no sheet {name}.")
+        sheet = book[name]
+        header = next(sheet.iter_rows(min_row=1, max_row=1, values_only=True), ())
+        found = ["" if cell is None else str(cell).strip() for cell in header]
+        missing = [column for column in columns.raw if column not in found]
+        if missing:
+            raise DemoRefused(f"{rel_path}, sheet {name}, has no column {missing[0]}.")
+        index = [found.index(column) for column in columns.raw]
+        last = sheet.max_row or 0
+        if last < 2:
+            raise DemoRefused(f"{rel_path}, sheet {name}, holds no order rows.")
+        start = 2 + rng.randrange(max(1, last - size))
+        rows = [
+            tuple(row[i] if i < len(row) else None for i in index)
+            for row in sheet.iter_rows(min_row=start, max_row=start + size - 1, values_only=True)
+        ]
+    finally:
+        book.close()
+    return name, start, rows

@@ -35,7 +35,9 @@ seller dataset, the custodian guard, the name and coverage checks and Stage 1 in
 (SD-118, UI-11, UI-12), and, for a public dataset, the check of the file against the hash its
 config pins and Stage 1 (UI-15), with the same live steps; "Open results report" then shows the
 report cards and the customers by hash prefix, read from the demo folder's main file through a
-read-only connection, never a raw row, under the seller or public banner and without the gate. A
+read-only connection, under the seller or public banner and without the gate. After a public
+upload the Pipeline run page also shows the "Before and after Stage 1" card for the uploaded file,
+read up to the chosen rows only (UI-16); after a seller upload no raw row is shown. A
 viewer started with `CLV_CUSTODIAN=1` opens on this page; every start shows a small text link to it
 at the top right of step 1. Buttons carry no arrows. The main ones are filled in #031e4a and sit at
 the bottom right of their card or page (in the middle of the upload card, where Start with no file
@@ -45,7 +47,7 @@ Seller results are text links at the top right of the title. The sidebar items a
 section last jumped to is marked, by CSS only. The uploader stays on this page only (UI-3, UI-11).
 No page opens a sealed file (UI-7).
 
-Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-15; SD-117 to SD-119;
+Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-16; SD-117 to SD-119;
 Figure 3.8 (layout only); 3.3.3.
 """
 
@@ -237,6 +239,18 @@ SAMPLE_HEADINGS = {
     "customer_key": "customer_key (first 12 of 64)",
     "line_net_value": "line_net_value (centavos)",
 }
+# The same card after a public upload (UI-16).
+SAMPLE_TEXT_PUBLIC = (
+    "Five rows in a row of the published file you uploaded, from a random place, and the same"
+    " lines in the main file after cleaning and hashing: each Customer ID becomes the first 12"
+    " characters of a keyed hash. The rows are shown as stored; nothing here is computed (UI-16)."
+)
+SAMPLE_BEFORE_PUBLIC = "Before: the published file as uploaded"
+SAMPLE_AFTER_PUBLIC = "After: the lines of these invoices and stock codes in the main file"
+SAMPLE_NONE_PUBLIC = "None of these lines is in the main file; the column after Stage 1 says why."
+SAMPLE_READING = (
+    "Reading 5 rows of the published workbook: up to about 20 seconds for a large file."
+)
 BUILD_FAILED_TITLE = "The build did not run"
 BUILD_FAILED_HINT = (
     "Nothing is shown from it: the page shows only the newest succeeded Stage 1 run of"
@@ -740,50 +754,82 @@ def _done_steps(report: dict[str, object]) -> None:
 
 
 def _sample_card() -> None:
-    """The "Before and after Stage 1" card under the steps of a succeeded synthetic run.
+    """The "Before and after Stage 1" card under the steps of a succeeded synthetic or public run.
 
     Five consecutive rows of the export the newest run read, from a place chosen at random once
     per session and again by "Show 5 other rows", and the `line_item` rows of the same orders
     in the main file, each customer key cut to 12 characters (`source.sample_rows`). Each row
     of the export says where its order is after Stage 1: kept, removed by R1 to R5, or in the
-    sealed file, which is not opened. Synthetic only: after an upload no raw row is shown
-    (UI-11). The tables are static (`st.table`); every value goes through the table, never into
+    sealed file, which is not opened. After a seller upload no raw row is shown (UI-11). The
+    tables are static (`st.table`); every value goes through the table, never into
     HTML.
 
-    Basis: UI-5; UI-7; UI-11; UI-13.
+    After a public upload (UI-16) the card shows five rows of the uploaded published file and
+    the lines of the same invoices and stock codes, read by `public.sample_rows`, which streams
+    the workbook up to those rows; the sample is kept in the session until another pick or run,
+    so a rerun does not read the workbook again.
+
+    Basis: UI-5; UI-7; UI-11; UI-13; UI-16.
     """
+    dataset = None
     if _mode() == "upload":
-        return
+        dataset = st.session_state.get("uploaded")
+        if not _public_upload() or dataset not in public.PUBLIC_SAMPLES:
+            return
     if "sample_pick" not in st.session_state:
         st.session_state["sample_pick"] = random.randrange(2**31)  # noqa: S311  # not a secret
+    pick = st.session_state["sample_pick"]
     with st.container(key="sample"):
-        _card_title(SAMPLE_TITLE, SAMPLE_TEXT)
+        _card_title(SAMPLE_TITLE, SAMPLE_TEXT if dataset is None else SAMPLE_TEXT_PUBLIC)
         try:
-            sample = source.sample_rows(st.session_state["sample_pick"])
+            sample = _sample(dataset, pick)
         except Exception as exc:  # noqa: BLE001
             st.error(_refusal(exc))
             return
         if sample is None:
             return
         last = sample.first_row + len(sample.raw) - 1
-        _sub_title(SAMPLE_BEFORE)
+        sheet = "" if sample.sheet is None else f", sheet {sample.sheet}"
+        _sub_title(SAMPLE_BEFORE if dataset is None else SAMPLE_BEFORE_PUBLIC)
         _table(pd.DataFrame(sample.raw))
         st.caption(
-            f"source: {sample.file}, rows {sample.first_row} to {last}, the export run"
+            f"source: {sample.file}{sheet}, rows {sample.first_row} to {last}, the export run"
             f" {sample.run_id} read"
         )
-        _sub_title(SAMPLE_AFTER)
+        _sub_title(SAMPLE_AFTER if dataset is None else SAMPLE_AFTER_PUBLIC)
+        headings = {
+            **SAMPLE_HEADINGS,
+            "line_net_value": (
+                f"line_net_value ({source.MINOR_UNITS.get(sample.currency, 'minor units')})"
+            ),
+        }
         if sample.clean:
-            _table(pd.DataFrame(sample.clean).rename(columns=SAMPLE_HEADINGS))
+            _table(pd.DataFrame(sample.clean).rename(columns=headings))
         else:
-            st.write(SAMPLE_NONE)
+            st.write(SAMPLE_NONE if dataset is None else SAMPLE_NONE_PUBLIC)
         cutoff = "" if sample.cutoff is None else f"; rows dated after {sample.cutoff} are sealed"
-        st.caption(f"source: line_item of the main file, read-only{cutoff}")
+        lines = ""
+        if dataset is not None:
+            lines = f"; {sample.clean_total} lines of these invoices in all"
+        st.caption(f"source: line_item of the main file, read-only{cutoff}{lines}")
         _gap, again = st.columns([3, 1.3])
         with again:
             if st.button(SAMPLE_AGAIN, key="sample_again", use_container_width=True):
                 st.session_state["sample_pick"] = random.randrange(2**31)  # noqa: S311
                 st.rerun()
+
+
+def _sample(dataset: str | None, pick: int) -> source.Sample | None:
+    """The synthetic sample, read each time, or a public one, kept for its dataset and pick."""
+    if dataset is None:
+        return source.sample_rows(pick)
+    kept = st.session_state.get("sample_kept")
+    if kept is not None and kept[0] == (dataset, pick):
+        return kept[1]
+    with st.spinner(SAMPLE_READING):
+        sample = public.sample_rows(dataset, pick)
+    st.session_state["sample_kept"] = ((dataset, pick), sample)
+    return sample
 
 
 def _back_run() -> None:
@@ -846,6 +892,7 @@ def _step_run() -> None:
         _footer()
         return
     _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), below=_back_wait)
+    st.session_state.pop("sample_kept", None)  # a new run: its rows are read again (UI-16)
     upload = pending["kind"] == "upload"
     if upload and not _public_upload():
         st.info(UPLOAD_WAIT)

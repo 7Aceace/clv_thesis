@@ -88,15 +88,38 @@ AFTER_COLUMN = "after Stage 1"
 IN_MAIN = "order kept: in the main file"
 REMOVED = "order not in the main file: removed by R1 to R5"
 SEALED = "dated after the cutoff: in the sealed file, not opened here"
+# The name of each currency's minor unit, for the heading of `line_net_value` (3.2.1.3).
+MINOR_UNITS = {"PHP": "centavos", "GBP": "pence", "PKR": "paisa"}
+
+
+@dataclass(frozen=True)
+class SampleColumns:
+    """The export columns a sample shows, and which of them hold the order ID and its date."""
+
+    raw: tuple[str, ...]
+    order: str
+    day: str
+    sku: str | None = None  # when set, the after side shows the lines of the shown stock codes
+
+
+SYNTHETIC_SAMPLE = SampleColumns(SAMPLE_RAW, "Order ID", "Order Creation Date")
+# Reads `size` consecutive rows of one export file: (path, rel_path, cfg, columns, rng, size)
+# gives (sheet name or None, the file row of the first one, the rows in `columns.raw` order).
+Window = Callable[
+    [Path, str, DatasetConfig, SampleColumns, random.Random, int],
+    tuple[str | None, int, list[tuple[object, ...]]],
+]
 
 
 @dataclass(frozen=True)
 class Sample:
     """Consecutive rows of the export the newest run read, and the same orders after Stage 1.
 
-    `raw` holds the export columns of `SAMPLE_RAW` as the file has them, plus `AFTER_COLUMN`,
-    which says where each row's order is now. `clean` holds the `line_item` rows of those orders
-    in the main file, the customer key cut to its first `HASH_PREFIX` characters.
+    `raw` holds the shown export columns as the file has them, plus `AFTER_COLUMN`, which says
+    where each row's order is now. `clean` holds the `line_item` rows of those orders in the
+    main file, the customer key cut to its first `HASH_PREFIX` characters: all of them, or the
+    first ones when a limit is set; `clean_total` counts them all. `sheet` names the sheet of a
+    workbook with more than one.
     """
 
     file: str
@@ -105,6 +128,9 @@ class Sample:
     clean: list[dict[str, str]]
     cutoff: str | None
     run_id: str
+    clean_total: int = 0
+    currency: str = ""
+    sheet: str | None = None
 
 
 class DemoRefused(Exception):
@@ -276,7 +302,28 @@ def sample_rows(pick: int, size: int = SAMPLE_SIZE) -> Sample | None:
         return None
     run_id = str(report["run"]["run_id"])  # type: ignore[index]
     cfg = dataset_config(DATASET_ID)
-    base = paths.data_dir()
+    return sample_of_run(cfg, run_id, pick, SYNTHETIC_SAMPLE, read=mapped_window, size=size)
+
+
+def sample_of_run(
+    cfg: DatasetConfig,
+    run_id: str,
+    pick: int,
+    columns: SampleColumns,
+    *,
+    read: Window,
+    size: int = SAMPLE_SIZE,
+    limit: int | None = None,
+) -> Sample:
+    """The before-and-after sample of `run_id`, a run the caller has already accepted.
+
+    `pick` seeds the choice of one `source_file` the run recorded and, through `read`, of the
+    rows; the file's bytes must still have the hash the run recorded. The after side is the
+    `line_item` rows of the same order IDs in the main file, read-only, the first `limit` of
+    them when a limit is given (`_clean_lines`).
+
+    Basis: UI-5; UI-7; UI-13; UI-16; SD-89; SD-113.
+    """
     with closing(db.connect(paths.main_path(cfg), readonly=True)) as conn:
         sources = conn.execute(
             "SELECT rel_path, sha256 FROM artifact WHERE run_id = ? AND kind = 'source_file'"
@@ -284,33 +331,26 @@ def sample_rows(pick: int, size: int = SAMPLE_SIZE) -> Sample | None:
             (run_id,),
         ).fetchall()
     if not sources:
-        raise DemoRefused("The newest Stage 1 run of synthetic recorded no export file.")
+        raise DemoRefused(f"The newest Stage 1 run of {cfg.dataset_id} recorded no export file.")
     rng = random.Random(pick)  # noqa: S311  # chooses rows to show, not a secret
     rel_path, sha256 = sources[rng.randrange(len(sources))]
-    path = base / rel_path
+    path = paths.data_dir() / rel_path
     if not path.is_file() or hashing.sha256_file(path) != sha256:
         raise DemoRefused(f"{rel_path} is not the export the newest Stage 1 run read.")
-    column_map = config.load_column_map(str(cfg.column_map))
-    tables = [t for t in formats.read_export(path, 0, cfg, column_map) if t.rows]
-    if not tables:
-        raise DemoRefused(f"{rel_path} holds no order rows.")
-    table = tables[rng.randrange(len(tables))]
-    missing = [name for name in SAMPLE_RAW if name not in table.columns]
-    if missing:
-        raise DemoRefused(f"{rel_path} has no column {missing[0]}.")
-    index = [table.columns.index(name) for name in SAMPLE_RAW]
-    start = rng.randrange(max(1, len(table.rows) - size + 1))
-    rows = table.rows[start : start + size]
+    sheet, first_row, rows = read(path, rel_path, cfg, columns, rng, size)
     raw = [
-        {name: _shown_cell(row[i]) for name, i in zip(SAMPLE_RAW, index, strict=True)}
+        {name: _shown_cell(value) for name, value in zip(columns.raw, row, strict=True)}
         for row in rows
     ]
-    order_ids = list(dict.fromkeys(str(row["Order ID"]) for row in raw))
-    clean, cutoff = _clean_lines(cfg, order_ids)
-    kept = {line["order_id"] for line in clean}
+    order_ids = list(dict.fromkeys(line[columns.order] for line in raw))
+    skus = None
+    if columns.sku is not None:
+        skus = {(line[columns.order], line[columns.sku]) for line in raw}
+    clean, total, kept, cutoff = _clean_lines(cfg, order_ids, limit, skus)
+    day_at = columns.raw.index(columns.day)
     for line, row in zip(raw, rows, strict=True):
-        day = _day(row[index[SAMPLE_RAW.index("Order Creation Date")]])
-        if line["Order ID"] in kept:
+        day = _day(row[day_at])
+        if line[columns.order] in kept:
             line[AFTER_COLUMN] = IN_MAIN
         elif cutoff is not None and day is not None and day > cutoff:
             line[AFTER_COLUMN] = SEALED
@@ -318,27 +358,66 @@ def sample_rows(pick: int, size: int = SAMPLE_SIZE) -> Sample | None:
             line[AFTER_COLUMN] = REMOVED
     return Sample(
         file=rel_path,
-        first_row=table.first_row + start,
+        first_row=first_row,
         raw=raw,
         clean=clean,
         cutoff=cutoff,
         run_id=run_id,
+        clean_total=total,
+        currency=cfg.currency,
+        sheet=sheet,
     )
 
 
+def mapped_window(
+    path: Path,
+    rel_path: str,
+    cfg: DatasetConfig,
+    columns: SampleColumns,
+    rng: random.Random,
+    size: int,
+) -> tuple[str | None, int, list[tuple[object, ...]]]:
+    """`size` consecutive rows of a small export, read whole through `stage1.formats`.
+
+    Only the mapped columns are read, so the planted personal columns of the builder never are
+    (stage SPEC 4.3). For the synthetic export, which is small.
+
+    Basis: UI-13; stage SPEC 4.3.
+    """
+    column_map = config.load_column_map(str(cfg.column_map))
+    tables = [t for t in formats.read_export(path, 0, cfg, column_map) if t.rows]
+    if not tables:
+        raise DemoRefused(f"{rel_path} holds no order rows.")
+    table = tables[rng.randrange(len(tables))]
+    missing = [name for name in columns.raw if name not in table.columns]
+    if missing:
+        raise DemoRefused(f"{rel_path} has no column {missing[0]}.")
+    index = [table.columns.index(name) for name in columns.raw]
+    start = rng.randrange(max(1, len(table.rows) - size + 1))
+    rows = [tuple(row[i] for i in index) for row in table.rows[start : start + size]]
+    return None, table.first_row + start, rows
+
+
 def _clean_lines(
-    cfg: DatasetConfig, order_ids: list[str]
-) -> tuple[list[dict[str, str]], str | None]:
+    cfg: DatasetConfig,
+    order_ids: list[str],
+    limit: int | None = None,
+    skus: set[tuple[str, str]] | None = None,
+) -> tuple[list[dict[str, str]], int, set[str], str | None]:
     """The `line_item` rows of `order_ids` in the main file, key cut, and the reporting cutoff.
 
-    The cutoff is the last calibration day of the reporting split: the main file keeps the rows
-    up to it, the sealed file the rows after it (3.2.5). Read-only; the sealed file is not
-    opened (UI-7).
+    Returns the rows, how many lines these orders have in all, the order IDs found and the
+    cutoff. With `skus`, only the lines of those (order ID, stock code) pairs are returned, with
+    their `sku_id`, so a large order shows the lines of the rows shown; with `limit`, the first
+    `limit` of them. The cutoff is the last calibration day of the
+    reporting split: the main file keeps the rows up to it, the sealed file the rows after it
+    (3.2.5). Read-only; the sealed file is not opened (UI-7).
 
-    Basis: UI-7; UI-13; 3.2.5; SD-89.
+    Basis: UI-7; UI-13; UI-16; 3.2.5; SD-89.
     """
     marks = ", ".join("?" for _ in order_ids)
-    columns = ", ".join(SAMPLE_CLEAN)
+    names = (*SAMPLE_CLEAN, "sku_id") if skus is not None else SAMPLE_CLEAN
+    columns = ", ".join(names)
     with closing(db.connect(paths.main_path(cfg), readonly=True)) as conn:
         found = conn.execute(
             f"SELECT {columns} FROM line_item WHERE order_id IN ({marks})",  # noqa: S608
@@ -349,12 +428,16 @@ def _clean_lines(
         ).fetchone()
     position = {order_id: i for i, order_id in enumerate(order_ids)}
     found = sorted(found, key=lambda row: (position[row[0]], row[1]))
+    kept = {str(row[0]) for row in found}
+    shown = found
+    if skus is not None:
+        shown = [row for row in found if (str(row[0]), _shown_cell(row[-1])) in skus]
     clean = []
-    for row in found:
-        line = {name: _shown_cell(value) for name, value in zip(SAMPLE_CLEAN, row, strict=True)}
+    for row in shown if limit is None else shown[:limit]:
+        line = {name: _shown_cell(value) for name, value in zip(names, row, strict=True)}
         line["customer_key"] = line["customer_key"][:HASH_PREFIX]
         clean.append(line)
-    return clean, None if split is None else str(split[0])
+    return clean, len(found), kept, None if split is None else str(split[0])
 
 
 def _shown_cell(value: object) -> str:

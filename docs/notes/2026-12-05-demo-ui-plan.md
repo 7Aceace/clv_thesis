@@ -27,6 +27,7 @@ A small Streamlit page shows the Stage 1 report of a synthetic run, field by fie
 | `tests/demo/test_ui_13_before_after.py` | Created (code PR, 10 December 2026) | UI-13: the before-and-after card |
 | `tests/demo/test_ui_14_step_hold.py`, `tests/demo/conftest.py` | Created (code PR, 10 December 2026) | UI-14: each step held 5 seconds; the tests set the hold to 0 |
 | `src/clvpipe/demo/public.py`, `tests/demo/test_ui_15_public_upload.py` | Created (code PR, 10 December 2026) | UI-15: the upload of a public dataset's published file |
+| `tests/demo/test_ui_16_public_sample.py` | Created (code PR, 10 December 2026) | UI-16: the before-and-after rows after a public upload; `public.py`, `source.py` and `app.py` changed |
 | `pyproject.toml` | Changed (code PR) | UI-7: `clvpipe.demo` joins the sealed-file contract; a contract that no pipeline package imports the demo |
 
 ## Depends on
@@ -95,6 +96,17 @@ Same environment as above.
 | The downloaded Online Retail II workbook uploaded to a temporary demo folder (`public_data`, `slow`) | Stage 1 succeeded; every customer shown by a 12-character prefix; 109 s (upload and Stage 1 run) with the step wait set to 0 in the test |
 | Stage 1 of the downloaded Pakistan CSV, run directly | Refused: `ParseFailure` on `order_status` in 15 rows (SD-86, Proposed); so Pakistan is not offered on the page |
 
+### Checks of UI-16 (10 December 2026)
+
+Same environment as above.
+
+| Check | Result |
+|---|---|
+| `ruff format --check .`, `ruff check .` | Clean |
+| `lint-imports` | 4 kept, 0 broken |
+| `pytest -q tests/demo -m "not slow"` | 136 passed (6 new in `test_ui_16_public_sample.py`) |
+| The downloaded Online Retail II workbook uploaded to a temporary demo folder, then six samples (`public_data`, `slow`) | Passed: run 105 s; each sample 1.6 to 17.8 s; every shown line has the invoice and stock code of a shown row and a 12-character key |
+
 ## Fallbacks
 
 1. If the build button is cut, the viewer shows a demo run built before the defense in the demo data folder.
@@ -102,7 +114,7 @@ Same environment as above.
 
 ## Cut first
 
-The public upload (UI-15), then the before-and-after card (UI-13), then the build button, then the gate table (keep the placeholder), then the splits and status tables (keep the counts), then the viewer itself.
+The before-and-after rows after a public upload (UI-16), then the public upload (UI-15), then the before-and-after card (UI-13), then the build button, then the gate table (keep the placeholder), then the splits and status tables (keep the counts), then the viewer itself.
 
 ## Tests
 
@@ -110,7 +122,7 @@ Test names carry the UI prefix. The tests build the synthetic export in temporar
 
 ## Decisions used
 
-SC-1 (initialled by all three, pull request 38, merged), FX-1 (option b, initialled by all three; amended on 8 December 2026 for seller data, pending initials of Ayes and Andre), UI-1 to UI-9 (Closed), UI-10 to UI-12 (Accepted, `docs/stages/demo/DECISIONS.md` Section 4), UI-13 and UI-14 (Accepted, Section 5), UI-15 (Accepted, Section 6), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged), SD-117 to SD-119 (pull request 37, not merged).
+SC-1 (initialled by all three, pull request 38, merged), FX-1 (option b, initialled by all three; amended on 8 December 2026 for seller data, pending initials of Ayes and Andre), UI-1 to UI-9 (Closed), UI-10 to UI-12 (Accepted, `docs/stages/demo/DECISIONS.md` Section 4), UI-13 and UI-14 (Accepted, Section 5), UI-15 (Accepted, Section 6), UI-16 (Accepted, Section 7), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged), SD-117 to SD-119 (pull request 37, not merged).
 
 ## Manuscript basis
 
@@ -133,6 +145,8 @@ Answered since the first version: the deadline (the frontend lock, SC-1); whethe
 ## Next
 
 Also on 10 December 2026 Ecie asked that Online Retail II and the Pakistan file be uploadable too, since no custodian guard applies to them, on any laptop. This is UI-15 (`DECISIONS.md`, Section 2 and Section 6). It changes UI-3 and FX-1 condition 5 as amended, so `FREEZE_EXCEPTION.md` changes only after all three initial Section 6. Pakistan is supported but not offered: Stage 1 refuses the published file until SD-86 is implemented, which is backend work for Ayes by the backend lock, Friday 11 December 2026, 22:00, if the group agrees SD-86.
+
+Ecie then asked for the before-and-after rows of UI-13 after an Online Retail II upload. This is UI-16 (`DECISIONS.md`, Section 2 and Section 7). Ecie also asked whether the same could be shown for `ato` and `joenel` with the username masked to its first letter. It is not made: FX-1 condition 5 as amended rules out any raw row and the order ID on a seller page, so it would need an amendment of the freeze exception, UI-5, UI-11 and UI-13, with Ayes agreeing as custodian.
 
 On 10 December 2026 Ecie asked for the build to show, once the pipeline has run, five consecutive rows from a random place in the export next to the same orders after cleaning and hashing, so the panel can compare unclean and clean rows. This is UI-13 (`DECISIONS.md`, Section 2 and Section 5): a card "Before and after Stage 1" under the six steps of the Pipeline run page, after the post-run checks, with "Show 5 other rows". It changes UI-5 for that page (Section 2.1) and needs the initials of all three before the merge; the seller pages are unchanged and still never show a raw row.
 

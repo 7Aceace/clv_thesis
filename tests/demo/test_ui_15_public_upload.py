@@ -164,3 +164,17 @@ def test_ui_15_the_published_workbook_runs_and_shows_hashed_customers(demo) -> N
         calib = conn.execute("SELECT count(*) FROM customer_calib").fetchone()[0]
     assert calib == len(view["customers"])
     print(f"Online Retail II upload and Stage 1 run: {seconds:.0f} s")
+    # UI-16: the before-and-after rows of the same run, read up to the chosen rows only.
+    outcomes = set()
+    for pick in range(6):
+        started = time.monotonic()
+        sample = public.sample_rows("online_retail_ii", pick)
+        print(f"Online Retail II sample {pick}: {time.monotonic() - started:.1f} s")
+        assert sample is not None and len(sample.raw) == source.SAMPLE_SIZE
+        assert sample.sheet in ("Year 2009-2010", "Year 2010-2011")
+        shown = {(row["Invoice"], row["StockCode"]) for row in sample.raw}
+        for line in sample.clean:
+            assert (line["order_id"], line["sku_id"]) in shown
+            assert len(line["customer_key"]) == source.HASH_PREFIX
+        outcomes |= {row[source.AFTER_COLUMN] for row in sample.raw}
+    assert source.IN_MAIN in outcomes
