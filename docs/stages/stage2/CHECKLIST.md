@@ -22,23 +22,27 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 ### S2.2 Research fits (Must, 1 Dec)
 
 - [ ] D2.3, D2.4, D2.12 closed
-- [ ] fit_map and fit_mle keep their best start by the same rule, or DECISIONS.md records why not, before research fits are used for selection (condition of the D2.12 sign-off)
+- [ ] Shared near-tie selector is used by gate MAP, MLE and research fits, with regression cases for a converged lower-LL start (D2.12; T2.03, T2.04 and T2.11)
 - [ ] Fits for online_retail_ii (and pakistan if ready) with converged status recorded
 - [ ] MBG/NBD trigger recorded before the first fit of each dataset
 - [ ] Independence check stored per split
 - [ ] T2.07 to T2.11 pass
+- [ ] T2.11 selection-exclusion regression added in S2.3b
 - [ ] Increment note; tag s2.2
 
 ### S2.3 Forecasts, selection-origin validation, freeze (Must, 2 Dec)
 
 - [ ] D2.5, D2.6, D2.7, D2.9, D2.10 closed
 - [ ] T2.12 to T2.17 pass
+- [ ] T2.11 verifies S2.3b excludes a fit with no converged start
 - [ ] Freeze rows exist for every dataset run so far
 - [ ] Increment note; tag s2.3
 
 ### S2.4 Reporting-origin validation (Must, 3 Dec)
 
 - [ ] D2.11 closed
+- [ ] T2.18 passes: the sealed reader `stage2.holdout` (S2.4a)
+- [ ] H-25 agreed: Andre's initials on decisions 1 to 4 of S2.4a (pull request 45, 9 Dec)
 - [ ] T2.18 to T2.21 pass
 - [ ] Stage 2 reports written for every dataset with a freeze
 - [ ] Increment note; tag s2.4

@@ -218,13 +218,14 @@ def expected_y_mbgnbd(r, alpha, a, b, x, t_x, t_cal, t):
     """Return expected future purchases during horizon ``t``.
 
     Not yet checked against the Wagner and Hoppe (2008) erratum; T2.02 checks the
-    formula by numerical integration.
+    formula by numerical integration. Values of ``a`` close to 1 can lose numerical
+    precision; exactly 1 is rejected.
 
     Basis: Batislam, Denizel and Filiztekin (2007), Eq. 6; Stage 2 SPEC Section 4.1.
     """
     _check_positive(r=r, alpha=alpha, a=a, b=b)
-    if a <= 1:
-        raise ValueError("Expected purchases under MBG/NBD need a > 1")
+    if a == 1:
+        raise ValueError("Expected purchases under MBG/NBD need a > 1 or a < 1")
     x, t_x, t_cal = _prep(x, t_x, t_cal)
     t = np.asarray(t, dtype=float)
     shape = r + x
@@ -398,14 +399,19 @@ def fit_mle(
     usable = [attempt for attempt in attempts if attempt.loglik is not None]
     if not usable:
         raise RuntimeError("all fit_mle starts produced non-finite log-likelihoods")
-    converged = [attempt for attempt in usable if attempt.success]
-    best = max(converged or usable, key=lambda attempt: attempt.loglik)
+    from clvpipe.stage2.fit import _select_best_start
+
+    best_index, converged = _select_best_start(
+        [attempt.loglik for attempt in usable],
+        [attempt.success for attempt in usable],
+    )
+    best = usable[best_index]
     if best.loglik is None:
         raise RuntimeError("the selected fit_mle attempt has no finite log-likelihood")
     return {
         "params": best.params,
         "loglik": best.loglik,
-        "converged": best.success,
+        "converged": converged,
         "starts": [
             {
                 "params": attempt.params,

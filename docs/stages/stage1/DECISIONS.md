@@ -1,6 +1,6 @@
 # Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5, S1.8a, S1.8b, S1.7, S1.9a, S1.9b and C1
 
-This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, Section 12 is S1.8a, Section 13 closes C-01 for S2.1, Section 14 is S1.8b, Section 15 is S1.7, Section 16 is S1.9a, Section 17 is S1.9b, and Section 18 is C1, the local data shown at the 50 percent defense. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, Section 12 is S1.8a, Section 13 closes C-01 for S2.1, Section 14 is S1.8b, Section 15 is S1.7, Section 16 is S1.9a, Section 17 is S1.9b, Section 18 is C1, the local data shown at the 50 percent defense, and Section 19 is C1, the Shopee status labels of the first `ato` intake. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -114,7 +114,7 @@ Ayes recorded each choice below on 25 November 2026. They close the way Section 
 | ID | Question | Choice | Why | Affects | Status |
 |---|---|---|---|---|---|
 | D1.1 | What is the line monetary value? | The recommended default: the seller-revenue view, deal price times quantity minus seller-funded discounts. Platform vouchers, platform coins and card discounts do not reduce it, and shipping is excluded. The columns are confirmed against the seller's header (P0.2) | The value the seller keeps is the value a seller's customer is worth to them | S1.3 column map; S1.5 order value (with SD-4) | Accepted |
-| D1.2 | Which statuses count as completed? | The recommended default: Shopee `Completed` only; Online Retail II invoices not starting with `C`; Pakistan `complete` and `received` until the values are listed in S1.8. An unmapped value stops the load | Table 3.4: an unknown status must not enter the purchase count | Status maps; T1.12, T1.24 | Accepted |
+| D1.2 | Which statuses count as completed? | The recommended default: Shopee `Completed`, and since SD-120 the undated `Order Received`; Online Retail II invoices not starting with `C`; Pakistan `complete` and `received` until the values are listed in S1.8. An unmapped value stops the load | Table 3.4: an unknown status must not enter the purchase count | Status maps; T1.12, T1.24; SD-120 | Accepted; the Shopee part amended by SD-120 (10 Dec 2026) |
 | D1.3 | How are usernames normalized? | The recommended default: Unicode NFKC and removal of surrounding whitespace, case kept; the field report counts case-fold collisions | A changed case may be a different account; the count lets the group revisit the choice with evidence | `stage1/pseudonymize.py`; T1.13 | Accepted |
 | D1.10 | Where does the delivery province come from? | The recommended default: a province-level column only; an address is never parsed | An address is personal data, and parsing one is unreliable | Column maps; the `ColumnMap` check (SD-46) | Accepted |
 | D1.13 | Are the extra discount fields read? | The recommended default: bundle discount, coin cashback and card discount are recommended fields | Equation (30) uses them (C-04) | Section 4.3 fields; column maps | Accepted |
@@ -235,9 +235,9 @@ Section 6 left these three to "their increments"; S1.5 is that increment for all
 
 | ID | Question | Choice | Why | Affects | Status |
 |---|---|---|---|---|---|
-| D1.4 | Where does coverage come from? | The recommended default: the range the seller declared in Seller Centre for a local export, the first and last observed order date for a public dataset, the published range for CDNOW. A declared range runs from the earliest `declared_start` to the latest `declared_end` of the dataset's files; intake has already refused a gap (SD-16). An observed range reads every parsed order date, before cleaning (SD-78) | The seller's chosen range is the truth for a local export; an observed range is all a public file offers | `months.coverage`; complete months; the tier | Accepted |
-| D1.5 | What is a purchase occasion? | The recommended default: the lines of one `order_id` collapse into one order, then the orders of one customer on one local calendar day collapse into one occasion | Section 3.2.5 counts customer-days; Table 3.1 groups by `order_id` (C-03) | `occasions.build_order_header`, `occasions.build_occasions` | Accepted |
-| D1.14 | Which time zone does a source use? | The recommended default: Asia/Manila for the Shopee sellers, Europe/London for Online Retail II, Asia/Karachi for Pakistan. Complete months and customer-days are counted in that local time | Complete months and paydays are local facts | `months.complete_months`; the order date of each order | Accepted |
+| D1.4 | Where does coverage come from? | The recommended default: the range the seller declared in Seller Centre for a local export, the first and last observed order date for a public dataset, the published range for CDNOW. A declared range runs from the earliest `declared_start` to the latest `declared_end` of the dataset's files; intake has already refused a gap (SD-16). An observed range reads every parsed order date, before cleaning (SD-78) | The seller's chosen range is the truth for a local export; an observed range is all a public file offers | `months.coverage`; complete months; the tier | Closed |
+| D1.5 | What is a purchase occasion? | The recommended default: the lines of one `order_id` collapse into one order, then the orders of one customer on one local calendar day collapse into one occasion | Section 3.2.5 counts customer-days; Table 3.1 groups by `order_id` (C-03) | `occasions.build_order_header`, `occasions.build_occasions` | Closed |
+| D1.14 | Which time zone does a source use? | The recommended default: Asia/Manila for the Shopee sellers, Europe/London for Online Retail II, Asia/Karachi for Pakistan. Complete months and customer-days are counted in that local time | Complete months and paydays are local facts | `months.complete_months`; the order date of each order | Closed |
 
 ### 11.2 Build specification proposals answered in S1.5
 
@@ -282,7 +282,7 @@ H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 1 Dec 2026 | none |
-| Ayes | Ayes, for SD-4 and SD-71 to SD-73 | 2 Dec 2026 | none |
+| Ayes | Ayes, for SD-4 and SD-71 to SD-73; Ayes, for D1.4, D1.5 and D1.14 | 2 Dec 2026; D1.4, D1.5 and D1.14 on 10 Dec 2026 | none |
 | Andre | Andre | 2 Dec 2026 | none |
 
 ## 12. Decisions recorded in S1.8a (1 December 2026)
@@ -643,3 +643,21 @@ The SD-116 row stays as initialled (Section 18.3). Where its text and the first 
 | SD-118 (8 December) | "asks for the dataset ID in that terminal before anything is written" | The order of the steps, with the browser reading the files first (the Choice column above) |
 
 Revision of 9 December 2026. Ayes revised SD-117, SD-118 and SD-119 in one commit, as the reviews of pull request 37 asked (Ecie, rounds 3 to 5; Andre, 8 December 2026; Ayes, 8 December 2026, items 1 to 16). The decisions do not change; the wording, the reasons and the Affects columns do, and Section 18.2 gains the open items. Since Closed rows changed, SD-117 to SD-119 are Accepted until Andre and Ecie initial the revised text (Section 1).
+
+## 19. Decisions recorded in C1 (10 December 2026)
+
+The choice below settles the status question of the first Ato intake (pack C1, 10.2 step 5), on branch `fix/c1-shopee-statuses`, pull request 47. Ecie, Andre and Ayes each answer B on the pull request on 10 December 2026. Section 18 and SD-116 to SD-119 are kept for the branch `docs/c1-ato-at-defense`. The row counts behind the checks stay on the custodian laptop (Real Data Protocol); the note `docs/notes/2026-12-10-c1-shopee-statuses.md` gives the checks without figures.
+
+### 19.1 New decision
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-120 | Shopee's undated `Order Received` counts as completed: `config/status_maps/shopee.yaml` lists it under `completed` with `Completed`. The eight labels `Order Received, but buyer can raise return/refund until <date>`, one for each date from 2026-12-08 to 2026-12-15, stay under `removed`. Before the merge, a read-only check on the custodian laptop finds no order with the undated label in another file or with another status, so no order counts twice | The first Ato intake refuses on these nine labels. Ecie: the undated label marks purchases whose status had not yet changed to `Completed` when the file was exported; the dated labels mark orders whose buyer can still raise a return or refund, which D1.2 keeps out. Some orders with the undated label fall inside the modelled months (July 2020 to October 2026), so leaving the label out would drop purchases; the dated labels hold only November and December 2026 orders, which R5 removes in any case. Andre asks for the double-count check, and for D1.2, the status-map test and the C1 note to follow the decision (review of pull request 47) | D1.2; `config/status_maps/shopee.yaml`; `test_repo_shopee_status_map_removes_the_s1_2_placeholder_statuses`; the C1 note | Accepted |
+
+### 19.2 Sign-off for SD-120
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 10 Dec 2026 | none |
+| Andre | Andre | 10 Dec 2026 | none |
+| Ecie | Ecie | 10 Dec 2026 | none |
