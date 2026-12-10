@@ -318,7 +318,8 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   sealed file and no freeze; its `customer_full` rows are in the main file (S1.7), and T9
   leaves that case to S2.6.
 - H-25 (what the reader returns) is agreed: Andre initialled it with decisions 1 to 4 of
-  S2.4a in pull request 45 on 9 December 2026, as design agreement and not merge approval.
+  S2.4a in pull request 45 on 9 December 2026, as design agreement and not merge approval;
+  Ayes and Ecie initialled the same decisions on 10 December 2026.
 - SC-1: the amendment of 9 December 2026 (pull request 46, decided) moves the backend lock to
   Friday 11 December 2026, 22:00. S2.4a merges after S2.3b and before that lock, because
   G2-D item 3 (freeze and reporting metrics) needs both on `backend-lock`. The recorded runs

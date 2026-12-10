@@ -232,6 +232,6 @@ Initials mean the member accepts decisions 1 to 4 of S2.4a; Andre's initials als
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes | | | |
+| Ayes | Ayes | 10 Dec 2026 | none |
 | Andre | Andre, filled in by Ayes from Andre's comment in pull request 45 (at `06ff1d1`), which also agrees H-25 | 9 Dec 2026 | none; design agreement, not merge approval (SC-1) |
-| Ecie | | | |
+| Ecie | Ecie, filled in by Ayes at Ecie's request from the group chat | 10 Dec 2026 | none |
