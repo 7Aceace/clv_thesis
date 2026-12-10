@@ -2,7 +2,7 @@
 
 Raised by: Ecie   Date: 2026-12-05, revised 2026-12-07 (twice)   Needed by: DEMO-UI, before any code merges; the frontend lock on Saturday 12 December 2026, 22:00 (SC-1, as amended on 9 December 2026)
 
-Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and merged. Conditions 5, 6 and 8 are amended on 8 December 2026 for seller data (below): **Accepted**, initialled by Ecie, Ayes and Andre pending (`DECISIONS.md`, Section 4). The question, the options and conditions 1 to 8 below are kept as initialled on 7 December 2026; where they say "synthetic-only" or "never runs on the custodian laptop", the amendment replaces them.
+Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and merged. Conditions 5, 6 and 8 are amended on 8 December 2026 for seller data (below): **Accepted**, initialled by Ecie and Ayes, Andre pending (`DECISIONS.md`, Section 4). The question, the options and conditions 1 to 8 below are kept as initialled on 7 December 2026; where they say "synthetic-only" or "never runs on the custodian laptop", the amendment replaces them.
 
 ## Question
 
@@ -53,7 +53,7 @@ In place of "and refuses a data folder that holds `local/`" read:
 
 Add at the end of condition 5:
 
-> A seller page shows the Stage 1 report and each customer's first 12 characters of its keyed hash, never a raw row, username, name, phone, address, order ID or province. A live upload writes the raw export, a main file, a sealed holdout file and a key into the demo folder. None of them is opened by the viewer, and all are deleted with the demo folder after the defense (SD-119). Upload runs are demo runs, never cited (UI-8).
+> A seller page shows the Stage 1 report and each customer's first 12 characters of its keyed hash, never a raw row, username, name, phone, address, order ID or province. A live upload writes the raw export, a main file, a sealed holdout file and a key into the demo folder. The viewer reaches them in two ways only. `stage1.pipeline.run` reads the raw export, creates and uses the key, and writes the main file and the sealed file, as any Stage 1 run does. The Seller upload page then reads that main file read-only (`local.seller_view`, `core.db.connect(..., readonly=True)`) to show the report and the hash prefixes. The sealed file stays closed: only `stage1.splits` writes it, the post-run check hashes its bytes without opening it as a database (SD-112), and the viewer is a source module of the sealed-file contract (UI-7). Apart from writing the uploaded files into the raw folder (`local.ingest_upload`), the viewer's own code never reads the raw export or the key. It never opens the real data folder, the real key or the recorded runs. All four are deleted with the demo folder after the defense (SD-119). Upload runs are demo runs, never cited (UI-8).
 
 **Condition 6, network.** Add:
 
@@ -75,7 +75,7 @@ This is the SD-116 text initialled on 7 December 2026, kept as history. For the 
 
 ## Manuscript basis
 
-Silent on a demo before Stage 4. The viewer previews part of Section 3.2.13 (the dashboard) on Stage 1 and Stage 2 outputs. For where data lives it follows Sections 3.2.12 and 3.3.3, except where SD-118 and SD-119 keep the raw export on three custodian laptops until the defense in place of the 3.2.12 deletion step. That is a departure from the manuscript, recorded in SD-119, and the adviser is told (pull request 37). No manuscript text changes.
+Silent on a demo before Stage 4. The viewer previews part of Section 3.2.13 (the dashboard) on Stage 1 and Stage 2 outputs. For where data lives it follows Sections 3.2.12 and 3.3.3, except where SD-119 puts the raw export on three custodian laptops, where 3.2.12 keeps it "on one researcher's laptop". That is a departure from the manuscript, recorded in SD-119; Ayes emails the adviser about it and records the date and the answer in Section 18.2 (pull request 37). Keeping the export until the defense departs from Real Data Protocol Section 4, step 5, and Stage 1 SPEC Section 9, item 7, not from 3.2.12, which deletes it once the load is verified "and the dataset is frozen for analysis". (Wording of 9 December 2026, from Ayes's objection in `DECISIONS.md`, Section 4.) No manuscript text changes.
 
 ## Decision
 

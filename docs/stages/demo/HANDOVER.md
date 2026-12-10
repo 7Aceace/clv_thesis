@@ -1,6 +1,6 @@
 # DEMO-UI handover
 
-Status: code in review (`feature/demo-ui`). FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so are SC-1 (pull request 38, merged) and the SD-116 amendment (pull request 37). SD-117 to SD-119 are initialled by all three (pull request 37, not merged). The FX-1 amendment of 8 December 2026 for seller data, UI-10, UI-11 and UI-12 are Accepted (`DECISIONS.md`, Section 4, pull request 33): Ecie has initialled them, Ayes's initials are pending, and Andre's row records an objection to UI-11 and FX-1 condition 5 (`6388850`), which asks the records to say that the upload runs Stage 1 on the raw export, that the seller view reads the main file and that the viewer never opens the sealed file. The seller pages come from Ayes's reference branch (pull request 41, `bd87545`) with the fixes of its review. It merges only after pull request 33, by the frontend lock, Saturday 12 December 2026, 22:00 (SC-1, as amended on 9 December 2026), or is dropped (FX-1, condition 3).
+Status: code in review (`feature/demo-ui`, pull request 36). FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so are SC-1 (pull request 38, merged) and the SD-116 amendment (pull request 37). SD-117 to SD-119 are initialled by all three (pull request 37, not merged). The FX-1 amendment of 8 December 2026 for seller data, UI-10, UI-11 and UI-12 are initialled by all three on 9 December 2026 (`DECISIONS.md`, Section 4, pull request 33), after the records were changed for Andre's objection to UI-11 (`6388850`, cleared in `725a1ef`); Ayes's row records a wording objection to the FX-1 "Manuscript basis". UI-13 to UI-16 are Accepted, initials of all three pending (Sections 5 to 7). The seller pages come from Ayes's reference branch (pull request 41, `bd87545`) with the fixes of its review. It merges only after pull request 33, by the frontend lock, Saturday 12 December 2026, 22:00 (SC-1, as amended on 9 December 2026), or is dropped (FX-1, condition 3).
 
 ## 1. What it is
 
@@ -38,6 +38,12 @@ The Seller results page reads `extracts/<id>.json` of the demo folder and nothin
 ## 3. How to run
 
 Requirements: a clean Git checkout of `defense-50` installed with `pip install -e .` (a Stage 1 run refuses outside a checkout, `core.registry.git_state`); the CDNOW file in the demo folder for the gate panel. The synthetic steps run on any member's laptop; the Seller results page runs on Ayes's laptop, which holds the recorded run, and the Seller upload page on any of the three members' custodian laptops (SD-119), each with the network off (UI-10, UI-11).
+
+On a custodian laptop, every time the seller pages are used (FX-1, condition 6 as amended):
+
+1. The network is off for the whole time the viewer runs.
+2. The upload is made in a private browser window with no extensions and no sync.
+3. The viewer is stopped with Ctrl+C in its terminal as soon as the demo ends, because the guard's confirmation lasts for the whole process (`core/guard.py`).
 
 ```text
 conda activate clv-thesis
