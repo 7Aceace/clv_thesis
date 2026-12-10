@@ -219,7 +219,7 @@ Initials mean the member accepts D2.9 above and decisions 1 to 4 of S2.3b. This 
 
 ## S2.4a: the sealed reader (9 December 2026)
 
-Ayes writes `stage2/holdout.py` and Andre reviews. The reader calls `core.sealed.open_sealed_reader` (SD-1), which checks the custodian guard, the freeze row and the file's SHA-256, and opens the file read-only; S2.4a adds no check of its own to those and changes no schema. H-25 asks the group to agree what the reader returns before code. That agreement is not recorded, so decision 1 answers it here and waits for Andre's initials.
+The reader calls `core.sealed.open_sealed_reader` (SD-1), which checks the custodian guard, the freeze row and the file's SHA-256, and opens the file read-only; S2.4a adds no check of its own to those and changes no schema. H-25 asks the group to agree what the reader returns before code. Decision 1 answers it, and the sign-off below records the agreement for S2.4b and S2.6 (pull request 45, 9 December 2026).
 
 | # | Question | Decision | Why |
 |---|---|---|---|

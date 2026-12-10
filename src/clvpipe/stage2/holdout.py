@@ -94,13 +94,15 @@ def read_holdout_actual(dataset: str | DatasetConfig, split_id: str) -> pd.DataF
 
     Columns `customer_key` and `y`, ordered by customer, as S2.3a reads the selection counts
     from the main file. `split_id` is `reporting` or `adversarial`; an adversarial split that
-    is missing or skipped is refused.
+    is missing or skipped is refused. Any other split is refused with a fixed message that
+    does not repeat the argument, so a wrong argument cannot carry personal data into a log.
 
-    Basis: 3.2.5; 3.2.6; Stage 2 SPEC 2, 4.6, 4.7; D2.10; H-25; decision 1 of S2.4a.
+    Basis: 3.2.5; 3.2.6; Stage 2 SPEC 2, 4.6, 4.7; D2.10; H-25; decision 1 of S2.4a;
+    CONTRIBUTING (logging: counts, dates and dataset IDs only); WORKFLOW Section 4.
     """
     if split_id not in SEALED_COUNTS:
         raise ValueError(
-            f"the sealed file gives the reporting or adversarial holdout counts, not {split_id};"
+            "the sealed file gives the reporting or adversarial holdout counts only;"
             " the selection counts are in the main file"
         )
     cfg = _config(dataset)

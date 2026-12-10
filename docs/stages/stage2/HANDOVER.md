@@ -199,9 +199,10 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   tests, the reader checks the hash on the gate row. `lint-imports` keeps the contract, a
   third importer breaks it, and a reader that stops importing `core.sealed` breaks it too.
 - The S2.4a rule tests check that each table reader returns the sealed rows, the reporting
-  counts for exactly the reporting calibration customers of the main file, the refusal of an
-  adversarial split that reuses the reporting calibration, and the custodian guard for a
-  local dataset.
+  counts for exactly the reporting calibration customers of the main file, the refusal of the
+  adversarial calibration when the split reuses the reporting one (its counts are still
+  given), a fixed refusal message for any other split that does not repeat the argument, and
+  the custodian guard for a local dataset.
 
 ## Deviation and dependency record
 
@@ -263,8 +264,9 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - The connection that `open_reporting` hands out runs with `query_only` and allows no attached
   database. A connection opened with `mode=ro` can still attach another file for writing,
   the main file included (decision 4 of S2.4a).
-- Until S2.3b is on `main`, the T2.18 tests write the long-tier freeze row in SQL that passes
-  every rule of T7, in place of `selection.select_and_freeze` (Git rules, Section 4).
+- The T2.18 tests freeze the dataset with `selection.select_and_freeze` (S2.3b) on one
+  converged research fit and its selection score; the gate pass that the fit names stands in
+  for the current one, as in the S2.3b tests.
 
 ## 5. Panel questions
 

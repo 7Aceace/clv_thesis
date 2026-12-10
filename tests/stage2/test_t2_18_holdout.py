@@ -2,10 +2,9 @@
 
 The sealed file comes from a real Stage 1 run of the seeded synthetic export in a temporary
 data folder (about forty seconds, once per module); each test works on its own copy. The
-freeze row is written in SQL that passes every rule of `stage2.sql` for a long-tier freeze
-(T7): one converged research fit on the selection split, its selection score, and the row
-that names both, in a Stage 2 run of its own. It stands in for `selection.select_and_freeze`
-until S2.3b is on `main` (Git rules, Section 4). No test reads a real export, and none sets
+freeze row is written by `selection.select_and_freeze` (S2.3b) on one converged research fit
+on the selection split and its selection score; the gate pass that the fit names stands in for
+the current one, as in the S2.3b tests. No test reads a real export, and none sets
 CLV_CUSTODIAN.
 
 Basis: manuscript 3.2.5, 3.2.12, Table 3.13; Stage 2 SPEC 2, 4.6, 4.7, 4.8; SD-1; T7; T2.18;
@@ -24,6 +23,7 @@ import tomllib
 from contextlib import closing
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from helpers.frames import build_orders, long_orders
@@ -33,7 +33,7 @@ from helpers.runs import gate_config, gate_sample, synthetic_export
 from clvpipe.core import config, db, hashing, paths, registry
 from clvpipe.core.errors import CustodianRefused, IntegrityFailure, SealedReadRefused
 from clvpipe.stage1 import pipeline
-from clvpipe.stage2 import holdout
+from clvpipe.stage2 import gate, holdout, selection
 
 REPO = Path(__file__).resolve().parents[2]
 CONTRACT = "only the split builder and the holdout reader import the sealed-file module"
@@ -70,6 +70,12 @@ READERS = (
     holdout.read_adversarial_calib,
     holdout.read_customer_full,
 )
+
+
+@pytest.fixture(autouse=True)
+def current_gate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let the gate pass that the research fit names stand in for the current one (S2.3b)."""
+    monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
 
 
 @pytest.fixture(scope="module")
@@ -143,18 +149,9 @@ def _freeze_row(run, cfg, tier: str, selected_on: str, fit_id: int | None, evide
 
 
 def _freeze(cfg) -> None:
-    """Write the long-tier freeze row in a Stage 2 run of its own, as S2.3b does (T7)."""
-    fit_id, metric_id = _scored(cfg)
-    candidate = {
-        "model": "pareto_nbd",
-        "fit_id": fit_id,
-        "converged": 1,
-        "metric_id": metric_id,
-        "mae": 0.5,
-        "rmse": 0.9,
-    }
-    with _run(cfg, "freeze", "S2.3b") as run:
-        _freeze_row(run, cfg, "long", "selection", fit_id, {"candidates": [candidate]})
+    """Freeze the dataset with `selection.select_and_freeze` on the fit and score of `_scored`."""
+    _scored(cfg)
+    selection.select_and_freeze(cfg)
 
 
 def _edit_one_count(path: Path, split_id: str) -> None:
@@ -431,6 +428,21 @@ def test_s2_4a_adversarial_calibration_of_a_reused_split_is_refused(synthetic_cf
     with pytest.raises(IntegrityFailure, match="reuses the reporting calibration"):
         holdout.read_adversarial_calib(synthetic_cfg)
     assert len(holdout.read_holdout_actual(synthetic_cfg, "adversarial")) > 0
+
+
+def test_s2_4a_refusal_of_another_split_does_not_repeat_it(synthetic) -> None:
+    """The refusal of any split but reporting or adversarial has a fixed message, so a wrong
+    argument that carries an email or a phone number never reaches a log or a report."""
+    _freeze(config.load_dataset_config(synthetic))
+    planted = "juan.delacruz@example.com 0917 555 0142"
+
+    with pytest.raises(ValueError) as refusal:
+        holdout.read_holdout_actual(synthetic, planted)
+    assert planted not in str(refusal.value)
+    assert str(refusal.value) == (
+        "the sealed file gives the reporting or adversarial holdout counts only;"
+        " the selection counts are in the main file"
+    )
 
 
 def test_s2_4a_local_dataset_refused_without_custodian(local_cfg, data_dirs) -> None:
