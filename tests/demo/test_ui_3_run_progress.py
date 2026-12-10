@@ -79,5 +79,7 @@ def test_ui_3_a_real_build_ends_every_step_in_order(tmp_path, monkeypatch) -> No
         outcome = source.build_and_run(on_built=built)
     assert outcome.status == "succeeded"
     # Build, read, clean, splits and report each ended once, in order; the page marks the
-    # checks done after the call returns.
-    assert seen == [1, 2, 3, 4, 5]
+    # checks done after the call returns. While cleaning runs (done == 2), R1 to R5 each mark
+    # their sub-step done before the step itself ends.
+    assert seen == [1, 2, 2, 2, 2, 2, 2, 3, 4, 5]
+    assert p.rules == len(progress.RULES)

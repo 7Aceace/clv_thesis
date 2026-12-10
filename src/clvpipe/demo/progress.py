@@ -13,7 +13,12 @@ happens inside the log handler, in the pipeline's own thread, so the pipeline wa
 screen and the screen never runs ahead of the pipeline. A run takes longer by the waits; the
 work it does and the run row it writes are unchanged.
 
-Basis: UI-3; UI-5; UI-14; 3.3.5; `stage1/pipeline.py` (`run`, `_clean`).
+The cleaning step also shows its five rules as sub-steps, each waiting, running, done or
+failed: each rule logs its own line when it ends (`clean._record`), and a rule is held running
+for `MIN_RULE_SECONDS` so it can be read. The rules of one run add up to the hold of the step,
+so a run is about as long.
+
+Basis: UI-3; UI-5; UI-14; UI-17; 3.3.5; `stage1/pipeline.py` (`run`, `_clean`); `stage1/clean.py`.
 """
 
 from __future__ import annotations
@@ -42,10 +47,24 @@ ENDS: tuple[tuple[str, str, str | None, int], ...] = (
     ("clvpipe.stage1.report", "%s: Stage 1 report written, %d splits", None, 4),
 )
 
+# The rules in the order `clean.apply_rules` and `clean.apply_r5` apply them, and the line
+# each logs when it ends (`clean._record`).
+RULES: tuple[str, ...] = (
+    "R1_unattributed",
+    "R2_status",
+    "R3_duplicate",
+    "R4_non_positive",
+    "R5_outside_months",
+)
+RULE_LINE = ("clvpipe.stage1.clean", "%s removed %d of %d rows")
+CLEAN_STEP = 2
+
 LISTENED = "clvpipe.stage1"
 # The least time a step is shown running before it is marked done (UI-14). The tests set it
 # to 0 (`tests/demo/conftest.py`).
 MIN_STEP_SECONDS = 5.0
+# The least time a rule is named as running; the tests set it to 0 too.
+MIN_RULE_SECONDS = 1.0
 
 
 class Progress:
@@ -56,13 +75,17 @@ class Progress:
         min_seconds: float | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        min_rule_seconds: float | None = None,
     ) -> None:
         self.done = 0
         self.failed = False
+        self.rules = 0
         self.min_seconds = MIN_STEP_SECONDS if min_seconds is None else min_seconds
+        self.min_rule_seconds = MIN_RULE_SECONDS if min_rule_seconds is None else min_rule_seconds
         self._clock = clock
         self._sleep = sleep
         self._since = clock()
+        self._rule_since = self._since
 
     def finish(self, step: int) -> None:
         """Mark every step up to `step` as ended; a step never goes back."""
@@ -70,6 +93,7 @@ class Progress:
         self.done = max(self.done, step + 1)
         if self.done != before:
             self._since = self._clock()
+            self._rule_since = self._since
 
     def hold(self) -> None:
         """Wait until the running step has been shown for `min_seconds` (UI-14)."""
@@ -87,6 +111,49 @@ class Progress:
         self.hold()
         self.finish(step)
         return True
+
+    def end_rule(self, rule: str) -> bool:
+        """Hold the rule now running for `min_rule_seconds`, then mark it done.
+
+        Returns whether the rule states changed; a rule never goes back.
+        """
+        n = RULES.index(rule) + 1
+        if n <= self.rules:
+            return False
+        left = self.min_rule_seconds - (self._clock() - self._rule_since)
+        if left > 0:
+            self._sleep(left)
+        self.rules = n
+        self._rule_since = self._clock()
+        return True
+
+    def rule_states(self) -> list[str]:
+        """One of "done", "running", "failed" or "waiting" per rule, as for the steps.
+
+        Before the cleaning step every rule waits and after it every rule is done; while it
+        runs, the rules logged are done and the next one runs, or failed if the run failed.
+        """
+        if self.done > CLEAN_STEP:
+            return ["done"] * len(RULES)
+        if self.done < CLEAN_STEP:
+            return ["waiting"] * len(RULES)
+        out: list[str] = []
+        for i in range(len(RULES)):
+            if i < self.rules:
+                out.append("done")
+            elif i == self.rules:
+                out.append("failed" if self.failed else "running")
+            else:
+                out.append("waiting")
+        return out
+
+    @staticmethod
+    def rule_of(record: logging.LogRecord) -> str | None:
+        """The rule whose end this log line is, or None."""
+        if (record.name, record.msg) != RULE_LINE or not record.args:
+            return None
+        rule = record.args[0]
+        return rule if rule in RULES else None
 
     @staticmethod
     def step_of(record: logging.LogRecord) -> int | None:
@@ -128,6 +195,9 @@ class _Handler(logging.Handler):
         self.changed = changed
 
     def emit(self, record: logging.LogRecord) -> None:
+        rule = self.progress.rule_of(record)
+        if rule is not None and self.progress.end_rule(rule):
+            self.changed()
         step = self.progress.step_of(record)
         if step is not None and self.progress.end(step):
             self.changed()

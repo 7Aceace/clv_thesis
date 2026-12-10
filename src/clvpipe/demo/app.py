@@ -47,7 +47,7 @@ Seller results are text links at the top right of the title. The sidebar items a
 section last jumped to is marked, by CSS only. The uploader stays on this page only (UI-3, UI-11).
 No page opens a sealed file (UI-7).
 
-Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-16; SD-117 to SD-119;
+Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-17; SD-117 to SD-119;
 Figure 3.8 (layout only); 3.3.3.
 """
 
@@ -64,6 +64,7 @@ from streamlit.delta_generator import DeltaGenerator
 
 from clvpipe.core.errors import ClvError
 from clvpipe.demo import figures, local, public, source
+from clvpipe.demo.progress import RULES as RULE_NAMES
 from clvpipe.demo.progress import STEPS as PROGRESS_STEPS
 from clvpipe.demo.progress import Progress, listening
 
@@ -77,12 +78,9 @@ STEP_RUN = "Step 2 of 3 · Run pipeline"
 STEP_RESULTS = "Step 3 of 3 · Results report"
 BANNER_LEAD = "**Demo only.** "
 BANNER = (
-    "Demo viewer for the 50 percent defense. This is not the Stage 4 dashboard (S4.6), not"
-    " Figure 3.8 and not the real upload. Synthetic data only on these two steps: every value"
-    " is made up by the synthetic builder, and no file is uploaded here. The upload page is"
-    " separate and carries its own banner: it takes a public dataset on any laptop (UI-15) and a"
-    " seller export on a custodian laptop only (UI-11), and Seller results runs only there"
-    " (UI-10). A run started here is a demo run, not a result of this study (UI-8)."
+    "Demo viewer for the 50 percent defense: not the Stage 4 dashboard (S4.6), not Figure 3.8"
+    " and not the real upload. Synthetic data only; a run started here is a demo run, not a"
+    " result of this study (UI-8)."
 )
 FOOTER = (
     "Demo viewer for the defense. On these two steps every figure is read from the Stage 1"
@@ -98,11 +96,16 @@ OPEN_REPORT = "Open results report"
 BUILD_TITLE = "Ingestion"
 RUN_PAGE_TITLE = "Pipeline run"
 RUN_CARD_TITLE = "Stage 1 steps"
-RUN_LIVE_TEXT = (
-    "Each step is marked done when the pipeline logs that it ended, and is shown running for"
-    " at least 5 seconds so it can be followed: the pipeline waits for the page, never the"
-    " other way round. The numbers appear after the run, read from its report."
-)
+RUN_LIVE_TEXT = "Each step is marked done when the pipeline logs that it ended."
+# What each rule removes, in a few words, beside its sub-step under the cleaning step; fixed
+# text, the same for every dataset (`stage1/clean.py`).
+RULE_WORDS = {
+    "R1_unattributed": "rows without an order or a customer",
+    "R2_status": "rows whose status is not completed",
+    "R3_duplicate": "exact duplicate lines",
+    "R4_non_positive": "rows with a quantity or value at or below 0",
+    "R5_outside_months": "rows outside the complete months",
+}
 RUN_DONE_TEXT = "The steps of the newest succeeded Stage 1 run of synthetic, read from its report."
 # (block of figures.BLOCKS, card title, one line on what the card holds)
 SECTIONS = (
@@ -159,29 +162,20 @@ BACK_LABEL = "Back to step 1"
 # The custodian start of UI-11; the guard refuses every upload without it.
 CUSTODIAN_ENV = "CLV_CUSTODIAN"
 SELLER_BANNER = (
-    "Seller results for the 50 percent defense (SD-117). These are real figures of a seller"
-    " dataset, shown to the panel under its NDA and with the sellers' agreement. Each customer"
-    " appears only as the first 12 characters of a keyed hash: the extract holds no name,"
-    " username, phone, address, order ID or province, and the holdout stays sealed."
+    "Seller results for the 50 percent defense (SD-117): real seller figures, shown under the"
+    " NDA and with the sellers' agreement. Each customer is a 12-character hash prefix only, and"
+    " the holdout stays sealed."
 )
 UPLOAD_LABEL = "Upload a dataset"
 PUBLIC_BANNER = (
-    "Public upload for the 50 percent defense (UI-15). The published file of Online Retail II"
-    " or of Pakistan's Largest E-Commerce Dataset goes into this demo folder; it is public data,"
-    " so no custodian guard applies. The file must be the one the dataset's config pins, byte"
-    " for byte. Stage 1 then runs on it and replaces every customer ID by a keyed hash. Only"
-    " the report and each customer's 12-character hash prefix are shown, and the holdout stays"
-    " sealed. A run started here is a demo run, not a result of this study (UI-8)."
+    "Public upload for the 50 percent defense (UI-15): the published file, byte for byte as its"
+    " config pins it. Each customer ID becomes a keyed hash and the holdout stays sealed. A run"
+    " started here is a demo run, not a result of this study (UI-8)."
 )
 UPLOAD_BANNER = (
-    "Seller upload for the 50 percent defense (SD-118). The raw Seller Centre export of a local"
-    " dataset goes into this demo folder on a custodian laptop only (each member's laptop,"
-    " SD-119). The member at this laptop types the dataset ID at the guard in the terminal that"
-    " started the viewer; Stage 1 then loads the export and replaces every buyer by a keyed hash"
-    " inside the pipeline. No raw row is shown: only the report and each customer's 12-character"
-    " hash prefix. The dates in the file names must cover the dataset's declared range, one"
-    " Shopee export after another with no missing day (UI-12). Stop the viewer (Ctrl+C in its"
-    " terminal) when the demo ends; until then the guard stays open."
+    "Seller upload for the 50 percent defense (SD-118), on a custodian laptop only: type the"
+    " dataset ID at the guard in the terminal that started the viewer. No raw row is shown, only"
+    " the report and 12-character hash prefixes. Stop the viewer (Ctrl+C) when the demo ends."
 )
 UPLOAD_TITLE = "Upload a dataset"
 UPLOAD_WAIT = (
@@ -227,12 +221,10 @@ UPLOAD_SIDE_LINKS = (
 )
 SAMPLE_TITLE = "Before and after Stage 1"
 SAMPLE_TEXT = (
-    "Five rows in a row of the made-up export, from a random place, and the same orders in the"
-    " main file after cleaning and hashing: each username becomes the first 12 characters of a"
-    " keyed hash. The rows are shown as stored; nothing here is computed (UI-13)."
+    "Five rows in a row of the made-up export, picked at random, and the same orders after Stage 1."
 )
-SAMPLE_BEFORE = "Before: the export as the builder wrote it"
-SAMPLE_AFTER = "After: every line of these orders in the main file"
+SAMPLE_BEFORE = "Before: as the builder wrote it"
+SAMPLE_AFTER = "After: cleaned, each username hashed"
 SAMPLE_NONE = "None of these orders is in the main file; the column after Stage 1 says why."
 SAMPLE_AGAIN = "Show 5 other rows"
 SAMPLE_HEADINGS = {
@@ -241,12 +233,10 @@ SAMPLE_HEADINGS = {
 }
 # The same card after a public upload (UI-16).
 SAMPLE_TEXT_PUBLIC = (
-    "Five rows in a row of the published file you uploaded, from a random place, and the same"
-    " lines in the main file after cleaning and hashing: each Customer ID becomes the first 12"
-    " characters of a keyed hash. The rows are shown as stored; nothing here is computed (UI-16)."
+    "Five rows in a row of the published file, picked at random, and the same lines after Stage 1."
 )
-SAMPLE_BEFORE_PUBLIC = "Before: the published file as uploaded"
-SAMPLE_AFTER_PUBLIC = "After: the lines of these invoices and stock codes in the main file"
+SAMPLE_BEFORE_PUBLIC = "Before: as uploaded"
+SAMPLE_AFTER_PUBLIC = "After: cleaned, each Customer ID hashed"
 SAMPLE_NONE_PUBLIC = "None of these lines is in the main file; the column after Stage 1 says why."
 # An empty after side, when the main file has a cutoff: why no line can be shown (UI-16).
 SAMPLE_NONE_CUTOFF = (
@@ -284,6 +274,10 @@ BUTTON_HOVER = "#0a2f6b"
 MUTED = "#475569"
 LINE = "#dbe2ea"
 PAGE = "#eef2f7"
+# The banner strip under the top bar (asked by Ecie on 11 December 2026).
+BANNER_BG = "#FF5F15"
+# The size of the step names, the rule rows and the state words on the steps card (UI-17).
+STEP_PX = "19px"
 # System fonts only: the viewer makes no call outside the laptop (UI-9; 3.3.3).
 FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
 # A sidebar section link is marked while the page is scrolled to its card by that link: the
@@ -312,9 +306,9 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
 .st-key-banner {{width: 100vw !important; max-width: 100vw; margin: 0 0 6px calc(50% - 50vw);}}
 .stApp:has(section[data-testid="stSidebar"]) .st-key-banner {{width: calc(100vw - 260px) !important;
   margin-left: calc(50% - 50vw + 130px);}}
-.st-key-banner [data-testid="stAlertContainer"] {{background: #fffbeb; color: #78350f; border: 0;
-  border-bottom: 1px solid #fcd34d; border-radius: 0; padding: 10px 32px;}}
-.st-key-banner [data-testid="stAlertContainer"] * {{color: #78350f;}}
+.st-key-banner [data-testid="stAlertContainer"] {{background: {BANNER_BG}; color: #fff;
+  border: 0; border-radius: 0; padding: 10px 32px;}}
+.st-key-banner [data-testid="stAlertContainer"] * {{color: #fff;}}
 .cid-steps {{background: #fff; border: 1px solid {LINE}; border-radius: 12px;
   padding: 16px 24px; margin: 2px 0 18px 0;}}
 .cid-steps ol {{list-style: none; margin: 0; padding: 0; display: flex; align-items: center;
@@ -383,19 +377,44 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   text-transform: uppercase;}}
 .cid-badge-fail {{background: #fee2e2; color: #991b1b;}}
 .st-key-run_steps, .st-key-run_steps [data-testid="stVerticalBlock"] {{gap: 0;}}
+.st-key-run_steps .cid-h2 {{font-size: 26px; font-weight: 700; margin-bottom: 6px;}}
+.st-key-run_steps .cid-section-text {{margin-bottom: 20px;}}
+.st-key-run_steps [data-testid="stLayoutWrapper"]:has(+ [data-testid="stLayoutWrapper"] .cid-rule)
+  > [data-testid="stHorizontalBlock"] {{border-bottom: 0;}}
+.st-key-run_steps [data-testid="stHorizontalBlock"]:has(.cid-rule) {{border-bottom: 0;
+  padding: 7px 0;}}
+.st-key-run_steps [data-testid="stHorizontalBlock"]:has(.cid-rule-source) {{border-bottom: 1px
+  solid #e2e8f0; padding: 4px 0 14px 0;}}
+.cid-rule-source {{font-size: 15px; line-height: 22px; color: {MUTED}; min-height: 22px;
+  margin: 10px 0 4px 0;}}
+.cid-rule-mark {{display: inline-flex; justify-content: flex-end; min-width: 40px;}}
+.cid-rule-dots {{color: #94a3b8; letter-spacing: 3px; font-weight: 700;}}
+.cid-rule-dots-run span {{color: {INK}; animation: cid-dot 1.2s infinite;}}
+.cid-rule-dots-run span:nth-child(2) {{animation-delay: .2s;}}
+.cid-rule-dots-run span:nth-child(3) {{animation-delay: .4s;}}
+@keyframes cid-dot {{0%, 80%, 100% {{opacity: .25;}} 40% {{opacity: 1;}}}}
+.cid-rule {{display: flex; align-items: baseline; gap: 14px; padding-left: 24px;
+  font-size: {STEP_PX}; line-height: 1.5; color: {INK};}}
+.cid-rule-words {{color: {MUTED};}}
+.cid-rule-waiting .cid-rule-name, .cid-rule-waiting .cid-rule-words {{color: #64748b;}}
+.st-key-run_steps .cid-state {{font-size: {STEP_PX};}}
+.st-key-run_steps .cid-badge {{font-size: {STEP_PX}; padding: 2px 12px;}}
 .st-key-run_steps [data-testid="stHorizontalBlock"] {{border-bottom: 1px solid #e2e8f0;
   padding: 8px 0;}}
 .st-key-run_steps [data-testid="stLayoutWrapper"]:last-child > [data-testid="stHorizontalBlock"]
   {{border-bottom: 0;}}
 .st-key-run_steps [data-testid="stColumn"] [data-testid="stVerticalBlock"] {{gap: 0.1rem;}}
 .st-key-run_steps [data-testid="stColumn"] [data-testid="stMarkdownContainer"] p
-  {{font-size: 17px;}}
+  {{font-size: {STEP_PX};}}
 .st-key-run_steps [data-testid="stCaptionContainer"],
 .st-key-run_steps [data-testid="stCaptionContainer"] * {{margin: 0 !important;}}
 .st-key-run_steps [data-testid="stCaptionContainer"] p {{font-size: 15px; line-height: 22px;}}
 .st-key-run_steps [data-testid="stCaptionContainer"] {{min-height: 22px;}}
 .cid-row-dot {{margin-top: -2px;}}
 .cid-row-badge {{text-align: right; margin-top: 1px;}}
+.cid-state {{font-size: 15px; font-weight: 700;}}
+.cid-state-done {{color: #15803d;}}
+.cid-state-wait {{color: #334155; font-weight: 400;}}
 .cid-live-done .cid-dot {{background: #dbeafe; border-color: #dbeafe;}}
 .cid-live-running .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
 .cid-live-failed .cid-dot {{background: #fee2e2; border-color: #b91c1c; color: #b91c1c;}}
@@ -680,16 +699,21 @@ def _mode_view() -> tuple[dict[str, object] | None, dict[str, object] | None]:
 
 # (badge class, word) of each step state.
 STEP_BADGES = {
-    "done": ("cid-badge", "Done"),
+    "done": ("cid-state cid-state-done", "Done"),
     "running": ("cid-badge cid-badge-run", "Running"),
-    "waiting": ("cid-badge cid-badge-grey", "Waiting"),
+    "waiting": ("cid-state cid-state-wait", "Waiting"),
     "failed": ("cid-badge cid-badge-fail", "Failed"),
 }
 # An empty second line, so a step is as tall before its source line appears as after.
 BLANK_LINE = "&nbsp;"
 
 
-def _step_rows(states: list[str], details: list[tuple[str, str | None]] | None = None) -> None:
+def _step_rows(
+    states: list[str],
+    details: list[tuple[str, str | None]] | None = None,
+    *,
+    rules: list[str] | None = None,
+) -> None:
     """The six steps, one row each, drawn the same way while the run goes on and after it.
 
     Each row has three columns of fixed width: the dot (its number, a tick, or "!"), the text
@@ -698,9 +722,11 @@ def _step_rows(states: list[str], details: list[tuple[str, str | None]] | None =
     its value from the report (`details`); under it one line holds the report field, or stays
     blank, so a row has the same height in every state and the card does not change size when
     the values appear. The dot and the badge are fixed HTML; the text goes through markdown, so
-    no report value is placed inside HTML (UI-5).
+    no report value is placed inside HTML (UI-5). Under the cleaning step the five rules follow
+    as sub-steps, each with its own state (`rules`, from `Progress.rule_states`; all done after
+    a succeeded run), in smaller rows with no line between them.
 
-    Basis: UI-5; UI-14.
+    Basis: UI-5; UI-14; UI-17.
     """
     for i, (label, state) in enumerate(zip(_step_labels(), states, strict=True)):
         line, field = details[i] if details is not None else (None, None)
@@ -716,12 +742,57 @@ def _step_rows(states: list[str], details: list[tuple[str, str | None]] | None =
         with text:
             name = f":gray[{label}]" if state == "waiting" else f"**{label}**"
             st.markdown(name if line is None else f"{name} · {line}")
-            st.caption(BLANK_LINE if field is None else f"source: {field}")
+            if PROGRESS_STEPS[i][0] != "clean":
+                st.caption(BLANK_LINE if field is None else f"source: {field}")
         with badge:
             st.markdown(
                 f'<div class="cid-row-badge"><span class="{css}">{word}</span></div>',
                 unsafe_allow_html=True,
             )
+        if PROGRESS_STEPS[i][0] == "clean":
+            _rule_rows(rules or ["waiting"] * len(RULE_NAMES), field)
+
+
+# The mark of each rule state at the right edge: a green tick, three grey dots, the same dots
+# pulsing while the rule runs, or the red "Failed" pill. Each says its state to a screen reader.
+RULE_MARKS = {
+    "done": ("cid-rule-tick", TICK.replace(BLUE, "#15803d").replace('"16"', '"20"')),
+    "running": ("cid-rule-dots cid-rule-dots-run", "<span>.</span><span>.</span><span>.</span>"),
+    "waiting": ("cid-rule-dots", "..."),
+    "failed": ("cid-badge cid-badge-fail", "Failed"),
+}
+RULE_STATE_WORDS = {"done": "Done", "running": "Running", "waiting": "Waiting", "failed": "Failed"}
+
+
+def _rule_rows(states: list[str], field: str | None = None) -> None:
+    """The five rules under the cleaning step, one row each, indented: name, words, state.
+
+    The names and words are fixed text (`RULE_WORDS`), so they may sit in HTML; the class
+    `cid-rule` lets the CSS draw these rows without the line between steps. The state is a mark,
+    not a word (`RULE_MARKS`). The cleaning step's source line follows R5, so the step and its
+    rules sit together; it is the report field's name, fixed text, or blank during the run.
+
+    Basis: UI-17.
+    """
+    for rule, state in zip(RULE_NAMES, states, strict=True):
+        css, mark = RULE_MARKS[state]
+        _dot, text, badge = st.columns([0.04, 0.82, 0.14], gap="small", vertical_alignment="center")
+        with text:
+            st.markdown(
+                f'<div class="cid-rule cid-rule-{state}">'
+                f'<span class="cid-rule-name">{rule}</span>'
+                f'<span class="cid-rule-words">{RULE_WORDS[rule]}</span></div>',
+                unsafe_allow_html=True,
+            )
+        with badge:
+            st.markdown(
+                f'<div class="cid-row-badge cid-rule-badge"><span class="cid-rule-mark {css}"'
+                f' role="img" aria-label="{RULE_STATE_WORDS[state]}">{mark}</span></div>',
+                unsafe_allow_html=True,
+            )
+    _dot, text, _badge = st.columns([0.04, 0.82, 0.14], gap="small")
+    source = BLANK_LINE if field is None else f"source: {field}"
+    text.markdown(f'<div class="cid-rule-source">{source}</div>', unsafe_allow_html=True)
 
 
 def _details(report: dict[str, object]) -> list[tuple[str, str | None]]:
@@ -757,7 +828,7 @@ def _details(report: dict[str, object]) -> list[tuple[str, str | None]]:
 
 def _done_steps(report: dict[str, object]) -> None:
     """The six steps of a succeeded run, each done, with its value and field (UI-5)."""
-    _step_rows(["done"] * len(PROGRESS_STEPS), _details(report))
+    _step_rows(["done"] * len(PROGRESS_STEPS), _details(report), rules=["done"] * len(RULE_NAMES))
 
 
 def _sample_card() -> None:
@@ -919,7 +990,7 @@ def _step_run() -> None:
 
     def show() -> None:
         with live.container():
-            _step_rows(progress.states())
+            _step_rows(progress.states(), rules=progress.rule_states())
 
     def first_done() -> None:
         progress.end(0)

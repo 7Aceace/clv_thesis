@@ -224,7 +224,7 @@ def test_ui_16_a_public_upload_shows_the_card_read_once(
     at = _page(monkeypatch, tmp_path, public_upload=True, calls=calls)
     assert not at.exception
     text = " ".join(str(e.value) for e in [*at.markdown, *at.caption])
-    assert "published file you uploaded" in text
+    assert "Five rows in a row of the published file, picked at random" in text
     assert "sheet Year 2009-2010, rows 1000 to 1004" in text
     assert "89 lines of these invoices in all" in text
     assert "line_net_value (pence)" in at.table[1].value.columns
