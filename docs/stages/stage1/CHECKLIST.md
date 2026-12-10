@@ -327,7 +327,7 @@ As of `DECISIONS.md` on this branch. A row leaves this table when its decision r
 | Decision | Where | What is missing |
 |---|---|---|
 | D1.1, D1.3, D1.10, D1.13 | Section 8.1; sign-off 8.6 | Andre's initials |
-| D1.2 | Sections 8.1 and 14.1; sign-off 8.6 | Andre's initials; the Pakistan part is Proposed and waits for SD-85 and SD-86 |
+| D1.2 | Sections 8.1 and 14.1; sign-off 8.6; Shopee part amended by SD-120 (Section 19) | Andre's initials; the Pakistan part is Proposed and waits for SD-85 and SD-86. The Shopee amendment, SD-120 (the undated `Order Received` counts as completed, pull request 47), holds all three sets of initials (10 Dec 2026, Section 19.2), but it does not close D1.2 |
 | D1.4, D1.5, D1.14 | Section 11.1; sign-off 11.6 | Ayes's initials (Ayes's row covers SD-4 and SD-71 to SD-73 only) |
 | D1.6, D1.8 | Section 15.1; sign-off 15.6 | Only the status: 15.6 holds three sets of initials, and the status column still reads Accepted |
 | D1.11, D1.16 | Section 12.1; sign-off 12.4 | Andre's initials; Ayes's initials, which are in pull request 37 and not yet merged |
