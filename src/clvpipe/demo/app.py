@@ -248,6 +248,13 @@ SAMPLE_TEXT_PUBLIC = (
 SAMPLE_BEFORE_PUBLIC = "Before: the published file as uploaded"
 SAMPLE_AFTER_PUBLIC = "After: the lines of these invoices and stock codes in the main file"
 SAMPLE_NONE_PUBLIC = "None of these lines is in the main file; the column after Stage 1 says why."
+# An empty after side, when the main file has a cutoff: why no line can be shown (UI-16).
+SAMPLE_NONE_CUTOFF = (
+    "None of these {what} is in the main file. It holds the lines dated up to {cutoff}: a later"
+    " row is in the sealed holdout unless R1 to R5 removed it, and the viewer never opens that"
+    " file; an earlier row that is not here was removed by R1 to R5. The column after Stage 1"
+    " says which."
+)
 SAMPLE_READING = (
     "Reading 5 rows of the published workbook: up to about 20 seconds for a large file."
 )
@@ -806,8 +813,17 @@ def _sample_card() -> None:
         if sample.clean:
             _table(pd.DataFrame(sample.clean).rename(columns=headings))
         else:
-            st.write(SAMPLE_NONE if dataset is None else SAMPLE_NONE_PUBLIC)
-        cutoff = "" if sample.cutoff is None else f"; rows dated after {sample.cutoff} are sealed"
+            what = "orders" if dataset is None else "lines"
+            if sample.cutoff is not None:
+                st.write(SAMPLE_NONE_CUTOFF.format(what=what, cutoff=sample.cutoff))
+            else:
+                st.write(SAMPLE_NONE if dataset is None else SAMPLE_NONE_PUBLIC)
+        cutoff = ""
+        if sample.cutoff is not None:
+            cutoff = (
+                f"; rows dated after {sample.cutoff} go to the sealed file unless R1 to R5"
+                " removed them"
+            )
         lines = ""
         if dataset is not None:
             lines = f"; {sample.clean_total} lines of these invoices in all"

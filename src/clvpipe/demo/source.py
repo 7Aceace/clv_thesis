@@ -87,7 +87,12 @@ SAMPLE_CLEAN = (
 AFTER_COLUMN = "after Stage 1"
 IN_MAIN = "order kept: in the main file"
 REMOVED = "order not in the main file: removed by R1 to R5"
-SEALED = "dated after the cutoff: in the sealed file, not opened here"
+# Stage 1 applies R1 to R5 to every row before it splits by date, so a row dated after the
+# cutoff that is not in the main file is in the sealed file only if no rule removed it; the
+# viewer never opens the sealed file to check (UI-7).
+SEALED = "dated after the cutoff: in the sealed file unless removed by R1 to R5; not opened here"
+# How many windows a sample tries before it keeps one dated after the cutoff (`before_cutoff`).
+SAMPLE_TRIES = 4
 # The name of each currency's minor unit, for the heading of `line_net_value` (3.2.1.3).
 MINOR_UNITS = {"PHP": "centavos", "GBP": "pence", "PKR": "paisa"}
 
@@ -100,6 +105,8 @@ class SampleColumns:
     order: str
     day: str
     sku: str | None = None  # when set, the after side shows the lines of the shown stock codes
+    sheets: tuple[str, ...] | None = None  # when set, the sheets a window may come from
+    before_cutoff: bool = False  # when set, a window with a row after the cutoff is picked again
 
 
 SYNTHETIC_SAMPLE = SampleColumns(SAMPLE_RAW, "Order ID", "Order Creation Date")
@@ -318,9 +325,11 @@ def sample_of_run(
     """The before-and-after sample of `run_id`, a run the caller has already accepted.
 
     `pick` seeds the choice of one `source_file` the run recorded and, through `read`, of the
-    rows; the file's bytes must still have the hash the run recorded. The after side is the
-    `line_item` rows of the same order IDs in the main file, read-only, the first `limit` of
-    them when a limit is given (`_clean_lines`).
+    rows; the file's bytes must still have the hash the run recorded. With
+    `columns.before_cutoff`, a window holding a row dated after the reporting cutoff is replaced
+    by another, up to `SAMPLE_TRIES` windows in all, so the rows shown are those the main file
+    can hold. The after side is the `line_item` rows of the same order IDs in the main file,
+    read-only, the first `limit` of them when a limit is given (`_clean_lines`).
 
     Basis: UI-5; UI-7; UI-13; UI-16; SD-89; SD-113.
     """
@@ -337,7 +346,10 @@ def sample_of_run(
     path = paths.data_dir() / rel_path
     if not path.is_file() or hashing.sha256_file(path) != sha256:
         raise DemoRefused(f"{rel_path} is not the export the newest Stage 1 run read.")
-    sheet, first_row, rows = read(path, rel_path, cfg, columns, rng, size)
+    cutoff = _cutoff(cfg)
+    sheet, first_row, rows, days = pick_window(
+        read, path, rel_path, cfg, columns, rng, size, cutoff
+    )
     raw = [
         {name: _shown_cell(value) for name, value in zip(columns.raw, row, strict=True)}
         for row in rows
@@ -346,10 +358,8 @@ def sample_of_run(
     skus = None
     if columns.sku is not None:
         skus = {(line[columns.order], line[columns.sku]) for line in raw}
-    clean, total, kept, cutoff = _clean_lines(cfg, order_ids, limit, skus)
-    day_at = columns.raw.index(columns.day)
-    for line, row in zip(raw, rows, strict=True):
-        day = _day(row[day_at])
+    clean, total, kept = _clean_lines(cfg, order_ids, limit, skus)
+    for line, day in zip(raw, days, strict=True):
         if line[columns.order] in kept:
             line[AFTER_COLUMN] = IN_MAIN
         elif cutoff is not None and day is not None and day > cutoff:
@@ -367,6 +377,34 @@ def sample_of_run(
         currency=cfg.currency,
         sheet=sheet,
     )
+
+
+def pick_window(
+    read: Window,
+    path: Path,
+    rel_path: str,
+    cfg: DatasetConfig,
+    columns: SampleColumns,
+    rng: random.Random,
+    size: int,
+    cutoff: str | None,
+) -> tuple[str | None, int, list[tuple[object, ...]], list[str | None]]:
+    """One window of rows through `read`, and the day of each row.
+
+    With `columns.before_cutoff` and a cutoff, a window holding a row dated after the cutoff is
+    replaced by the next one `rng` gives, up to `SAMPLE_TRIES` windows; the last is kept even
+    when it holds such a row, and its labels then say so.
+
+    Basis: UI-16; 3.2.5.
+    """
+    day_at = columns.raw.index(columns.day)
+    tries = SAMPLE_TRIES if columns.before_cutoff and cutoff is not None else 1
+    for _try in range(tries):
+        sheet, first_row, rows = read(path, rel_path, cfg, columns, rng, size)
+        days = [_day(row[day_at]) for row in rows]
+        if cutoff is None or not any(day is not None and day > cutoff for day in days):
+            break
+    return sheet, first_row, rows, days
 
 
 def mapped_window(
@@ -403,17 +441,15 @@ def _clean_lines(
     order_ids: list[str],
     limit: int | None = None,
     skus: set[tuple[str, str]] | None = None,
-) -> tuple[list[dict[str, str]], int, set[str], str | None]:
-    """The `line_item` rows of `order_ids` in the main file, key cut, and the reporting cutoff.
+) -> tuple[list[dict[str, str]], int, set[str]]:
+    """The `line_item` rows of `order_ids` in the main file, the customer key cut.
 
-    Returns the rows, how many lines these orders have in all, the order IDs found and the
-    cutoff. With `skus`, only the lines of those (order ID, stock code) pairs are returned, with
-    their `sku_id`, so a large order shows the lines of the rows shown; with `limit`, the first
-    `limit` of them. The cutoff is the last calibration day of the
-    reporting split: the main file keeps the rows up to it, the sealed file the rows after it
-    (3.2.5). Read-only; the sealed file is not opened (UI-7).
+    Returns the rows, how many lines these orders have in all and the order IDs found. With
+    `skus`, only the lines of those (order ID, stock code) pairs are returned, with their
+    `sku_id`, so a large order shows the lines of the rows shown; with `limit`, the first
+    `limit` of them. Read-only; the sealed file is not opened (UI-7).
 
-    Basis: UI-7; UI-13; UI-16; 3.2.5; SD-89.
+    Basis: UI-7; UI-13; UI-16; SD-89.
     """
     marks = ", ".join("?" for _ in order_ids)
     names = (*SAMPLE_CLEAN, "sku_id") if skus is not None else SAMPLE_CLEAN
@@ -423,9 +459,6 @@ def _clean_lines(
             f"SELECT {columns} FROM line_item WHERE order_id IN ({marks})",  # noqa: S608
             order_ids,
         ).fetchall()
-        split = conn.execute(
-            "SELECT calib_end FROM split WHERE split_id = 'reporting' AND skipped = 0"
-        ).fetchone()
     position = {order_id: i for i, order_id in enumerate(order_ids)}
     found = sorted(found, key=lambda row: (position[row[0]], row[1]))
     kept = {str(row[0]) for row in found}
@@ -437,7 +470,22 @@ def _clean_lines(
         line = {name: _shown_cell(value) for name, value in zip(names, row, strict=True)}
         line["customer_key"] = line["customer_key"][:HASH_PREFIX]
         clean.append(line)
-    return clean, len(found), kept, None if split is None else str(split[0])
+    return clean, len(found), kept
+
+
+def _cutoff(cfg: DatasetConfig) -> str | None:
+    """The last calibration day of the reporting split, or None when it is skipped.
+
+    The main file keeps the rows up to it and the sealed file the rows after it (3.2.5).
+    Read-only.
+
+    Basis: UI-13; UI-16; 3.2.5.
+    """
+    with closing(db.connect(paths.main_path(cfg), readonly=True)) as conn:
+        split = conn.execute(
+            "SELECT calib_end FROM split WHERE split_id = 'reporting' AND skipped = 0"
+        ).fetchone()
+    return None if split is None else str(split[0])
 
 
 def _shown_cell(value: object) -> str:

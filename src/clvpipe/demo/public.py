@@ -67,6 +67,10 @@ PUBLIC_SAMPLES = {
         order="Invoice",
         day="InvoiceDate",
         sku="StockCode",
+        # The main file holds 1 December 2009 to 30 November 2010 (the reporting split), all in
+        # this sheet; every row of "Year 2010-2011" is dated after the cutoff.
+        sheets=("Year 2009-2010",),
+        before_cutoff=True,
     ),
 }
 # The most `line_item` rows the after side shows. The lines are those of the invoice and stock
@@ -239,8 +243,9 @@ def streamed_window(
 
     Reading the whole Online Retail II workbook takes about 46 seconds and 500 MB, so the sheet
     is streamed (`openpyxl`, read-only) from its header to the chosen rows, and only the shown
-    columns of those rows are kept. The sheet is one of those the config lists, and row 1 is
-    its header, as in the published file.
+    columns of those rows are kept. The sheet is one of `columns.sheets` when given, which
+    must be listed in the config, or else one of those the config lists; row 1 is its header,
+    as in the published file.
 
     Basis: UI-16; Table 3.3 (Accepted Formats).
     """
@@ -249,8 +254,10 @@ def streamed_window(
     spec = pinned_file(cfg)
     book = openpyxl.load_workbook(path, read_only=True, data_only=True)
     try:
-        names = list(spec.sheets or book.sheetnames[:1])
+        names = list(columns.sheets or spec.sheets or book.sheetnames[:1])
         name = names[rng.randrange(len(names))]
+        if spec.sheets and name not in spec.sheets:
+            raise DemoRefused(f"The config of {cfg.dataset_id} does not list sheet {name}.")
         if name not in book.sheetnames:
             raise DemoRefused(f"{rel_path} has no sheet {name}.")
         sheet = book[name]
