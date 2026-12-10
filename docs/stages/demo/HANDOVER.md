@@ -1,6 +1,6 @@
 # DEMO-UI handover
 
-Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). FX-1 is amended for seller data (SD-117 to SD-119), and UI-10 to UI-12 are added: Accepted, initialled by Ecie and Ayes, Andre pending (`DECISIONS.md` Section 4). UI-13 (the before-and-after rows) and UI-14 (each step held 5 seconds) are Accepted, initials of all three pending (`DECISIONS.md` Section 5). This file fills in when the code pull request merges.
+Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). FX-1 is amended for seller data (SD-117 to SD-119), and UI-10 to UI-12 are added: Accepted, initialled by Ecie and Ayes, Andre pending (`DECISIONS.md` Section 4). UI-13 (the before-and-after rows) and UI-14 (each step held 5 seconds) are Accepted, initials of all three pending (`DECISIONS.md` Section 5). UI-15 (the upload of a public dataset on any laptop) is Accepted, initials of all three pending (`DECISIONS.md` Section 6). This file fills in when the code pull request merges.
 
 ## 1. What it is
 
@@ -13,7 +13,8 @@ A read-only demo viewer for the 50 percent defense. The synthetic pages show the
 | `src/clvpipe/demo/source.py` | Refuses other datasets and the default folders; reads the newest Stage 1 run and its report when it succeeded (SD-113) and the gate rows through `require_gate`, read-only; loads the builder by path, builds the export and runs Stage 1; `sample_rows` reads five consecutive rows of an export file the newest run read and the main file's lines of the same orders, the key cut to 12 characters | UI-3 to UI-8, UI-13 |
 | `src/clvpipe/demo/figures.py` | The figures and their report fields | UI-5 |
 | `src/clvpipe/demo/progress.py` | Marks the steps of a run from the Stage 1 log lines; holds each step running for at least 5 seconds while the pipeline waits | UI-5, UI-14 |
-| `src/clvpipe/demo/app.py` | The page; on Pipeline run, the steps in rows that keep their size and the "Before and after Stage 1" card | UI-1, UI-5, UI-6, UI-9, UI-13, UI-14 |
+| `src/clvpipe/demo/app.py` | The page; on Pipeline run, the steps in rows that keep their size and the "Before and after Stage 1" card | UI-1, UI-5, UI-6, UI-9, UI-13, UI-14, UI-15 |
+| `src/clvpipe/demo/public.py` | Takes the published file of `online_retail_ii` (and `pakistan` once SD-86 is in) into the demo folder after checking its name and pinned SHA-256, with no guard, runs Stage 1 on it and shows the run by hash prefix | UI-15 |
 | `src/clvpipe/demo/__main__.py` | Starts Streamlit on 127.0.0.1 with usage statistics off | UI-9 |
 
 ## 3. How to run
@@ -39,6 +40,8 @@ python -m clvpipe.demo              # open http://127.0.0.1:8501
 ```
 
 Keep both demo folders on the Linux file system. Under WSL, a folder on a Windows drive (`/mnt/c/...`) shows every file as 777, and Stage 1 then refuses to write the dataset key (CONTRIBUTING Section 2); found while previewing UI-13 on 10 December 2026. A build takes about 30 seconds, because each step is held 5 seconds (UI-14).
+
+Public upload (any laptop, no guard; UI-15): press "Upload a dataset" in step 1, choose `online_retail_ii`, add the published `online_retail_II.xlsx` and press "Start". A file whose SHA-256 differs from the one pinned in its config is refused before anything is written. The run takes about two minutes. Pakistan is listed as not offered until SD-86 is implemented.
 
 ## 4. Explain-it-back
 
