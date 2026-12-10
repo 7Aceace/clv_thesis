@@ -105,7 +105,9 @@ def test_repo_shopee_map_reads_the_seller_discount_headers():
 
 def test_repo_shopee_status_map_removes_the_s1_2_placeholder_statuses():
     status_map = config.load_status_map("shopee")
-    assert status_map.completed == ("Completed",)
+    assert status_map.completed == ("Completed", "Order Received")  # SD-120
+    dated = "Order Received, but buyer can raise return/refund until "
+    assert any(value.startswith(dated) for value in status_map.removed)
     assert {"Cancelled", "Returned", "Refunded", "Unpaid", "Shipping"} <= set(status_map.removed)
 
 
