@@ -26,6 +26,8 @@ This is the scope initialled on 7 December 2026, kept as history. On 8 December 
 | `tests/demo/test_ui_3_refused_datasets.py` | Created (code PR) | UI-3 |
 | `tests/demo/test_ui_4_demo_folders.py` | Created (code PR) | UI-4 |
 | `tests/demo/test_ui_5_viewer.py` | Created (code PR) | UI-5 to UI-9 through `streamlit.testing.v1.AppTest` |
+| `tests/demo/test_ui_13_before_after.py` | Created (code PR, 10 December 2026) | UI-13: the before-and-after card |
+| `tests/demo/test_ui_14_step_hold.py`, `tests/demo/conftest.py` | Created (code PR, 10 December 2026) | UI-14: each step held 5 seconds; the tests set the hold to 0 |
 | `pyproject.toml` | Changed (code PR) | UI-7: `clvpipe.demo` joins the sealed-file contract; a contract that no pipeline package imports the demo |
 
 ## Depends on
@@ -66,6 +68,21 @@ To be filled with the results on the code branch. A local prototype on 7 Decembe
 | `lint-imports` with the UI-7 contract | (on the code branch) |
 | `pytest -q -m "not local_data"` | (on the code branch) |
 
+### Checks of UI-13 and UI-14 (10 December 2026)
+
+Run on the tree of `feature/demo-ui` with the before-and-after card, in WSL `clv-thesis` (Python 3.12, ruff, Streamlit 1.67.0), with `PYTHONPATH=src` and the demo folders in temporary folders, so only synthetic data was used.
+
+| Check | Result |
+|---|---|
+| `ruff format --check .` | 159 files already formatted |
+| `ruff check .` | All checks passed |
+| `lint-imports` | 4 kept, 0 broken |
+| `pytest -q tests/demo` | 108 passed in 93 s (9 of them new in `test_ui_13_before_after.py`); after UI-14, 114 passed in 118 s (6 new in `test_ui_14_step_hold.py`) |
+| Steps card, both states, screenshot in headless Chrome | Each row at the same height (68 px) and place while running and after the run; the tick on the line of the step name; the badge at the right edge; no line under the last step; step text 17 px, field line 15 px (Ecie, 10 December 2026) |
+| One sample after a fresh build, timed | 0.5 to 0.7 s; the build and run took 6.1 s |
+
+The full suite (`pytest -q -m "not local_data"`) was not rerun for this change; the CI run of the pull request is the record.
+
 ## Fallbacks
 
 1. If the build button is cut, the viewer shows a demo run built before the defense in the demo data folder.
@@ -73,7 +90,7 @@ To be filled with the results on the code branch. A local prototype on 7 Decembe
 
 ## Cut first
 
-The build button, then the gate table (keep the placeholder), then the splits and status tables (keep the counts), then the viewer itself.
+The before-and-after card (UI-13), then the build button, then the gate table (keep the placeholder), then the splits and status tables (keep the counts), then the viewer itself.
 
 ## Tests
 
@@ -81,7 +98,7 @@ Test names carry the UI prefix. The tests build the synthetic export in temporar
 
 ## Decisions used
 
-SC-1 (initialled by all three, pull request 38, merged), FX-1 (option b, initialled by all three; amended on 8 December 2026 for seller data, initialled by Ecie and Ayes, Andre pending), UI-1 to UI-9 (Closed), UI-10 to UI-12 (Accepted, `docs/stages/demo/DECISIONS.md` Section 4), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged), SD-117 to SD-119 (pull request 37, not merged).
+SC-1 (initialled by all three, pull request 38, merged), FX-1 (option b, initialled by all three; amended on 8 December 2026 for seller data, initialled by Ecie and Ayes, Andre pending), UI-1 to UI-9 (Closed), UI-10 to UI-12 (Accepted, `docs/stages/demo/DECISIONS.md` Section 4), UI-13 (Accepted, Section 5), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged), SD-117 to SD-119 (pull request 37, not merged).
 
 ## Manuscript basis
 
@@ -103,6 +120,10 @@ Section 3.2.13 (dashboard), previewed on Stage 1 and Stage 2 outputs only; Secti
 Answered since the first version: the deadline (the frontend lock, SC-1); whether a viewer may merge after the freeze (SC-1 gives it a window); whether the adviser approves (the kit emails the adviser about decisions that touch the manuscript, and FX-1 touches none; SC-1 plans an adviser email from Ayes on Monday 7 December; whether it names the viewer is unknown). The dates were confirmed in the meeting (reported by Ecie).
 
 ## Next
+
+On 10 December 2026 Ecie asked for the build to show, once the pipeline has run, five consecutive rows from a random place in the export next to the same orders after cleaning and hashing, so the panel can compare unclean and clean rows. This is UI-13 (`DECISIONS.md`, Section 2 and Section 5): a card "Before and after Stage 1" under the six steps of the Pipeline run page, after the post-run checks, with "Show 5 other rows". It changes UI-5 for that page (Section 2.1) and needs the initials of all three before the merge; the seller pages are unchanged and still never show a raw row.
+
+After trying it on 10 December 2026, Ecie asked that each step stay on screen for at least 5 seconds and that the steps card keep one size and one alignment while the run goes on and after it. This is UI-14: the pipeline waits inside the log handler until the step has been shown running for 5 seconds, so nothing is replayed, and both states are drawn by one row layout with a reserved line for the report field. It replaces "nothing is timed" in the card text and in `progress.py`, and needs the same initials as UI-13 (`DECISIONS.md`, Section 5).
 
 SC-1, FX-1, the SD-116 amendment and UI-1 to UI-9 are initialled; next, the code pull request from `feature/demo-ui` by Tuesday 8 December, 21:00. On 8 December 2026 the group widened the viewer to seller data (SD-117 to SD-119, pull request 37). FX-1 conditions 5, 6 and 8 are amended and UI-10 and UI-11 added (`FREEZE_EXCEPTION.md`, "Amendment of 8 December 2026"; `DECISIONS.md` Sections 2.1 and 4). The code is the reference of pull request 41; it merges into `feature/demo-ui` once Ayes and Andre initial Section 4. On 8 December 2026 Ecie added UI-12 from the review of pull request 41: an upload of monthly `Order.completed.<YYYYMMDD>_<YYYYMMDD>` exports must cover the declared range with no day missing, because a missing month would otherwise count as a month with no orders (D1.4). The real `ato` exports cover exactly 1 July 2020 to 20 November 2026, the range declared in `config/datasets/ato.yaml` (reported by Ecie, 8 December 2026), so `ato.yaml` stays as it is. On 8 December 2026 Andre held his initials of Section 4 until the summaries that still said "synthetic-only" and "never on the custodian laptop" were updated or marked as history; `FREEZE_EXCEPTION.md`, `HANDOVER.md` and question 3 above now do that, and UI-10 states what a hash prefix does and does not protect. On 9 December 2026, in answer to Andre's objection in Section 4 (UI-11, FX-1 condition 5) and his comment of 8 December: condition 5 as amended and UI-11 now say what the upload reads and writes (`stage1.pipeline.run` reads the raw export and the key; the Seller upload page reads the main file read-only; the sealed file is never opened, UI-7), in place of "none of them is opened by the viewer"; UI-12 says it checks the dates in the file names, not the contents of the files; and "What changes" and "Scope" above mark their 7 December text as history. Later on 9 December 2026, Ayes initialled Section 4 (entered by Ecie at Ayes's request) with one wording objection to the "Manuscript basis" of FX-1: the departure from 3.2.12 is the three laptops, while keeping the export until the defense departs from the Real Data Protocol and the Stage 1 SPEC. The paragraph now uses Ayes's text, and Deviation 3 above records the second point. Andre then confirmed that the 9 December wording answers his objection about what the upload reads and writes. He held his initials until `HANDOVER.md` lists the operating safeguards of FX-1 condition 6 as amended. Section 3 of `HANDOVER.md` now lists them: the network off while the viewer runs; the upload in a private browser window with no extensions and no sync; the viewer stopped with Ctrl+C when the demo ends. The how-to-run section of the code pull request (36) says the same.
 
