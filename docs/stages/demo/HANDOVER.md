@@ -1,6 +1,6 @@
 # DEMO-UI handover
 
-Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). FX-1 is amended for seller data (SD-117 to SD-119), and UI-10 to UI-12 are added: Accepted, initialled by Ecie and Ayes, Andre pending (`DECISIONS.md` Section 4). UI-13 (the before-and-after rows) and UI-14 (each step held 5 seconds) are Accepted, initials of all three pending (`DECISIONS.md` Section 5). UI-15 (the upload of a public dataset on any laptop) is Accepted, initials of all three pending (`DECISIONS.md` Section 6), and so is UI-16 (the before-and-after rows after a public upload, Section 7). This file fills in when the code pull request merges.
+Status: stub. FX-1 option b and UI-1 to UI-9 are initialled by all three (7 December 2026), and so is SC-1 (pull request 38). FX-1 is amended for seller data (SD-117 to SD-119), and UI-10 to UI-12 are added, initialled by all three on 9 December 2026 (`DECISIONS.md` Section 4). UI-13 (the before-and-after rows) and UI-14 (each step held 5 seconds) are Accepted, initials of all three pending (`DECISIONS.md` Section 5). UI-15 (the upload of a public dataset on any laptop) is Accepted, initials of all three pending (`DECISIONS.md` Section 6), and so is UI-16 (the before-and-after rows after a public upload, Section 7). This file fills in when the code pull request, pull request 36, merges.
 
 ## 1. What it is
 
