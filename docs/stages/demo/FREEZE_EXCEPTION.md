@@ -2,7 +2,7 @@
 
 Raised by: Ecie   Date: 2026-12-05, revised 2026-12-07 (twice)   Needed by: DEMO-UI, before any code merges; the frontend lock on Saturday 12 December 2026, 22:00 (SC-1, as amended on 9 December 2026)
 
-Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and merged. Conditions 5, 6 and 8 are amended on 8 December 2026 for seller data (below): **Accepted**, initialled by Ecie and Ayes, Andre pending (`DECISIONS.md`, Section 4). The question, the options and conditions 1 to 8 below are kept as initialled on 7 December 2026; where they say "synthetic-only" or "never runs on the custodian laptop", the amendment replaces them.
+Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and merged. Conditions 5, 6 and 8 are amended on 8 December 2026 for seller data (below): **initialled by all three** by 9 December 2026 (`DECISIONS.md`, Section 4). The question, the options and conditions 1 to 8 below are kept as initialled on 7 December 2026; where they say "synthetic-only" or "never runs on the custodian laptop", the amendment replaces them.
 
 ## Question
 

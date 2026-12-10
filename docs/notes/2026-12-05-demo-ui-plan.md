@@ -123,7 +123,7 @@ Test names carry the UI prefix. The tests build the synthetic export in temporar
 
 ## Decisions used
 
-SC-1 (initialled by all three, pull request 38, merged), FX-1 (option b, initialled by all three; amended on 8 December 2026 for seller data, initialled by all three on 9 December 2026), UI-1 to UI-9 (Closed), UI-10 to UI-12 (Accepted, `docs/stages/demo/DECISIONS.md` Section 4), UI-13 and UI-14 (Accepted, Section 5), UI-15 (Accepted, Section 6), UI-16 (Accepted, Section 7), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged), SD-117 to SD-119 (pull request 37, not merged).
+SC-1 (initialled by all three, pull request 38, merged), FX-1 (option b, initialled by all three; amended on 8 December 2026 for seller data, initialled by all three on 9 December 2026), UI-1 to UI-9 (Closed), UI-10 to UI-12 (Closed, `docs/stages/demo/DECISIONS.md` Section 4), UI-13 and UI-14 (Accepted, Section 5), UI-15 (Accepted, Section 6), UI-16 (Accepted, Section 7), SD-113 (Accepted), SD-116 (amended and initialled by all three, pull request 37, not merged), SD-117 to SD-119 (pull request 37, not merged).
 
 ## Manuscript basis
 
