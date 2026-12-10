@@ -30,6 +30,7 @@ This is the scope initialled on 7 December 2026, kept as history. On 8 December 
 | `tests/demo/test_ui_14_step_hold.py`, `tests/demo/conftest.py` | Created (code PR, 10 December 2026) | UI-14: each step held 5 seconds; the tests set the hold to 0 |
 | `src/clvpipe/demo/public.py`, `tests/demo/test_ui_15_public_upload.py` | Created (code PR, 10 December 2026) | UI-15: the upload of a public dataset's published file |
 | `tests/demo/test_ui_16_public_sample.py` | Created (code PR, 10 December 2026) | UI-16: the before-and-after rows after a public upload; `public.py`, `source.py` and `app.py` changed |
+| `tests/demo/test_ui_17_run_page.py` | Created (code PR, 11 December 2026) | UI-17: the rule now running, its hold, and the plain Done and Waiting; `progress.py`, `app.py` and `tests/demo/conftest.py` changed |
 | `pyproject.toml` | Changed (code PR) | UI-7: `clvpipe.demo` joins the sealed-file contract; a contract that no pipeline package imports the demo |
 
 ## Depends on
@@ -120,6 +121,17 @@ Same environment as above.
 | 12 samples of Ecie's upload in `~/clv-demo-data`, read-only | All from `Year 2009-2010`, none after the cutoff; 7 with after lines, 5 empty (blocks without Customer ID); 2.2 to 45.4 s a pick, the slowest after a second pick |
 | `Year 2009-2010`, counted | 525,461 rows; 22,523 dated after 30 November 2010, from row 502,940; 107,927 without Customer ID |
 
+### Checks of UI-17 (11 December 2026)
+
+Same environment as above.
+
+| Check | Result |
+|---|---|
+| `ruff format --check .`, `ruff check .` | Clean |
+| `lint-imports` | 4 kept, 0 broken |
+| `pytest -q tests/demo -m "not slow"` | 154 passed (10 new in `test_ui_17_run_page.py`; `test_ui_3_run_progress.py` and `test_ui_16_public_sample.py` follow the new text and the rule updates) |
+| A live synthetic run in a temporary demo folder (`http://127.0.0.1:8599`) | Shown to Ecie |
+
 ## Fallbacks
 
 1. If the build button is cut, the viewer shows a demo run built before the defense in the demo data folder.
@@ -161,6 +173,8 @@ Answered since the first version: the deadline (the frontend lock, SC-1); whethe
 Also on 10 December 2026 Ecie asked that Online Retail II and the Pakistan file be uploadable too, since no custodian guard applies to them, on any laptop. This is UI-15 (`DECISIONS.md`, Section 2 and Section 6). It changes UI-3 and FX-1 condition 5 as amended, so `FREEZE_EXCEPTION.md` changes only after all three initial Section 6. Pakistan is supported but not offered: Stage 1 refuses the published file until SD-86 is implemented, which is backend work for Ayes by the backend lock, Friday 11 December 2026, 22:00, if the group agrees SD-86.
 
 Ecie then asked for the before-and-after rows of UI-13 after an Online Retail II upload. Checking it in the viewer, Ecie found the after side empty in most picks and a row without Customer ID labelled as sealed; the fixes (one sheet, a second pick, the label, the reason on the page) are in the UI-16 row. This is UI-16 (`DECISIONS.md`, Section 2 and Section 7). Ecie also asked whether the same could be shown for `ato` and `joenel` with the username masked to its first letter. It is not made: FX-1 condition 5 as amended rules out any raw row and the order ID on a seller page, so it would need an amendment of the freeze exception, UI-5, UI-11 and UI-13, with Ayes agreeing as custodian.
+
+On 11 December 2026, after trying the page, Ecie asked for five changes: one sentence under a larger "Stage 1 steps", the five rules as sub-steps of the cleaning step, shorter texts on the before-and-after card, "Done" and "Waiting" as plain bold text, and shorter banners on #FF5F15 with no border. This is UI-17 (`DECISIONS.md`, Section 2 and Section 8); it needs the initials of all three before the merge.
 
 On 10 December 2026 Ecie asked for the build to show, once the pipeline has run, five consecutive rows from a random place in the export next to the same orders after cleaning and hashing, so the panel can compare unclean and clean rows. This is UI-13 (`DECISIONS.md`, Section 2 and Section 5): a card "Before and after Stage 1" under the six steps of the Pipeline run page, after the post-run checks, with "Show 5 other rows". It changes UI-5 for that page (Section 2.1) and needs the initials of all three before the merge; the seller pages are unchanged and still never show a raw row.
 
