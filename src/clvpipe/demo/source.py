@@ -4,7 +4,11 @@ This module serves the synthetic pages and the CDNOW gate panel, and checks the 
 folders for every page. Reads, always through read-only connections: the `run` and `artifact`
 rows of the synthetic main file, to find the newest Stage 1 run and the report it recorded; that
 report's JSON file; and, in the CDNOW main file, the `gate_check` rows of the pass that
-`stage2.gate.require_gate` accepts. No query in this module reads a customer-level table.
+`stage2.gate.require_gate` accepts. The one customer-level read is the before-and-after sample
+of UI-13 (`sample_rows`): five consecutive rows of the synthetic export that the newest run
+read, through the Stage 1 reader and the column map's allowlist, and the `line_item` rows of
+the same orders in the synthetic main file, each customer key cut to 12 characters. Every value
+there is made up by the builder; no other dataset reaches it, and it never opens the sealed file.
 
 Writes, only when the build button is pressed: the synthetic export of S1.2 into
 `<CLV_DATA_DIR>/public/synthetic/raw/`, and one Stage 1 run of `synthetic`, which writes the
@@ -16,7 +20,7 @@ customer rows (UI-10), and "Seller upload" takes a raw export of a local dataset
 laptop and runs Stage 1 on it (UI-11, UI-12). `demo_folders` and `claim_demo_folder` below keep
 both kinds of page inside the marked demo folder.
 
-Basis: FX-1 option b, conditions 5 and 8 as amended; UI-3 to UI-8; UI-10 to UI-12; 3.2.12;
+Basis: FX-1 option b, conditions 5 and 8 as amended; UI-3 to UI-8; UI-10 to UI-13; 3.2.12;
 3.3.3; T1.26; SD-88.
 """
 
@@ -25,16 +29,19 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import random
 import sys
 from collections.abc import Callable
 from contextlib import closing
+from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 from types import ModuleType
 
 from clvpipe.core import config, db, hashing, paths
 from clvpipe.core.config import DatasetConfig
 from clvpipe.core.errors import GateRefused
-from clvpipe.stage1 import pipeline
+from clvpipe.stage1 import formats, pipeline
 from clvpipe.stage2 import gate
 
 DATASET_ID = "synthetic"
@@ -56,6 +63,48 @@ GATE_COLUMNS = (
     "tolerance_kind",
     "passed",
 )
+# The before-and-after sample of UI-13: how many export rows, which export columns, which
+# `line_item` columns, and how much of the 64-character customer key is shown.
+SAMPLE_SIZE = 5
+HASH_PREFIX = 12
+SAMPLE_RAW = (
+    "Order ID",
+    "Username (Buyer)",
+    "Order Creation Date",
+    "Order Status",
+    "Quantity",
+    "Deal Price",
+)
+SAMPLE_CLEAN = (
+    "order_id",
+    "line_no",
+    "customer_key",
+    "order_timestamp",
+    "order_status",
+    "quantity",
+    "line_net_value",
+)
+AFTER_COLUMN = "after Stage 1"
+IN_MAIN = "order kept: in the main file"
+REMOVED = "order not in the main file: removed by R1 to R5"
+SEALED = "dated after the cutoff: in the sealed file, not opened here"
+
+
+@dataclass(frozen=True)
+class Sample:
+    """Consecutive rows of the export the newest run read, and the same orders after Stage 1.
+
+    `raw` holds the export columns of `SAMPLE_RAW` as the file has them, plus `AFTER_COLUMN`,
+    which says where each row's order is now. `clean` holds the `line_item` rows of those orders
+    in the main file, the customer key cut to its first `HASH_PREFIX` characters.
+    """
+
+    file: str
+    first_row: int
+    raw: list[dict[str, str]]
+    clean: list[dict[str, str]]
+    cutoff: str | None
+    run_id: str
 
 
 class DemoRefused(Exception):
@@ -200,6 +249,129 @@ def gate_rows() -> tuple[str, list[dict[str, object]]] | None:
             (accepted.run_id,),
         ).fetchall()
     return accepted.run_id, [dict(zip(GATE_COLUMNS, row, strict=True)) for row in rows]
+
+
+def sample_rows(pick: int, size: int = SAMPLE_SIZE) -> Sample | None:
+    """Return `size` consecutive export rows from a place chosen by `pick`, before and after.
+
+    None when there is no Stage 1 run yet. Only after `newest_report` accepts the newest run
+    (it succeeded and its report is the one it recorded, SD-113). `pick` seeds the choice of
+    one export file the run recorded as a `source_file` artifact and of the first row, so the
+    same `pick` shows the same rows; the file's bytes must still match the run's hash, or the
+    viewer refuses, so the rows shown are the rows that run read. The file is read through
+    `stage1.formats.read_export` with the column map, so only mapped columns are read and the
+    planted personal columns of the builder never are (stage SPEC 4.3). Of those, the
+    `SAMPLE_RAW` columns are shown as the file holds them.
+
+    The after side is read from the main file, read-only: the `line_item` rows of the same
+    order IDs, each customer key cut to its first `HASH_PREFIX` characters (SD-89, UI-10). An
+    order that is not there was removed by R1 to R5, or, when it is dated after the reporting
+    cutoff, went to the sealed file, which the viewer never opens (UI-7), so it says which.
+    Nothing is computed from the rows (UI-5); the cleaning ledger keeps the counts.
+
+    Basis: UI-5; UI-7; UI-13; 3.2.1.2; 3.3.5; SD-89; SD-113; stage SPEC 4.3.
+    """
+    report = newest_report()
+    if report is None:
+        return None
+    run_id = str(report["run"]["run_id"])  # type: ignore[index]
+    cfg = dataset_config(DATASET_ID)
+    base = paths.data_dir()
+    with closing(db.connect(paths.main_path(cfg), readonly=True)) as conn:
+        sources = conn.execute(
+            "SELECT rel_path, sha256 FROM artifact WHERE run_id = ? AND kind = 'source_file'"
+            " ORDER BY rel_path",
+            (run_id,),
+        ).fetchall()
+    if not sources:
+        raise DemoRefused("The newest Stage 1 run of synthetic recorded no export file.")
+    rng = random.Random(pick)  # noqa: S311  # chooses rows to show, not a secret
+    rel_path, sha256 = sources[rng.randrange(len(sources))]
+    path = base / rel_path
+    if not path.is_file() or hashing.sha256_file(path) != sha256:
+        raise DemoRefused(f"{rel_path} is not the export the newest Stage 1 run read.")
+    column_map = config.load_column_map(str(cfg.column_map))
+    tables = [t for t in formats.read_export(path, 0, cfg, column_map) if t.rows]
+    if not tables:
+        raise DemoRefused(f"{rel_path} holds no order rows.")
+    table = tables[rng.randrange(len(tables))]
+    missing = [name for name in SAMPLE_RAW if name not in table.columns]
+    if missing:
+        raise DemoRefused(f"{rel_path} has no column {missing[0]}.")
+    index = [table.columns.index(name) for name in SAMPLE_RAW]
+    start = rng.randrange(max(1, len(table.rows) - size + 1))
+    rows = table.rows[start : start + size]
+    raw = [
+        {name: _shown_cell(row[i]) for name, i in zip(SAMPLE_RAW, index, strict=True)}
+        for row in rows
+    ]
+    order_ids = list(dict.fromkeys(str(row["Order ID"]) for row in raw))
+    clean, cutoff = _clean_lines(cfg, order_ids)
+    kept = {line["order_id"] for line in clean}
+    for line, row in zip(raw, rows, strict=True):
+        day = _day(row[index[SAMPLE_RAW.index("Order Creation Date")]])
+        if line["Order ID"] in kept:
+            line[AFTER_COLUMN] = IN_MAIN
+        elif cutoff is not None and day is not None and day > cutoff:
+            line[AFTER_COLUMN] = SEALED
+        else:
+            line[AFTER_COLUMN] = REMOVED
+    return Sample(
+        file=rel_path,
+        first_row=table.first_row + start,
+        raw=raw,
+        clean=clean,
+        cutoff=cutoff,
+        run_id=run_id,
+    )
+
+
+def _clean_lines(
+    cfg: DatasetConfig, order_ids: list[str]
+) -> tuple[list[dict[str, str]], str | None]:
+    """The `line_item` rows of `order_ids` in the main file, key cut, and the reporting cutoff.
+
+    The cutoff is the last calibration day of the reporting split: the main file keeps the rows
+    up to it, the sealed file the rows after it (3.2.5). Read-only; the sealed file is not
+    opened (UI-7).
+
+    Basis: UI-7; UI-13; 3.2.5; SD-89.
+    """
+    marks = ", ".join("?" for _ in order_ids)
+    columns = ", ".join(SAMPLE_CLEAN)
+    with closing(db.connect(paths.main_path(cfg), readonly=True)) as conn:
+        found = conn.execute(
+            f"SELECT {columns} FROM line_item WHERE order_id IN ({marks})",  # noqa: S608
+            order_ids,
+        ).fetchall()
+        split = conn.execute(
+            "SELECT calib_end FROM split WHERE split_id = 'reporting' AND skipped = 0"
+        ).fetchone()
+    position = {order_id: i for i, order_id in enumerate(order_ids)}
+    found = sorted(found, key=lambda row: (position[row[0]], row[1]))
+    clean = []
+    for row in found:
+        line = {name: _shown_cell(value) for name, value in zip(SAMPLE_CLEAN, row, strict=True)}
+        line["customer_key"] = line["customer_key"][:HASH_PREFIX]
+        clean.append(line)
+    return clean, None if split is None else str(split[0])
+
+
+def _shown_cell(value: object) -> str:
+    """A cell as text, as the file or the main file holds it; an empty cell says so."""
+    if value is None or value == "":
+        return "(empty)"
+    if isinstance(value, str) and not value.strip():
+        return "(blank)"
+    return str(value)
+
+
+def _day(value: object) -> str | None:
+    """The ISO day of an order-creation cell, or None when it has no readable day."""
+    if isinstance(value, datetime | date):
+        return value.isoformat()[:10]
+    text = str(value or "").strip()
+    return text[:10] if len(text) >= 10 and text[4] == "-" and text[7] == "-" else None
 
 
 def _builder() -> ModuleType:

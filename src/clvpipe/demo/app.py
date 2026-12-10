@@ -6,8 +6,12 @@ fonts only. Step 1, "Ingestion", holds only the build card, a plain card since i
 shows nothing as done; its one button is "Build the synthetic export" (UI-3), with no results
 button. "Build the synthetic export" opens step 2, "Pipeline run", which builds the export and runs
 Stage 1 there: each of six steps is marked running, done or failed when the pipeline logs that it
-ended (`progress`), with no timer and no simulation, and the numbers appear only after the run, read
-from its report; then "Open results report". The results page, "Results report", has a sidebar
+ended (`progress`), each shown running for at least 5 seconds while the pipeline waits (UI-14),
+with no simulation, in rows that keep their size when the numbers appear after the run, read
+from its report. Under the steps of a succeeded synthetic run, a "Before and after Stage 1" card
+shows five consecutive rows of the made-up export from a random place, and the same orders in the
+main file with each customer key cut to 12 characters; "Show 5 other rows" picks another place
+(UI-13). Then "Open results report". The results page, "Results report", has a sidebar
 (Ingestion, Pipeline run, links to its cards, the forecast and model results as not built yet, and
 the newest run ID with its field) and shows that run's report fields in cards (key figures, cleaning
 ledger with a fixed legend of the rules, complete months and splits, run), each value in a tile with
@@ -46,6 +50,7 @@ Figure 3.8 (layout only); 3.3.3.
 from __future__ import annotations
 
 import os
+import random
 from collections.abc import Callable
 
 import pandas as pd
@@ -76,8 +81,9 @@ BANNER = (
 )
 FOOTER = (
     "Demo viewer for the defense. On these two steps every figure is read from the Stage 1"
-    " report of a synthetic run and labelled with its field; none is a study result. The"
-    " seller pages are separate (UI-10, UI-11)."
+    " report of a synthetic run and labelled with its field, and the before-and-after rows"
+    " from the made-up export and its main file (UI-13); none is a study result. The seller"
+    " pages are separate (UI-10, UI-11)."
 )
 NOT_BUILT = "Not built yet. No results."
 NO_GATE = "No valid gate pass in this data folder: no CDNOW main file. No results."
@@ -88,8 +94,9 @@ BUILD_TITLE = "Ingestion"
 RUN_PAGE_TITLE = "Pipeline run"
 RUN_CARD_TITLE = "Stage 1 steps"
 RUN_LIVE_TEXT = (
-    "Each step is marked done when the pipeline logs that it ended; nothing is timed or"
-    " simulated. The numbers appear after the run, read from its report."
+    "Each step is marked done when the pipeline logs that it ended, and is shown running for"
+    " at least 5 seconds so it can be followed: the pipeline waits for the page, never the"
+    " other way round. The numbers appear after the run, read from its report."
 )
 RUN_DONE_TEXT = "The steps of the newest succeeded Stage 1 run of synthetic, read from its report."
 # (block of figures.BLOCKS, card title, one line on what the card holds)
@@ -196,6 +203,20 @@ UPLOAD_SIDE_LINKS = (
     ("run", "Run"),
     ("customers", "Customers"),
 )
+SAMPLE_TITLE = "Before and after Stage 1"
+SAMPLE_TEXT = (
+    "Five rows in a row of the made-up export, from a random place, and the same orders in the"
+    " main file after cleaning and hashing: each username becomes the first 12 characters of a"
+    " keyed hash. The rows are shown as stored; nothing here is computed (UI-13)."
+)
+SAMPLE_BEFORE = "Before: the export as the builder wrote it"
+SAMPLE_AFTER = "After: every line of these orders in the main file"
+SAMPLE_NONE = "None of these orders is in the main file; the column after Stage 1 says why."
+SAMPLE_AGAIN = "Show 5 other rows"
+SAMPLE_HEADINGS = {
+    "customer_key": "customer_key (first 12 of 64)",
+    "line_net_value": "line_net_value (centavos)",
+}
 BUILD_FAILED_TITLE = "The build did not run"
 BUILD_FAILED_HINT = (
     "Nothing is shown from it: the page shows only the newest succeeded Stage 1 run of"
@@ -272,7 +293,7 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
 .cid-kicker {{margin: 0 0 4px 0; font-size: 13px; color: {MUTED};}}
 .cid-title {{font-size: 28px; font-weight: 700; color: {INK}; margin: 0 0 18px 0;
   line-height: 1.25;}}
-.st-key-build_box, .st-key-run_steps {{background: #fff; border: 1px solid {LINE};
+.st-key-build_box, .st-key-run_steps, .st-key-sample {{background: #fff; border: 1px solid {LINE};
   border-radius: 12px; padding: 22px;}}
 .st-key-upload_box {{border: 1px solid #e3e8f0; border-radius: 8px;
   background: #fff; padding: 26px 24px 18px 24px;}}
@@ -285,8 +306,6 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
   border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;}}
 .cid-build-title {{font-weight: 600; color: {INK};}}
 .cid-build-text {{font-size: 13px; color: {MUTED};}}
-.cid-dot-done {{width: 30px; height: 30px; border-radius: 999px; background: #dbeafe;
-  display: inline-flex; align-items: center; justify-content: center;}}
 .cid-badge {{display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px;
   border-radius: 999px; background: #dcfce7; color: #166534;}}
 .cid-badge-run {{background: {INK}; color: #fff;}}
@@ -322,15 +341,22 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-side-label {{font-size: 11px; font-weight: 600; color: {MUTED}; letter-spacing: .06em;
   text-transform: uppercase;}}
 .cid-badge-fail {{background: #fee2e2; color: #991b1b;}}
-.cid-live {{list-style: none; margin: 4px 0 0 0; padding: 0;}}
-.cid-live li {{display: flex; align-items: center; gap: 12px; padding: 10px 0; margin: 0;
-  border-bottom: 1px solid #e2e8f0;}}
-.cid-live li:last-child {{border-bottom: 0;}}
-.cid-live-label {{flex: 1 1 auto; color: {INK};}}
-.cid-live-waiting .cid-live-label {{color: {MUTED};}}
+.st-key-run_steps, .st-key-run_steps [data-testid="stVerticalBlock"] {{gap: 0;}}
+.st-key-run_steps [data-testid="stHorizontalBlock"] {{border-bottom: 1px solid #e2e8f0;
+  padding: 8px 0;}}
+.st-key-run_steps [data-testid="stLayoutWrapper"]:last-child > [data-testid="stHorizontalBlock"]
+  {{border-bottom: 0;}}
+.st-key-run_steps [data-testid="stColumn"] [data-testid="stVerticalBlock"] {{gap: 0.1rem;}}
+.st-key-run_steps [data-testid="stColumn"] [data-testid="stMarkdownContainer"] p
+  {{font-size: 17px;}}
+.st-key-run_steps [data-testid="stCaptionContainer"],
+.st-key-run_steps [data-testid="stCaptionContainer"] * {{margin: 0 !important;}}
+.st-key-run_steps [data-testid="stCaptionContainer"] p {{font-size: 15px; line-height: 22px;}}
+.st-key-run_steps [data-testid="stCaptionContainer"] {{min-height: 22px;}}
+.cid-row-dot {{margin-top: -2px;}}
+.cid-row-badge {{text-align: right; margin-top: 1px;}}
 .cid-live-done .cid-dot {{background: #dbeafe; border-color: #dbeafe;}}
 .cid-live-running .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
-.cid-live-running .cid-live-label {{font-weight: 600;}}
 .cid-live-failed .cid-dot {{background: #fee2e2; border-color: #b91c1c; color: #b91c1c;}}
 .cid-section-text {{font-size: 14px; color: #374151; margin: -6px 0 10px 0;}}
 .cid-drop {{text-align: center; color: {INK};}}
@@ -596,27 +622,54 @@ def _mode_view() -> tuple[dict[str, object] | None, dict[str, object] | None]:
     return view["report"], view
 
 
-def _live_steps(progress: Progress) -> str:
-    """The six steps as fixed HTML, each with its state; no number goes into it (UI-5)."""
-    badge = {
-        "done": ("cid-badge", "Done"),
-        "running": ("cid-badge cid-badge-run", "Running"),
-        "waiting": ("cid-badge cid-badge-grey", "Waiting"),
-        "failed": ("cid-badge cid-badge-fail", "Failed"),
-    }
-    items: list[str] = []
-    for i, (label, state) in enumerate(zip(_step_labels(), progress.states(), strict=True)):
+# (badge class, word) of each step state.
+STEP_BADGES = {
+    "done": ("cid-badge", "Done"),
+    "running": ("cid-badge cid-badge-run", "Running"),
+    "waiting": ("cid-badge cid-badge-grey", "Waiting"),
+    "failed": ("cid-badge cid-badge-fail", "Failed"),
+}
+# An empty second line, so a step is as tall before its source line appears as after.
+BLANK_LINE = "&nbsp;"
+
+
+def _step_rows(states: list[str], details: list[tuple[str, str | None]] | None = None) -> None:
+    """The six steps, one row each, drawn the same way while the run goes on and after it.
+
+    Each row has three columns of fixed width: the dot (its number, a tick, or "!"), the text
+    and the badge at the right edge, all aligned to the top, so the dot and the badge sit on the
+    line of the step's name. The text is the step's name and, after a succeeded run, " · " and
+    its value from the report (`details`); under it one line holds the report field, or stays
+    blank, so a row has the same height in every state and the card does not change size when
+    the values appear. The dot and the badge are fixed HTML; the text goes through markdown, so
+    no report value is placed inside HTML (UI-5).
+
+    Basis: UI-5; UI-14.
+    """
+    for i, (label, state) in enumerate(zip(_step_labels(), states, strict=True)):
+        line, field = details[i] if details is not None else (None, None)
         mark = {"done": TICK, "failed": "!"}.get(state, str(i + 1))
-        css, word = badge[state]
-        items.append(
-            f'<li class="cid-live-{state}"><span class="cid-dot">{mark}</span>'
-            f'<span class="cid-live-label">{label}</span><span class="{css}">{word}</span></li>'
-        )
-    return f'<ol class="cid-live">{"".join(items)}</ol>'
+        css, word = STEP_BADGES[state]
+        dot, text, badge = st.columns([0.04, 0.82, 0.14], gap="small", vertical_alignment="top")
+        with dot:
+            st.markdown(
+                f'<div class="cid-row-dot cid-live-{state}"><span class="cid-dot">{mark}</span>'
+                "</div>",
+                unsafe_allow_html=True,
+            )
+        with text:
+            name = f":gray[{label}]" if state == "waiting" else f"**{label}**"
+            st.markdown(name if line is None else f"{name} · {line}")
+            st.caption(BLANK_LINE if field is None else f"source: {field}")
+        with badge:
+            st.markdown(
+                f'<div class="cid-row-badge"><span class="{css}">{word}</span></div>',
+                unsafe_allow_html=True,
+            )
 
 
-def _done_steps(report: dict[str, object]) -> None:
-    """The six steps after a succeeded run, each with its value from the report and its field.
+def _details(report: dict[str, object]) -> list[tuple[str, str | None]]:
+    """Each step's text after a succeeded run, with its value from the report, and its field.
 
     Two steps have no report value and say so in words: the build or upload writes the export,
     and the post-run checks all passed, since a run whose check fails is never marked succeeded.
@@ -639,19 +692,63 @@ def _done_steps(report: dict[str, object]) -> None:
         "report": (figures.shown(figures.value_at(report, "run.run_id")), "run", "run.run_id"),
         "checks": (None, "every post-run check passed; the run is marked succeeded", None),
     }
-    for (key, _label), label in zip(PROGRESS_STEPS, _step_labels(), strict=True):
+    out: list[tuple[str, str | None]] = []
+    for key, _label in PROGRESS_STEPS:
         value, what, field = values[key]
-        tick, middle, badge = st.columns([0.07, 0.75, 0.18], vertical_alignment="center")
-        with tick:
-            st.markdown(f'<span class="cid-dot cid-dot-done">{TICK}</span>', unsafe_allow_html=True)
-        with middle:
-            st.markdown(
-                f"**{label}** · {what}" if value is None else f"**{label}** · {value} {what}"
-            )
-            if field is not None:
-                st.caption(f"source: {field}")
-        with badge:
-            st.markdown('<span class="cid-badge">Done</span>', unsafe_allow_html=True)
+        out.append((what if value is None else f"{value} {what}", field))
+    return out
+
+
+def _done_steps(report: dict[str, object]) -> None:
+    """The six steps of a succeeded run, each done, with its value and field (UI-5)."""
+    _step_rows(["done"] * len(PROGRESS_STEPS), _details(report))
+
+
+def _sample_card() -> None:
+    """The "Before and after Stage 1" card under the steps of a succeeded synthetic run.
+
+    Five consecutive rows of the export the newest run read, from a place chosen at random once
+    per session and again by "Show 5 other rows", and the `line_item` rows of the same orders
+    in the main file, each customer key cut to 12 characters (`source.sample_rows`). Each row
+    of the export says where its order is after Stage 1: kept, removed by R1 to R5, or in the
+    sealed file, which is not opened. Synthetic only: after an upload no raw row is shown
+    (UI-11). The tables are static (`st.table`); every value goes through the table, never into
+    HTML.
+
+    Basis: UI-5; UI-7; UI-11; UI-13.
+    """
+    if _mode() == "upload":
+        return
+    if "sample_pick" not in st.session_state:
+        st.session_state["sample_pick"] = random.randrange(2**31)  # noqa: S311  # not a secret
+    with st.container(key="sample"):
+        _card_title(SAMPLE_TITLE, SAMPLE_TEXT)
+        try:
+            sample = source.sample_rows(st.session_state["sample_pick"])
+        except Exception as exc:  # noqa: BLE001
+            st.error(_refusal(exc))
+            return
+        if sample is None:
+            return
+        last = sample.first_row + len(sample.raw) - 1
+        _sub_title(SAMPLE_BEFORE)
+        _table(pd.DataFrame(sample.raw))
+        st.caption(
+            f"source: {sample.file}, rows {sample.first_row} to {last}, the export run"
+            f" {sample.run_id} read"
+        )
+        _sub_title(SAMPLE_AFTER)
+        if sample.clean:
+            _table(pd.DataFrame(sample.clean).rename(columns=SAMPLE_HEADINGS))
+        else:
+            st.write(SAMPLE_NONE)
+        cutoff = "" if sample.cutoff is None else f"; rows dated after {sample.cutoff} are sealed"
+        st.caption(f"source: line_item of the main file, read-only{cutoff}")
+        _gap, again = st.columns([3, 1.3])
+        with again:
+            if st.button(SAMPLE_AGAIN, key="sample_again", use_container_width=True):
+                st.session_state["sample_pick"] = random.randrange(2**31)  # noqa: S311
+                st.rerun()
 
 
 def _back_run() -> None:
@@ -709,6 +806,7 @@ def _step_run() -> None:
             with st.container(key="run_steps"):
                 _card_title(RUN_CARD_TITLE, RUN_DONE_TEXT)
                 _done_steps(report)
+            _sample_card()
         _run_actions(can_open=report is not None)
         _footer()
         return
@@ -722,10 +820,11 @@ def _step_run() -> None:
         live = st.empty()
 
     def show() -> None:
-        live.markdown(_live_steps(progress), unsafe_allow_html=True)
+        with live.container():
+            _step_rows(progress.states())
 
     def first_done() -> None:
-        progress.finish(0)
+        progress.end(0)
         show()
 
     show()
@@ -752,12 +851,15 @@ def _step_run() -> None:
         _run_actions(can_open=False)
         _footer()
         return
+    progress.end(len(PROGRESS_STEPS) - 1)  # the post-run checks, held like every step
+    show()
     name = pending["dataset"] if upload else source.DATASET_ID
     st.success(f"Stage 1 run {outcome.run_id} of {name} {outcome.status}.")
     report, _view = _mode_view()
     if report is not None:
         with live.container():
             _done_steps(report)
+        _sample_card()
     _head(
         slot,
         STEP_RUN,

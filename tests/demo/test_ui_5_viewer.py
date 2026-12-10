@@ -251,7 +251,8 @@ def test_ui_5_a_refused_build_shows_the_error_card_and_a_failed_step(tmp_path) -
     text = _page_text(at)
     # The refusal came before the builder wrote anything, so the ingestion itself failed.
     assert "Ingest file · failed" in text
-    assert '<li class="cid-live-failed"><span class="cid-dot">!</span>' in text
+    assert '<div class="cid-row-dot cid-live-failed"><span class="cid-dot">!</span>' in text
+    assert '<span class="cid-badge cid-badge-fail">Failed</span>' in text
     assert "The build did not run" in text
     assert "made-up refusal for the test" in text
     keys = {b.key for b in at.button}
