@@ -103,9 +103,10 @@ def test_ui_6_empty_folder_shows_step_1_and_no_figure(viewer) -> None:
 
 
 def test_ui_3_step_1_has_one_button_with_or_without_a_run(viewer) -> None:
-    # UI-3: one button, "Build the synthetic export"; the results open after a run only.
-    assert viewer.empty_keys == {"build"}
-    assert viewer.step_1_keys == {"build"}
+    # UI-3: one button, "Build the synthetic export"; the results open after a run only. The
+    # "Upload a dataset" text link opens the upload page and builds nothing (UI-15).
+    assert viewer.empty_keys == {"build", "upload_page"}
+    assert viewer.step_1_keys == {"build", "upload_page"}
     assert "of synthetic succeeded" in viewer.built_text
 
 

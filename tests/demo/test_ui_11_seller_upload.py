@@ -175,7 +175,7 @@ def test_ui_11_the_uploader_is_on_the_seller_upload_page_only() -> None:
     assert "_upload_box()" in upload_page
 
 
-@pytest.mark.parametrize(("custodian", "expected"), [("1", "Upload your orders"), (None, "Step 1")])
+@pytest.mark.parametrize(("custodian", "expected"), [("1", "Upload a dataset"), (None, "Step 1")])
 def test_ui_11_a_custodian_start_opens_on_the_upload_page(tmp_path, custodian, expected) -> None:
     saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
     for name, value in LOCAL_OPTIONS:
@@ -209,8 +209,9 @@ def test_ui_11_a_custodian_start_opens_on_the_upload_page(tmp_path, custodian, e
 
 @pytest.mark.parametrize("custodian", ["1", None])
 def test_ui_11_step_1_shows_only_the_buttons_that_can_work(tmp_path, custodian) -> None:
-    # Upload only on a custodian start (the guard refuses any other); Seller results only with
-    # an extract in the folder, and this folder holds none (UI-10, UI-11).
+    # The upload link on every start, since a public dataset needs no custodian (UI-15; the
+    # seller datasets are offered there on a custodian start only, UI-11); Seller results only
+    # with an extract in the folder, and this folder holds none (UI-10).
     saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
     for name, value in LOCAL_OPTIONS:
         st_config.set_option(name, value)
@@ -232,7 +233,7 @@ def test_ui_11_step_1_shows_only_the_buttons_that_can_work(tmp_path, custodian) 
             st_config.set_option(name, value)
     assert not at.exception
     keys = {b.key for b in at.button}
-    assert ("upload_page" in keys) is (custodian == "1")
+    assert "upload_page" in keys
     assert "seller_from_build" not in keys
     assert not any("→" in b.label or "←" in b.label for b in at.button)
 

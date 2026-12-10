@@ -87,7 +87,7 @@ def _target_folder(out_dir: Path) -> Path:
     return target
 
 
-def _newest_run(conn) -> str:
+def newest_run(conn) -> str:
     newest = conn.execute(
         "SELECT run_id, status FROM run WHERE stage = 1 AND step = 'run'"
         " ORDER BY rowid DESC LIMIT 1"
@@ -99,7 +99,7 @@ def _newest_run(conn) -> str:
     return newest[0]
 
 
-def _report(conn, cfg, run_id: str) -> dict[str, object]:
+def recorded_report(conn, cfg, run_id: str) -> dict[str, object]:
     recorded = conn.execute(
         "SELECT rel_path, sha256 FROM artifact WHERE run_id = ? AND kind = 'report_json'",
         (run_id,),
@@ -113,7 +113,7 @@ def _report(conn, cfg, run_id: str) -> dict[str, object]:
     return report
 
 
-def _customers(conn) -> tuple[list[dict[str, object]], set[str]]:
+def calib_customers(conn) -> tuple[list[dict[str, object]], set[str]]:
     rows = conn.execute(
         "SELECT split_id, customer_key, x, t_x, t_cal, m_x_amt FROM customer_calib"
         " ORDER BY split_id, customer_key"
@@ -154,9 +154,9 @@ def write_extract(dataset_id: str, out_dir: Path, *, config_dir: Path | None = N
     if not main.is_file():
         raise DemoRefused(f"{dataset_id} has no main file yet. Run Stage 1 first.")
     with closing(db.connect(main, readonly=True)) as conn:
-        run_id = _newest_run(conn)
-        report = _report(conn, cfg, run_id)
-        customers, keys = _customers(conn)
+        run_id = newest_run(conn)
+        report = recorded_report(conn, cfg, run_id)
+        customers, keys = calib_customers(conn)
     payload = {
         "format": FORMAT,
         "dataset_id": cfg.dataset_id,
@@ -181,14 +181,19 @@ def write_extract(dataset_id: str, out_dir: Path, *, config_dir: Path | None = N
     return final
 
 
-def _check(data: object, name: str) -> dict[str, object]:
-    """Return the extract if it has exactly the fixed shape; otherwise refuse.
+def check_view(
+    data: object, name: str, *, roles: frozenset[str] = EXTRACT_ROLES
+) -> dict[str, object]:
+    """Return the extract or view if it has exactly the fixed shape; otherwise refuse.
 
-    Basis: UI-10; SD-117.
+    `roles` are the dataset roles the caller accepts: local and synthetic for an extract or a
+    seller upload, the public roles for a public upload (`public.public_view`, UI-15).
+
+    Basis: UI-10; UI-15; SD-117.
     """
     if not isinstance(data, dict) or set(data) != TOP_KEYS or data.get("format") != FORMAT:
         raise DemoRefused(f"{name} is not an extract this viewer reads.")
-    if data["dataset_id"] != Path(name).stem or data["role"] not in EXTRACT_ROLES:
+    if data["dataset_id"] != Path(name).stem or data["role"] not in roles:
         raise DemoRefused(f"{name} names another dataset or role.")
     customers = data["customers"]
     if not isinstance(customers, list) or not isinstance(data["report"], dict):
@@ -226,7 +231,7 @@ def read_extract(dataset_id: str) -> dict[str, object]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise DemoRefused(f"{path.name} cannot be read as an extract.") from exc
-    return _check(data, path.name)
+    return check_view(data, path.name)
 
 
 def _raw_folder(cfg: DatasetConfig) -> Path:
@@ -382,9 +387,9 @@ def seller_view(dataset_id: str, *, config_dir: Path | None = None) -> dict[str,
     if not main.is_file():
         raise DemoRefused(f"No upload of {dataset_id} in this demo folder yet.")
     with closing(db.connect(main, readonly=True)) as conn:
-        run_id = _newest_run(conn)
-        report = _report(conn, cfg, run_id)
-        customers, _keys = _customers(conn)
+        run_id = newest_run(conn)
+        report = recorded_report(conn, cfg, run_id)
+        customers, _keys = calib_customers(conn)
     view = {
         "format": FORMAT,
         "dataset_id": cfg.dataset_id,
@@ -395,4 +400,4 @@ def seller_view(dataset_id: str, *, config_dir: Path | None = None) -> dict[str,
         "report": report,
         "customers": customers,
     }
-    return _check(view, f"{cfg.dataset_id}.json")
+    return check_view(view, f"{cfg.dataset_id}.json")

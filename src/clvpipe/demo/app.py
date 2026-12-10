@@ -27,28 +27,31 @@ render unless the server listens on 127.0.0.1 with usage statistics off. Refusal
 message; any other error shows its class name only. All HTML on the page is fixed text; no report
 value is placed inside HTML.
 
-A fourth page, "Upload your orders", is step 1 of a custodian start: the same layout with the upload
-card instead of the build card. Its "Start" hands the dataset and the file bytes to the same
-Pipeline run page, which runs the custodian guard, the name and coverage checks and Stage 1 in the
-demo folder (SD-118, UI-11, UI-12) with the same live steps; "Open results report" then shows the
+A fourth page, "Upload a dataset", is step 1 of an upload: the same layout with the upload card
+instead of the build card. It offers the public datasets `online_retail_ii` and `pakistan` on every
+start (UI-15) and, on a custodian start only, the seller datasets `ato` and `joenel` (UI-11). Its
+"Start" hands the dataset and the file bytes to the same Pipeline run page, which runs, for a
+seller dataset, the custodian guard, the name and coverage checks and Stage 1 in the demo folder
+(SD-118, UI-11, UI-12), and, for a public dataset, the check of the file against the hash its
+config pins and Stage 1 (UI-15), with the same live steps; "Open results report" then shows the
 report cards and the customers by hash prefix, read from the demo folder's main file through a
-read-only connection, never a raw row, under the seller banner and without the gate. A viewer
-started with `CLV_CUSTODIAN=1` opens on this page and shows a small text link to it at the top right
-of step 1; any other start opens on step 1 with no such link, since the guard would refuse every
-upload. Buttons carry no arrows. The main ones are filled in #031e4a and sit at the bottom right of
-their card or page (in the middle of the upload card, where Start with no file chosen says so under
-it and stays on the page). "Back to step 1" is a text link under the page title, greyed on Pipeline
-run while the run goes on; the switches between the ingestions and to Seller results are text links
-at the top right of the title. The sidebar items are text links; the section last jumped to is
-marked, by CSS only. The uploader stays on this page only (UI-3, UI-11). No page opens a sealed file
-(UI-7).
+read-only connection, never a raw row, under the seller or public banner and without the gate. A
+viewer started with `CLV_CUSTODIAN=1` opens on this page; every start shows a small text link to it
+at the top right of step 1. Buttons carry no arrows. The main ones are filled in #031e4a and sit at
+the bottom right of their card or page (in the middle of the upload card, where Start with no file
+chosen says so under it and stays on the page). "Back to step 1" is a text link under the page
+title, greyed on Pipeline run while the run goes on; the switches between the ingestions and to
+Seller results are text links at the top right of the title. The sidebar items are text links; the
+section last jumped to is marked, by CSS only. The uploader stays on this page only (UI-3, UI-11).
+No page opens a sealed file (UI-7).
 
-Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-12; SD-117 to SD-119;
+Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-15; SD-117 to SD-119;
 Figure 3.8 (layout only); 3.3.3.
 """
 
 from __future__ import annotations
 
+import html
 import os
 import random
 from collections.abc import Callable
@@ -58,7 +61,7 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from clvpipe.core.errors import ClvError
-from clvpipe.demo import figures, local, source
+from clvpipe.demo import figures, local, public, source
 from clvpipe.demo.progress import STEPS as PROGRESS_STEPS
 from clvpipe.demo.progress import Progress, listening
 
@@ -74,10 +77,10 @@ BANNER_LEAD = "**Demo only.** "
 BANNER = (
     "Demo viewer for the 50 percent defense. This is not the Stage 4 dashboard (S4.6), not"
     " Figure 3.8 and not the real upload. Synthetic data only on these two steps: every value"
-    " is made up by the synthetic builder, and no file is uploaded here. The seller pages"
-    " (Seller results, Seller upload) are separate, run only on a custodian laptop and carry"
-    " their own banner (UI-10, UI-11). A run started here is a demo run, not a result of this"
-    " study (UI-8)."
+    " is made up by the synthetic builder, and no file is uploaded here. The upload page is"
+    " separate and carries its own banner: it takes a public dataset on any laptop (UI-15) and a"
+    " seller export on a custodian laptop only (UI-11), and Seller results runs only there"
+    " (UI-10). A run started here is a demo run, not a result of this study (UI-8)."
 )
 FOOTER = (
     "Demo viewer for the defense. On these two steps every figure is read from the Stage 1"
@@ -159,7 +162,15 @@ SELLER_BANNER = (
     " appears only as the first 12 characters of a keyed hash: the extract holds no name,"
     " username, phone, address, order ID or province, and the holdout stays sealed."
 )
-UPLOAD_LABEL = "Upload a seller export"
+UPLOAD_LABEL = "Upload a dataset"
+PUBLIC_BANNER = (
+    "Public upload for the 50 percent defense (UI-15). The published file of Online Retail II"
+    " or of Pakistan's Largest E-Commerce Dataset goes into this demo folder; it is public data,"
+    " so no custodian guard applies. The file must be the one the dataset's config pins, byte"
+    " for byte. Stage 1 then runs on it and replaces every customer ID by a keyed hash. Only"
+    " the report and each customer's 12-character hash prefix are shown, and the holdout stays"
+    " sealed. A run started here is a demo run, not a result of this study (UI-8)."
+)
 UPLOAD_BANNER = (
     "Seller upload for the 50 percent defense (SD-118). The raw Seller Centre export of a local"
     " dataset goes into this demo folder on a custodian laptop only (each member's laptop,"
@@ -170,7 +181,7 @@ UPLOAD_BANNER = (
     " Shopee export after another with no missing day (UI-12). Stop the viewer (Ctrl+C in its"
     " terminal) when the demo ends; until then the guard stays open."
 )
-UPLOAD_TITLE = "Upload your orders"
+UPLOAD_TITLE = "Upload a dataset"
 UPLOAD_WAIT = (
     "The first step waits at the custodian guard: type the dataset ID in the terminal that started"
     " the viewer. Nothing is written before the guard and the file names pass."
@@ -180,6 +191,11 @@ UPLOAD_FIRST = (
     "Check the guard and the file names, write the upload",
     "the export files are written owner-only to the demo folder's raw folder",
 )
+# The same for a public upload (UI-15).
+PUBLIC_FIRST = (
+    "Check the file against its pinned hash, write the upload",
+    "the published file is written to the demo folder's raw folder",
+)
 UPLOAD_FAILED_TITLE = "The upload did not run"
 UPLOAD_FAILED = (
     "Nothing is shown from it. Go back to step 1, choose other files and press Start again. In"
@@ -187,6 +203,10 @@ UPLOAD_FAILED = (
 )
 UPLOAD_RESULTS_SUB = (
     "Seller upload · the report and each customer by a 12-character hash prefix only; no raw"
+    " row is shown"
+)
+PUBLIC_RESULTS_SUB = (
+    "Public upload · the report and each customer by a 12-character hash prefix only; no raw"
     " row is shown"
 )
 NO_UPLOAD = "No upload run in this session yet. Go back to step 1 and upload the exports."
@@ -592,14 +612,29 @@ def _ingest_step() -> int:
     return 4 if _mode() == "upload" else 1
 
 
+def _public_upload() -> bool:
+    """Whether the upload of this session is a public dataset (UI-15), not a seller export."""
+    return bool(st.session_state.get("upload_public"))
+
+
+def _upload_banner(public_dataset: bool) -> str:
+    return PUBLIC_BANNER if public_dataset else UPLOAD_BANNER
+
+
 def _page_banner() -> tuple[str, str]:
-    """The banner and its lead: "Demo only." on the synthetic pages only (UI-8, UI-11)."""
-    return (UPLOAD_BANNER, "") if _mode() == "upload" else (BANNER, BANNER_LEAD)
+    """The banner and its lead: "Demo only." on the synthetic pages only (UI-8, UI-11, UI-15)."""
+    if _mode() == "upload":
+        return _upload_banner(_public_upload()), ""
+    return BANNER, BANNER_LEAD
+
+
+def _upload_first() -> tuple[str, str]:
+    return PUBLIC_FIRST if _public_upload() else UPLOAD_FIRST
 
 
 def _step_labels() -> list[str]:
     """The six step labels; the first is the build or the upload, the rest are Stage 1's."""
-    first = UPLOAD_FIRST[0] if _mode() == "upload" else PROGRESS_STEPS[0][1]
+    first = _upload_first()[0] if _mode() == "upload" else PROGRESS_STEPS[0][1]
     return [first] + [label for _key, label in PROGRESS_STEPS[1:]]
 
 
@@ -615,7 +650,7 @@ def _mode_view() -> tuple[dict[str, object] | None, dict[str, object] | None]:
     if not shown:
         return None, None
     try:
-        view = local.seller_view(shown)
+        view = public.public_view(shown) if _public_upload() else local.seller_view(shown)
     except Exception as exc:  # noqa: BLE001
         st.error(_refusal(exc))
         return None, None
@@ -679,7 +714,7 @@ def _details(report: dict[str, object]) -> list[tuple[str, str | None]]:
     ledger = report.get("cleaning_ledger")
     last = ledger[-1] if isinstance(ledger, list) and ledger else {}
     kept = figures.shown(last.get("rows_out")) if isinstance(last, dict) else figures.MISSING
-    first = UPLOAD_FIRST[1] if _mode() == "upload" else "the made-up export is written"
+    first = _upload_first()[1] if _mode() == "upload" else "the made-up export is written"
     values = {
         "build": (None, first, None),
         "read": (figures.shown(figures.value_at(report, "raw_rows")), "rows read", "raw_rows"),
@@ -812,7 +847,7 @@ def _step_run() -> None:
         return
     _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), below=_back_wait)
     upload = pending["kind"] == "upload"
-    if upload:
+    if upload and not _public_upload():
         st.info(UPLOAD_WAIT)
     progress = Progress()
     with st.container(key="run_steps"):
@@ -832,9 +867,8 @@ def _step_run() -> None:
         with listening(progress, show):
             if upload:
                 st.session_state.pop("uploaded", None)
-                outcome = local.ingest_upload(
-                    pending["dataset"], pending["files"], on_written=first_done
-                )
+                ingest = public.ingest_public if _public_upload() else local.ingest_upload
+                outcome = ingest(pending["dataset"], pending["files"], on_written=first_done)
                 st.session_state["uploaded"] = pending["dataset"]
             else:
                 outcome = source.build_and_run(pending["seed"], on_built=first_done)
@@ -943,11 +977,11 @@ def _seller_button(key: str) -> None:
 
 
 def _upload_button() -> None:
-    """Open the Seller upload page, shown only on a custodian start (UI-11).
+    """Open the upload page, on every start: public datasets need no custodian (UI-15).
 
-    On any other start the guard refuses every upload, so the button could only lead there.
+    A seller dataset is offered there on a custodian start only (UI-11).
     """
-    if _is_custodian() and st.button(UPLOAD_LABEL, key="upload_page", type="tertiary"):
+    if st.button(UPLOAD_LABEL, key="upload_page", type="tertiary"):
         st.session_state["step"] = 4
         st.rerun()
 
@@ -1125,7 +1159,7 @@ def _step_results() -> None:
 
     def below() -> None:
         st.markdown(
-            f'<p class="cid-sub">{UPLOAD_RESULTS_SUB if upload else RESULTS_SUB}</p>',
+            f'<p class="cid-sub">{_results_sub(upload)}</p>',
             unsafe_allow_html=True,
         )
         if st.button(BACK_LABEL, key="back", type="tertiary"):
@@ -1153,6 +1187,12 @@ def _step_results() -> None:
     if not upload:
         _model_panel()
     _footer()
+
+
+def _results_sub(upload: bool) -> str:
+    if not upload:
+        return RESULTS_SUB
+    return PUBLIC_RESULTS_SUB if _public_upload() else UPLOAD_RESULTS_SUB
 
 
 def _customer_table(extract: dict[str, object]) -> None:
@@ -1212,32 +1252,67 @@ def _step_seller() -> None:
     _customer_table(extract)
 
 
+def upload_choices() -> tuple[str, ...]:
+    """The datasets the upload page offers: on a custodian start the seller ones first, then
+    on every start the public ones Stage 1 can run now (UI-11, UI-15; `public.WAITING`)."""
+    sellers = local.UPLOAD_DATASETS if _is_custodian() else ()
+    return (*sellers, *public.offered())
+
+
+def _chosen_dataset() -> str:
+    """The dataset chosen in the box, or the first offered before any choice."""
+    choices = upload_choices()
+    chosen = st.session_state.get("upload_dataset")
+    return chosen if chosen in choices else choices[0]
+
+
+def _drop_text(dataset_id: str) -> tuple[str, str]:
+    """The title and text of the drop box for the chosen dataset; escaped, so fixed in HTML."""
+    if dataset_id in public.PUBLIC_DATASETS:
+        try:
+            name = html.escape(public.expected_name(dataset_id))
+        except Exception:  # noqa: BLE001
+            name = "the published file"
+        return (
+            "Drop the published file here",
+            f"One file, {name}, exactly as published: its SHA-256 must match the one"
+            " the dataset's config pins (UI-15).",
+        )
+    return (
+        "Drop your Seller Centre exports here",
+        "Every monthly file named Order.completed.&lt;first day&gt;_&lt;last day&gt; (.xlsx,"
+        " .csv or .zip), together covering the declared range with no missing day (UI-12).",
+    )
+
+
 def _upload_box() -> tuple[str, list, bool]:
-    """The drop box of the Seller upload page: the dataset, then the one uploader (UI-11).
+    """The drop box of the upload page: the dataset, then the one uploader (UI-11, UI-15).
 
-    The uploader and Start sit in the middle. Start with no file chosen stays on this page and
-    says so under the button; it never opens the Pipeline run page.
+    The text above the uploader follows the chosen dataset: a public dataset takes its one
+    published file, a seller dataset its monthly exports. The uploader and Start sit in the
+    middle. Start with no file chosen stays on this page and says so under the button; it never
+    opens the Pipeline run page.
 
-    Basis: UI-11; UI-12; SD-118.
+    Basis: UI-11; UI-12; UI-15; SD-118.
     """
+    title, text = _drop_text(_chosen_dataset())
     with st.container(key="upload_box"):
         st.markdown(
-            f'<div class="cid-drop">{ICON}'
-            '<div class="cid-drop-title">Drop your Seller Centre exports here</div>'
-            '<div class="cid-drop-text">Every monthly file named'
-            " Order.completed.&lt;first day&gt;_&lt;last day&gt; (.xlsx, .csv or .zip), together"
-            " covering the declared range with no missing day (UI-12).</div></div>",
+            f'<div class="cid-drop">{ICON}<div class="cid-drop-title">{title}</div>'
+            f'<div class="cid-drop-text">{text}</div></div>',
             unsafe_allow_html=True,
         )
         _left, middle, _right = st.columns([1, 2.4, 1])
         with middle:
-            dataset_id = st.selectbox("Local dataset", local.UPLOAD_DATASETS, key="upload_dataset")
+            dataset_id = st.selectbox("Dataset", upload_choices(), key="upload_dataset")
             uploads = st.file_uploader(
-                "Seller Centre order export (.xlsx, .csv or .zip)",
+                "Export or published file (.xlsx, .csv or .zip)",
                 type=["xlsx", "csv", "zip"],
                 accept_multiple_files=True,
                 key="upload_files",
             )
+            for reason in public.WAITING.values():
+                st.caption(reason)
         _left, start, _right = st.columns([1.35, 1, 1.35])
         with start:
             clicked = st.button(
@@ -1251,14 +1326,17 @@ def _upload_box() -> tuple[str, list, bool]:
 
 
 def _step_upload() -> None:
-    """Step 1 of a custodian start: the upload card only, the same layout as the build card.
+    """Step 1 of an upload: the upload card only, the same layout as the build card.
 
-    "Start" hands the dataset and the file bytes, which the browser has already read, to the
-    Pipeline run page, which runs the guard, the name and coverage checks and Stage 1 there
-    (UI-11, UI-12); nothing is written from this page. The bytes stay in this session only and
-    are taken once. "Use the synthetic export" opens the synthetic step 1 instead.
+    Opened from the "Upload a dataset" link of step 1 on any start, and first on a custodian
+    start. "Start" hands the dataset and the file bytes, which the browser has already read, to
+    the Pipeline run page. For a seller dataset that page runs the guard, the name and coverage
+    checks and Stage 1 (UI-11, UI-12); for a public dataset, the check of the pinned file and
+    Stage 1 (UI-15). Nothing is written from this page. The bytes stay in this session only and
+    are taken once. The banner follows the chosen dataset. "Use the synthetic export" opens the
+    synthetic step 1 instead.
 
-    Basis: UI-3; UI-11; UI-12; SD-118.
+    Basis: UI-3; UI-11; UI-12; UI-15; SD-118.
     """
 
     def links() -> None:
@@ -1268,7 +1346,7 @@ def _step_upload() -> None:
             st.rerun()
 
     _head(
-        _chrome(UPLOAD_BANNER, lead=""),
+        _chrome(_upload_banner(_chosen_dataset() in public.PUBLIC_DATASETS), lead=""),
         STEP_BUILD,
         UPLOAD_TITLE,
         ("current", "todo", "todo"),
@@ -1281,6 +1359,7 @@ def _step_upload() -> None:
             "dataset": dataset_id,
             "files": [(f.name, f.getvalue()) for f in uploads],
         }
+        st.session_state["upload_public"] = dataset_id in public.PUBLIC_DATASETS
         st.session_state["mode"] = "upload"
         st.session_state["step"] = 5
         st.rerun()
