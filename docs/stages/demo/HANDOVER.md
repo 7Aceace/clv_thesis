@@ -41,7 +41,7 @@ python -m clvpipe.demo              # open http://127.0.0.1:8501
 
 Keep both demo folders on the Linux file system. Under WSL, a folder on a Windows drive (`/mnt/c/...`) shows every file as 777, and Stage 1 then refuses to write the dataset key (CONTRIBUTING Section 2); found while previewing UI-13 on 10 December 2026. A build takes about 30 seconds, because each step is held 5 seconds (UI-14).
 
-Public upload (any laptop, no guard; UI-15): press "Upload a dataset" in step 1, choose `online_retail_ii`, add the published `online_retail_II.xlsx` and press "Start". A file whose SHA-256 differs from the one pinned in its config is refused before anything is written. The run takes about two minutes. Under the steps, the "Before and after Stage 1" card shows five rows of the workbook and the same lines after Stage 1 (UI-16); each "Show 5 other rows" takes 2 to 18 seconds. Pakistan is listed as not offered until SD-86 is implemented.
+Public upload (any laptop, no guard; UI-15): press "Upload a dataset" in step 1, choose `online_retail_ii`, add the published `online_retail_II.xlsx` and press "Start". A file whose SHA-256 differs from the one pinned in its config is refused before anything is written. The run takes about two minutes. Under the steps, the "Before and after Stage 1" card shows five rows of the workbook and the same lines after Stage 1 (UI-16); the rows come from the `Year 2009-2010` sheet, and each "Show 5 other rows" takes 2 to 25 seconds, up to a minute when a pick is made again. Pakistan is listed as not offered until SD-86 is implemented.
 
 ## 4. Explain-it-back
 
