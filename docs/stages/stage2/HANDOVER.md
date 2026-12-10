@@ -20,7 +20,7 @@ Paths are relative to `src/clvpipe/`.
 | `stage2/baselines.py` | Persistence forecast and hiatus activity classifier | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | built |
 | `stage2/validation.py` | Scores selection-origin forecasts and baselines and writes their rows atomically | 3.2.6; 3.2.12; SPEC 4.4 | `run_selection_validation(cfg)`, `score_selection(conn, run_id, fit_run_id)` | T2.12 to T2.15; `test_s2_3a_validation.py` | S2.3a | selection implemented; reporting awaits freeze and sealed reader |
 | `stage2/selection.py` | Applies the selection rule of Section 3.2.6, writes the freeze row once, and writes the short tier's choice after the sealed file opens | 3.2.5, 3.2.6, Equations 28 and 29; D2.9, D2.12; C-25; H-23; T7, T11; R3 and decision 22 of S2.1c; decisions 1 to 4 of S2.3b | `select_and_freeze(cfg, *, config_dir=None)`, `record_choice(conn, run_id)`, `choose(candidates)` | T2.16, T2.17; the T2.11 selection exclusion; S2.3b refusal tests | S2.3b | built; the S2.4b reporting run of a short-tier dataset calls `record_choice` |
-| `stage2/holdout.py` | The only reader of the sealed file: checks the freeze and the hash, opens read-only | 3.2.5, 3.2.12, Table 3.13 | `open_reporting(id)`, `read_reporting_occasions(id)`, `read_customer_full(id)` | T2.18 | S2.4 | planned |
+| `stage2/holdout.py` | The only reader of the sealed file. It calls `core.sealed.open_sealed_reader`, which checks the custodian guard, the freeze row and the file's SHA-256, and opens read-only; the connection it hands out also refuses ATTACH. The readers return tables, not the connection | 3.2.5, 3.2.12, Table 3.13; Stage 2 SPEC 2, 4.6 to 4.8; SD-1; H-25; decisions 1 to 4 of S2.4a | `open_reporting(dataset)`, `read_holdout_actual(dataset, split_id)`, `read_reporting_occasions(dataset)`, `read_adversarial_calib(dataset)`, `read_customer_full(dataset)` | T2.18; S2.4a rule tests | S2.4a | built |
 | `stage2/report.py` | Aggregate Stage 2 report per dataset | 3.3.5 | `write_report(conn, cfg)` | T2.21 | S2.4 | planned |
 | `stage2/seasonality.py` | Adversarial expectations per month and the seasonality gap | 3.2.5, 3.2.9 | `seasonality_gap(dataset)` | T2.22, T2.23 | S2.5 | planned |
 | `stage2/deploy.py` | Full-window refit of the frozen family, horizons of 30 days, 90 days and 12 months | 3.2.6 | `deploy(dataset)` | T2.24, T2.26 | S2.6 | planned |
@@ -127,6 +127,24 @@ on the commit recorded in the freeze row (T11).
 | 3 | Refused: the gate has no current pass |
 | 4 | Refused: the tier is not validated, the freeze row exists already, a fit or score is missing, failed or out of date, the fits do not name the current gate pass, a failed Stage 1 run built the split, or no model converged |
 
+The sealed file has no command of its own. After the freeze row exists, Stage 2 code reads it
+through `stage2.holdout` (S2.4a), with a dataset ID or its config:
+
+```python
+from clvpipe.stage2 import holdout
+
+actual = holdout.read_holdout_actual("online_retail_ii", "reporting")  # customer_key, y
+occasions = holdout.read_reporting_occasions("online_retail_ii")  # holdout_orders
+full = holdout.read_customer_full("online_retail_ii")  # customer_full
+```
+
+`read_adversarial_calib` and `read_holdout_actual(dataset, "adversarial")` give S2.5 the
+adversarial rows. Each call opens the sealed file, checks it and closes it again. A call
+before the freeze, or on a sealed file whose hash differs from `sealed_sha256` on the
+reporting row, raises `SealedReadRefused` (exit code 3). A local dataset passes the custodian
+guard first. `open_reporting` hands out the read-only connection itself, for a query no
+reader covers; use it only inside a `with` block, and prefer a reader.
+
 ## 4. What the tests prove
 
 - T2.01 checks published CDNOW log-likelihoods from the configured public sample.
@@ -172,6 +190,19 @@ on the commit recorded in the freeze row (T11).
 - The synthetic S2.3a integration tests check persisted model and baseline metrics, fit linkage,
   reruns, missing actuals, atomic rollback and refusal to score without a selection split.
   T2.12's PyMC-Marketing comparison still uses fixed parameters, not a live MAP fit.
+
+- T2.18 builds the sealed file with a real Stage 1 run of the seeded synthetic export in a
+  temporary data folder. The reader and every table reader refuse before the freeze row and
+  after one holdout count is changed in the sealed file. On the connection, updates, deletes,
+  new tables and ATTACH all fail, and neither file changes. A gate dataset refuses a freeze
+  row of any tier, so the reader refuses it; with the stand-in freeze table of the Stage 1
+  tests, the reader checks the hash on the gate row. `lint-imports` keeps the contract, a
+  third importer breaks it, and a reader that stops importing `core.sealed` breaks it too.
+- The S2.4a rule tests check that each table reader returns the sealed rows, the reporting
+  counts for exactly the reporting calibration customers of the main file, the refusal of the
+  adversarial calibration when the split reuses the reporting one (its counts are still
+  given), a fixed refusal message for any other split that does not repeat the argument, and
+  the custodian guard for a local dataset.
 
 ## Deviation and dependency record
 
@@ -224,6 +255,19 @@ on the commit recorded in the freeze row (T11).
 - `record_choice` writes `freeze_choice` with the same rule function as the freeze (H-23;
   decision 3 of S2.3b).
 
+- S2.4a gives four table readers beside the three names of SPEC 2 and 4.6:
+  `read_holdout_actual` and `read_adversarial_calib` join them, and `open_reporting` is a
+  context manager that closes the file (decision 1 of S2.4a, H-25).
+- The pack of S2.4a says the reader checks the gate row for CDNOW. A gate dataset has tier
+  `gate`, and the `freeze` table takes only a long or a short tier (T7), so CDNOW never has a
+  freeze row and its sealed file is never read. T2.18 shows both sides (decision 2 of S2.4a).
+- The connection that `open_reporting` hands out runs with `query_only` and allows no attached
+  database. A connection opened with `mode=ro` can still attach another file for writing,
+  the main file included (decision 4 of S2.4a).
+- The T2.18 tests freeze the dataset with `selection.select_and_freeze` (S2.3b) on one
+  converged research fit and its selection score; the gate pass that the fit names stands in
+  for the current one, as in the S2.3b tests.
+
 ## 5. Panel questions
 
 - Why divide the MLE objective by customer count? It stabilizes optimizer scaling; reporting multiplies back to the summed log-likelihood.
@@ -235,6 +279,8 @@ on the commit recorded in the freeze row (T11).
 - How will later local-data fits reuse the same model implementation? Call `build(model, data, priors)` with their registered model ID, calibration data and chosen priors.
 - How is the model of a short export such as Online Retail II chosen? The freeze fixes the candidates and the rule before the sealed holdout opens; the rule then picks the lowest reporting-origin MAE, and every figure carries the same-data flag (H-23).
 - What if a model wins on MAE and loses on RMSE? The rule stands; the freeze evidence keeps the MAE and RMSE of every candidate, so the report shows it (SPEC 4.5).
+
+- How do we know no model saw the reporting holdout before the freeze? Only `stage1.splits` writes the sealed file and only `stage2.holdout` reads it (`lint-imports`); the reader refuses without a freeze row and when the file differs from the hash stored at sealing; and the main file refuses a reporting metric before the freeze (T2.17).
 
 ## 6. Handover record
 
@@ -259,6 +305,25 @@ on the commit recorded in the freeze row (T11).
   freeze lists it as not converged (D2.12). `record_choice` reads the reporting-origin rows
   of S2.4b the same way, with the hiatus row as `predictor = 'hiatus'` in
   `classification_metric`.
+
+- S2.4b (Andre) reads the reporting counts with `holdout.read_holdout_actual(dataset,
+  "reporting")`: the same `customer_key, y` frame that S2.3a reads for the selection split,
+  for exactly the reporting calibration customers of the main file. The calibration rows and
+  the occasions before the cutoff stay in the main file.
+- S2.5 (Ayes) reads `read_reporting_occasions`, `read_adversarial_calib` and
+  `read_holdout_actual(dataset, "adversarial")`. A split that reuses the reporting
+  calibration is refused by `read_adversarial_calib`, because SPEC 4.7 step 1 reuses the
+  reporting fit.
+- S2.6 (Andre) reads `read_customer_full`. A dataset without a split (too short) has no
+  sealed file and no freeze; its `customer_full` rows are in the main file (S1.7), and T9
+  leaves that case to S2.6.
+- H-25 (what the reader returns) is agreed: Andre initialled it with decisions 1 to 4 of
+  S2.4a in pull request 45 on 9 December 2026, as design agreement and not merge approval;
+  Ayes and Ecie initialled the same decisions on 10 December 2026.
+- SC-1: the amendment of 9 December 2026 (pull request 46, decided) moves the backend lock to
+  Friday 11 December 2026, 22:00. S2.4a merges after S2.3b and before that lock, because
+  G2-D item 3 (freeze and reporting metrics) needs both on `backend-lock`. The recorded runs
+  that read the sealed file are made on `backend-lock` on Saturday 12 December.
 
 ## 7. Explain-it-back check
 
