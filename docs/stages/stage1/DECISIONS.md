@@ -587,7 +587,7 @@ Initials mean the member accepts SD-117. The group decided it together; Ayes ent
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 8 Dec 2026; revised text 9 Dec 2026 | none |
-| Andre | pending initials (Andre initialled the text of 8 December 2026 in `8929756`) | | |
+| Andre | Andre | 10 Dec 2026 | none |
 | Ecie | pending initials (Ecie confirmed the text of 8 December 2026 on pull request 37) | | |
 
 ### 18.6 A raw export uploaded and hashed live (8 December 2026)
@@ -605,7 +605,7 @@ Initials mean the member accepts SD-118. The group decided it together; Ayes ent
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 8 Dec 2026; revised text 9 Dec 2026 | none |
-| Andre | pending initials (Andre initialled the text of 8 December 2026 in `8929756`) | | |
+| Andre | Andre | 10 Dec 2026 | none |
 | Ecie | pending initials (Ecie confirmed the text of 8 December 2026 on pull request 37) | | |
 
 ### 18.8 Three custodian laptops (8 December 2026)
@@ -623,7 +623,7 @@ Initials mean the member accepts SD-119. The group decided it together; Ayes ent
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 8 Dec 2026; revised text 9 Dec 2026 | none |
-| Andre | pending initials (Andre initialled the text of 8 December 2026 in `8929756`) | | |
+| Andre | Andre | 10 Dec 2026 | none |
 | Ecie | pending initials (Ecie confirmed the text of 8 December 2026 on pull request 37) | | |
 
 ### 18.10 What SD-117 to SD-119 replace, and the revision of 9 December 2026
