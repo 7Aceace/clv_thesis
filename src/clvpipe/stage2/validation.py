@@ -207,7 +207,7 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
                     " run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (*values, run_id),
                 )
-            _save_error_metrics(
+            save_error_metrics(
                 conn,
                 run_id,
                 split.split_id,
@@ -217,7 +217,7 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
                 forecast["expected_txn"].to_numpy(),
                 n_new,
             )
-            _save_classification(
+            save_classification_metrics(
                 conn,
                 run_id,
                 split.split_id,
@@ -228,7 +228,7 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
                 n_new,
                 threshold=0.5,
             )
-        _save_error_metrics(
+        save_error_metrics(
             conn,
             run_id,
             split.split_id,
@@ -238,7 +238,7 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
             persistence["expected_txn"].to_numpy(),
             n_new,
         )
-        _save_classification(
+        save_classification_metrics(
             conn,
             run_id,
             split.split_id,
@@ -251,7 +251,7 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
         )
 
 
-def _save_error_metrics(
+def save_error_metrics(
     conn: sqlite3.Connection,
     run_id: str,
     split_id: str,
@@ -281,7 +281,7 @@ def _save_error_metrics(
     )
 
 
-def _save_classification(
+def save_classification_metrics(
     conn: sqlite3.Connection,
     run_id: str,
     split_id: str,

@@ -92,6 +92,21 @@ def _freeze(args: argparse.Namespace) -> int:
     return 0
 
 
+def _report(args: argparse.Namespace) -> int:
+    """Score the sealed reporting holdout after the freeze and write the Stage 2 report.
+
+    Basis: Stage 2 SPEC 4.6; D2.11; H-23; T2.19 to T2.21.
+    """
+    from clvpipe.stage2 import reporting
+
+    cfg = config.load_dataset_config(args.dataset, args.config_dir)
+    result = reporting.run_reporting_validation(
+        cfg, seed=args.seed or 0, config_dir=args.config_dir
+    )
+    print(f"Reporting run {result.run_id} completed.")
+    return 0
+
+
 COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "gate"): CommandSpec(
         help="compare the CDNOW fits with the published values (S2.1c)", run=_gate
@@ -105,5 +120,9 @@ COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "freeze"): CommandSpec(
         help="choose the model by the frozen rule and write the freeze row once (S2.3b)",
         run=_freeze,
+    ),
+    ("stage2", "report"): CommandSpec(
+        help="score reporting-origin forecasts after the freeze and write the Stage 2 report",
+        run=_report,
     ),
 }
