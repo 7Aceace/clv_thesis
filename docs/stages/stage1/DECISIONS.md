@@ -114,7 +114,7 @@ Ayes recorded each choice below on 25 November 2026. They close the way Section 
 | ID | Question | Choice | Why | Affects | Status |
 |---|---|---|---|---|---|
 | D1.1 | What is the line monetary value? | The recommended default: the seller-revenue view, deal price times quantity minus seller-funded discounts. Platform vouchers, platform coins and card discounts do not reduce it, and shipping is excluded. The columns are confirmed against the seller's header (P0.2) | The value the seller keeps is the value a seller's customer is worth to them | S1.3 column map; S1.5 order value (with SD-4) | Accepted |
-| D1.2 | Which statuses count as completed? | The recommended default: Shopee `Completed` only; Online Retail II invoices not starting with `C`; Pakistan `complete` and `received` until the values are listed in S1.8. An unmapped value stops the load | Table 3.4: an unknown status must not enter the purchase count | Status maps; T1.12, T1.24 | Accepted |
+| D1.2 | Which statuses count as completed? | The recommended default: Shopee `Completed`, and since SD-120 the undated `Order Received`; Online Retail II invoices not starting with `C`; Pakistan `complete` and `received` until the values are listed in S1.8. An unmapped value stops the load | Table 3.4: an unknown status must not enter the purchase count | Status maps; T1.12, T1.24; SD-120 | Accepted; the Shopee part amended by SD-120 (10 Dec 2026) |
 | D1.3 | How are usernames normalized? | The recommended default: Unicode NFKC and removal of surrounding whitespace, case kept; the field report counts case-fold collisions | A changed case may be a different account; the count lets the group revisit the choice with evidence | `stage1/pseudonymize.py`; T1.13 | Accepted |
 | D1.10 | Where does the delivery province come from? | The recommended default: a province-level column only; an address is never parsed | An address is personal data, and parsing one is unreliable | Column maps; the `ColumnMap` check (SD-46) | Accepted |
 | D1.13 | Are the extra discount fields read? | The recommended default: bundle discount, coin cashback and card discount are recommended fields | Equation (30) uses them (C-04) | Section 4.3 fields; column maps | Accepted |
@@ -534,3 +534,21 @@ The choices below are those of Ayes, as driver of S1.9b (branch `feature/s1.9b-r
 | Ayes | Ayes | 6 Dec 2026 | none |
 | Andre | Andre | 6 Dec 2026 | none |
 | Ecie | Ecie | 6 Dec 2026 | none |
+
+## 19. Decisions recorded in C1 (10 December 2026)
+
+The choice below settles the status question of the first Ato intake (pack C1, 10.2 step 5), on branch `fix/c1-shopee-statuses`, pull request 47. Ecie, Andre and Ayes each answer B on the pull request on 10 December 2026. Section 18 and SD-116 to SD-119 are kept for the branch `docs/c1-ato-at-defense`. The row counts behind the checks stay on the custodian laptop (Real Data Protocol); the note `docs/notes/2026-12-10-c1-shopee-statuses.md` gives the checks without figures.
+
+### 19.1 New decision
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-120 | Shopee's undated `Order Received` counts as completed: `config/status_maps/shopee.yaml` lists it under `completed` with `Completed`. The eight labels `Order Received, but buyer can raise return/refund until <date>`, one for each date from 2026-12-08 to 2026-12-15, stay under `removed`. Before the merge, a read-only check on the custodian laptop finds no order with the undated label in another file or with another status, so no order counts twice | The first Ato intake refuses on these nine labels. Ecie: the undated label marks purchases whose status had not yet changed to `Completed` when the file was exported; the dated labels mark orders whose buyer can still raise a return or refund, which D1.2 keeps out. Some orders with the undated label fall inside the modelled months (July 2020 to October 2026), so leaving the label out would drop purchases; the dated labels hold only November and December 2026 orders, which R5 removes in any case. Andre asks for the double-count check, and for D1.2, the status-map test and the C1 note to follow the decision (review of pull request 47) | D1.2; `config/status_maps/shopee.yaml`; `test_repo_shopee_status_map_removes_the_s1_2_placeholder_statuses`; the C1 note | Accepted |
+
+### 19.2 Sign-off for SD-120
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 10 Dec 2026 | none |
+| Andre | Andre | 10 Dec 2026 | none |
+| Ecie | Ecie | 10 Dec 2026 | none |

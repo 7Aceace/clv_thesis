@@ -1,19 +1,19 @@
-# Shopee order statuses (D1.2): only Completed counts as a purchase.
-# Matching trims whitespace and keeps case. Every other value in the seller's export is added
-# under removed from the UnmappedStatus refusal of the first load, which lists each value
-# with its row count (T1.12). The first five removed labels are the placeholders of the
-# synthetic export (S1.2); the seller's labels from the first load's refusal follow (C1).
-# Shopee shows an order the buyer has received as "Order Received", alone or with the last
-# day on which the buyer can still raise a return or refund. Neither is Completed, so each
-# stays under removed, and an export made on another day brings labels with other dates.
-completed: ["Completed"]
+# Shopee order statuses (D1.2, SD-120): Completed and the undated "Order Received" count as
+# a purchase. Matching trims whitespace and keeps case. Every other value in the seller's
+# export is added under removed from the UnmappedStatus refusal of the first load, which lists
+# each value with its row count (T1.12). The first five removed labels are the placeholders of
+# the synthetic export (S1.2); the seller's labels from the first load's refusal follow (C1).
+# The undated "Order Received" marks a purchase whose status had not yet changed to Completed
+# when the file was exported. With a date, the label gives the last day on which the buyer can
+# still raise a return or refund, so it stays under removed; an export made on another day
+# brings labels with other dates.
+completed: ["Completed", "Order Received"]
 removed:
   - "Cancelled"
   - "Returned"
   - "Refunded"
   - "Unpaid"
   - "Shipping"
-  - "Order Received"
   - "Order Received, but buyer can raise return/refund until 2026-12-08"
   - "Order Received, but buyer can raise return/refund until 2026-12-09"
   - "Order Received, but buyer can raise return/refund until 2026-12-10"
