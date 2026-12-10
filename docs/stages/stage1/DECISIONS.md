@@ -113,11 +113,11 @@ Ayes recorded each choice below on 25 November 2026. They close the way Section 
 
 | ID | Question | Choice | Why | Affects | Status |
 |---|---|---|---|---|---|
-| D1.1 | What is the line monetary value? | The recommended default: the seller-revenue view, deal price times quantity minus seller-funded discounts. Platform vouchers, platform coins and card discounts do not reduce it, and shipping is excluded. The columns are confirmed against the seller's header (P0.2) | The value the seller keeps is the value a seller's customer is worth to them | S1.3 column map; S1.5 order value (with SD-4) | Accepted |
+| D1.1 | What is the line monetary value? | The recommended default: the seller-revenue view, deal price times quantity minus seller-funded discounts. Platform vouchers, platform coins and card discounts do not reduce it, and shipping is excluded. The columns are confirmed against the seller's header (P0.2) | The value the seller keeps is the value a seller's customer is worth to them | S1.3 column map; S1.5 order value (with SD-4) | Closed 10 December 2026: Ayes, Andre and Ecie initialled (Section 8.6) |
 | D1.2 | Which statuses count as completed? | The recommended default: Shopee `Completed`, and since SD-120 the undated `Order Received`; Online Retail II invoices not starting with `C`; Pakistan `complete` and `received` until the values are listed in S1.8. An unmapped value stops the load | Table 3.4: an unknown status must not enter the purchase count | Status maps; T1.12, T1.24; SD-120 | Accepted; the Shopee part amended by SD-120 (10 Dec 2026) |
-| D1.3 | How are usernames normalized? | The recommended default: Unicode NFKC and removal of surrounding whitespace, case kept; the field report counts case-fold collisions | A changed case may be a different account; the count lets the group revisit the choice with evidence | `stage1/pseudonymize.py`; T1.13 | Accepted |
-| D1.10 | Where does the delivery province come from? | The recommended default: a province-level column only; an address is never parsed | An address is personal data, and parsing one is unreliable | Column maps; the `ColumnMap` check (SD-46) | Accepted |
-| D1.13 | Are the extra discount fields read? | The recommended default: bundle discount, coin cashback and card discount are recommended fields | Equation (30) uses them (C-04) | Section 4.3 fields; column maps | Accepted |
+| D1.3 | How are usernames normalized? | The recommended default: Unicode NFKC and removal of surrounding whitespace, case kept; the field report counts case-fold collisions | A changed case may be a different account; the count lets the group revisit the choice with evidence | `stage1/pseudonymize.py`; T1.13 | Closed 10 December 2026: Ayes, Andre and Ecie initialled (Section 8.6) |
+| D1.10 | Where does the delivery province come from? | The recommended default: a province-level column only; an address is never parsed | An address is personal data, and parsing one is unreliable | Column maps; the `ColumnMap` check (SD-46) | Closed 10 December 2026: Ayes, Andre and Ecie initialled (Section 8.6) |
+| D1.13 | Are the extra discount fields read? | The recommended default: bundle discount, coin cashback and card discount are recommended fields | Equation (30) uses them (C-04) | Section 4.3 fields; column maps | Closed 10 December 2026: Ayes, Andre and Ecie initialled (Section 8.6) |
 
 ### 8.2 Build specification proposals adopted in S1.3
 
@@ -188,7 +188,7 @@ SD-63 to SD-65 follow the review of 27 November 2026, and SD-67 and SD-68 the se
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 25 Nov 2026 | none |
-| Andre | | | |
+| Andre | Andre, entered by Ecie at Andre's request (pull request 35, comment of 10 December 2026); for D1.1 (with the K-8 resolution), D1.2, D1.3, D1.10 and D1.13 | 10 Dec 2026 | none |
 | Ecie | Ecie | 2 Dec 2026 | none |
 
 ## 9. CDNOW loader decisions (S1.8c)
