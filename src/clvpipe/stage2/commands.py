@@ -61,6 +61,37 @@ def _validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _freeze(args: argparse.Namespace) -> int:
+    """Choose the model by the rule of Section 3.2.6 and write the freeze row once (S2.3b).
+
+    The freeze row needs committed code, so `--allow-dirty` does not change its rules; the
+    rule draws no random number, so `--seed` changes nothing. The research fits must name
+    the current gate pass, which `--config-dir` locates as for `stage2 fit`.
+
+    Basis: Stage 2 SPEC 4.2, 4.5; T7; H-23; decision 22 of S2.1c; decision 1 of S2.3b.
+    """
+    from clvpipe.stage2 import selection
+
+    cfg = config.load_dataset_config(args.dataset, args.config_dir)
+    record = selection.select_and_freeze(cfg, config_dir=args.config_dir)
+    if record.selected is not None:
+        converged = sum(candidate.converged for candidate in record.candidates)
+        print(
+            f"Freeze run {record.run_id}: {record.selected.model} (fit {record.selected.fit_id})"
+            f" has the lowest MAE at the selection origin among {converged} converged models."
+        )
+    else:
+        print(
+            f"Freeze run {record.run_id}: {len(record.candidates)} candidates and the rule are"
+            " frozen. The rule picks the model at the reporting origin once the sealed holdout"
+            " opens (H-23); the model is selected and scored on the same data."
+        )
+    for candidate in record.candidates:
+        if not candidate.converged:
+            print(f"Excluded: {candidate.model} did not converge (D2.12).")
+    return 0
+
+
 COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "gate"): CommandSpec(
         help="compare the CDNOW fits with the published values (S2.1c)", run=_gate
@@ -70,5 +101,9 @@ COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ),
     ("stage2", "validate"): CommandSpec(
         help="score selection-origin forecasts and baselines (S2.3a)", run=_validate
+    ),
+    ("stage2", "freeze"): CommandSpec(
+        help="choose the model by the frozen rule and write the freeze row once (S2.3b)",
+        run=_freeze,
     ),
 }
