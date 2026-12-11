@@ -604,6 +604,52 @@ def test_s1_1_ledger_times_come_from_db_utc_now(synthetic_cfg, fake_git, monkeyp
         conn.close()
 
 
+def _run_rows(cfg) -> list[tuple]:
+    conn = db.connect(paths.main_path(cfg), readonly=True)
+    try:
+        return conn.execute("SELECT status, error_class FROM run").fetchall()
+    finally:
+        conn.close()
+
+
+def test_s1_1_a_run_marked_succeeded_with_its_rows_keeps_that_status(
+    synthetic_cfg, fake_git, monkeypatch
+):
+    """A failing final update cannot undo a success committed with the step's last rows."""
+
+    def locked(*args, **kwargs):
+        raise sqlite3.OperationalError("database is locked")
+
+    with _run(synthetic_cfg) as run:
+        monkeypatch.setattr(registry, "_mark", locked)
+        with db.transaction(run.conn):
+            registry.mark_succeeded(run.conn, run.run_id)
+    assert _run_rows(synthetic_cfg) == [("succeeded", None)]
+
+
+def test_s1_1_a_step_that_raises_after_its_committed_success_stays_succeeded(
+    synthetic_cfg, fake_git
+):
+    with pytest.raises(RuntimeError), _run(synthetic_cfg) as run:
+        registry.mark_succeeded(run.conn, run.run_id)
+        raise RuntimeError("after the last rows")
+    assert _run_rows(synthetic_cfg) == [("succeeded", None)]
+
+
+def test_s1_1_an_uncommitted_success_rolls_back_with_its_rows(synthetic_cfg, fake_git):
+    with pytest.raises(RuntimeError), _run(synthetic_cfg) as run, db.transaction(run.conn):
+        registry.mark_succeeded(run.conn, run.run_id)
+        raise RuntimeError("inside the last transaction")
+    assert _run_rows(synthetic_cfg) == [("failed", "RuntimeError")]
+
+
+def test_s1_1_only_a_running_run_can_be_marked_succeeded(synthetic_cfg, fake_git):
+    with _run(synthetic_cfg) as run:
+        registry.mark_succeeded(run.conn, run.run_id)
+        with pytest.raises(IntegrityFailure, match="only a running run"):
+            registry.mark_succeeded(run.conn, run.run_id)
+
+
 # db.connect and the custodian guard (SD-14, SD-41)
 
 
