@@ -1,0 +1,50 @@
+# 2026-12-11 Stage 1 and core follow-ups from the review of pull request 50
+
+Raised by: Ecie (review of pull request 50, issues 2, 3 and 5 of "Issues found elsewhere")
+Driver: Ayes
+Reviewer: Andre (owner of S1.6 and S2.4b), Ecie
+Branch: `fix/stage1-core-review-followups`
+PR: not opened
+Tag: none
+
+These fixes change files in `core` and `stage1`, which `gate.relevant_files` covers. A merge therefore ends the current gate pass: `stage2 gate` must run again on CDNOW, on the merged commit, before any Stage 2 run. Issue 2 also needs SD-121 initialled (CONTRIBUTING rule 1). Issues 1, 4 and 6 of the same review are on `fix/stage2-review-followups`, which keeps the gate pass.
+
+## Issue 2: the RFM-T cross-check refuses large amounts
+
+Checked against the code: valid. Ecie marked this one as not checked. `features.rfm_t` compared the independent and PyMC-Marketing values with an absolute 1e-9, also for `v1_amt` and `m_x_amt`, which are amounts in currency units. A float carries a rounding of about 2.2e-16 times its size, so a correct customer can fail from about 4.5 million currency units. Tests on `main`: a customer with five purchases totalling about 12.6 million PHP fails, and so do 16 of 100 random customers near 10 million PHP; none fails below 1 million.
+
+Fix (SD-121, Proposed): the tolerance is `1e-9 * max(1, abs(library value))`, absolute up to 1 and relative above it. T1.18 says "agree to 1e-9" without saying how, so this is a reading of T1.18 that the group must accept before the merge.
+
+## Issue 3: a written-once row can outlive its run's failure
+
+Checked against the code: valid. Ecie marked this one as not checked. `selection._write_freeze` commits the freeze row in its own transaction, and `registry.run_context` marks the run `succeeded` in a later one. If that later update fails, for example because another process holds the database lock, or the process stops between the two commits, the freeze row stays (it cannot be changed or deleted) while its run says `failed` or `running`. `reporting._read_freeze` and S2.5 then refuse the dataset for good. The short tier's `freeze_choice`, written by the reporting run, has the same gap.
+
+Fix:
+- `registry.mark_succeeded(conn, run_id)` marks a running run `succeeded` inside the caller's transaction.
+- `run_context` leaves a run that is already `succeeded` as it is, also when the step raises afterwards, because the rows it describes are committed.
+- `selection._write_freeze` and the reporting run call it in the transaction that writes the freeze row and the choice.
+
+## Issue 5: the Stage 1 report ignores `--config-dir`
+
+Checked against the code: valid. The runner loads the status map from `config_dir`, but `report.write_report` checks the `status_counts` labels against `load_status_map(cfg.status_map)`, the default folder. With another configuration folder, the report can check the labels against the wrong map, or refuse after the splits were written. `write_report`, `build_report` and the extras check now take `config_dir`, and the runner passes its own.
+
+## Tests
+
+| Test | Shows |
+|---|---|
+| `test_t1_18_large_amounts_pass_the_cross_check` | Issue 2: the 12.6 million PHP customer passes |
+| `test_t1_18_real_disagreements_still_fail` (2 cases) | Issue 2: 2e-9 on a small amount and 1.4e-9 relative on 7 million still fail |
+| `test_s1_1_a_run_marked_succeeded_with_its_rows_keeps_that_status` | Issue 3: a failing final update does not undo the success |
+| `test_s1_1_a_step_that_raises_after_its_committed_success_stays_succeeded` | Issue 3 |
+| `test_s1_1_an_uncommitted_success_rolls_back_with_its_rows` | Issue 3: a success inside a transaction that rolls back is not kept |
+| `test_s1_1_only_a_running_run_can_be_marked_succeeded` | Issue 3 |
+| `test_t11_written_once_rows_commit_with_their_run_success` (long, short) | Issue 3: with the final update failing, the freeze and the choice name succeeded runs |
+| `test_t1_26_status_counts_use_the_status_map_of_the_run_config` | Issue 5: the report reads the map from `config_dir` |
+| `test_s1_9b_report_reads_the_status_map_of_the_run_config` | Issue 5: the runner passes its `config_dir` |
+
+The tests of issues 2, 3 and 5 that run on `main` fail there and pass with the fix; the four `registry` tests need the new function.
+
+## Questions for the group
+
+1. Initial SD-121, or keep the absolute 1e-9 and accept that a customer above a few million currency units stops Stage 1.
+2. Merge before the backend lock (Monday 14 December, 22:00) and run the gate again on CDNOW, or leave these fixes until after the defense.
