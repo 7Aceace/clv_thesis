@@ -6,6 +6,8 @@ Status: **Decided** on 7 December 2026: the table under "Decision" holds the ini
 
 Amendment: on 9 December 2026 Ecie proposed later locks: the backend on Friday 11 December, 22:00, and the frontend on Saturday 12 December, 22:00 (Section "Amendment of 9 December 2026", below). All three members initialled it on 9 December 2026, and it is **Decided**: its dates replace the backend lock, the frontend lock, the signing day of G1 and G2-D, and the N8 times under "Decision".
 
+Second amendment: on 11 December 2026 Ecie proposed, with the defense fixed on Thursday 17 December 2026, the backend lock on Monday 14 December, 22:00, the frontend lock on Tuesday 15 December, 22:00, and the hard stop on Wednesday 16 December (Section "Second amendment of 11 December 2026", below). It is **Proposed** and waits for the initials of all three members; until then the dates of the amendment of 9 December hold.
+
 ## Question
 
 Which dates replace the 8 December plan, now that the defense moves to Wednesday 16 or Thursday 17 December 2026?
@@ -115,3 +117,57 @@ The one exception of SC-1 and its rule on the recorded runs are unchanged: the r
 | Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 46, comment of 9 December 2026) | 9 Dec 2026 | none |
 | Andre | Andre, filled in by Ecie at Andre's request (group chat, 9 December 2026) | 9 Dec 2026 | none |
 | Ecie | Ecie | 9 Dec 2026 | none |
+
+## Second amendment of 11 December 2026: locks on Monday 14 and Tuesday 15 December
+
+Raised by: Ecie   Date: 2026-12-11   Needed by: Friday 11 December 2026, 22:00, the backend lock of the first amendment
+
+Status: **Proposed**. It needs the initials of all three members. Until they are in the table below, the dates of the amendment of 9 December hold, and `backend-lock` is made on Friday 11 December, 22:00.
+
+### Question
+
+The defense is on Thursday 17 December 2026. Should the backend lock move to Monday 14 December 2026, 22:00, the frontend lock to Tuesday 15 December 2026, 22:00, and the hard stop to Wednesday 16 December 2026?
+
+### Why
+
+The defense day is now fixed: Thursday 17 December 2026. The hard stop moves to Wednesday 16 December, and the locks move with it.
+
+SC-1 says that "a lock date never moves to fit unfinished work: unfinished work is cut." As with the amendment of 9 December, this amendment sets that rule aside for these dates only, and so it needs the initials of all three members. The rule holds again for the dates below.
+
+### What changes
+
+| Date or rule | Amendment of 9 December | As amended on 11 December |
+|---|---|---|
+| Defense | Wednesday 16 or Thursday 17 December | Thursday 17 December 2026 |
+| Backend lock | Friday 11 December, 22:00, tag `backend-lock` | Monday 14 December 2026, 22:00, tag `backend-lock` |
+| Frontend lock | Saturday 12 December, 22:00, tag `defense-50` | Tuesday 15 December 2026, 22:00, tag `defense-50` |
+| Recorded runs, G1 and G2-D, signed on `backend-lock` | Saturday 12 December | Tuesday 15 December 2026 |
+| N8 warnings (Ayes) | Friday 11 and Saturday 12 December, 18:00 | Monday 14 and Tuesday 15 December, 18:00 |
+| Hard stop | Monday 14 December, 18:00 (defense on 16) or Tuesday 15 December, 18:00 (defense on 17) | Wednesday 16 December 2026, 18:00 |
+| No-change day | The day before the defense | Wednesday 16 December 2026, from the hard stop at 18:00 until the defense |
+
+What may merge in each period, as amended:
+
+| Period | May merge | May not merge |
+|---|---|---|
+| Until Mon 14 Dec, 22:00 | Everything in the increment loop (`19_Workflow_Increment_Loop`), as before | |
+| Backend lock to frontend lock (Mon 14 Dec, 22:00 to Tue 15 Dec, 22:00) | `src/clvpipe/demo/`, `tests/demo/`, the UI-7 lines of `pyproject.toml`, and documents | Any change under `src/clvpipe/core`, `stage1` to `stage4`, `config/`, both schema files, `environment.yml`, `conda-lock.yml` or an existing test |
+| Frontend lock to hard stop (Tue 15 Dec, 22:00 to Wed 16 Dec, 18:00) | Defense materials only: deck, notes, report copies, documents | Any code, test or config |
+| After the hard stop | Nothing | Everything |
+
+The one exception of SC-1 and its rule on the recorded runs are unchanged: the runs that the deck and the G1 pack cite are made on `backend-lock`, now after Monday 14 December, 22:00.
+
+### Consequences
+
+- The window between the locks stays one day: the demo viewer has until Tuesday 15 December, 22:00.
+- The recorded runs, G1 and G2-D move from Saturday 12 to Tuesday 15 December, the day before the hard stop. A run that fails on Tuesday leaves less than a day for the one exception and a rerun.
+- The defense materials have from Tuesday 15 December, 22:00, to Wednesday 16 December, 18:00.
+- Under the amendment of 9 December, the no-change day was a whole day. Here it is the evening of Wednesday 16 December, after the hard stop.
+- Records that name a lock date name these dates: `docs/stages/stage2/DECISIONS.md`, the Stage 2 handover and notes here, and the G1 pack and the demo records on their own branches (pull requests 33, 35, 36 and 37).
+- Manuscript: none.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | | | |
+| Andre | | | |
+| Ecie | | | |
