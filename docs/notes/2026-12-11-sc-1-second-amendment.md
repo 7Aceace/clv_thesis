@@ -3,7 +3,7 @@
 Raised by: Ecie
 Reviewer: Ayes, Andre
 Branch: `docs/sc-1-second-amendment`
-PR: #<number>
+PR: #49
 Tag: none; `backend-lock` and `defense-50` are not made yet
 
 ## What changed
@@ -17,7 +17,7 @@ The recorded runs, G1 and G2-D, signed on `backend-lock`, move from Saturday 12 
 
 SC-1 says that a lock date never moves to fit unfinished work, so, as on 9 December, the change is an amendment that all three members initial. The dates of 7 and 9 December stay in the record as history.
 
-Status: Proposed. The amendment waits for the initials of Ayes, Andre and Ecie. Until all three are in the record, the amendment of 9 December holds, and `backend-lock` is made on Friday 11 December, 22:00. This pull request merges only after the three initials.
+Status: Proposed. Ayes initialled on 11 December 2026 and asked Ecie to enter his initials (pull request 49, comment of 11 December 2026). The amendment waits for the initials of Andre and Ecie. Until all three are in the record, the amendment of 9 December holds, and `backend-lock` is made on Friday 11 December, 22:00. This pull request merges only after the three initials.
 
 Record: [`docs/kit_v3/SC-1_Defense_Dates_Decision.md`](../kit_v3/SC-1_Defense_Dates_Decision.md), section "Second amendment of 11 December 2026".
 
