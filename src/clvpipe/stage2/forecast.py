@@ -68,10 +68,14 @@ def _calibration_data(split: ForecastSplit) -> tuple[pd.DataFrame, pd.Timestamp,
     if holdout_end <= calib_end:
         raise ValueError("holdout_end must follow calib_end")
 
+    return _calibration_frame(split.customer_calib), calib_end, holdout_end
+
+
+def _calibration_frame(customer_calib: pd.DataFrame) -> pd.DataFrame:
     required = {"customer_key", "x", "t_x", "t_cal"}
-    if not required.issubset(split.customer_calib.columns):
+    if not required.issubset(customer_calib.columns):
         raise ValueError("customer_calib must contain customer_key, x, t_x, and t_cal")
-    frame = split.customer_calib.loc[:, ["customer_key", "x", "t_x", "t_cal"]].copy()
+    frame = customer_calib.loc[:, ["customer_key", "x", "t_x", "t_cal"]].copy()
     if frame.empty:
         raise ValueError("customer_calib must contain at least one customer")
     if frame["customer_key"].isna().any() or frame["customer_key"].duplicated().any():
@@ -89,7 +93,7 @@ def _calibration_data(split: ForecastSplit) -> tuple[pd.DataFrame, pd.Timestamp,
     if np.any(t_x < 0) or np.any(t_cal < t_x):
         raise ValueError("customer_calib times must satisfy 0 <= t_x <= t_cal")
     frame.loc[:, ["x", "t_x", "t_cal"]] = values
-    return frame, calib_end, holdout_end
+    return frame
 
 
 def forecast_split(
@@ -108,6 +112,27 @@ def forecast_split(
 
     Basis: manuscript §3.2.6; Stage 2 SPEC §§4.4 and D2.7; T2.12.
     """
+    frame, calib_end, holdout_end = _calibration_data(split)
+    return forecast_horizon(
+        fit,
+        split.customer_calib,
+        (holdout_end - calib_end).days / 7.0,
+        split_id=split.split_id,
+        gamma_fit=gamma_fit,
+    )
+
+
+def forecast_horizon(
+    fit: Mapping[str, object],
+    customer_data: pd.DataFrame,
+    horizon_weeks: float,
+    *,
+    split_id: str,
+    gamma_fit: Mapping[str, float] | None = None,
+) -> pd.DataFrame:
+    """Forecast a specified horizon in weeks, including fractional weeks."""
+    if not split_id or not np.isfinite(horizon_weeks) or horizon_weeks <= 0:
+        raise ValueError("split_id and a finite positive horizon are required")
     try:
         model = fit["model"]
         params = fit["params"]
@@ -128,11 +153,10 @@ def forecast_split(
     if not np.isfinite(parameter_values).all() or np.any(parameter_values <= 0):
         raise ValueError("fit parameters must be finite and positive")
 
-    frame, calib_end, holdout_end = _calibration_data(split)
+    frame = _calibration_frame(customer_data)
     x = frame["x"].to_numpy(dtype=float)
     t_x = frame["t_x"].to_numpy(dtype=float)
     t_cal = frame["t_cal"].to_numpy(dtype=float)
-    horizon_weeks = (holdout_end - calib_end).days / 7.0
     expected = expected_fn(**parameters, x=x, t_x=t_x, t_cal=t_cal, t=horizon_weeks)
     alive = alive_fn(**parameters, x=x, t_x=t_x, t_cal=t_cal)
     expected = np.asarray(expected, dtype=float)
@@ -147,11 +171,11 @@ def forecast_split(
 
     result = pd.DataFrame(
         {
-            "split_id": split.split_id,
+            "split_id": split_id,
             "customer_key": frame["customer_key"].to_numpy(copy=True),
             "expected_txn": expected,
             "p_alive": alive,
-            "label": "validated_calibration",
+            "label": "deployment_unvalidated" if split_id == "full" else "validated_calibration",
         }
     )
     if gamma_fit is not None:
@@ -164,10 +188,10 @@ def forecast_split(
         gamma_values = np.asarray(list(gamma_params.values()), dtype=float)
         if not np.isfinite(gamma_values).all() or np.any(gamma_values <= 0):
             raise ValueError("Gamma-Gamma parameters must be finite and positive")
-        if "m_x_amt" not in split.customer_calib:
+        if "m_x_amt" not in customer_data:
             raise ValueError("customer_calib must contain m_x_amt for expected spend")
         repeat = frame["x"].to_numpy(dtype=float) >= 1
-        means = split.customer_calib["m_x_amt"].to_numpy(dtype=float)
+        means = customer_data["m_x_amt"].to_numpy(dtype=float)
         eligible = repeat & np.isfinite(means) & (means > 0)
         n_missing = int(np.count_nonzero(repeat & ~eligible))
         if n_missing:
