@@ -4,7 +4,7 @@ Raised by: Ecie (review of pull request 50, issues 1, 4 and 6 of "Issues found e
 Driver: Ayes
 Reviewer: Andre (owner of S2.3a and S2.4b)
 Branch: `fix/stage2-review-followups`
-PR: not opened
+PR: #53
 Tag: none
 
 These three fixes change Stage 2 files outside `gate.relevant_files` (`validation.py`, `reporting.py`, `report.py`, `research.py`), so a merge keeps the current gate pass. Issues 2, 3 and 5 of the same review change `core` or `stage1` files and are on `fix/stage1-core-review-followups`.
