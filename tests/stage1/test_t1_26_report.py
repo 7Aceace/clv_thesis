@@ -311,6 +311,22 @@ def test_t1_26_extras_refuse_anything_but_the_listed_names(built, extras) -> Non
     assert not paths.reports_dir(cfg).exists()
 
 
+def test_t1_26_status_counts_use_the_status_map_of_the_run_config(built, tmp_path) -> None:
+    """The report reads the status map from the run's own configuration folder."""
+    conn, cfg = built
+    maps = tmp_path / "custom_config" / "status_maps"
+    maps.mkdir(parents=True)
+    (maps / "shopee.yaml").write_text(
+        'completed: ["Completed"]\nremoved: ["Cancelled", "Held by courier"]\n',
+        encoding="utf-8",
+    )
+    extras = {"status_counts": {"Held by courier": 4}, "status_map": "shopee"}
+    with pytest.raises(ValueError, match="status map"):
+        report.write_report(conn, cfg, run_id=RUN_ID, extras=extras)
+    report.write_report(conn, cfg, run_id=RUN_ID, extras=extras, config_dir=maps.parent)
+    assert json.loads(_texts(cfg)[0])["extras"]["status_counts"] == {"Held by courier": 4}
+
+
 def test_t1_26_every_text_passes_the_redactor(data_dirs, make_cfg) -> None:
     cfg = make_cfg("redact_t26", "synthetic", source=f"see a.buyer@example.com {'ab' * 32}")
     conn = db.open_main(cfg, create=True)
