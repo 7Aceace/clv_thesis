@@ -76,14 +76,23 @@ def confusion(actual: ArrayLike, predicted: ArrayLike) -> dict[str, int]:
 
 
 def classification_scores(counts: Mapping[str, int]) -> dict[str, float]:
-    """Return accuracy, precision, recall and F1 from confusion counts."""
+    """Return classification scores from confusion counts.
+
+    Basis: Stage 2 SPEC 4.4, 4.6; D2.6; T2.15, T2.21.
+    """
     tp, fp, tn, fn = (counts[name] for name in ("tp", "fp", "tn", "fn"))
+    if any(count < 0 for count in (tp, fp, tn, fn)):
+        raise ValueError("classification counts must be non-negative")
     total = tp + fp + tn + fn
+    if total == 0:
+        raise ValueError("classification counts must not be empty")
     recall = tp / (tp + fn) if tp + fn else 0.0
+    specificity = tn / (tn + fp) if tn + fp else 0.0
     precision = tp / (tp + fp) if tp + fp else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     return {
-        "accuracy": (tp + tn) / total if total else 0.0,
+        "accuracy": (tp + tn) / total,
+        "balanced_accuracy": (recall + specificity) / 2,
         "precision": precision,
         "recall": recall,
         "f1": f1,
@@ -96,12 +105,4 @@ def classification_metrics(actual: ArrayLike, predicted: ArrayLike) -> dict[str,
     Basis: Stage 2 SPEC 4.4; D2.6; T2.15.
     """
     counts = confusion(actual, predicted)
-    scores = classification_scores(counts)
-    recall = scores["recall"]
-    negatives = counts["tn"] + counts["fp"]
-    specificity = counts["tn"] / negatives if negatives else 0.0
-    return {
-        **counts,
-        "balanced_accuracy": (recall + specificity) / 2,
-        **scores,
-    }
+    return {**counts, **classification_scores(counts)}

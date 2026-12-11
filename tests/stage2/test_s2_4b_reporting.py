@@ -224,12 +224,23 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
         assert row["accuracy"] == pytest.approx((tp + tn) / (tp + fp + tn + fn))
         assert row["precision"] == pytest.approx(tp / (tp + fp) if tp + fp else 0.0)
         assert row["recall"] == pytest.approx(tp / (tp + fn) if tp + fn else 0.0)
+        specificity = tn / (tn + fp) if tn + fp else 0.0
+        assert row["balanced_accuracy"] == pytest.approx((row["recall"] + specificity) / 2)
         assert row["f1"] == pytest.approx(
             2 * row["precision"] * row["recall"] / (row["precision"] + row["recall"])
             if row["precision"] + row["recall"]
             else 0.0
         )
-    assert all(f"| {metric} |" in markdown for metric in ("Accuracy", "Precision", "Recall", "F1"))
+    assert all(
+        f"| {metric} |" in markdown
+        for metric in ("Accuracy", "Balanced accuracy", "Precision", "Recall", "F1")
+    )
+    for row in counts.values():
+        score_cells = " | ".join(
+            f"{row[name]:.4f}"
+            for name in ("accuracy", "balanced_accuracy", "precision", "recall", "f1")
+        )
+        assert f"| {score_cells} |" in markdown
     headline = report_data["headline_model"]
     assert report_data["baseline_comparison"]["persistence_lower_mae"] == (
         errors["persistence"]["mae"] < errors[headline]["mae"]

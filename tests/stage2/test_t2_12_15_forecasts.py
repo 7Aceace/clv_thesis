@@ -12,7 +12,7 @@ from clvpipe.stage2.baselines import hiatus_active, hiatus_h, persistence
 from clvpipe.stage2.fit import build
 from clvpipe.stage2.forecast import ForecastSplit, forecast_split
 from clvpipe.stage2.likelihoods import expected_m, expected_y_mbgnbd, p_alive_mbgnbd
-from clvpipe.stage2.metrics import classification_metrics, mae, rmse
+from clvpipe.stage2.metrics import classification_metrics, classification_scores, mae, rmse
 
 
 def _calibration() -> pd.DataFrame:
@@ -232,6 +232,36 @@ def test_t2_15_hiatus_includes_exact_calendar_month_boundary() -> None:
         "before": False,
         "boundary": True,
         "after": True,
+    }
+
+
+def test_t2_15_classification_scores_hand_computed() -> None:
+    scores = classification_scores({"tp": 8, "fp": 2, "tn": 85, "fn": 5})
+    assert scores == pytest.approx(
+        {
+            "accuracy": 0.93,
+            "balanced_accuracy": 0.7961980548,
+            "precision": 0.8,
+            "recall": 8 / 13,
+            "f1": 16 / 23,
+        }
+    )
+
+
+def test_classification_scores_reject_empty_and_negative_counts() -> None:
+    with pytest.raises(ValueError, match="must not be empty"):
+        classification_scores({"tp": 0, "fp": 0, "tn": 0, "fn": 0})
+    with pytest.raises(ValueError, match="non-negative"):
+        classification_scores({"tp": -1, "fp": 1, "tn": 1, "fn": 0})
+
+
+def test_classification_scores_without_positive_predictions_or_negative_actuals() -> None:
+    assert classification_scores({"tp": 0, "fp": 0, "tn": 0, "fn": 3}) == {
+        "accuracy": 0.0,
+        "balanced_accuracy": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
     }
 
 
