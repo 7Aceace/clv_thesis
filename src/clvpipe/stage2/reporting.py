@@ -16,12 +16,14 @@ import pandas as pd
 from clvpipe.core import db, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import baselines, gate, holdout, selection
-from clvpipe.stage2.forecast import ForecastSplit, forecast_split
+from clvpipe.stage2.forecast import ForecastSplit
 from clvpipe.stage2.validation import (
     monetary_fit,
     save_classification_metrics,
     save_error_metrics,
     save_forecasts,
+    transaction_forecast,
+    usable_parameters,
 )
 
 if TYPE_CHECKING:
@@ -224,6 +226,27 @@ def _reporting_inputs(
     return split, actual, calibration_occasions, int(n_new)
 
 
+def _require_converged_headline(frozen: _Freeze, scored: list[_Fit]) -> None:
+    """Refuse a long-tier headline whose frozen model has no converged reporting fit.
+
+    The headline is the frozen model's score at the reporting origin. A fit that did not
+    converge is evidence only (D2.12), so it cannot carry the headline, and S2.5 refuses the
+    same fit for the seasonality gap.
+
+    Basis: 3.2.6; Stage 2 SPEC 4.6; D2.12; H-22.
+    """
+    frozen_fits = [fit for fit in scored if fit.model == frozen.selected_model]
+    if not frozen_fits:
+        raise IntegrityFailure(
+            "reporting_metrics", "the frozen model has no reporting-origin score"
+        )
+    if not all(fit.converged for fit in frozen_fits):
+        raise IntegrityFailure(
+            "reporting_metrics",
+            "the frozen model's reporting-origin fit did not converge (D2.12)",
+        )
+
+
 def _score_reporting(
     conn: sqlite3.Connection,
     run_id: str,
@@ -254,24 +277,33 @@ def _score_reporting(
     scored: list[_Fit] = []
     skipped: list[str] = []
     for fit in fits:
-        if (
-            set(fit.params) != set(PARAMETERS[fit.model])
-            or not np.isfinite(list(fit.params.values())).all()
-        ):
+        if set(fit.params) != set(PARAMETERS[fit.model]) or not usable_parameters(fit.params):
             if fit.converged:
                 raise IntegrityFailure(
                     "research_fits", f"the converged {fit.model} fit has incomplete parameters"
                 )
             skipped.append(fit.model)
             log.warning(
-                "Reporting validation skipped %s: incomplete or non-finite parameters", fit.model
+                "Reporting validation skipped %s: incomplete, non-finite or non-positive"
+                " parameters",
+                fit.model,
             )
             continue
-        forecast = forecast_split(
-            {"model": fit.model, "params": fit.params},
+        forecast = transaction_forecast(
+            fit.model,
+            fit.converged,
+            fit.params,
             split,
-            gamma_fit=gamma[1] if gamma is not None else None,
+            gamma[1] if gamma is not None else None,
         )
+        if forecast is None:
+            skipped.append(fit.model)
+            log.warning(
+                "Reporting validation skipped %s: the fit did not converge and its forecast is"
+                " invalid",
+                fit.model,
+            )
+            continue
         save_forecasts(conn, run_id, split, fit.fit_id, gamma, forecast)
         expected = forecast["expected_txn"].to_numpy(dtype=float)
         alive = forecast["p_alive"].to_numpy(dtype=float)
@@ -386,10 +418,8 @@ def run_reporting_validation(
             frozen, scored, skipped, n_new = _score_reporting(
                 run.conn, run.run_id, fit_run_id, gate_pass.run_id, cfg
             )
-            if frozen.tier == "long" and frozen.selected_model not in {fit.model for fit in scored}:
-                raise IntegrityFailure(
-                    "reporting_metrics", "the frozen model has no reporting-origin score"
-                )
+            if frozen.tier == "long":
+                _require_converged_headline(frozen, scored)
             if frozen.tier == "short":
                 selection.record_choice(run.conn, run.run_id)
             from clvpipe.stage2 import report

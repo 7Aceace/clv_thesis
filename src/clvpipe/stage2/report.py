@@ -460,7 +460,8 @@ def to_markdown(data: Mapping[str, object]) -> str:
     if data["skipped_models"]:
         lines += [
             "",
-            "Models with incomplete or non-finite parameters and not scored: "
+            "Models not scored, with incomplete or non-finite parameters, non-positive"
+            " parameters, or no valid forecast from a fit that did not converge: "
             + ", ".join(data["skipped_models"])
             + ".",
         ]
