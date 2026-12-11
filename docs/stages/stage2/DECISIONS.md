@@ -281,6 +281,8 @@ SPEC 4.7 and T8 fix what the table holds; S2.5 adds no D decision (SPEC Section 
 
 Known limit, unchanged: `model_fit` has no freeze trigger for split `adversarial`. Only the code stops an adversarial refit before the freeze, because the sealed reader refuses. A trigger would change `stage2.sql` after its sign-off and after the backend lock.
 
+Known limit: A converged adversarial refit is saved before the gap checks run, as every research fit is. When a later check fails, that fit stays under a failed run, so a reader of the adversarial fit joins `run.status = 'succeeded'`. The gap rows and the report commit together, so a failed run leaves no gap row.
+
 Initials mean the member accepts decisions 1 to 9 of S2.5. This sign-off does not approve the S2.5 pull request for merge.
 
 | Member | Initials | Date | Objections |

@@ -363,7 +363,10 @@ def _read_frozen(conn: sqlite3.Connection, cfg: DatasetConfig) -> _Frozen:
 def _read_windows(conn: sqlite3.Connection, cfg: DatasetConfig) -> _Windows:
     """Return the reporting and adversarial windows; refuse a missing or skipped split.
 
-    Basis: 3.2.5; Table 3.7; Stage 2 SPEC 4.7; SD-96; decision 3 of S2.4a.
+    The two holdout months of the adversarial split must be the peak window P stored on the
+    reporting row, so the rows the run stores are the months of P.
+
+    Basis: 3.2.5; Table 3.7; Stage 2 SPEC 4.7; SD-96; D1.8; decision 3 of S2.4a.
     """
     reporting = conn.execute(
         "SELECT calib_start, calib_end, holdout_end, n_customers_calib, peak_window, skipped"
@@ -389,6 +392,13 @@ def _read_windows(conn: sqlite3.Connection, cfg: DatasetConfig) -> _Windows:
     if adversarial[4] == "reporting" and adversarial[1] != reporting[1]:
         raise IntegrityFailure(
             "adversarial_split", "a reused calibration must end on the reporting cutoff"
+        )
+    holdout_pair = f"{adversarial[2][5:7]}-{adversarial[3][5:7]}"
+    if holdout_pair != reporting[4]:
+        raise IntegrityFailure(
+            "adversarial_split",
+            f"the adversarial holdout months {holdout_pair} are not the peak window P"
+            f" {reporting[4]}",
         )
     return _Windows(
         peak_window=reporting[4],
@@ -626,7 +636,7 @@ def _write_report(
             + "\n"
         ).encode("utf-8")
     )
-    markdown_path.write_bytes(_markdown(data).encode("utf-8"))
+    markdown_path.write_bytes(_markdown(_redacted(data)).encode("utf-8"))
     base = paths.dataset_dir(cfg)
     registry.record_artifact(conn, run_id, json_path, "report_json", base)
     registry.record_artifact(conn, run_id, markdown_path, "report_md", base)
@@ -710,18 +720,21 @@ def run_seasonality_gap(
             reporting_actual=reporting_actual,
         )
         _check_counts(table, adversarial_actual, adversarial_calib)
-        _insert_rows(run.conn, run.run_id, table, adversarial_fit, reporting_fit)
-        data = _report_data(
-            cfg,
-            run.run_id,
-            frozen,
-            windows,
-            table,
-            adversarial_fit,
-            reporting_fit,
-            gate_pass.run_id,
-        )
-        report_json, report_markdown = _write_report(run.conn, cfg, data)
+        # The rows and the report commit together: a report that cannot be written leaves
+        # no row behind under a failed run, since the table refuses any later delete (T5).
+        with db.transaction(run.conn):
+            _insert_rows(run.conn, run.run_id, table, adversarial_fit, reporting_fit)
+            data = _report_data(
+                cfg,
+                run.run_id,
+                frozen,
+                windows,
+                table,
+                adversarial_fit,
+                reporting_fit,
+                gate_pass.run_id,
+            )
+            report_json, report_markdown = _write_report(run.conn, cfg, data)
         log.info(
             "%s: seasonality gap recorded for %d months of P",
             cfg.dataset_id,
