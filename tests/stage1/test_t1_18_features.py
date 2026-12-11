@@ -153,6 +153,49 @@ def test_t1_18_independent_library_mismatch_raises_integrity_failure(monkeypatch
         rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
 
 
+def test_t1_18_large_amounts_pass_the_cross_check() -> None:
+    """About 12.6 million PHP over five purchases: rounding alone exceeds an absolute 1e-9."""
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a"] * 5,
+            "occasion_date": pd.date_range("2024-01-01", periods=5, freq="7D"),
+            "value_minor": [110573244, 266510501, 365286955, 285465133, 229561872],
+        }
+    )
+    result = rfm_t(occasions, "2024-12-31", minor_unit_exp=2).set_index("customer_key")
+    assert result.loc["a", "v1_amt"] == pytest.approx(1105732.44, abs=1e-9, rel=0)
+    assert result.loc["a", "m_x_amt"] == pytest.approx(
+        (266510501 + 365286955 + 285465133 + 229561872) / 4 / 100, rel=1e-12
+    )
+
+
+@pytest.mark.parametrize(
+    ("value_minor", "shift"),
+    [
+        ([100, 200], 2e-9),  # a small amount still needs an absolute 1e-9
+        ([500_000_000, 700_000_000], 0.01),  # 7 million: 0.01 is 1.4e-9 relative, still refused
+    ],
+)
+def test_t1_18_real_disagreements_still_fail(monkeypatch, value_minor, shift) -> None:
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a", "a"],
+            "occasion_date": ["2024-01-01", "2024-01-15"],
+            "value_minor": value_minor,
+        }
+    )
+    original = features._library_rfm_t
+
+    def shifted_library(*args, **kwargs):
+        result = original(*args, **kwargs)
+        result["m_x_amt"] = result["m_x_amt"] + shift
+        return result
+
+    monkeypatch.setattr(features, "_library_rfm_t", shifted_library)
+    with pytest.raises(IntegrityFailure, match="differ for m_x_amt"):
+        rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
+
+
 def test_t1_18_rejects_negative_value_minor() -> None:
     occasions = pd.DataFrame(
         {

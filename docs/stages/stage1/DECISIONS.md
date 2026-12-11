@@ -552,3 +552,21 @@ The choice below settles the status question of the first Ato intake (pack C1, 1
 | Ayes | Ayes | 10 Dec 2026 | none |
 | Andre | Andre | 10 Dec 2026 | none |
 | Ecie | Ecie | 10 Dec 2026 | none |
+
+## 20. Decision proposed in the review follow-ups of pull request 50 (11 December 2026)
+
+Ecie's review of pull request 50 found that the RFM-T cross-check of T1.18 refuses correct customers with large amounts. The choice below changes how `features.rfm_t` reads "agree to 1e-9", so it waits for the initials of all three members before the branch `fix/stage1-core-review-followups` merges (CONTRIBUTING rule 1).
+
+### 20.1 New decision
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-121 | T1.18's "agree to 1e-9" is read as absolute up to 1 and relative above 1: the independent and PyMC-Marketing values of a column differ by more than `1e-9 * max(1, abs(library value))`. Counts, weeks and amounts up to 1 keep the absolute 1e-9 | `v1_amt` and `m_x_amt` are amounts in currency units. A float carries a rounding of about 2.2e-16 times its size, so an absolute 1e-9 refuses a correct customer from about 4.5 million currency units. In tests on the current code, five purchases totalling about 12.6 million PHP fail the cross-check, as do 16 of 100 random customers near 10 million PHP; none fails below 1 million. A real disagreement of 1.4e-9 relative at 7 million, or 2e-9 on a small amount, still fails | `stage1/features.py` (`CROSSCHECK_TOLERANCE`); T1.18 tests; the gate pass (`gate.relevant_files` covers `stage1`) | Proposed |
+
+### 20.2 Sign-off for SD-121
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | | | |
+| Andre | | | |
+| Ecie | | | |
