@@ -267,8 +267,8 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   freeze, a short tier, a skipped split, adversarial holdout months that are not P, a
   reporting fit that did not converge, a gate run again after the freeze and a failed Stage 1
   run. A refit that does not converge is recorded and stops the run before any gap row, a
-  report that cannot be written leaves no gap row, and the table refuses a row before the
-  freeze.
+  converged refit followed by a failing check leaves no fit and no gap row, a report that
+  cannot be written leaves no gap row, and the table refuses a row before the freeze.
 - The S2.4a rule tests check that each table reader returns the sealed rows, the reporting
   counts for exactly the reporting calibration customers of the main file, the refusal of the
   adversarial calibration when the split reuses the reporting one (its counts are still

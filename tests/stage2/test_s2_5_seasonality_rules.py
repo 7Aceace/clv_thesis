@@ -469,3 +469,37 @@ def test_s2_5_a_refit_that_does_not_converge_stops_before_any_row(
         ("adversarial", 0)
     ]
     assert not _read(cfg, "SELECT 1 FROM seasonality_gap")
+
+
+def test_s2_5_a_converged_refit_is_not_kept_when_a_later_check_fails(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(6, 7))  # P = (Jun, Jul) inside the holdout: the calibration is refitted
+
+    def converged(model, data, starts):
+        """A converged `fit_research_map` result, without the NetCDF model (D2.12)."""
+        attempt = {"start": dict(starts[0]), "params": dict(PARAMS[model]), "loglik": -50.0}
+        return {
+            "params": dict(PARAMS[model]),
+            "loglik": -50.0,
+            "converged": True,
+            "n_customers": len(data),
+            "starts": [{**attempt, "success": True}] * 5,
+            "inference_data": None,
+            "fallback": None,
+        }
+
+    def counts_disagree(*args: object, **kwargs: object) -> None:
+        raise IntegrityFailure("adversarial_actual", "the monthly occasions do not add up")
+
+    monkeypatch.setattr(research, "fit_research_map", converged)
+    monkeypatch.setattr(seasonality, "_check_counts", counts_disagree)
+
+    with pytest.raises(IntegrityFailure, match="do not add up"):
+        seasonality.run_seasonality_gap(cfg)
+
+    (run,) = _read(cfg, "SELECT run_id, status FROM run WHERE step = 'seasonality'")
+    assert run[1] == "failed"
+    assert not _read(cfg, "SELECT 1 FROM model_fit WHERE run_id = ?", run[0])
+    assert not _read(cfg, "SELECT 1 FROM seasonality_gap")
