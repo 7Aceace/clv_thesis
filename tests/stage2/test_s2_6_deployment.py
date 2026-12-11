@@ -1,0 +1,177 @@
+"""S2.6 forecasts, rate policy and library CLV agreement."""
+
+from contextlib import closing
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+import xarray as xr
+from pymc_extras.prior import Prior
+from test_s2_4b_reporting import GATE_RUN, MODELS, _mock_holdout, _prepare, _stage1
+
+from clvpipe.core import db, paths
+from clvpipe.core.errors import IntegrityFailure
+from clvpipe.stage2 import clv, deploy, fit, gate, holdout, reporting, research
+
+GG = MODELS["gamma_gamma"]
+PARAMS = {
+    **{k: v for k, v in MODELS.items() if k != "gamma_gamma"},
+    "mbg_nbd": {"r": 0.8, "alpha": 6.0, "a": 2.2, "b": 3.1},
+}
+
+
+@pytest.mark.parametrize("rate", [-1, float("inf"), float("nan")])
+def test_invalid_rates(rate):
+    with pytest.raises(ValueError):
+        clv.monthly_rate(monthly_rate=rate)
+
+
+def test_rate_must_be_explicit():
+    with pytest.raises(ValueError):
+        clv.monthly_rate()
+    with pytest.raises(ValueError):
+        clv.monthly_rate(annual_rate=0.1, monthly_rate=0.01)
+    assert clv.monthly_rate(annual_rate=0.12) == pytest.approx((1.12 ** (1 / 12)) - 1)
+
+
+@pytest.mark.parametrize("family", list(PARAMS))
+@pytest.mark.parametrize("rate", [0.0, 0.01])
+def test_clv_matches_actual_pymc_marketing(family, rate):
+    data = pd.DataFrame(
+        {
+            "customer_key": ["a", "b", "c"],
+            "x": [1, 3, 0],
+            "t_x": [3.0, 10.0, 0.0],
+            "t_cal": [20.0, 30.0, 15.0],
+            "m_x_amt": [10.0, 20.0, 0.0],
+        }
+    )
+    params = PARAMS[family]
+    model = fit.build(family, data, {name: Prior("HalfFlat") for name in params})
+    model.idata = xr.DataTree.from_dict(
+        {"posterior": xr.Dataset({n: (("chain", "draw"), [[v]]) for n, v in params.items()})}
+    )
+    values = clv.clv({"model": family, "params": params}, GG, data, 12, rate)
+    assert np.isnan(values[2])
+    assert (values[:2] > 0).all()
+    clv.verify_library(model, data, GG, values, months=12, d=rate)
+    with pytest.raises(ValueError, match="disagrees"):
+        clv.verify_library(model, data, GG, values * 1.01, months=12, d=rate)
+
+
+class _FakeModel:
+    def create_fit_data_group(self):
+        return {}
+
+    def set_idata_attrs(self, data):
+        pass
+
+    def save(self, path):
+        with open(path, "wb") as file:
+            file.write(b"synthetic model")
+
+
+@pytest.mark.parametrize("tier", ["long", "short"])
+def test_deploy_saves_frozen_forecasts_and_features(synthetic_cfg, fake_git, monkeypatch, tier):
+    monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
+    _prepare(synthetic_cfg, tier)
+    if tier == "short":
+        _mock_holdout(monkeypatch)
+        reporting.run_reporting_validation(synthetic_cfg)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        family = deploy._selected(conn, reporting._read_freeze(conn, synthetic_cfg))
+        full = pd.read_sql_query(
+            "SELECT customer_key, x, t_x, t_cal, m_x_amt, v1_amt, recency_conv,"
+            " frequency_conv, monetary_conv FROM customer_calib WHERE split_id = 'reporting'"
+            " ORDER BY customer_key",
+            conn,
+        )
+    monkeypatch.setattr(holdout, "read_customer_full", lambda cfg: full)
+    monkeypatch.setattr(deploy, "_reporting_model", lambda *args: object())
+    monkeypatch.setattr(clv, "verify_library", lambda *args, **kwargs: None)
+
+    def fake_fit(model, data, starts):
+        return {
+            "params": MODELS[model],
+            "loglik": -10.0,
+            "converged": True,
+            "n_customers": len(data),
+            "starts": [],
+            "fallback": None,
+            "inference_data": {},
+            "fitted_model": _FakeModel(),
+        }
+
+    monkeypatch.setattr(research, "fit_research_map", fake_fit)
+    result = deploy.deploy(synthetic_cfg, monthly_rate=0.01)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        assert conn.execute(
+            "SELECT model, split_id, label FROM model_fit WHERE fit_id = ?",
+            (result.transaction_fit_id,),
+        ).fetchone() == (family, "full", "deployment_unvalidated")
+        assert conn.execute(
+            "SELECT horizon, count(*) FROM forecast WHERE fit_id = ? GROUP BY horizon",
+            (result.transaction_fit_id,),
+        ).fetchall() == [("12_months", 10), ("30_days", 10), ("90_days", 10)]
+        assert conn.execute("SELECT count(*) FROM customer_full_features").fetchone()[0] == 10
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM forecast WHERE split_id = 'reporting'"
+                " AND horizon = '12_months' AND clv_amt IS NOT NULL"
+            ).fetchone()[0]
+            == 5
+        )
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM artifact WHERE run_id = ?", (result.run_id,)
+            ).fetchone()[0]
+            == 3
+        )
+    rerun = deploy.deploy(synthetic_cfg, monthly_rate=0.01)
+    assert rerun.transaction_fit_id != result.transaction_fit_id
+    with pytest.raises(IntegrityFailure, match="differs"):
+        deploy.deploy(synthetic_cfg, monthly_rate=0.02)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM model_fit WHERE label = 'deployment_unvalidated'"
+            ).fetchone()[0]
+            == 4
+        )
+    assert len(list((paths.artifacts_dir(synthetic_cfg) / "deployment").iterdir())) == 6
+
+
+def test_deployment_requires_freeze_before_full_read(synthetic_cfg, fake_git, monkeypatch):
+    monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
+    monkeypatch.setattr(holdout, "read_customer_full", lambda cfg: pytest.fail("opened full"))
+    _stage1(synthetic_cfg, "long")
+    with closing(db.open_main(synthetic_cfg)) as conn:
+        db.migrate(conn, [2])
+    with pytest.raises(IntegrityFailure, match="freeze"):
+        deploy.deploy(synthetic_cfg, monthly_rate=0.01)
+
+
+def test_short_tier_requires_recorded_choice(synthetic_cfg, fake_git, monkeypatch):
+    monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
+    _prepare(synthetic_cfg, "short")
+    monkeypatch.setattr(holdout, "read_customer_full", lambda cfg: pytest.fail("opened full"))
+    with pytest.raises(IntegrityFailure, match="chosen"):
+        deploy.deploy(synthetic_cfg, monthly_rate=0.01)
+
+
+@pytest.mark.parametrize("role,tier", [("synthetic", "too_short"), ("benchmark_cut", "none")])
+def test_full_reader_uses_main_for_d1_6_exceptions(
+    synthetic_cfg, fake_git, monkeypatch, role, tier
+):
+    cfg = synthetic_cfg.model_copy(update={"role": role})
+    _stage1(cfg, "short")
+    with closing(db.open_main(cfg)) as conn:
+        conn.execute("UPDATE dataset SET tier = ?", (tier,))
+        conn.execute(
+            "INSERT INTO customer_full SELECT customer_key, x, t_x, t_cal, m_x_amt, v1_amt,"
+            " recency_conv, frequency_conv, monetary_conv, run_id FROM customer_calib"
+            " WHERE split_id = 'reporting'"
+        )
+    monkeypatch.setattr(holdout, "open_reporting", lambda cfg: pytest.fail("opened sealed"))
+    assert len(holdout.read_customer_full(cfg)) == 10
