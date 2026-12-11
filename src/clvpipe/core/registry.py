@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from clvpipe.core import db, hashing, paths
-from clvpipe.core.errors import DirtyTreeError
+from clvpipe.core.errors import DirtyTreeError, IntegrityFailure
 
 if TYPE_CHECKING:
     from clvpipe.core.config import DatasetConfig
@@ -124,6 +124,31 @@ def _mark(conn: sqlite3.Connection, run_id: str, status: str, error_class: str |
         )
 
 
+def _status(conn: sqlite3.Connection, run_id: str) -> str | None:
+    row = conn.execute("SELECT status FROM run WHERE run_id = ?", (run_id,)).fetchone()
+    return None if row is None else str(row[0])
+
+
+def mark_succeeded(conn: sqlite3.Connection, run_id: str) -> None:
+    """Mark a running run `succeeded` inside the transaction that writes its last rows.
+
+    A step whose result is written once and can never be repeated, such as the freeze row or
+    the short tier's choice, calls this in the same transaction, so the row and the run's
+    success commit together. `run_context` then leaves the status as it is. Outside an open
+    transaction the update commits on its own.
+
+    Basis: 3.2.11; Table 3.12 (`run`); SPEC 4.5 and T11 of Stage 2 (rows written once).
+    """
+    with db.transaction(conn):
+        updated = conn.execute(
+            "UPDATE run SET status = 'succeeded', finished_at = ?, error_class = NULL"
+            " WHERE run_id = ? AND status = 'running'",
+            (db.utc_now(), run_id),
+        ).rowcount
+    if updated != 1:
+        raise IntegrityFailure("run", "only a running run can be marked succeeded")
+
+
 @contextmanager
 def run_context(
     cfg: DatasetConfig,
@@ -140,7 +165,9 @@ def run_context(
     A dirty tree refuses unless `allow_dirty` is true, and then `allow_dirty = 1` is stored.
     A transaction the step left open is committed when the step returns; if that COMMIT or
     the final update fails, the run is marked failed instead. A failure records the exception
-    class name only and re-raises, so the row never stays `running` after the step ends.
+    class name only and re-raises, so the row never stays `running` after the step ends. A run
+    the step already marked `succeeded` with its last rows (`mark_succeeded`) keeps that
+    status, even if the step raises afterwards: the rows it describes are committed.
 
     Basis: 3.2.11; Table 3.12 (Tables of the Project Database); stage SPEC 4.1.
     """
@@ -177,13 +204,15 @@ def run_context(
         yield RunHandle(run_id=run_id, cfg=cfg, conn=conn, seed=seed)
         if conn.in_transaction:
             conn.execute("COMMIT")
-        _mark(conn, run_id, "succeeded", None)
+        if _status(conn, run_id) != "succeeded":
+            _mark(conn, run_id, "succeeded", None)
     except BaseException as exc:
         # The original exception is the one to report, even if the row cannot be updated.
         with contextlib.suppress(sqlite3.Error):
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
-            _mark(conn, run_id, "failed", type(exc).__name__)
+            if _status(conn, run_id) != "succeeded":
+                _mark(conn, run_id, "failed", type(exc).__name__)
         raise
     finally:
         conn.close()
