@@ -4,7 +4,7 @@ Raised by: Ecie (review of pull request 50, issues 2, 3 and 5 of "Issues found e
 Driver: Ayes
 Reviewer: Andre (owner of S1.6 and S2.4b), Ecie
 Branch: `fix/stage1-core-review-followups`
-PR: not opened
+PR: #54
 Tag: none
 
 These fixes change files in `core` and `stage1`, which `gate.relevant_files` covers. A merge therefore ends the current gate pass: `stage2 gate` must run again on CDNOW, on the merged commit, before any Stage 2 run. Issue 2 also needs SD-121 initialled (CONTRIBUTING rule 1). Issues 1, 4 and 6 of the same review are on `fix/stage2-review-followups`, which keeps the gate pass.
