@@ -21,7 +21,7 @@ import logging
 import math
 import sqlite3
 from collections.abc import Mapping, Sequence
-from contextlib import closing
+from contextlib import closing, suppress
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -225,6 +225,11 @@ def actual_by_month(
 
 
 def _ratio(actual: int, expected: float, what: str) -> float:
+    """Return actual over expected purchases; refuse an expectation that is not positive.
+
+    Basis: Stage 2 SPEC 4.7 step 3; Table 3.12 (`seasonality_gap.ratio`); T8 (`ratio = actual
+    / expected`, `expected > 0`).
+    """
     if not math.isfinite(expected) or expected <= 0:
         raise IntegrityFailure(
             "seasonality_gap", f"the expected purchases of {what} are not positive"
@@ -249,7 +254,9 @@ def gap_table(
     ratio, and the gap, the ratio minus the reporting ratio. The `all` row: the sum of `y`
     over the reporting holdout against the frozen model's forecast for the same customers,
     with no gap. The monthly expectations must add up to the whole-holdout forecast of
-    `forecast_split` (T2.22).
+    `forecast_split` (T2.22). The monthly differences telescope to E[Y] at the end of the last
+    month, so this check confirms the horizon; `month_windows` and its T2.22 partition test
+    prove how the holdout is split between the months.
 
     Basis: 3.2.5, 3.2.9; Stage 2 SPEC 4.7 steps 2 and 3; Table 3.12; T2.22, T2.23; T8;
     decisions 1, 2 and 9 of S2.5.
@@ -634,11 +641,13 @@ def _markdown(data: Mapping[str, object]) -> str:
 
 
 def _write_report(
-    conn: sqlite3.Connection, cfg: DatasetConfig, data: dict[str, object]
+    conn: sqlite3.Connection, cfg: DatasetConfig, data: dict[str, object], written: list[Path]
 ) -> tuple[Path, Path]:
     """Write and record the aggregate JSON and Markdown report of the run.
 
-    The report holds windows, parameters and monthly totals only, never a customer row.
+    The report holds windows, parameters and monthly totals only, never a customer row. Each
+    path joins `written` before its file is written, so the run can remove both files when a
+    later step fails.
 
     Basis: 3.2.12, 3.3.1; Stage 2 SPEC 4.6, 4.7; T2.21; decision 6 of S2.5.
     """
@@ -647,6 +656,7 @@ def _write_report(
     folder.mkdir(parents=True, exist_ok=True)
     json_path = folder / f"{REPORT_PREFIX}{run_id}.json"
     markdown_path = folder / f"{REPORT_PREFIX}{run_id}.md"
+    written.append(json_path)
     json_path.write_bytes(
         (
             json.dumps(
@@ -655,11 +665,40 @@ def _write_report(
             + "\n"
         ).encode("utf-8")
     )
+    written.append(markdown_path)
     markdown_path.write_bytes(_markdown(_redacted(data)).encode("utf-8"))
     base = paths.dataset_dir(cfg)
     registry.record_artifact(conn, run_id, json_path, "report_json", base)
     registry.record_artifact(conn, run_id, markdown_path, "report_md", base)
     return json_path, markdown_path
+
+
+def _remove_files(run: registry.RunHandle, written: Sequence[Path]) -> None:
+    """Remove the report files and the refit's NetCDF file of a run whose rows rolled back.
+
+    The NetCDF file is found by the run ID that `research._save_fit` puts in its name; no other
+    run writes that name. A file that cannot be removed is left, so the first error stands.
+
+    Basis: 3.2.12; decisions 3 and 6 of S2.5.
+    """
+    refit_files = (paths.artifacts_dir(run.cfg) / "research").glob(f"{run.run_id}_adversarial_*")
+    for path in [*written, *refit_files]:
+        with suppress(OSError):
+            path.unlink(missing_ok=True)
+
+
+def _write_failure(exc: OSError) -> IntegrityFailure:
+    """Name a failed file write without its path, which can hold the account folder.
+
+    The command line prints the whole traceback of an unnamed error on a dataset that is not
+    local, and an `OSError` quotes the path it failed on.
+
+    Basis: 3.3.1; Section 4.5; SD-63; SD-68.
+    """
+    reason = f"{type(exc).__name__}, errno {exc.errno}" if exc.errno else type(exc).__name__
+    return IntegrityFailure(
+        "seasonality_files", f"a file of the seasonality run could not be written ({reason})"
+    )
 
 
 def run_seasonality_gap(
@@ -744,23 +783,30 @@ def run_seasonality_gap(
         _check_counts(table, adversarial_actual, adversarial_calib)
         # A converged refit, the rows and the report commit together: a report that cannot
         # be written leaves no row or fit behind under a failed run, since the table refuses
-        # any later delete (T5).
-        with db.transaction(run.conn):
-            adversarial_fit = (
-                reporting_fit if refit is None else _save_refit(run, refit, gate_pass.run_id)
-            )
-            _insert_rows(run.conn, run.run_id, table, adversarial_fit, reporting_fit)
-            data = _report_data(
-                cfg,
-                run.run_id,
-                frozen,
-                windows,
-                table,
-                adversarial_fit,
-                reporting_fit,
-                gate_pass.run_id,
-            )
-            report_json, report_markdown = _write_report(run.conn, cfg, data)
+        # any later delete (T5), and the files written before the failure are removed.
+        written: list[Path] = []
+        try:
+            with db.transaction(run.conn):
+                adversarial_fit = (
+                    reporting_fit if refit is None else _save_refit(run, refit, gate_pass.run_id)
+                )
+                _insert_rows(run.conn, run.run_id, table, adversarial_fit, reporting_fit)
+                data = _report_data(
+                    cfg,
+                    run.run_id,
+                    frozen,
+                    windows,
+                    table,
+                    adversarial_fit,
+                    reporting_fit,
+                    gate_pass.run_id,
+                )
+                report_json, report_markdown = _write_report(run.conn, cfg, data, written)
+        except BaseException as exc:
+            _remove_files(run, written)
+            if isinstance(exc, OSError):
+                raise _write_failure(exc) from None
+            raise
         log.info(
             "%s: seasonality gap recorded for %d months of P",
             cfg.dataset_id,

@@ -253,6 +253,9 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   December and January across a year, and in January and February of a leap year; that the
   month bounds meet end to end and end at the holdout length (D2.7); that a month counts the
   occasions of its own days only; and that the stored month rows of a run add up the same way.
+  The sum check inside the run confirms the horizon only, because the monthly differences
+  telescope to E[Y] at the end of the last month; the partition test is what proves how the
+  holdout is split between the months.
 - T2.23 builds two seeded exports inside the test (H-28): a Pareto/NBD purchase process with
   the rate doubled in November and December, and the same process without the peak. The
   Stage 1 rule places P on November and December; each month ratio is above 1.3 and above the
@@ -268,7 +271,9 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   reporting fit that did not converge, a gate run again after the freeze and a failed Stage 1
   run. A refit that does not converge is recorded and stops the run before any gap row, a
   converged refit followed by a failing check leaves no fit and no gap row, a report that
-  cannot be written leaves no gap row, and the table refuses a row before the freeze.
+  cannot be written leaves no gap row, a failed second report file leaves neither file and
+  quotes no path, a rolled-back refit leaves no NetCDF file, and the table refuses a row
+  before the freeze.
 - The S2.4a rule tests check that each table reader returns the sealed rows, the reporting
   counts for exactly the reporting calibration customers of the main file, the refusal of the
   adversarial calibration when the split reuses the reporting one (its counts are still
@@ -346,7 +351,9 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - S2.5 reads SPEC 4.7 step 2 with month bounds at the end of the day before a month's first
   day, so the months add up to the holdout (decision 1 of S2.5).
 - S2.5 does not run on the freeze commit, unlike S2.4b: a freeze is written once and cannot
-  be repeated, and S2.5 comes after the backend lock (decision 4 of S2.5).
+  be repeated (decision 4 of S2.5). The second amendment of SC-1 lets S2.5 merge before the
+  backend lock, so whether this step should refuse `--allow-dirty` or record a hash of
+  `seasonality.py` is open for the group (Ecie's review of pull request 50).
 - S2.5 writes its own report pair; `report.py` is unchanged (decision 6 of S2.5).
 - The T2.23 exports are built inside the test, option b of H-28 (decision 7 of S2.5).
 - `stage2 seasonality` is a command of its own; the kit names none (decision 8 of S2.5).

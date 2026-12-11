@@ -3,19 +3,21 @@
 Most tests build a small long-tier dataset with the real split builder from hand-made orders
 (`helpers.frames.build_orders`) and freeze it with `selection.select_and_freeze` on made-up
 research fits, as the S2.3b and S2.4a tests do; the gate pass the fits name stands in for the
-current one. The refit test runs Stage 1 on the seeded Shopee-like export, whose P is
-November and December 2024, so the adversarial calibration is not the reporting one and the
-frozen family is fitted again with PyMC-Marketing. Every value is made up at test time; no
-test reads a real export or sets CLV_CUSTODIAN.
+current one. The refit tests run the planted-peak purchases of T2.23
+(`synthetic.planted_peak`, 600 customers, January 2021 to December 2023) through the same
+split builder; their P is November and December 2023, so the adversarial calibration is not
+the reporting one and the frozen family is fitted again with PyMC-Marketing. Every value is
+made up at test time; no test reads a real export or sets CLV_CUSTODIAN.
 
-Basis: manuscript 3.2.5, 3.2.9; Stage 2 SPEC 4.7; Rule S; T2.22; T5, T6, T8; decisions 1 to 8
-of S2.5 (DECISIONS.md).
+Basis: manuscript 3.2.5, 3.2.9; 3.3.1; Stage 2 SPEC 4.7; Rule S; T2.22; T5, T6, T8; decisions
+1 to 9 of S2.5 (DECISIONS.md).
 """
 
 from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from contextlib import closing
 from types import SimpleNamespace
 
@@ -299,10 +301,36 @@ def test_s2_5_a_report_that_cannot_be_written_leaves_no_row(
         raise OSError("the reports folder cannot be written")
 
     monkeypatch.setattr(seasonality, "_write_report", fail)
-    with pytest.raises(OSError):
+    with pytest.raises(IntegrityFailure, match=r"could not be written \(OSError\)"):
         seasonality.run_seasonality_gap(cfg)
 
     assert _read(cfg, "SELECT status FROM run WHERE step = 'seasonality'") == [("failed",)]
+    assert not _read(cfg, "SELECT 1 FROM seasonality_gap")
+
+
+def test_s2_5_a_failed_second_report_file_leaves_no_file_and_no_path(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    """The JSON file is written, the Markdown file fails; neither stays, no path is quoted."""
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(1, 2))
+    home_path = r"C:\Users\someone\thesis-data\reports\report.md"
+
+    def fail(*args: object, **kwargs: object) -> str:
+        raise PermissionError(13, "Permission denied", home_path)
+
+    monkeypatch.setattr(seasonality, "_markdown", fail)
+    with pytest.raises(IntegrityFailure) as refused:
+        seasonality.run_seasonality_gap(cfg)
+
+    assert "PermissionError, errno 13" in refused.value.message
+    assert "someone" not in str(refused.value) and "Users" not in str(refused.value)
+    assert refused.value.__cause__ is None and refused.value.__suppress_context__
+    assert not list(paths.reports_dir(cfg).glob(f"{seasonality.REPORT_PREFIX}*"))
+    assert _read(cfg, "SELECT status FROM run WHERE step = 'seasonality'") == [("failed",)]
+    assert not _read(
+        cfg, "SELECT 1 FROM artifact JOIN run USING (run_id) WHERE run.step = 'seasonality'"
+    )
     assert not _read(cfg, "SELECT 1 FROM seasonality_gap")
 
 
@@ -352,7 +380,7 @@ def test_s2_5_rows_wait_for_the_freeze_in_the_schema(synthetic_cfg, fake_git) ->
         registry.run_context(
             cfg, stage=2, step="seasonality", increment="S2.5", resolved_config={}, seed=0
         ) as run,
-        pytest.raises(Exception, match="needs the freeze row"),
+        pytest.raises(sqlite3.IntegrityError, match="needs the freeze row"),
     ):
         run.conn.execute(
             "INSERT INTO seasonality_gap (split_id, month, fit_id, actual, expected, ratio, gap,"
@@ -437,6 +465,29 @@ def test_s2_5_refits_the_frozen_family_on_the_sealed_calibration(synthetic_cfg, 
     # T2.23 end to end: the planted peak shows in the stored rows of the run.
     for row in rows[:2]:
         assert row[3] > 1.3 and row[3] > rows[2][3]
+
+
+def test_s2_5_a_rolled_back_refit_leaves_no_netcdf_file(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    """A converged refit is saved, then the report fails: its NetCDF file goes with its row."""
+    cfg = synthetic_cfg
+    _planted_peak_export(cfg)
+    _research(cfg, model="bg_nbd", params=_reporting_mle(cfg, "bg_nbd"))
+    selection.select_and_freeze(cfg)
+
+    def fail(*args: object, **kwargs: object) -> None:
+        raise OSError("the reports folder cannot be written")
+
+    monkeypatch.setattr(seasonality, "_write_report", fail)
+    with pytest.raises(IntegrityFailure, match="could not be written"):
+        seasonality.run_seasonality_gap(cfg, seed=3)
+
+    (run,) = _read(cfg, "SELECT run_id, status FROM run WHERE step = 'seasonality'")
+    assert run[1] == "failed"
+    assert not _read(cfg, "SELECT 1 FROM model_fit WHERE run_id = ?", run[0])
+    assert not _read(cfg, "SELECT 1 FROM artifact WHERE run_id = ?", run[0])
+    assert not list((paths.artifacts_dir(cfg) / "research").glob(f"{run[0]}_*"))
 
 
 def test_s2_5_a_refit_that_does_not_converge_stops_before_any_row(
