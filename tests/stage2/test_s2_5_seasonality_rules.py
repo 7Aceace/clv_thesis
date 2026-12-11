@@ -280,6 +280,32 @@ def test_s2_5_refuses_a_skipped_adversarial_split(synthetic_cfg, fake_git, monke
     _refused(cfg, monkeypatch, "is skipped")
 
 
+def test_s2_5_refuses_holdout_months_that_are_not_p(synthetic_cfg, fake_git, monkeypatch) -> None:
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(1, 2))
+    with closing(db.connect(paths.main_path(cfg), readonly=False)) as conn, conn:
+        conn.execute("UPDATE split SET peak_window = '03-04' WHERE split_id = 'reporting'")
+
+    _refused(cfg, monkeypatch, "are not the peak window P")
+
+
+def test_s2_5_a_report_that_cannot_be_written_leaves_no_row(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(1, 2))
+
+    def fail(*args: object, **kwargs: object) -> None:
+        raise OSError("the reports folder cannot be written")
+
+    monkeypatch.setattr(seasonality, "_write_report", fail)
+    with pytest.raises(OSError):
+        seasonality.run_seasonality_gap(cfg)
+
+    assert _read(cfg, "SELECT status FROM run WHERE step = 'seasonality'") == [("failed",)]
+    assert not _read(cfg, "SELECT 1 FROM seasonality_gap")
+
+
 def test_s2_5_refuses_a_reporting_fit_that_did_not_converge(
     synthetic_cfg, fake_git, monkeypatch
 ) -> None:
