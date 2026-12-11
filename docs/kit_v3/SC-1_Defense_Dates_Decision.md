@@ -6,7 +6,7 @@ Status: **Decided** on 7 December 2026: the table under "Decision" holds the ini
 
 Amendment: on 9 December 2026 Ecie proposed later locks: the backend on Friday 11 December, 22:00, and the frontend on Saturday 12 December, 22:00 (Section "Amendment of 9 December 2026", below). All three members initialled it on 9 December 2026, and it is **Decided**: its dates replace the backend lock, the frontend lock, the signing day of G1 and G2-D, and the N8 times under "Decision".
 
-Second amendment: on 11 December 2026 Ecie proposed, with the defense fixed on Thursday 17 December 2026, the backend lock on Monday 14 December, 22:00, the frontend lock on Tuesday 15 December, 22:00, and the hard stop on Wednesday 16 December (Section "Second amendment of 11 December 2026", below). It is **Proposed** (pull request 49): Ayes initialled on 11 December 2026, and it waits for the initials of Andre and Ecie; until then the dates of the amendment of 9 December hold.
+Second amendment: on 11 December 2026 Ecie proposed, with the defense fixed on Thursday 17 December 2026, the backend lock on Monday 14 December, 22:00, the frontend lock on Tuesday 15 December, 22:00, and the hard stop on Wednesday 16 December (Section "Second amendment of 11 December 2026", below). All three members initialled it on 11 December 2026 (pull request 49), and it is **Decided**: its dates replace those of the amendment of 9 December.
 
 ## Question
 
@@ -122,7 +122,7 @@ The one exception of SC-1 and its rule on the recorded runs are unchanged: the r
 
 Raised by: Ecie   Date: 2026-12-11   Needed by: Friday 11 December 2026, 22:00, the backend lock of the first amendment
 
-Status: **Proposed**. It needs the initials of all three members; Ayes initialled on 11 December 2026, and Andre and Ecie have not yet. Until they are in the table below, the dates of the amendment of 9 December hold, and `backend-lock` is made on Friday 11 December, 22:00.
+Status: **Decided** on 11 December 2026: the table below holds the initials of all three members. The dates under "As amended on 11 December" replace those of the amendment of 9 December; everything else in SC-1 holds.
 
 ### Question
 
@@ -169,5 +169,5 @@ The one exception of SC-1 and its rule on the recorded runs are unchanged: the r
 | Member | Initials | Date | Objections |
 |---|---|---|---|
 | Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 49, comment of 11 December 2026) | 11 Dec 2026 | none |
-| Andre | | | |
-| Ecie | | | |
+| Andre | Andre, filled in by Ecie at Andre's request (group chat, 11 December 2026) | 11 Dec 2026 | none |
+| Ecie | Ecie | 11 Dec 2026 | none |

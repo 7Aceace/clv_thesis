@@ -17,14 +17,14 @@ The recorded runs, G1 and G2-D, signed on `backend-lock`, move from Saturday 12 
 
 SC-1 says that a lock date never moves to fit unfinished work, so, as on 9 December, the change is an amendment that all three members initial. The dates of 7 and 9 December stay in the record as history.
 
-Status: Proposed. Ayes initialled on 11 December 2026 and asked Ecie to enter his initials (pull request 49, comment of 11 December 2026). The amendment waits for the initials of Andre and Ecie. Until all three are in the record, the amendment of 9 December holds, and `backend-lock` is made on Friday 11 December, 22:00. This pull request merges only after the three initials.
+Decided on 11 December 2026: Ecie initialled; Ayes asked Ecie to enter his initials (pull request 49, comment of 11 December 2026); Andre asked Ecie to enter his in the group chat (11 December 2026).
 
 Record: [`docs/kit_v3/SC-1_Defense_Dates_Decision.md`](../kit_v3/SC-1_Defense_Dates_Decision.md), section "Second amendment of 11 December 2026".
 
 ## Files
 
 - `docs/kit_v3/SC-1_Defense_Dates_Decision.md`: a status line and the second amendment, with its own initials table.
-- `docs/stages/stage2/DECISIONS.md`: a row for the second amendment (Proposed).
+- `docs/stages/stage2/DECISIONS.md`: a row for the second amendment (Closed).
 - `docs/stages/stage2/HANDOVER.md`: the backend lock and the day of the recorded runs.
 - `docs/notes/2026-12-07-sc-1.md` and `docs/notes/2026-12-09-sc-1-amendment.md`: a follow-up line pointing here.
 - `docs/notes/2026-12-09-s2.3b.md` and `docs/notes/2026-12-09-s2.4a.md`: the day of the recorded runs, and the moved locks in the answer on SC-1.
@@ -40,7 +40,6 @@ The lines that say what held when S2.3b and S2.4a merged are not changed; they a
 
 ## Follow-ups
 
-- When all three have initialled: the status lines of the record and of the Stage 2 `DECISIONS.md` row read Decided and Closed.
 - Pull requests 33 and 36: the frontend lock, Tuesday 15 December 2026, 22:00, in FX-1 and the demo records.
 - Pull request 35: G1 and the recorded runs on Tuesday 15 December, in `CHECKLIST.md` and the G1 pack note; question 12 asks about Tuesday instead of Saturday.
 - Pull request 37: the lock dates in its note and in the Stage 1 `DECISIONS.md`.
