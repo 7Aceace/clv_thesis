@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from clvpipe.core import paths, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage1.report import _redacted
+from clvpipe.stage2 import metrics
 
 if TYPE_CHECKING:
     from clvpipe.core.config import DatasetConfig
@@ -172,6 +173,12 @@ def build_report(
         " WHERE c.run_id = ? AND c.split_id = 'reporting' ORDER BY c.predictor",
         (run_id,),
     )
+    for row in classification_metrics:
+        row.update(
+            metrics.classification_scores(
+                {name: int(row[name]) for name in ("tp", "fp", "tn", "fn")}
+            )
+        )
     choice = conn.execute(
         "SELECT selected_model, selected_fit_id, metric_id, run_id FROM freeze_choice"
     ).fetchone()
@@ -414,6 +421,10 @@ def to_markdown(data: Mapping[str, object]) -> str:
             row["fp"],
             row["tn"],
             row["fn"],
+            row["accuracy"],
+            row["precision"],
+            row["recall"],
+            row["f1"],
             row["n_scored"],
             row["n_new_excluded"],
             data["selected_and_scored_on_same_twelve_months"],
@@ -431,6 +442,10 @@ def to_markdown(data: Mapping[str, object]) -> str:
                 "FP",
                 "TN",
                 "FN",
+                "Accuracy",
+                "Precision",
+                "Recall",
+                "F1",
                 "Scored",
                 "New excluded",
                 "Same-data flag",

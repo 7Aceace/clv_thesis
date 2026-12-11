@@ -219,6 +219,17 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
     assert "hiatus_fewer_errors" in report_data["baseline_comparison"]
     errors = {row["predictor"]: row for row in report_data["reporting_origin_metrics"]}
     counts = {row["predictor"]: row for row in report_data["classification_metrics"]}
+    for row in counts.values():
+        tp, fp, tn, fn = (row[name] for name in ("tp", "fp", "tn", "fn"))
+        assert row["accuracy"] == pytest.approx((tp + tn) / (tp + fp + tn + fn))
+        assert row["precision"] == pytest.approx(tp / (tp + fp) if tp + fp else 0.0)
+        assert row["recall"] == pytest.approx(tp / (tp + fn) if tp + fn else 0.0)
+        assert row["f1"] == pytest.approx(
+            2 * row["precision"] * row["recall"] / (row["precision"] + row["recall"])
+            if row["precision"] + row["recall"]
+            else 0.0
+        )
+    assert all(f"| {metric} |" in markdown for metric in ("Accuracy", "Precision", "Recall", "F1"))
     headline = report_data["headline_model"]
     assert report_data["baseline_comparison"]["persistence_lower_mae"] == (
         errors["persistence"]["mae"] < errors[headline]["mae"]

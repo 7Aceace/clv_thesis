@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.stats import spearmanr
@@ -73,22 +75,33 @@ def confusion(actual: ArrayLike, predicted: ArrayLike) -> dict[str, int]:
     }
 
 
+def classification_scores(counts: Mapping[str, int]) -> dict[str, float]:
+    """Return accuracy, precision, recall and F1 from confusion counts."""
+    tp, fp, tn, fn = (counts[name] for name in ("tp", "fp", "tn", "fn"))
+    total = tp + fp + tn + fn
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {
+        "accuracy": (tp + tn) / total if total else 0.0,
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+    }
+
+
 def classification_metrics(actual: ArrayLike, predicted: ArrayLike) -> dict[str, float | int]:
     """Return confusion counts, accuracy, balanced accuracy, precision, recall and F1.
 
     Basis: Stage 2 SPEC 4.4; D2.6; T2.15.
     """
     counts = confusion(actual, predicted)
-    tp, fp, tn, fn = (counts[name] for name in ("tp", "fp", "tn", "fn"))
-    recall = tp / (tp + fn) if tp + fn else 0.0
-    specificity = tn / (tn + fp) if tn + fp else 0.0
-    precision = tp / (tp + fp) if tp + fp else 0.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    scores = classification_scores(counts)
+    recall = scores["recall"]
+    negatives = counts["tn"] + counts["fp"]
+    specificity = counts["tn"] / negatives if negatives else 0.0
     return {
         **counts,
-        "accuracy": (tp + tn) / (tp + fp + tn + fn),
         "balanced_accuracy": (recall + specificity) / 2,
-        "precision": precision,
-        "recall": recall,
-        "f1": f1,
+        **scores,
     }
