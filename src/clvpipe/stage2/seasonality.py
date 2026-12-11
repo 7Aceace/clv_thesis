@@ -317,6 +317,13 @@ class _Fit:
 
 
 @dataclass(frozen=True)
+class _Refit:
+    model: str
+    params: dict[str, float]
+    result: Mapping[str, object]
+
+
+@dataclass(frozen=True)
 class _Windows:
     peak_window: str | None
     reporting: tuple[str, str, str]
@@ -469,29 +476,41 @@ def _refit(
     model: str,
     calibration: pd.DataFrame,
     gate_run_id: str,
-) -> _Fit:
-    """Fit the frozen family on the adversarial calibration and record it as a research fit.
+) -> _Refit:
+    """Fit the frozen family on the adversarial calibration; record it at once only if it fails.
 
     Five MAP starts under flat priors, the first the default and four seeded by the run seed;
-    the best converged start is kept (D2.12). The fit, its parameters, every start and its
-    NetCDF file are recorded as for S2.2, on split `adversarial`. A fit that does not converge
-    is recorded and stops the run before any gap row.
+    the best converged start is kept (D2.12). A fit that does not converge is recorded on split
+    `adversarial` as for S2.2 and stops the run before any gap row. A converged fit is held in
+    memory and recorded by `_save_refit` with the gap rows, so a check that fails after it
+    leaves no converged fit under a failed run.
 
     Basis: 3.2.4, 3.2.5; Stage 2 SPEC 4.3 step 5, 4.7 step 1; D2.2, D2.12; decision 3 of S2.5.
     """
     data = calibration.loc[:, ["x", "t_x", "t_cal", "m_x_amt"]].reset_index(drop=True)
     starts = research._starts_for(model, np.random.default_rng(run.seed))
     result = research.fit_research_map(model, data, starts)
-    fit_id = research._save_fit(
-        run.conn, run.cfg, run.run_id, gate_run_id, "adversarial", model, result
-    )
     params = {name: float(value) for name, value in result["params"].items()}
     if not result["converged"] or not _usable(model, params):
+        research._save_fit(run.conn, run.cfg, run.run_id, gate_run_id, "adversarial", model, result)
         raise IntegrityFailure(
             "adversarial_fit",
             f"the {model} fit on the adversarial calibration did not converge (D2.12)",
         )
-    return _Fit(fit_id, model, params)
+    return _Refit(model, params, result)
+
+
+def _save_refit(run: registry.RunHandle, refit: _Refit, gate_run_id: str) -> _Fit:
+    """Record a converged refit, its parameters, every start and its NetCDF file.
+
+    Called inside the transaction of the gap rows, so the fit and the rows commit together.
+
+    Basis: Stage 2 SPEC 4.3, 4.7 step 1; D2.12; Table 3.12; decision 3 of S2.5.
+    """
+    fit_id = research._save_fit(
+        run.conn, run.cfg, run.run_id, gate_run_id, "adversarial", refit.model, refit.result
+    )
+    return _Fit(fit_id, refit.model, refit.params)
 
 
 def _check_counts(
@@ -657,7 +676,8 @@ def run_seasonality_gap(
     built both splits, and an adversarial split that is not skipped. Inside the run: the
     sealed rows through `stage2.holdout`; the reporting fit reused when the adversarial
     calibration is the reporting one, otherwise a refit of the frozen family; the gap table;
-    its checks against the sealed counts and T2.22; the rows; and the report.
+    its checks against the sealed counts and T2.22; then, in one transaction, a converged
+    refit, the rows and the report.
 
     Basis: 3.2.5, 3.2.9; Stage 2 SPEC 4.7; Rule S; T2.22, T2.23; T5, T6, T8; decisions 1 to 8
     of S2.5.
@@ -695,16 +715,18 @@ def run_seasonality_gap(
         reporting_actual = holdout.read_holdout_actual(cfg, "reporting")
         adversarial_actual = holdout.read_holdout_actual(cfg, "adversarial")
         occasions = holdout.read_reporting_occasions(cfg)
+        refit: _Refit | None = None
         if windows.calib_ref == "reporting":
             adversarial_calib = reporting_calib
-            adversarial_fit = reporting_fit
+            adversarial_params = reporting_fit.params
         else:
             adversarial_calib = holdout.read_adversarial_calib(cfg)
             if adversarial_calib.empty:
                 raise IntegrityFailure(
                     "adversarial_calibration", "the adversarial calibration is empty"
                 )
-            adversarial_fit = _refit(run, frozen.model, adversarial_calib, gate_pass.run_id)
+            refit = _refit(run, frozen.model, adversarial_calib, gate_pass.run_id)
+            adversarial_params = refit.params
 
         calib_start, calib_end, holdout_start, holdout_end = windows.adversarial
         table = gap_table(
@@ -712,7 +734,7 @@ def run_seasonality_gap(
             adversarial=ForecastSplit(
                 "adversarial", calib_start, calib_end, holdout_end, adversarial_calib
             ),
-            adversarial_params=adversarial_fit.params,
+            adversarial_params=adversarial_params,
             holdout_start=holdout_start,
             occasions=occasions,
             reporting=ForecastSplit("reporting", *windows.reporting, reporting_calib),
@@ -720,9 +742,13 @@ def run_seasonality_gap(
             reporting_actual=reporting_actual,
         )
         _check_counts(table, adversarial_actual, adversarial_calib)
-        # The rows and the report commit together: a report that cannot be written leaves
-        # no row behind under a failed run, since the table refuses any later delete (T5).
+        # A converged refit, the rows and the report commit together: a report that cannot
+        # be written leaves no row or fit behind under a failed run, since the table refuses
+        # any later delete (T5).
         with db.transaction(run.conn):
+            adversarial_fit = (
+                reporting_fit if refit is None else _save_refit(run, refit, gate_pass.run_id)
+            )
             _insert_rows(run.conn, run.run_id, table, adversarial_fit, reporting_fit)
             data = _report_data(
                 cfg,
