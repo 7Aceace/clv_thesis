@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 import sqlite3
 from collections.abc import Mapping, Sequence
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -551,7 +552,7 @@ def run_research_fits(
     if cfg.role in ("gate", "benchmark_cut"):
         raise GateRefused("research fits exclude CDNOW and benchmark-cut datasets")
     gate_pass: GatePass = gate.require_gate(config_dir=config_dir)
-    with db.open_main(cfg, readonly=True) as source:
+    with closing(db.open_main(cfg, readonly=True)) as source:
         split_ids = _split_ids(source)
         if not gate.stage1_run_succeeded(source, split_ids):
             raise IntegrityFailure(
