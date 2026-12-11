@@ -26,6 +26,16 @@ _OUTPUT_COLUMNS = (
 )
 _LIBRARY_COLUMNS = ("customer_key", "x", "t_x", "t_cal", "m_x_amt")
 _INDEPENDENT_COLUMNS = ("x", "t_x", "t_cal", "m_x_amt")
+CROSSCHECK_TOLERANCE = 1e-9
+"""T1.18: the two RFM-T implementations agree to 1e-9: absolute up to 1, relative above it.
+
+An amount in currency units carries a float rounding of about 2.2e-16 times its size, so an
+absolute 1e-9 refuses a correct customer from about 4.5 million currency units of spend. The
+relative reading keeps 1e-9 for every value up to 1, such as a share or a small amount, and
+for counts and weeks, which stay far below the point where it matters.
+
+Basis: T1.18; Stage 1 SPEC 4.9; SD-121 (proposed, waiting for initials).
+"""
 
 DayLike = str | date | datetime | pd.Timestamp
 
@@ -139,10 +149,12 @@ def rfm_t(
     library_values["v1_amt"] = library_v1_amt
     for column, library_value in library_values.items():
         difference = (result[column] - library_value).abs()
-        if difference.gt(1e-9).any():
+        tolerance = CROSSCHECK_TOLERANCE * library_value.abs().clip(lower=1.0)
+        if difference.gt(tolerance).any():
             raise IntegrityFailure(
                 "rfm_t_library_crosscheck",
-                f"independent and PyMC-Marketing values differ for {column} by more than 1e-9",
+                f"independent and PyMC-Marketing values differ for {column} by more than 1e-9"
+                " (relative above 1)",
             )
     result = result.reset_index()
     columns = _OUTPUT_COLUMNS if holdout_end is not None else _OUTPUT_COLUMNS[:-1]
