@@ -7,6 +7,23 @@ deviations and handover status. `DECISIONS.md` records choices used by the code.
 
 Paths are relative to `src/clvpipe/`.
 
+S2.6 is a Python API. `deploy.deploy(cfg, annual_rate=...)` or
+`deploy.deploy(cfg, monthly_rate=...)` requires exactly one explicit, finite, nonnegative
+rate; zero is allowed only when explicitly supplied. While D2.8 is open, deployment is
+limited to synthetic datasets. The caller's rate is not a group decision or citation. The
+deployment settings artifact records the input and converted monthly rate. Both the
+reporting and full-window Gamma-Gamma fits must converge with q > 1, and the independent
+12-month CLV must agree with PyMC-Marketing. Customers without positive repeat mean spend
+have null monetary forecasts and CLV. Full-window results are **unvalidated deployment
+forecasts**. A conflicting existing reporting-calibration CLV is refused before the full
+window is read or refitted.
+
+The D1.6 `too_short` and benchmark-cut exceptions keep `customer_full` in main;
+`holdout.read_customer_full` reads those from main without opening sealed. The proposal is
+that these cases need no `customer_full_features` copy because their source is already in
+main and R2 forbids a pre-freeze copy. Andre's and Ecie's sign-off is still required.
+Deployment still requires a freeze.
+
 | File | Job | Basis | Key functions | Tests | Increment | Status |
 |---|---|---|---|---|---|---|
 | `stage2/likelihoods.py` | Our own log-likelihoods, P(alive), E[Y(t)] and E[M], in NumPy and SciPy; MLE fitting | Equations 4 to 8; Fader, Hardie and Lee (2005), Marketing Science and note 008; Batislam, Denizel and Filiztekin (2007); Gamma-Gamma: Fader, Hardie and Lee (2005), Journal of Marketing Research, Eqs. 3 and 4, and Fader and Hardie (2013), note 025, Eqs. 1a and 5; D2.12 | `ll_bgnbd`, `ll_pareto_nbd`, `ll_mbgnbd`, `ll_gamma_gamma`, `p_alive_*`, `expected_y_*`, `expected_m`, `fit_mle` | T2.01 to T2.03, T2.12 | S2.1 | merged in `s2.1` for the likelihoods and `fit_mle` (S2.1a); `fit_mle` minimizes mean negative log-likelihood (D2.12); the MBG/NBD expected-purchase formula has an independent integration check, but its published correction awaits source review |
@@ -24,8 +41,8 @@ Paths are relative to `src/clvpipe/`.
 | `stage2/reporting.py` | Writes reporting-origin forecast rows, scores transaction models and both baselines after the freeze, and records the short-tier choice | 3.2.5, 3.2.6; SPEC 4.6; D2.11; H-23 | `run_reporting_validation(cfg)` | T2.19, T2.20; `test_s2_4b_reporting.py` | S2.4b | built; opens reporting counts only through `stage2.holdout` |
 | `stage2/report.py` | Writes aggregate-only JSON and Markdown Stage 2 reports and registers both artifacts | 3.2.6; SPEC 4.6; D2.11 | `build_report(conn, cfg, ...)`, `write_report(conn, cfg, ...)` | T2.21; `test_s2_4b_reporting.py` | S2.4b | built; one report pair per run, with no customer-level rows |
 | `stage2/seasonality.py` | Adversarial expectations per month and the seasonality gap | 3.2.5, 3.2.9 | `seasonality_gap(dataset)` | T2.22, T2.23 | S2.5 | planned |
-| `stage2/deploy.py` | Full-window refit of the frozen family, horizons of 30 days, 90 days and 12 months | 3.2.6 | `deploy(dataset)` | T2.24, T2.26 | S2.6 | planned |
-| `stage2/clv.py` | Equation 9 CLV, independent of the library | 3.1.5, Equation 9, D2.8 | `clv(fit, gg_fit, data, months, d)` | T2.25 | S2.6 | planned |
+| `stage2/deploy.py` | Full-window refit of the frozen family, horizons of 30 days, 90 days and 12 months | 3.2.6 | `deploy(cfg, *, annual_rate=... or monthly_rate=...)` | T2.24, T2.26 | S2.6 | implemented; non-synthetic runs wait for D2.8 |
+| `stage2/clv.py` | Equation 9 CLV, independent of the library | 3.1.5, Equation 9, D2.8 | `clv(fit, gg_fit, data, months, d)` | T2.25 | S2.6 | implemented |
 | `scripts/btydplus_check.R` | The second check of the gate: maximum-likelihood fits in R, saved in `config/constants/btydplus_cdnow.txt` | 3.2.1.3, 3.2.4; G1 to G3 | none | T2.28 | S2.1c | run on 3 December 2026. The Online Retail II run stays in S2.7 |
 
 ## 3. How to run

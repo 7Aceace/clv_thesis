@@ -428,6 +428,8 @@ def _save_fit(
     split_id: str,
     model: str,
     result: Mapping[str, object],
+    *,
+    label: str = "research",
 ) -> int:
     """Save a reloadable model and record its fit, parameters and optimizer attempts.
 
@@ -443,7 +445,9 @@ def _save_fit(
         inference_data["fit_data"] = fit_data
         fitted_model.set_idata_attrs(inference_data)
         fitted_model.idata = inference_data
-        artifact_dir = paths.artifacts_dir(cfg) / "research"
+        artifact_dir = paths.artifacts_dir(cfg) / (
+            "deployment" if label == "deployment_unvalidated" else "research"
+        )
         artifact_dir.mkdir(parents=True, exist_ok=True)
         artifact_path = artifact_dir / f"{run_id}_{split_id}_{model}.nc"
         fitted_model.save(str(artifact_path))
@@ -457,10 +461,11 @@ def _save_fit(
         cursor = conn.execute(
             "INSERT INTO model_fit (split_id, model, method, label, converged, loglik,"
             " n_customers, starts, artifact_id, gate_run_id, run_id)"
-            " VALUES (?, ?, 'map', 'research', ?, ?, ?, ?, ?, ?, ?)",
+            " VALUES (?, ?, 'map', ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 split_id,
                 model,
+                label,
                 int(bool(result["converged"])),
                 result["loglik"],
                 result["n_customers"],

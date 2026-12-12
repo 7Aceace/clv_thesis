@@ -147,11 +147,19 @@ def read_adversarial_calib(dataset: str | DatasetConfig) -> pd.DataFrame:
 
 
 def read_customer_full(dataset: str | DatasetConfig) -> pd.DataFrame:
-    """Return the full-window summary of every customer from the sealed file.
+    """Return full-window summaries from their D1.6 location.
 
-    The columns of `customer_full` but `run_id`, ordered by customer.
+    Too-short and benchmark-cut datasets have no sealed full window: their rows remain
+    in main. All other datasets use the post-freeze sealed reader.
 
     Basis: 3.2.5; 3.2.6; Stage 2 SPEC 2, 4.8; H-25; decision 1 of S2.4a.
     """
-    with open_reporting(dataset) as conn:
+    cfg = _config(dataset)
+    with closing(db.open_main(cfg, readonly=True)) as conn:
+        row = conn.execute("SELECT dataset_id, tier, role FROM dataset").fetchone()
+        if row is None or row[0] != cfg.dataset_id or row[2] != cfg.role:
+            raise IntegrityFailure("dataset", "the main file does not match the configured dataset")
+        if row[1] == "too_short" or row[2] == "benchmark_cut":
+            return pd.read_sql_query(FULL_SQL, conn)
+    with open_reporting(cfg) as conn:
         return pd.read_sql_query(FULL_SQL, conn)
