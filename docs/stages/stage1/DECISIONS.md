@@ -561,12 +561,14 @@ The second text of `DirtyTreeError` (SD-31) told every reader to "pass --allow-d
 
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
-| SD-122 | The dirty-tree text becomes `The working tree has uncommitted changes. Commit them. --allow-dirty (recorded in the run row) works only for a step that takes it; freeze, report and seasonality do not.` The exit code stays 2 and the "not a Git checkout" text is unchanged. The `--allow-dirty` help text in `core/cli.py` says the same in short. No call site, signature or check changes | One text serves every step, so no step needs a keyword or a second class. A step that takes the flag still reads the right instruction, and a step that does not no longer sends the user to it. SD-31 fixed the second text; this changes its wording only | `core/errors.py`, `core/cli.py`, `CORE_INTERFACE.md` (errors table), `tests/stage1/test_t1_03_run_ledger.py` | Proposed; waits for the three initials |
+| SD-122 | The dirty-tree text becomes `The working tree has uncommitted changes. Commit them. --allow-dirty (recorded in the run row) works only for a step that takes it; freeze, report and seasonality do not.` The exit code stays 2 and the "not a Git checkout" text is unchanged. The `--allow-dirty` help text in `core/cli.py` says the same in short. No call site, signature or check changes | One text serves every step, so no step needs a keyword or a second class. A step that takes the flag still reads the right instruction, and a step that does not no longer sends the user to it. SD-31 fixed the second text; this changes its wording only | `core/errors.py`, `core/cli.py`, `CORE_INTERFACE.md` (errors table), `tests/stage1/test_t1_03_run_ledger.py` | Closed 12 December 2026: Ayes, Andre and Ecie initialled (Section 21.2) |
 
 ### 21.2 Sign-off for SD-122
 
+Andre and Ecie agreed in the group call and group chat of 12 December 2026, and Ayes enters their rows (Section 1).
+
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ayes | | | |
-| Andre | | | |
-| Ecie | | | |
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group call and chat) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group call and chat) | 12 Dec 2026 | none |
