@@ -553,15 +553,15 @@ The choice below settles the status question of the first Ato intake (pack C1, 1
 | Andre | Andre | 10 Dec 2026 | none |
 | Ecie | Ecie | 10 Dec 2026 | none |
 
-## 21. Custodian runs on three laptops, and repeated runs (12 December 2026)
+## 22. Custodian runs on three laptops, and repeated runs (12 December 2026)
 
-Ayes proposes the decision below on 12 December 2026 (decision B of the group plan), on branch `docs/c1-custodian-runs`. It amends SD-119, which is in Section 18 (pull request 37); Section 20 and SD-121 are in pull request 54. Until the three members initial Section 21.4, SD-119 holds as written: Andre and Ecie run seller data only through the viewer's "Seller upload" page.
+Ayes proposes the decision below on 12 December 2026 (decision B of the group plan), on branch `docs/c1-custodian-runs`. It amends SD-119, which is in Section 18 (pull request 37); Section 20 and SD-121 are in pull request 54, Section 21 and SD-122 in pull request 58, and SD-123 is kept for the declared range of `joenel`. The three members agree in the group chat and group call of 12 December 2026 (Section 22.4). The hand-over still waits for the items of Section 22.3.
 
-### 21.1 New decision
+### 22.1 New decision
 
 | ID | Choice | Affects | Status |
 |---|---|---|---|
-| SD-122 | All three members may run Stage 1 and Stage 2 on the seller data, each on their own custodian laptop, as often as they need. Each dataset keeps one cited source: one recorded run on one laptop. Parts 1 to 8 give the terms | SD-119 (Section 21.2); SD-118, unchanged; SD-8, unchanged; Real Data Protocol (22) Sections 1, 2, 4 and 6; manuscript Section 3.2.12, "one researcher's laptop"; packs C1 and C2 | Proposed |
+| SD-124 | All three members may run Stage 1 and Stage 2 on the seller data, each on their own custodian laptop, as often as they need. Each dataset keeps one cited source: one recorded run on one laptop. Parts 1 to 8 give the terms | SD-119 (Section 22.2); SD-118, unchanged; SD-8, unchanged; Real Data Protocol (22) Sections 1, 2, 4 and 6; manuscript Section 3.2.12, "one researcher's laptop"; packs C1 and C2 | Closed |
 
 | Part | Choice | Why |
 |---|---|---|
@@ -569,14 +569,14 @@ Ayes proposes the decision below on 12 December 2026 (decision B of the group pl
 | 2. Check runs | Andre and Ecie run `ato` and `joenel` as check runs, Stage 1 and Stage 2, in `~/clv-local-run` with their own keys in `~/clv-local-run-secrets`. A check run is never cited. Its counts must equal those of Ayes's recorded run. The members compare them in person; no figure goes into the repository, a chat or an issue. If a count differs, the figure is not quoted until the cause is known, and the cause is looked for on synthetic data | A second and third machine show that the pipeline gives the same counts from the same export. The keys differ, so customer hashes differ between laptops and are never compared |
 | 3. Hand-over | The raw exports go from Ayes to Andre and Ecie on an encrypted USB drive, in person, with another member present (SD-119), and only after Ayes's recorded Stage 1 run of `ato` succeeds. `joenel` follows the same rule, and runs on no laptop before its declared range is recorded (SD-58). The laptop record (Section 18.2) holds the date. The keys are never copied | The export is known to be complete and readable before it is copied. A copied key would let two laptops produce the same hashes |
 | 4. Laptop conditions | The conditions of SD-119 hold. On Windows, every run is made in Ubuntu under WSL 2, with the repository, the data and the keys on its Linux file system, and BitLocker or device encryption is on for drive C | Key files need owner-only rights (SD-29), and the Linux file system of WSL 2 is a file on drive C, so it is encrypted only if that drive is |
-| 5. Adviser | Ayes tells the adviser of the three-laptop runs before the hand-over. If the adviser objects, no hand-over takes place and SD-119 holds | SD-122 widens a departure from manuscript Section 3.2.12 |
+| 5. Adviser | Ayes tells the adviser of the three-laptop runs before the hand-over. If the adviser objects, no hand-over takes place and SD-119 holds | SD-124 widens a departure from manuscript Section 3.2.12 |
 | 6. Repeated runs | Practice, dry and check runs may be repeated at any time, without asking, also after a freeze. Before a repeat, the files of the last run (main file, sealed file, reports and saved models) are moved together into a dated folder under `set_aside/` in the dataset folder, so the next run starts from fresh files and writes its own report. Nothing is deleted before the defense. No freeze row, trigger or check is edited or switched off | SD-8 refuses a rerun after a freeze in the same main file, which protects a recorded result. Moving the whole run keeps its freeze row with it and leaves that rule in force |
 | 7. Recorded runs stay | A recorded run is marked as kept once it succeeds and is not moved. Repeating one needs a group decision (N5). The recorded run of a dataset is the run made for that purpose on the lock tag; it is never picked from several runs by its results | Choosing among runs after seeing the reporting holdout would turn the holdout into a selection set |
 | 8. What a repeat may not change | No rule, threshold, window, model choice or configuration changes because of what a repeated run shows. Each member logs every run of seller data: date, dataset, commit, run ID, exit code and purpose, without figures | Repeated runs on local data show the reporting holdout more than once. The log lets a reviewer see that nothing was tuned on it |
 
-### 21.2 What SD-122 changes in SD-119
+### 22.2 What SD-124 changes in SD-119
 
-| SD-119 text | Reads, once SD-122 closes |
+| SD-119 text | Now reads |
 |---|---|
 | "a clean checkout of `defense-50`" | Recorded and check runs use the backend lock tag; the viewer upload uses `defense-50` |
 | "Each member uploads it in the viewer's "Seller upload" page into their own demo data folder" | This stays (SD-118, `~/clv-demo-data`). Each member may also make the check runs of part 2 in `~/clv-local-run` |
@@ -584,7 +584,7 @@ Ayes proposes the decision below on 12 December 2026 (decision B of the group pl
 | "The raw export is kept until the defense ... after the defense each member deletes the raw export, their demo folder and its key" | This stays, and the deletion also covers `~/clv-local-run`, `~/clv-local-run-secrets` and every `set_aside/` folder of a seller. It is supervised and dated as SD-119 says |
 | "the Saturday check" | The check of the laptop on the day of the hand-over |
 
-### 21.3 Open before the hand-over
+### 22.3 Open before the hand-over
 
 | Item | Owner | Needed by |
 |---|---|---|
@@ -593,12 +593,12 @@ Ayes proposes the decision below on 12 December 2026 (decision B of the group pl
 | The laptop record of Andre and of Ecie is complete: encryption on, WSL 2, the blocked-variables file and the guard drill on synthetic data | Andre, Ecie | Before the hand-over |
 | The declared range of `joenel` (SD-58) is recorded in its own pull request | Ayes | Before any run of `joenel` |
 
-### 21.4 Sign-off for SD-122
+### 22.4 Sign-off for SD-124
 
-Initials mean the member accepts parts 1 to 8 and Section 21.2. Each member fills in their own row on the pull request, or replies "agree to SD-122" with their initials and Ayes enters them (Section 1).
+Initials mean the member accepts parts 1 to 8 and Section 22.2. Andre and Ecie give their agreement in the group chat and group call, and Ayes enters their rows (Section 1).
 
 | Member | Initials | Date | Objections (parts) |
 |---|---|---|---|
-| Ayes |  |  |  |
-| Andre |  |  |  |
-| Ecie |  |  |  |
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |

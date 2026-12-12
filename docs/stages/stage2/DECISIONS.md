@@ -36,7 +36,7 @@ the pull request review or the checklist evidence required on `main`.
 
 ## S2.5 and S2.6 at the defense (12 December 2026)
 
-Ayes proposes this on 12 December 2026 (decision E of the group plan), on branch `docs/c1-custodian-runs`. Status: Proposed until the three members initial below. Until then S2.5 stays a Should, S2.6 stays a Could for the defense, and both can be cut.
+Ayes proposes this on 12 December 2026 (decision E of the group plan), on branch `docs/c1-custodian-runs`. Status: Closed 12 December 2026; the three members agree in the group chat and group call. Before this, S2.5 was a Should and S2.6 a Could for the defense.
 
 | Question | Decision | Why |
 |---|---|---|
@@ -47,13 +47,13 @@ Ayes proposes this on 12 December 2026 (decision E of the group plan), on branch
 
 What stays the same: the checklist items of S2.5 and S2.6, the items of G2-D and G2 (SPEC Section 8), the label "unvalidated deployment forecast" on every deployment figure, and D2.8, which closes before a deployment CLV of a real dataset is quoted.
 
-Initials mean the member accepts these four answers. They do not approve pull request 50 or 52 for merge.
+Initials mean the member accepts these four answers. Andre and Ecie give their agreement in the group chat and group call, and Ayes enters their rows. They do not approve pull request 50 or 52 for merge.
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes |  |  |  |
-| Andre |  |  |  |
-| Ecie |  |  |  |
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
 
 ## D2.12 sign-off
 
