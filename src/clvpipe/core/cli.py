@@ -68,8 +68,8 @@ def _parser(registry: Mapping[tuple[str, str], CommandSpec]) -> argparse.Argumen
             step_parser.add_argument(
                 "--allow-dirty",
                 action="store_true",
-                help="run on a dirty tree and record it in the run row (not for freeze, report"
-                " or seasonality)",
+                help="record a dirty tree in the run row; taken only by stage1 run and by"
+                " stage2 fit, validate and deploy (S2.6)",
             )
             step_parser.add_argument("--config-dir", type=Path, default=None, metavar="PATH")
             step_parser.set_defaults(command=spec)
