@@ -57,7 +57,7 @@ Initials mean the member accepts these four answers. Andre and Ecie give their a
 
 ## The check before each recorded freeze, H-29 (12 December 2026)
 
-Ayes proposes this on 12 December 2026 (decision G of the group plan), on branch `docs/c1-custodian-runs`. Status: Proposed until the three members initial below. The rule itself already stands in `HANDOVER.md` ("Ecie and Ayes confirm that no Stage 1 change is pending for that dataset"); this decision fixes when and how it is confirmed.
+Ayes proposes this on 12 December 2026 (decision G of the group plan), on branch `docs/c1-custodian-runs`. Status: Closed 12 December 2026; the three members agree in the group chat. The rule itself already stands in `HANDOVER.md` ("Ecie and Ayes confirm that no Stage 1 change is pending for that dataset"); this decision fixes when and how it is confirmed.
 
 | Question | Decision | Why |
 |---|---|---|
@@ -66,13 +66,13 @@ Ayes proposes this on 12 December 2026 (decision G of the group plan), on branch
 | How is it recorded? | One line from each in the group chat, with the dataset, the tag and "H-29 confirmed", and no figures. The member who runs the freeze writes the date and time in the run log | A written line can be checked later, and it holds no seller data |
 | Which freezes does it cover? | The recorded freeze of every dataset except `synthetic`. Practice, dry and check runs need no confirmation (SD-124, part 6) | Those runs can be moved aside and repeated, and no figure of theirs is cited |
 
-Initials mean the member accepts these four answers.
+Initials mean the member accepts these four answers. Andre and Ecie give their agreement in the group chat, and Ayes enters their rows.
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes |  |  |  |
-| Andre |  |  |  |
-| Ecie |  |  |  |
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group chat) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group chat) | 12 Dec 2026 | none |
 
 ## D2.12 sign-off
 

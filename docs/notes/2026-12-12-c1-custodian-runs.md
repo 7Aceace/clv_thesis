@@ -14,7 +14,7 @@ This pull request records three decisions of the group plan. It changes document
 - Decision E makes S2.5 and S2.6 Musts for the defense.
 - Decision G fixes how the H-29 check is made: before each recorded freeze, Ayes and Ecie confirm in the group chat that no Stage 1 change is pending for the dataset.
 
-Status: B and E are Closed. The three members agree to both in the group chat and group call of 12 December 2026, and Ayes enters the rows of Andre and Ecie. G is Proposed and waits for three sets of initials.
+Status: Closed. The three members agree to B and E in the group chat and group call, and to G in the group chat, all on 12 December 2026. Ayes enters the rows of Andre and Ecie.
 
 ## Files
 
