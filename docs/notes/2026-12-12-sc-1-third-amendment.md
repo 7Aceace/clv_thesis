@@ -3,7 +3,7 @@
 Raised by: Ecie
 Reviewer: Ayes, Andre
 Branch: `docs/sc-1-third-amendment`
-PR: #<number>
+PR: #57
 Tag: none; `backend-lock` and `defense-50` are not made yet
 
 ## What changed
