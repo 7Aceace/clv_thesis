@@ -485,7 +485,7 @@ def to_markdown(data: Mapping[str, object]) -> str:
         f"Persistence has {'lower' if comparison['persistence_lower_mae'] else 'no lower'} MAE"
         f" than the headline model. Same-data flag: {same_data}.",
         f"Hiatus has {comparison['hiatus_vs_headline_balanced_accuracy']} balanced accuracy"
-        f" to the headline model ({comparison['hiatus_balanced_accuracy']:.4f} vs"
+        f" than the headline model ({comparison['hiatus_balanced_accuracy']:.4f} vs"
         f" {comparison['headline_balanced_accuracy']:.4f}); classification errors"
         " (FP + FN) "
         f"{comparison['hiatus_classification_errors']} vs"

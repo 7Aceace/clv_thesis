@@ -292,7 +292,7 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
     comparison = report_data["baseline_comparison"]
     assert (
         f"Hiatus has {comparison['hiatus_vs_headline_balanced_accuracy']} balanced accuracy"
-        in markdown
+        f" than the headline model" in markdown
     )
     assert (
         f"classification errors (FP + FN) {comparison['hiatus_classification_errors']} vs"
