@@ -615,15 +615,14 @@ def _run_rows(cfg) -> list[tuple]:
 def test_s1_1_a_run_marked_succeeded_with_its_rows_keeps_that_status(
     synthetic_cfg, fake_git, monkeypatch
 ):
-    """A failing final update cannot undo a success committed with the step's last rows."""
-
-    def locked(*args, **kwargs):
-        raise sqlite3.OperationalError("database is locked")
+    """`run_context` makes no final update after a success committed with the last rows."""
+    later_marks = []
 
     with _run(synthetic_cfg) as run:
-        monkeypatch.setattr(registry, "_mark", locked)
+        monkeypatch.setattr(registry, "_mark", lambda *args: later_marks.append(args[2:]))
         with db.transaction(run.conn):
             registry.mark_succeeded(run.conn, run.run_id)
+    assert later_marks == []
     assert _run_rows(synthetic_cfg) == [("succeeded", None)]
 
 

@@ -34,7 +34,7 @@ absolute 1e-9 refuses a correct customer from about 4.5 million currency units o
 relative reading keeps 1e-9 for every value up to 1, such as a share or a small amount, and
 for counts and weeks, which stay far below the point where it matters.
 
-Basis: T1.18; Stage 1 SPEC 4.9; SD-121 (proposed, waiting for initials).
+Basis: T1.18; Stage 1 SPEC 4.9; SD-121.
 """
 
 DayLike = str | date | datetime | pd.Timestamp

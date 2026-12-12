@@ -137,6 +137,9 @@ def mark_succeeded(conn: sqlite3.Connection, run_id: str) -> None:
     success commit together. `run_context` then leaves the status as it is. Outside an open
     transaction the update commits on its own.
 
+    Call only as the last write of the step. `run_context` keeps `succeeded` even if the step
+    fails afterwards, so a call in the middle of a step would hide a later failure.
+
     Basis: 3.2.11; Table 3.12 (`run`); SPEC 4.5 and T11 of Stage 2 (rows written once).
     """
     with db.transaction(conn):
