@@ -291,9 +291,10 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
     ]
     comparison = report_data["baseline_comparison"]
     assert (
-        f"Hiatus has {comparison['hiatus_vs_headline_balanced_accuracy']} balanced accuracy"
-        f" than the headline model" in markdown
-    )
+        "Hiatus has the same balanced accuracy as the headline model (0.5000 vs 0.5000);"
+        " classification errors (FP + FN) 4 vs 5."
+        f" Same-data flag: {'yes' if tier == 'short' else 'no'}."
+    ) in markdown
     assert (
         f"classification errors (FP + FN) {comparison['hiatus_classification_errors']} vs"
         f" {comparison['headline_classification_errors']}" in markdown
@@ -353,6 +354,63 @@ def test_balanced_accuracy_comparison(headline: float, hiatus: float, expected: 
 def test_balanced_accuracy_comparison_requires_named_arguments() -> None:
     with pytest.raises(TypeError):
         _balanced_accuracy_comparison(0.8, 0.7)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected_score", "expected_sentence"),
+    [
+        (
+            "higher",
+            1.0,
+            "Hiatus has higher balanced accuracy than the headline model (1.0000 vs 0.5000);"
+            " classification errors (FP + FN) 0 vs 4. Same-data flag: no.",
+        ),
+        (
+            "equal",
+            0.5,
+            "Hiatus has the same balanced accuracy as the headline model (0.5000 vs 0.5000);"
+            " classification errors (FP + FN) 4 vs 4. Same-data flag: no.",
+        ),
+        (
+            "lower",
+            0.0,
+            "Hiatus has lower balanced accuracy than the headline model (0.0000 vs 0.5000);"
+            " classification errors (FP + FN) 10 vs 4. Same-data flag: no.",
+        ),
+    ],
+)
+def test_t2_21_baseline_comparison_uses_each_predictors_scores(
+    synthetic_cfg, fake_git, monkeypatch, outcome, expected_score, expected_sentence
+) -> None:
+    _prepare(synthetic_cfg, "long")
+    _mock_holdout(monkeypatch)
+    save_metrics = reporting.save_classification_metrics
+
+    def save_with_controlled_predictions(
+        conn, run_id, split_id, predictor, fit_id, actual, predicted, n_new, **kwargs
+    ):
+        if predictor == "bg_nbd":
+            predicted = actual == actual
+        elif predictor == "hiatus":
+            if outcome == "higher":
+                predicted = actual.copy()
+            elif outcome == "lower":
+                predicted = ~actual
+            else:
+                predicted = actual == actual
+        save_metrics(conn, run_id, split_id, predictor, fit_id, actual, predicted, n_new, **kwargs)
+
+    monkeypatch.setattr(reporting, "save_classification_metrics", save_with_controlled_predictions)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    data = json.loads(result.report_json.read_text(encoding="utf-8"))
+    rows = {row["predictor"]: row for row in data["classification_metrics"]}
+    comparison = data["baseline_comparison"]
+    assert rows["bg_nbd"]["balanced_accuracy"] == pytest.approx(0.5)
+    assert rows["hiatus"]["balanced_accuracy"] == pytest.approx(expected_score)
+    assert comparison["headline_balanced_accuracy"] == rows["bg_nbd"]["balanced_accuracy"]
+    assert comparison["hiatus_balanced_accuracy"] == rows["hiatus"]["balanced_accuracy"]
+    assert comparison["hiatus_vs_headline_balanced_accuracy"] == outcome
+    assert expected_sentence in result.report_markdown.read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("tier", ["short", "long"])

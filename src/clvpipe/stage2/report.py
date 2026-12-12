@@ -478,14 +478,19 @@ def to_markdown(data: Mapping[str, object]) -> str:
     )
     comparison = data["baseline_comparison"]
     same_data = "yes" if data["selected_and_scored_on_same_twelve_months"] else "no"
+    comparison_phrase = {
+        "higher": "higher balanced accuracy than",
+        "equal": "the same balanced accuracy as",
+        "lower": "lower balanced accuracy than",
+    }[comparison["hiatus_vs_headline_balanced_accuracy"]]
     lines += [
         "",
         "## Baseline comparison",
         "",
         f"Persistence has {'lower' if comparison['persistence_lower_mae'] else 'no lower'} MAE"
         f" than the headline model. Same-data flag: {same_data}.",
-        f"Hiatus has {comparison['hiatus_vs_headline_balanced_accuracy']} balanced accuracy"
-        f" than the headline model ({comparison['hiatus_balanced_accuracy']:.4f} vs"
+        f"Hiatus has {comparison_phrase}"
+        f" the headline model ({comparison['hiatus_balanced_accuracy']:.4f} vs"
         f" {comparison['headline_balanced_accuracy']:.4f}); classification errors"
         " (FP + FN) "
         f"{comparison['hiatus_classification_errors']} vs"
