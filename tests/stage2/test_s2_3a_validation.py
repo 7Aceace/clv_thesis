@@ -8,7 +8,7 @@ import pytest
 
 from clvpipe.core import db, hashing, registry
 from clvpipe.core.errors import IntegrityFailure
-from clvpipe.stage2 import gate, validation
+from clvpipe.stage2 import forecast, gate, validation
 
 KEYS = ("a" * 64, "b" * 64, "c" * 64)
 GATE_RUN = "d" * 32
@@ -303,7 +303,7 @@ def test_nonconverged_fit_with_an_invalid_forecast_is_skipped(ready, monkeypatch
 
     def fail_mbg(fit, split, **kwargs):
         if fit["model"] == "mbg_nbd":
-            raise ValueError("model returned invalid forecast values")
+            raise forecast.InvalidForecast("model returned invalid forecast values")
         return original(fit, split, **kwargs)
 
     monkeypatch.setattr(validation, "forecast_split", fail_mbg)
@@ -317,6 +317,23 @@ def test_nonconverged_fit_with_an_invalid_forecast_is_skipped(ready, monkeypatch
             "SELECT count(DISTINCT fit_id) FROM forecast WHERE run_id = ?", (run_id,)
         ).fetchone() == (2,)
     assert "mbg_nbd" in caplog.text
+
+
+@pytest.mark.parametrize("ready", [{"nonconverged_model": "mbg_nbd"}], indirect=True)
+def test_nonconverged_fit_does_not_hide_an_error_of_the_split(ready, monkeypatch):
+    """An error that does not come from the fit stops the run with its own message."""
+    original = validation.forecast_split
+
+    def fail_split(fit, split, **kwargs):
+        if fit["model"] == "mbg_nbd":
+            raise ValueError("customer_calib must contain at least one customer")
+        return original(fit, split, **kwargs)
+
+    monkeypatch.setattr(validation, "forecast_split", fail_split)
+    with pytest.raises(ValueError, match="at least one customer"):
+        validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        assert conn.execute("SELECT count(*) FROM validation_metric").fetchone() == (0,)
 
 
 def test_missing_selection_origin_is_refused_without_writes(ready):

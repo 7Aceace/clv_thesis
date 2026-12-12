@@ -259,7 +259,9 @@ def _score_reporting(
         if set(fit.params) != set(PARAMETERS[fit.model]) or not usable_parameters(fit.params):
             if fit.converged:
                 raise IntegrityFailure(
-                    "research_fits", f"the converged {fit.model} fit has incomplete parameters"
+                    "research_fits",
+                    f"the converged {fit.model} fit has incomplete parameters or parameters"
+                    " that are not finite and positive",
                 )
             skipped.append(fit.model)
             log.warning(

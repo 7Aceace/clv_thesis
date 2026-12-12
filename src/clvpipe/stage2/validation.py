@@ -14,7 +14,7 @@ import pandas as pd
 from clvpipe.core import db, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import baselines, gate, metrics
-from clvpipe.stage2.forecast import ForecastSplit, forecast_split
+from clvpipe.stage2.forecast import ForecastSplit, InvalidForecast, forecast_split
 
 if TYPE_CHECKING:
     from clvpipe.core.config import DatasetConfig
@@ -218,17 +218,19 @@ def transaction_forecast(
     split: ForecastSplit,
     gamma_fit: dict[str, float] | None,
 ) -> pd.DataFrame | None:
-    """Return a fit's forecast, or None when a fit that did not converge cannot forecast.
+    """Return a fit's forecast, or None when a fit that did not converge forecasts invalid values.
 
     A fit that did not converge is scored as evidence but never selected (D2.12, H-22), so an
     invalid forecast from it is skipped with a warning instead of stopping the run. The same
-    failure from a converged fit still stops the run.
+    failure from a converged fit still stops the run. Any other `ValueError`, such as one about
+    the split's customer data or the Gamma-Gamma spend, does not depend on the fit and stops the
+    run with its own message.
 
     Basis: Stage 2 SPEC 4.4; D2.12; H-22.
     """
     try:
         return forecast_split({"model": model, "params": params}, split, gamma_fit=gamma_fit)
-    except ValueError:
+    except InvalidForecast:
         if converged:
             raise
         return None

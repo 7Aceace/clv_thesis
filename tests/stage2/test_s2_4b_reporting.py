@@ -314,8 +314,8 @@ def test_t2_19_incomplete_nonconverged_fit_skipped(synthetic_cfg, fake_git, monk
     data = json.loads(result.report_json.read_text(encoding="utf-8"))
     assert data["skipped_models"] == ["bg_nbd"]
     assert "bg_nbd" not in {row["predictor"] for row in data["reporting_origin_metrics"]}
-    assert "incomplete or non-finite parameters" in result.report_markdown.read_text(
-        encoding="utf-8"
+    assert "its parameters were incomplete, not finite or not positive" in (
+        result.report_markdown.read_text(encoding="utf-8")
     )
 
 

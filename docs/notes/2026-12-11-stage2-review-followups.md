@@ -21,6 +21,12 @@ Fix: `validation.usable_parameters` and `validation.transaction_forecast`, used 
 
 The report's sentence on skipped models now names all three reasons.
 
+Changes after the review of pull request 53 (Ecie, 12 December 2026):
+- Only an invalid forecast from a fit that did not converge is skipped. `forecast.InvalidForecast`, a `ValueError`, is raised for it, and `transaction_forecast` catches only that. An error about the split's customer data or the Gamma-Gamma spend does not depend on the fit and stops the run with its own message (`test_nonconverged_fit_does_not_hide_an_error_of_the_split`).
+- The reporting origin names a converged fit with a negative parameter as "incomplete parameters or parameters that are not finite and positive", as the selection origin does.
+- The sentence on skipped models in the report reads "Models not scored (the fit did not converge, and its parameters were incomplete, not finite or not positive, or its forecast was invalid)". `test_t2_19_incomplete_nonconverged_fit_skipped` checks the new wording.
+- The two paragraphs of `HANDOVER.md` that broke at odd places are reflowed.
+
 ## Issue 4: S2.4b and S2.5 treat a headline fit that did not converge differently
 
 Checked against the code: the difference is real, and both steps keep their own rule. The long-tier check in `reporting.py` requires that the frozen model is scored at the reporting origin, not that its reporting fit converged. `seasonality._reporting_fit` (S2.5) refuses a fit that did not converge.
