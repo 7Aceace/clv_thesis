@@ -55,6 +55,25 @@ Initials mean the member accepts these four answers. Andre and Ecie give their a
 | Andre | Andre, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
 | Ecie | Ecie, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
 
+## The check before each recorded freeze, H-29 (12 December 2026)
+
+Ayes proposes this on 12 December 2026 (decision G of the group plan), on branch `docs/c1-custodian-runs`. Status: Proposed until the three members initial below. The rule itself already stands in `HANDOVER.md` ("Ecie and Ayes confirm that no Stage 1 change is pending for that dataset"); this decision fixes when and how it is confirmed.
+
+| Question | Decision | Why |
+|---|---|---|
+| What is confirmed? | No Stage 1 change that affects the dataset is pending: no open pull request, agreed fix or unanswered question that would change its Stage 1 tables | After a freeze, Stage 1 refuses to rerun the dataset in that folder (SD-8), so a later change needs a group decision (N5) and a new recorded run |
+| Who confirms, and when? | Ayes and Ecie, who own the Stage 1 code, before each recorded `stage2 freeze`, on whichever laptop it runs | The freeze is the last step at which a Stage 1 change costs only a rerun |
+| How is it recorded? | One line from each in the group chat, with the dataset, the tag and "H-29 confirmed", and no figures. The member who runs the freeze writes the date and time in the run log | A written line can be checked later, and it holds no seller data |
+| Which freezes does it cover? | The recorded freeze of every dataset except `synthetic`. Practice, dry and check runs need no confirmation (SD-124, part 6) | Those runs can be moved aside and repeated, and no figure of theirs is cited |
+
+Initials mean the member accepts these four answers.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes |  |  |  |
+| Andre |  |  |  |
+| Ecie |  |  |  |
+
 ## D2.12 sign-off
 
 Initials mean the member accepts the S2.1b deviation from the SPEC default in D2.12 (caller-supplied fixed starts for S2.1b, seeded perturbation in S2.2). Changing a SPEC default is a group decision (WORKFLOW Section 5).
