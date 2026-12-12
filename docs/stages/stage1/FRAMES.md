@@ -36,7 +36,7 @@ Rules of the frame:
 
 1. The columns come in the order above, and every one is always present. A recommended field that the column map lacks, or that some file lacks, is an all-null column, and its dependent is listed in `report.features_disabled` (build specification Section 4.3).
 2. No frame has a `username` column or any column outside this table. The column names contain none of the personal-data words that T1.14 checks.
-3. Text columns hold Python `None` for a missing value, so `customer_key is None` is the R1 test. `Int64` columns hold `pd.NA`. In a row whose `order_id` or `customer_key` is `None`, the other required fields may be empty too (`None` or `pd.NA`), because R1 removes that row before any other rule reads it (SD-52). In every other row the required fields are filled; an empty `quantity` or `line_net_value` that reaches R4 is refused (SD-76).
+3. Text columns hold Python `None` for a missing value, so `customer_key is None` is the R1 test. `Int64` columns hold `pd.NA`. In a row whose `order_id` or `customer_key` is `None`, the other required fields may be empty too (`None` or `pd.NA`), because R1 removes that row before any other rule reads it (SD-52). In every other row the required fields are filled; an empty `quantity` or `line_net_value` that reaches R4 is refused (SD-76). `order_status` holds `completed` or `removed` in every row: an empty status cell is the raw status `""`, which a status map may list under `removed` only, so R2 removes the row; a map that does not list it leaves the cell refused (SD-86). A username equal to a marker of the column map's `empty` option, such as `#N/A` in the `pakistan` map, is `None`, so R1 removes the row (SD-104).
 4. `frame.attrs["money_levels"]` maps each money column that the column map resolves to `line` or `order`. S1.5 takes an `order` value once per order, not once per line.
 5. Exact duplicates of a canonical line stay in the frame, including those from two exports whose date ranges overlap. R3 removes them, and `_src_file` lets R3 count duplicates inside one file apart from duplicates across files: R3 keeps one ledger row, and a counts-only log line gives the split (SD-77).
 6. `line_no` is assigned after R4, as the 1-based rank within `order_id` ordered by (`_src_file`, `_src_sheet`, `_src_row`); S1.4 moved it from after R3 (SD-69). The three helper columns are never written to a table.
@@ -54,7 +54,7 @@ Rules of the frame:
 | `warnings` | one line per missing recommended field |
 | `money_cells_rounded` | money values that rounding to the minor unit changed (SD-11) |
 | `case_fold_collisions` | how many keys would merge if usernames were also case-folded (D1.3) |
-| `status_counts` | raw status label to row count; rows without a status, which R1 removes, are not counted |
+| `status_counts` | raw status label to row count, the empty status under `""` when the status map lists it (SD-86); otherwise a row without a status, which R1 removes, is not counted |
 
 ## 3. The loader protocol (S1.3 to S1.8)
 
