@@ -13,7 +13,7 @@ These fixes change files in `core` and `stage1`, which `gate.relevant_files` cov
 
 Checked against the code: valid. Ecie marked this one as not checked. `features.rfm_t` compared the independent and PyMC-Marketing values with an absolute 1e-9, also for `v1_amt` and `m_x_amt`, which are amounts in currency units. A float carries a rounding of about 2.2e-16 times its size, so a correct customer can fail from about 4.5 million currency units. Tests on `main`: a customer with five purchases totalling about 12.6 million PHP fails, and so do 16 of 100 random customers near 10 million PHP; none fails below 1 million.
 
-Fix (SD-121, Proposed): for the amounts `m_x_amt` and `v1_amt` the tolerance is `1e-9 * max(1, abs(library value))`, absolute up to 1 and relative above it. `x`, `t_x` and `t_cal` keep the absolute 1e-9. T1.18 says "agree to 1e-9" without saying how, so this is a reading of T1.18 that the group must accept before the merge.
+Fix (SD-121, closed 12 December 2026): for the amounts `m_x_amt` and `v1_amt` the tolerance is `1e-9 * max(1, abs(library value))`, absolute up to 1 and relative above it. `x`, `t_x` and `t_cal` keep the absolute 1e-9. T1.18 says "agree to 1e-9" without saying how, so this is a reading of T1.18 that the group must accept before the merge.
 
 ## Issue 3: a written-once row can outlive its run's failure
 
@@ -64,7 +64,7 @@ Andre finds no blocker in the `core` changes and asks for a narrower SD-121 (pul
 
 One corner stays refused: a first purchase near zero with repeats in the millions (`DECISIONS.md` Section 20.2, known limit).
 
-The initials of Ayes and Ecie came before this change. Ayes approves the narrower text. Ecie agrees with Andre's scope in the re-review of `121b0fb`, proposes the wording that SD-121 now has, and confirms that the initials cover it. Andre initials it before the merge.
+The initials of Ayes and Ecie came before this change. Ayes approves the narrower text. Ecie agrees with Andre's scope in the re-review of `121b0fb`, proposes the wording that SD-121 now has, and confirms that the initials cover it. Andre agreed to the narrower text in the group call and group chat of 12 December 2026, and Ayes entered his row, so SD-121 is closed.
 
 The same re-review asks for a test near 300 weeks, for an error message that names the reading of the column (`absolute` or `relative above 1`), and for a comment in `stage2/reporting.py` that covers both tiers. All three are done. Another branch, `claude/ecstatic-einstein-3iyuy5`, also uses SD-121; this pull request keeps the number, and that branch takes the next free one before it merges.
 
