@@ -13,7 +13,7 @@ These fixes change files in `core` and `stage1`, which `gate.relevant_files` cov
 
 Checked against the code: valid. Ecie marked this one as not checked. `features.rfm_t` compared the independent and PyMC-Marketing values with an absolute 1e-9, also for `v1_amt` and `m_x_amt`, which are amounts in currency units. A float carries a rounding of about 2.2e-16 times its size, so a correct customer can fail from about 4.5 million currency units. Tests on `main`: a customer with five purchases totalling about 12.6 million PHP fails, and so do 16 of 100 random customers near 10 million PHP; none fails below 1 million.
 
-Fix (SD-121, Proposed): the tolerance is `1e-9 * max(1, abs(library value))`, absolute up to 1 and relative above it. T1.18 says "agree to 1e-9" without saying how, so this is a reading of T1.18 that the group must accept before the merge.
+Fix (SD-121, Proposed): for the amounts `m_x_amt` and `v1_amt` the tolerance is `1e-9 * max(1, abs(library value))`, absolute up to 1 and relative above it. `x`, `t_x` and `t_cal` keep the absolute 1e-9. T1.18 says "agree to 1e-9" without saying how, so this is a reading of T1.18 that the group must accept before the merge.
 
 ## Issue 3: a written-once row can outlive its run's failure
 
@@ -34,6 +34,7 @@ Checked against the code: valid. The runner loads the status map from `config_di
 |---|---|
 | `test_t1_18_large_amounts_pass_the_cross_check` | Issue 2: the 12.6 million PHP customer passes |
 | `test_t1_18_real_disagreements_still_fail` (2 cases) | Issue 2: 2e-9 on a small amount and 1.4e-9 relative on 7 million still fail |
+| `test_t1_18_counts_and_weeks_keep_the_absolute_tolerance` (3 cases) | Issue 2: 1.5e-9 on `x`, `t_x` or `t_cal` above 1 still fails |
 | `test_s1_1_a_run_marked_succeeded_with_its_rows_keeps_that_status` | Issue 3: `run_context` makes no final update after the committed success |
 | `test_s1_1_a_step_that_raises_after_its_committed_success_stays_succeeded` | Issue 3 |
 | `test_s1_1_an_uncommitted_success_rolls_back_with_its_rows` | Issue 3: a success inside a transaction that rolls back is not kept |
@@ -57,6 +58,12 @@ Ecie approves the three fixes at `66d2585` with three conditions. Each was check
 `CROSSCHECK_TOLERANCE` now cites SD-121 without its status, because `DECISIONS.md` holds the status. The docstring then needs no change after the initials, which would end a gate pass once more.
 
 Ecie accepts SD-121 and asks for the initials in `DECISIONS.md` Section 20.2 once the three conditions are fixed (pull request 54, 12 December 2026). They are entered with these changes, and Ayes initials it on the same day. Andre still initials it before the merge. The SD-121 row now says that the cross-check fails when the values differ by more than the tolerance; the words "fails when" were missing, and the rule is the same.
+
+Andre finds no blocker in the `core` changes and asks for a narrower SD-121 (pull request 54, 12 December 2026). Valid: the formula ran over every compared column, so a `t_cal` of 100 weeks accepted a gap of 1e-7, while the decision said that counts and weeks keep the absolute 1e-9. The relative reading now covers `m_x_amt` and `v1_amt` only. The three cases of `test_t1_18_counts_and_weeks_keep_the_absolute_tolerance` fail on the earlier formula and pass now.
+
+One corner stays refused: a first purchase near zero with repeats in the millions (`DECISIONS.md` Section 20.2, known limit).
+
+The initials of Ayes and Ecie came before this change. Ayes approves the narrower text; Ecie is asked to confirm it, and Andre initials it, before the merge.
 
 ## Questions for the group
 
