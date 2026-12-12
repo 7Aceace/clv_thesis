@@ -196,6 +196,29 @@ def test_t1_18_real_disagreements_still_fail(monkeypatch, value_minor, shift) ->
         rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
 
 
+@pytest.mark.parametrize("column", ["x", "t_x", "t_cal"])
+def test_t1_18_counts_and_weeks_keep_the_absolute_tolerance(monkeypatch, column) -> None:
+    """1.5e-9 is refused on a count of 2 and on weeks above 4: no relative reading there."""
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a"] * 3,
+            "occasion_date": ["2024-01-01", "2024-01-15", "2024-01-29"],
+            "value_minor": [100, 200, 300],
+        }
+    )
+    original = features._library_rfm_t
+
+    def shifted_library(*args, **kwargs):
+        result = original(*args, **kwargs)
+        assert result.loc[0, column] >= 2
+        result[column] = result[column] + 1.5e-9
+        return result
+
+    monkeypatch.setattr(features, "_library_rfm_t", shifted_library)
+    with pytest.raises(IntegrityFailure, match=f"differ for {column} by"):
+        rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
+
+
 def test_t1_18_rejects_negative_value_minor() -> None:
     occasions = pd.DataFrame(
         {
