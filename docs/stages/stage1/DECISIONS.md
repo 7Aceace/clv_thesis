@@ -1,6 +1,6 @@
-# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5, S1.8a, S1.8b, S1.7, S1.9a and S1.9b
+# Stage 1 decisions recorded in S1.1, S1.3, S1.8c, S1.4, S1.5, S1.8a, S1.8b, S1.7, S1.9a, S1.9b and C1
 
-This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, Section 12 is S1.8a, Section 13 closes C-01 for S2.1, Section 14 is S1.8b, Section 15 is S1.7, Section 16 is S1.9a, and Section 17 is S1.9b. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
+This file records decisions that Stage 1 increments depend on or create; Sections 2 to 7 are S1.1, Section 8 is S1.3, Section 9 records the CDNOW loader decisions of S1.8c, Section 10 is S1.4, Section 11 is S1.5, Section 12 is S1.8a, Section 13 closes C-01 for S2.1, Section 14 is S1.8b, Section 15 is S1.7, Section 16 is S1.9a, Section 17 is S1.9b, Section 18 is C1, the local data shown at the 50 percent defense, and Section 19 is C1, the Shopee status labels of the first `ato` intake. Code cites these IDs in `Basis:` lines, and reviews check the code against them. The questions come from three places: the Stage 1 SPEC Decisions table (D1.n), the Stage 1 build specification proposals (SD-n) and its register of kit inconsistencies (K-n). Those sources are PDF and Word files, so the answers live here, as text that Git tracks and the pull request shows.
 
 ## 1. How a decision closes
 
@@ -89,7 +89,7 @@ These stay open and are listed here so that no one builds on an unrecorded answe
 |---|---|---|
 | D1.12 | Ecie and Andre, in their increments | Their increments |
 | Short-tier selection versus the sealed boundary | Group (N5) | Before Tue 1 Dec |
-| SD-9 versus C-35: when the raw export of the local dataset is deleted | Group | Before C1, Mon 30 Nov |
+| SD-9 versus C-35: when the raw export of the local dataset is deleted. Answered for the defense by SD-119 (Section 18.8): the export is kept until the defense, then deleted by each member; G1 passes on a gate exception for Stage 1 SPEC Section 9, item 7 (pull request 35) | Group | Before C1, Mon 30 Nov; answered 9 December 2026 |
 | K-5 (location of `require_gate`) and K-6 (form of the code hash) | Ayes and Andre | S2.1c plan review |
 | Rebuilding a main file after `SchemaDriftError`, or one left half-built by a killed process: `run_context` opens it with `create=True` and refuses it, so a rerun cannot start until the file is removed. The Stage 1 runner needs to own that rebuild (SD-8) | Ayes | S1.9b |
 
@@ -235,9 +235,9 @@ Section 6 left these three to "their increments"; S1.5 is that increment for all
 
 | ID | Question | Choice | Why | Affects | Status |
 |---|---|---|---|---|---|
-| D1.4 | Where does coverage come from? | The recommended default: the range the seller declared in Seller Centre for a local export, the first and last observed order date for a public dataset, the published range for CDNOW. A declared range runs from the earliest `declared_start` to the latest `declared_end` of the dataset's files; intake has already refused a gap (SD-16). An observed range reads every parsed order date, before cleaning (SD-78) | The seller's chosen range is the truth for a local export; an observed range is all a public file offers | `months.coverage`; complete months; the tier | Accepted |
-| D1.5 | What is a purchase occasion? | The recommended default: the lines of one `order_id` collapse into one order, then the orders of one customer on one local calendar day collapse into one occasion | Section 3.2.5 counts customer-days; Table 3.1 groups by `order_id` (C-03) | `occasions.build_order_header`, `occasions.build_occasions` | Accepted |
-| D1.14 | Which time zone does a source use? | The recommended default: Asia/Manila for the Shopee sellers, Europe/London for Online Retail II, Asia/Karachi for Pakistan. Complete months and customer-days are counted in that local time | Complete months and paydays are local facts | `months.complete_months`; the order date of each order | Accepted |
+| D1.4 | Where does coverage come from? | The recommended default: the range the seller declared in Seller Centre for a local export, the first and last observed order date for a public dataset, the published range for CDNOW. A declared range runs from the earliest `declared_start` to the latest `declared_end` of the dataset's files; intake has already refused a gap (SD-16). An observed range reads every parsed order date, before cleaning (SD-78) | The seller's chosen range is the truth for a local export; an observed range is all a public file offers | `months.coverage`; complete months; the tier | Closed |
+| D1.5 | What is a purchase occasion? | The recommended default: the lines of one `order_id` collapse into one order, then the orders of one customer on one local calendar day collapse into one occasion | Section 3.2.5 counts customer-days; Table 3.1 groups by `order_id` (C-03) | `occasions.build_order_header`, `occasions.build_occasions` | Closed |
+| D1.14 | Which time zone does a source use? | The recommended default: Asia/Manila for the Shopee sellers, Europe/London for Online Retail II, Asia/Karachi for Pakistan. Complete months and customer-days are counted in that local time | Complete months and paydays are local facts | `months.complete_months`; the order date of each order | Closed |
 
 ### 11.2 Build specification proposals answered in S1.5
 
@@ -282,7 +282,7 @@ H-11 (the frames S1.5 hands to S1.6 and S1.7) is answered in `FRAMES.md` Section
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 1 Dec 2026 | none |
-| Ayes | Ayes, for SD-4 and SD-71 to SD-73 | 2 Dec 2026 | none |
+| Ayes | Ayes, for SD-4 and SD-71 to SD-73; Ayes, for D1.4, D1.5 and D1.14 | 2 Dec 2026; D1.4, D1.5 and D1.14 on 10 Dec 2026 | none |
 | Andre | Andre | 2 Dec 2026 | none |
 
 ## 12. Decisions recorded in S1.8a (1 December 2026)
@@ -323,7 +323,7 @@ Ecie recorded each choice below on 1 December 2026, as driver of S1.8a (branch `
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 1 Dec 2026 | none |
-| Ayes | | | |
+| Ayes | Ayes | 6 Dec 2026 | none |
 | Andre | | | |
 
 ## 13. C-01 closed for S2.1 (2 December 2026)
@@ -534,6 +534,115 @@ The choices below are those of Ayes, as driver of S1.9b (branch `feature/s1.9b-r
 | Ayes | Ayes | 6 Dec 2026 | none |
 | Andre | Andre | 6 Dec 2026 | none |
 | Ecie | Ecie | 6 Dec 2026 | none |
+
+## 18. Local data at the 50 percent defense (5 December 2026)
+
+Ayes recorded the choice below on 5 December 2026, as custodian (work pack C1), after the group agreed and then the sellers agreed that local results may be shown at the defense presentation. Section 17 and SD-109 to SD-115 are S1.9b (pull request 31, merged on 6 December 2026). The choice closes the way Section 1 describes, with its pull request and the sign-off table in Section 18.3.
+
+### 18.1 Decision
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-116 | At the 50 percent defense the panel may see the aggregate results of `ato` on the custodian's laptop, with its network off. Only `ato` is shown: `joenel` has no declared range yet (SD-58), and no viewer or other interface shows `ato`. The DEMO-UI viewer (FX-1, UI-1 to UI-9) shows synthetic data and the CDNOW gate table only, refuses `ato` and `joenel` by name, and never runs on the custodian laptop. The Stage 1 run of `ato` happens before the day, under the Real Data Protocol and work pack C1, so nothing loads, cleans or rebuilds `ato` in front of the panel. On the day the custodian opens a plain terminal from the operating system, sets `CLV_CUSTODIAN=1` in that terminal only, and runs `stage1 report --dataset ato` and `stage1 check --dataset ato`, typing the dataset ID at the guard; the Stage 2 report of `ato` is shown the same way once it exists. Conditions: only the panel, under its NDA, and the three members are in the room; no photos, screenshots or recording; no file under `~/thesis-data/local/` or `~/thesis-secrets/` is opened except through these commands, and the sealed holdout file is never opened; no customer-level row, customer key, username, order ID or province reaches the screen, and the reports hold none. The live walk through every step runs on the synthetic export, which has the Shopee format and passes through the same loader, maps and rules as `ato`, and on Online Retail II, as the Defense Kit plans | The group agreed, and then the sellers, who control their buyers' data (thesis 3.3.1), agreed on 5 December 2026 that the panel may see the results at the defense presentation. Nothing leaves the laptop and only aggregates appear, as Master Specification Section 4.4 asks. The reports hold counts, dates and 12-character hash prefixes only (T1.26, SD-89), and no personal column reaches a frame (SD-67, SD-68). A first load of a seller export can stop on an unmapped status, on the date format of the export or on SD-73, and the Defense Kit forbids debugging in front of the panel, so the run happens before the day. The report names the dataset by its ID only (SD-92), and the ID points to the seller, so the slides follow each seller's naming preference (Section 8.5) | Defense Kit (23) Section 3, "Do not open any file under `~/thesis-data/local/` on the projector", and Section 6, rule 3, "Public data only on screen", for the defense day only; Real Data Protocol (22) Section 4, step 3, which copies figures by hand; work pack C1; the deck. The Word, PDF and text copies of the kit keep their wording until after the defense | Closed |
+
+Amended on 7 December 2026: "and no viewer or other interface is built for the day" became the text above, so that SD-116 agrees with FX-1 option b (`docs/stages/demo/FREEZE_EXCEPTION.md`, pull request 33). Andre and Ecie had not initialled SD-116, so the amended text is the one all three initial. FX-1 and SD-116 are initialled together, or the demo viewer is dropped.
+
+If the viewer is dropped under FX-1, condition 3 (not merged by the frontend lock, Saturday 12 December 2026, 22:00; SC-1 as amended on 9 December 2026), the sentence about the DEMO-UI viewer describes nothing, and the rest of SD-116 stands as initialled. No viewer or other interface shows `ato` in either case.
+
+### 18.2 Open after SD-116
+
+| Item | Owner | Needed by |
+|---|---|---|
+| The Stage 1 run of `ato` (work pack C1). Pull request 31 merged on 6 December 2026; `s1.9` is tagged on the S1.9b merge commit `dfc85fd` (Ayes, 8 December 2026), since H-16 asks for the tag before any run of `ato`, the dry run included. The dry run planned for Tuesday 8 December became the intake check of 10 December 2026: it found an unmapped Shopee status, which SD-120 settles before the lock (Section 19, pull request 47). The recorded run, the one the defense shows, is made on `backend-lock` (SC-1; the tag is made on Friday 11 December 2026, 22:00) on Saturday 12 December 2026, before the G1 evidence pack, the G1 sign-off and the `ato` Stage 2 run (C2), so both stages of `ato` come from the locked code, as the other recorded runs do (SC-1 as amended on 9 December 2026). The group sets the hours on Saturday (pull request 35, question 12). Before the recorded run, Ayes lists `local/ato/raw/` and checks that the `<start>_<end>` dates in the file names cover 2020-07-01 to 2026-11-20 with no missing day, that no file falls outside that range, and that every name starts with the same `Order.<status>.`; the note records the number of files and the first and last dates, without the names. Stage 1 cannot find a missing monthly export itself: the coverage of a local dataset is its declared range (D1.4, SD-16), so a missing month would count as a complete month with no orders. This check is separate from the file-name check below, which looks for names that could identify the seller (SD-63, SD-68). Then the drill and the file-name check. If the recorded run fails, G1 waits for it; Ayes fixes the cause and reruns on `backend-lock` before the hand copy, by the deadline the group sets (pull request 35, question 12); a failure that needs a code change goes through the one exception of SC-1. If no recorded run succeeds by that deadline, part 7 drops `ato`; the dry-run figures never go in the deck | Ayes | Saturday 12 December 2026, at the hour the group sets; rerun by the deadline the group sets (pull request 35, question 12) |
+| How the deck shows `ato` (run sheet, part 7; Defense Kit v3, pull request 40). The deck quotes only the totals that Ayes copies by hand from the recorded report (Real Data Protocol (22) Section 4, step 3; after the recorded run on Saturday 12 December 2026); Ecie presents them. If the seller pages (UI-10 to UI-12) merged, the member presenting uploads the raw export on their own custodian laptop (SD-118, SD-119), and the Seller results page shows the customers by hash prefix (SD-117). Upload runs are demo runs and are never quoted. If the upload refuses, the presenter switches to another member's custodian laptop or shows the Seller results page of the recorded run's extract on Ayes's laptop, and nothing is debugged in front of the panel. Ayes runs `stage1 report --dataset ato` and `stage1 check --dataset ato` live, as SD-116 allows, only if the panel asks to see the source | Ecie, Ayes | Deck draft 2, Saturday 12 December |
+| Each seller's written agreement to the defense presentation is kept with the signed NDA, outside the repository. Done: each seller signed an NDA on 8 December 2026 that covers the defense presentation under SD-116 to SD-119, including customer-level rows (SD-117), the live upload (SD-118), and the three custodian laptops, the USB hand-over and keeping the raw export until the defense (SD-119). The group holds the signed NDAs outside the repository (reported by Ayes on 8 December 2026); this repository never holds or quotes them | Ayes | Done, 8 December 2026 |
+| The adviser is told of SD-117 to SD-119. SD-119 departs from manuscript Section 3.2.12, which keeps the export "on one researcher's laptop" (`docs/ApprovedThesis.pdf`, p. 124), and `21_Notifications` asks for an adviser email on any decision that touches the manuscript. Ayes sends it (N12 channel), naming the three custodian laptops, the supervision and the deletion after the defense, and records its date and the adviser's answer in this row. If the adviser objects, SD-119 and SD-118 reopen and part 7 shows the recorded run on Ayes's laptop only. The email was sent on 12 December 2026 and covers full Stage 1 and Stage 2 runs on all three laptops (SD-124, pull request 59), as reported by Ayes. The adviser's answer is not recorded yet. | Ayes | Email: done, 12 December 2026; answer: before the hard stop |
+| A record for each custodian laptop (SD-119): full-disk encryption on, the Protocol Section 2 setup checked, the demo folders on the editor and tool deny list (Master Specification 4.4, layer 2), the date the raw export and the USB drive arrive, the supervisor at each step (the USB hand-over, the setup, the Saturday check, the defense, the deletion), and the deletion date. The record goes in the Stage 1 CHECKLIST, as the demo HANDOVER, Section 3, says | Each member; supervisors to be named by the group | Setup: Saturday 12 December, 12:00; deletion: after the defense |
+| The Seller results extract, `extracts/ato.json` in Ayes's demo folder: Ayes writes it once from the recorded run (Tue 15 or Wed 16 December), keeps it off the USB copy of the reports, and deletes it after the defense with the demo folder; the date goes in the Stage 1 CHECKLIST | Ayes | After the defense |
+| Review of `python -m clvpipe.demo extract`, the only demo command that reads a seller's main file: reviewed under the Real Data Protocol by the DEMO-UI reviewer (Andre, FX-1 condition 7), unless the group names another member | Andre (to confirm) | Before the frontend lock, Saturday 12 December 2026, 22:00 (SC-1 as amended on 9 December 2026) |
+| G1 and the raw export. Stage 1 SPEC Section 9, item 7 deletes the raw `ato` export once its load is verified, and the G1 checklist waits for it (pull request 35, Section D, item 7). SD-119 keeps the export until the defense, so G1 passes on a gate exception that cites SD-119, recorded under "Gate exceptions" in pull request 35 | Ecie (pull request 35), Ayes | G1, Saturday 12 December 2026 (SC-1 as amended on 9 December 2026) |
+| Code and test text that still says there is one custodian (`core/errors.py`, `core/guard.py`, the tests that assert the message, `CORE_INTERFACE.md`). The text stays as it is through the defense: it holds on each custodian laptop, because each member is the custodian on their own laptop (SD-119), and a change under `core` after the backend lock needs the SC-1 exception and repeats the recorded runs and the gate. It is changed after the defense | Ayes | After the defense |
+| The Defense Kit and the Real Data Protocol state SD-116 to SD-119 in their Word, PDF and text copies | Group | After the defense |
+
+### 18.3 Sign-off for SD-116
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 6 Dec 2026; amended text 7 Dec 2026 | none |
+| Andre | Andre | 8 Dec 2026 | none |
+| Ecie | Ecie | 7 Dec 2026 | none |
+
+### 18.4 Customer-level results, hashed (8 December 2026)
+
+The group decided on 8 December 2026 that the panel sees the actual figures of the seller datasets, customer by customer, with every customer hashed. The sellers agreed to the defense presentation under the NDA (Section 18.2, third item), and the panel works under its NDA. SD-117 widens SD-116 from totals to customer rows; Section 18.10 lists the sentences of SD-116 it replaces, and the rest of SD-116 stands.
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-117 | At the 50 percent defense the panel may also see the results of a local dataset customer by customer: for each customer of the `selection` and `reporting` calibration splits, the first 12 characters of its keyed hash, `x`, `t_x`, `t_cal` and `m_x_amt`, beside the Stage 1 report. The custodian writes them with `python -m clvpipe.demo extract --dataset <id> --to <demo data folder>` in the plain terminal of the custodian laptop, after the custodian guard, which does not change. The DEMO-UI viewer shows that extract on its "Seller results" page (UI-10), on the custodian laptop with the network off, sorted by hash prefix with no ranking by spend, and reads nothing else for that page. No username, name, phone, address, order ID or province reaches the screen: the extract reads only `customer_calib`, which holds the customer key and the calibration figures. The main file does hold the raw order ID (`order_header.order_id`) and the province (`line_item.delivery_province`); the extract never reads them, and no username, name, phone or address is stored at all (SD-67, SD-68). The sealed file stays closed until the freeze (Rule S). `joenel` follows once its declared range exists (SD-58). The extract is deleted after the defense | The group wants the panel to see the actual figures the method produces, not totals only. The customer prefix is new to SD-117: until now only file hashes appeared as 12-character prefixes (SD-89), and no report holds a customer key. A prefix does not show the username, and without the key nobody can compute it from a username, so a viewer cannot look a buyer up. It is not anonymous: the custodian, who holds the key, can link it to the buyer, and the seller, who holds the raw orders, could match a row by its counts and spend; the sellers agreed to customer-level rows in their NDAs of 8 December 2026 (Section 18.2). Sorting by prefix keeps the largest buyers from standing out at the top (UI-10). The guard keeps the raw export and the key away from every other process, which is what Section 3.3.3 asks | SD-116; FX-1 conditions 5 and 8 and UI-10 (`docs/stages/demo/`, pull request into `feature/demo-ui`); the run sheet, part 7 (pull request 40) | Closed |
+
+### 18.5 Sign-off for SD-117
+
+Initials mean the member accepts SD-117. The group decided it together. For the text revised on 9 December 2026, Andre entered Andre's own row (`b256946`), and Ayes entered Ecie's row at Ecie's request.
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 8 Dec 2026; revised text 9 Dec 2026 | none |
+| Andre | Andre | 10 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes at Ecie's request (Section 1, way 2; Ecie initialled the text of `36a15f8` on pull request 37) | 9 Dec 2026 | none |
+
+### 18.6 A raw export uploaded and hashed live (8 December 2026)
+
+The group decided on 8 December 2026 that the defense shows the pipeline ingesting the raw export of a seller and hashing it inside the pipeline, not only its results. SD-118 allows that for the demo viewer. It changes the clauses of SD-116 and SD-117 that keep raw data and the viewer apart ("nothing loads, cleans or rebuilds `ato` in front of the panel"; the viewer "never opens the raw export"), as Section 18.10 lists; the rest of both stands.
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-118 | At the 50 percent defense the custodian may upload the raw Seller Centre export of a local dataset in the demo viewer's "Seller upload" page (UI-11) and run Stage 1 on it live, on the custodian laptop with the network off. The custodian starts the viewer from the plain terminal with `CLV_CUSTODIAN=1`. The order of an upload is: the browser reads the chosen files and Streamlit passes their bytes to the viewer (`local.ingest_upload`); the custodian guard, unchanged, then asks for the dataset ID in that terminal, on the first upload of the process only; the file names and the dates in them are checked (UI-12); only then are the files written and Stage 1 run. Nothing reaches the disk before the guard passes. The files go into `local/<id>/raw/` of the demo's own data folder, never `~/thesis-data`, and Stage 1 hashes every buyer with that folder's own key, never the key in `~/thesis-secrets`. The screen shows the Stage 1 report and each customer's 12-character hash prefix (SD-117), never a raw row, username, name, phone, address, order ID or province. The recorded runs on `backend-lock`, their key and their sealed files are not touched, and the deck still quotes the recorded run (18.2). The conditions of FX-1 conditions 5 and 6 as amended on 8 December 2026 and of UI-11 apply (pull request 33): the sealed file the run writes is never opened; the upload goes through a private browser window with no extensions and no sync, with the network off; the viewer is stopped after the demo, because the guard's confirmation lasts for the whole process; and if the live run refuses, the presenter shows the recorded report, and nothing is debugged in front of the panel. The demo folder, its key and its sealed file are deleted after the defense | The group needs to show that the method itself turns a raw seller export into hashed customers (3.2.1, 3.2.12), which a recorded run alone cannot show. The guard's four conditions keep the upload with the custodian at the custodian laptop. A separate folder and key keep a live run from replacing the recorded files on the eve of the defense; its counts match the recorded run when the files are the same, which the panel can check | SD-116; SD-117; FX-1 condition 5 and 8, UI-3, UI-4 and UI-11 (`docs/stages/demo/`); the Defense Kit v3, Section 3 and Section 6, rule 3 (pull request 40) | Closed |
+
+### 18.7 Sign-off for SD-118
+
+Initials mean the member accepts SD-118. The group decided it together. For the text revised on 9 December 2026, Andre entered Andre's own row (`b256946`), and Ayes entered Ecie's row at Ecie's request.
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 8 Dec 2026; revised text 9 Dec 2026 | none |
+| Andre | Andre | 10 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes at Ecie's request (Section 1, way 2; Ecie initialled the text of `36a15f8` on pull request 37) | 9 Dec 2026 | none |
+
+### 18.8 Three custodian laptops (8 December 2026)
+
+The group decided on 8 December 2026 that the laptops of all three members are custodian laptops at the defense, and each is used there. SD-119 records that. Where SD-116, SD-117 and SD-118 say "the custodian" or "the custodian laptop", they now mean any of the three members on their own laptop, under the conditions below; the rest of those decisions stands.
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-119 | For the 50 percent defense, the laptops of Ayes, Andre and Ecie are custodian laptops, and each member is the custodian of the local data on their own laptop. Each laptop meets the same conditions: full-disk encryption on; the Real Data Protocol (22) Section 2 setup, that is a plain terminal from the operating system, editor integrations and automation tools closed, a clean checkout of `defense-50`, `CLV_CUSTODIAN=1` set in that terminal only and never in a shell profile, and the blocked-variables file in place; the network off while a local file is open. The raw Seller Centre export reaches the other two laptops only on an encrypted USB drive handed over in person, never through the repository, a cloud drive, a chat, email, a shared document or any external service (Protocol Section 1). Each member uploads it in the viewer's "Seller upload" page into their own demo data folder, with that folder's own key (SD-118). The recorded runs, `~/thesis-data/local/` and `~/thesis-secrets/` stay on Ayes's laptop, where C1 and C2 ran (18.2). The raw export is kept until the defense, in place of Protocol Section 4, step 5; after the defense each member deletes the raw export, their demo folder and its key, and the USB copy is wiped, and each records the date in the Stage 1 CHECKLIST (Protocol Section 6). Each laptop is used under supervision: another member is present at the USB hand-over, the setup, the Saturday check, the defense and the deletion, and the laptop record (Section 18.2) names who. A suspected incident on any of the three laptops follows Protocol Section 5 | All three members present, and each shows the pipeline ingesting and hashing a raw export on the laptop in front of them. Each laptop then holds the export, so each needs the custodian guard and the Protocol's conditions, not only Ayes's. The guard is per machine and per process, so it needs no change. Each laptop's own demo key gives the same buyer a different hash prefix on each laptop; the customer counts match, and prefixes are compared on one laptop only. The recorded runs stay on one laptop so the deck quotes one source | SD-116; SD-117; SD-118; Real Data Protocol (22) Sections 1, 4, 5 and 6; Stage 1 SPEC Section 9, item 7, and the G1 checklist, by a gate exception (Section 18.2; pull request 35); manuscript 3.2.12, "one researcher's laptop" (adviser told, Section 18.2); FX-1 condition 8 and UI-11 (`docs/stages/demo/`); the Defense Kit v3, Sections 3 and 5 and Section 6, rule 3 (pull request 40) | Closed |
+
+### 18.9 Sign-off for SD-119
+
+Initials mean the member accepts SD-119. The group decided it together. For the text revised on 9 December 2026, Andre entered Andre's own row (`b256946`), and Ayes entered Ecie's row at Ecie's request.
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 8 Dec 2026; revised text 9 Dec 2026 | none |
+| Andre | Andre | 10 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes at Ecie's request (Section 1, way 2; Ecie initialled the text of `36a15f8` on pull request 37) | 9 Dec 2026 | none |
+
+### 18.10 What SD-117 to SD-119 replace, and the revision of 9 December 2026
+
+The SD-116 row stays as initialled (Section 18.3). Where its text and the first text of SD-117 and SD-118 disagree with the decisions of 8 December 2026, read them as follows.
+
+| Record | Initialled text | Now reads |
+|---|---|---|
+| SD-116, Choice | "no viewer or other interface shows `ato`" | The DEMO-UI viewer shows `ato` on its seller pages only (UI-10, UI-11): customers by 12-character hash prefix (SD-117) and a live upload of the raw export (SD-118), on a custodian laptop (SD-119) |
+| SD-116, Choice | "The DEMO-UI viewer (FX-1, UI-1 to UI-9) shows synthetic data and the CDNOW gate table only, refuses `ato` and `joenel` by name, and never runs on the custodian laptop" | The synthetic pages show synthetic data and the CDNOW gate table and refuse every other dataset ID; the seller pages read `ato` or `joenel` behind the guard and run only on a custodian laptop (FX-1 conditions 5 and 8 as amended, pull request 33) |
+| SD-116, Choice | "nothing loads, cleans or rebuilds `ato` in front of the panel" | The recorded run is still made before the day; a live upload into the demo folder may load and hash the raw export in front of the panel, as a demo run that is never quoted (SD-118) |
+| SD-116, Conditions | "no customer-level row, customer key, username, order ID or province reaches the screen" | Customer-level rows reach the screen as a 12-character hash prefix with `x`, `t_x`, `t_cal` and `m_x_amt`; no full customer key, username, name, phone, address, order ID or province (SD-117) |
+| SD-116, Choice | "on the custodian's laptop" | On any of the three members' laptops, each its own custodian (SD-119) |
+| SD-117 (8 December) | "the viewer ... never opens the raw export, the main file of the seller, the secrets folder or the key" | The Seller results page reads the extract only; the Seller upload page reads the demo folder's own main file read-only, after `stage1.pipeline.run` has read the raw export with the demo folder's own key (SD-118; FX-1 condition 5 as amended) |
+| SD-117 (8 December) | "because none exists in the main file to copy (SD-67, SD-68)" | The extract reads only `customer_calib`; the main file holds the order ID and the province, and the extract never reads them |
+| SD-117 (8 December) | "A customer appears as a hash prefix, as in the reports; without the key ... a prefix cannot be traced to a buyer" | The prefix is new to SD-117; it is not anonymous to the custodian or the seller (the Why column above) |
+| SD-118 (8 December) | "asks for the dataset ID in that terminal before anything is written" | The order of the steps, with the browser reading the files first (the Choice column above) |
+
+Revision of 9 December 2026. Ayes revised SD-117, SD-118 and SD-119 in one commit, as the reviews of pull request 37 asked (Ecie, rounds 3 to 5; Andre, 8 December 2026; Ayes, 8 December 2026, items 1 to 16). The decisions do not change; the wording, the reasons and the Affects columns do, and Section 18.2 gains the open items. Since Closed rows changed, SD-117 to SD-119 were Accepted until Andre and Ecie initialled the revised text (Section 1). Ecie initialled it on 9 December 2026 and Andre on 10 December 2026 (`b256946`), both with no objections, so SD-117 to SD-119 are Closed again.
 
 ## 19. Decisions recorded in C1 (10 December 2026)
 

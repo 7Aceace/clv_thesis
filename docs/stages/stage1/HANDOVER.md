@@ -47,3 +47,5 @@ Paths are relative to `src/clvpipe/`. "S1.1 rule tests" means `tests/test_s1_1_c
 | `tests/helpers/runs.py` | A CDNOW-format sample of nine made-up rows and the seeded synthetic export, for full Stage 1 runs in a temporary data folder | none (test support) | `gate_sample`, `gate_config`, `gate_yaml`, `synthetic_export`, `write_key` | T1.26, T1.27; S1.9b rule tests | S1.9b | built on `feature/s1.9b-runner` |
 
 SD-13 also adds `stage1/integrity.py` (S1.9b). Its driver adds a row when it is built. `CORE_INTERFACE.md` gives the full signatures, guarantees and refusals of every `core` function above, and `DECISIONS.md` gives the text of each SD cited here.
+
+Local data at the defense: each of the three members' laptops is a custodian laptop (SD-119), and the `ato` commands and the viewer's Seller upload run on them with the network off. The recorded runs stay on Ayes's laptop. SD-116 to SD-119 (`DECISIONS.md` Section 18) say what the panel may see and how; SD-116 is Closed, and SD-117 to SD-119 are Closed: Ecie and Andre initialled the text revised on 9 December 2026, on 9 and 10 December. The note is `docs/notes/2026-12-07-c1.md`.
