@@ -20,7 +20,7 @@ Write the evidence on the line under its box, then tick the box in the same pull
 | Decision | `DECISIONS.md` Section and ID, with the date of the third set of initials |
 | Gate exception | Only under "Gate exceptions" at the end of Section D, never on the evidence line of the item it excepts |
 
-The G1 pack cites only runs and test runs made on the commit tagged `backend-lock` (SC-1, Decided 7 December 2026, pull request 38; the tag is made at the backend lock, Friday 11 December 2026, 22:00, by the amendment of 9 December 2026, pull request 46). A run on any other commit is a dry run and is not cited here.
+The G1 pack cites only runs and test runs made on the commit tagged `backend-lock` (SC-1, Decided 7 December 2026, pull request 38; the tag is made at the backend lock, Sunday 13 December 2026, 12:00, by the third amendment of 12 December 2026, pull request 57), or on a later numbered tag (`backend-lock-2`, `backend-lock-3`) that a fix under the one exception adds. `backend-lock` itself never moves (third amendment, "Tags are added, not moved"). Each evidence line names the tag and the commit its run used. A run on any other commit is a dry run and is not cited here.
 
 Never write a full 64-character hash, a customer key, a username, an order ID, a home path or any customer-level value here (SD-89, CONTRIBUTING rule 1).
 
@@ -274,7 +274,7 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
   - Status: pending
   - Evidence:
 
-## D. Gate G1 (kit date Monday 30 November; Saturday 12 December 2026, on a fresh clone of `backend-lock`, by SC-1 as amended on 9 December 2026, pull request 46; the hours of the recorded `ato` run, the G1 pack and the sign-off on that day are not yet set, item 3)
+## D. Gate G1 (kit date Monday 30 November; Sunday 13 December 2026, 14:00, Ecie leads, on `backend-lock`, by the SC-1 third amendment of 12 December 2026, pull request 57)
 
 G1 does not pass while an item of this section is open. N6 lists open items carried forward, but that does not waive a gate condition. An exception the group chooses is recorded under "Gate exceptions" below, and never as evidence of the item (Andre, comment on pull request 35).
 
@@ -285,7 +285,7 @@ G1 does not pass while an item of this section is open. N6 lists open items carr
   - Status: pending
   - Evidence:
 - [ ] Tag `s1-g1` on `main`, signed off by Andre
-  - Status: pending. The tag points at the `backend-lock` commit that was tested. The later commit that holds the filled pack is recorded separately, in "Gate signature" (Andre, comment on pull request 35)
+  - Status: pending. The tag points at the `backend-lock` commit that was tested, or at the numbered tag (`backend-lock-2`, `-3`) whose commit the cited Stage 1 runs used, if a fix under the one exception added one before them. The later commit that holds the filled pack is recorded separately, in "Gate signature" (Andre, comment on pull request 35)
   - Evidence:
 - [ ] Gate notification sent (NOTIFICATIONS, event N6)
   - Status: pending
@@ -296,13 +296,13 @@ G1 does not pass while an item of this section is open. N6 lists open items carr
 The first box of Section D holds when all eight hold.
 
 - [ ] 1. T1.01 to T1.28 pass on the custodian laptop and one other laptop (T1.23 to T1.25 need the public files)
-  - Status: pending
+  - Status: pending. Planned on Sunday 13 December 2026, 10:15 to 12:00, on the lock candidate: Andre's fresh clone of `main` and Ecie's laptop run `pytest -q -m "not local_data"` on the same commit, which is then tagged `backend-lock` (SC-1 third amendment, "Checks on the lock candidate")
   - Evidence:
 - [ ] 2. Stage 1 reports exist for `synthetic`, `online_retail_ii`, `orii_bench` and `cdnow` (and `pakistan` if ready), and match SP Section 5 or explain each difference
-  - Status: pending; the recorded runs on `backend-lock` are planned for Saturday 12 December 2026 (SC-1 as amended on 9 December 2026, pull request 46). `pakistan` is not ready: its load waits for the status mapping (SD-85, SD-86)
+  - Status: pending; the recorded runs on `backend-lock` are planned for Sunday 13 December 2026, from 12:15, with every run and report on Ayes's laptop by 21:00 (SC-1 third amendment, pull request 57). Under decision B (SD-124, agreed by all three on 12 December 2026, recorded in pull request 59, not yet merged) the public datasets are run and cited on Andre's laptop, and `cdnow` with its gate on Ayes's, where Andre's gate table must agree. `pakistan` runs only if pull request 55, which closes SD-85 and SD-86, merges before the lock; until then its load waits for the status mapping
   - Evidence: the table "Recorded runs (item 2)" below
 - [ ] 3. The custodian has run `ato` under REAL_DATA_PROTOCOL; its report gives L, tier, split dates and P; the dates match Table 3.7 or the table is flagged for update
-  - Status: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, `f88a87c` then; its head on 10 December 2026, `fb10af2`, follows SC-1 as amended) and Timeline v3 (pull request 40), neither merged yet, set the sequence that Andre agreed on pull request 35 on 8 December 2026: the tag `s1.9` on `dfc85fd` (created on 8 December 2026) and a dry run of `ato` on Tuesday 8 December at 21:00; the backend lock on Wednesday 9 December, 18:00; if the dry run succeeds, the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 17:00, the G1 pack at 19:00 and the G1 sign-off at 20:00, with C2 at 21:00. If Thursday's recorded run fails, it is rerun on `backend-lock` by Friday 11 December, 21:00, and G1 is signed after it. A presentation that drops `ato` (the cut order of Timeline v3) does not waive this item (Andre, comment on pull request 35). That sequence was for Thursday: SC-1 as amended on 9 December 2026, pull request 46, moves the backend lock to Friday 11 December 2026, 22:00, and G1 to Saturday 12 December 2026, so the recorded `ato` run on `backend-lock` is on Saturday 12 December; the hours of the recorded `ato` run, the G1 pack and the sign-off on that day are not yet set, and neither is the day of a rerun if it fails (for the group, question 12). The C1 run of `ato` on `main` succeeded on 10 December 2026, after pull request 47 (Ayes, comment on pull request 35); it is the dry run, and nothing from it is cited here or in the deck
+  - Status: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, `f88a87c` then; its head on 10 December 2026, `fb10af2`, follows SC-1 as amended) and Timeline v3 (pull request 40), neither merged yet, set the sequence that Andre agreed on pull request 35 on 8 December 2026: the tag `s1.9` on `dfc85fd` (created on 8 December 2026) and a dry run of `ato` on Tuesday 8 December at 21:00; the backend lock on Wednesday 9 December, 18:00; if the dry run succeeds, the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 17:00, the G1 pack at 19:00 and the G1 sign-off at 20:00, with C2 at 21:00. If Thursday's recorded run fails, it is rerun on `backend-lock` by Friday 11 December, 21:00, and G1 is signed after it. A presentation that drops `ato` (the cut order of Timeline v3) does not waive this item (Andre, comment on pull request 35). That sequence was for Thursday: SC-1 as amended on 9 December 2026, pull request 46, moves the backend lock to Friday 11 December 2026, 22:00, and G1 to Saturday 12 December 2026, so the recorded `ato` run on `backend-lock` is on Saturday 12 December; the hours of the recorded `ato` run, the G1 pack and the sign-off on that day are not yet set, and neither is the day of a rerun if it fails (for the group, question 12). The C1 run of `ato` on `main` succeeded on 10 December 2026, after pull request 47 (Ayes, comment on pull request 35); it is the dry run, and nothing from it is cited here or in the deck. Since 12 December 2026 (SC-1 third amendment, pull request 57, Decided): the backend lock is Sunday 13 December 2026, 12:00; the recorded Stage 1 run of `ato` on `backend-lock` is on Ayes's laptop between 12:15 and 14:00, after `cdnow` and its gate, with Ecie present; G1 is signed at 14:00. A failed recorded run is fixed under the one exception the same day if it can be, with the next numbered tag; a failure not fixed by Sunday 21:00 goes into the documentation as pending and is fixed on Monday 14 December after 10:00. This answers question 12. Pull request 37's head on 12 December 2026 is `483346d`
   - Evidence:
 - [ ] 4. T1.27 determinism holds on a second laptop
   - Status: pending
@@ -326,7 +326,7 @@ As of `DECISIONS.md` on this branch. A row leaves this table when its decision r
 
 | Decision | Where | What is missing |
 |---|---|---|
-| D1.2 | Sections 8.1 and 14.1; sign-off 8.6; Shopee part amended by SD-120 (Section 19) | The Pakistan part is Proposed and waits for SD-85 and SD-86; Andre's initials (10 Dec 2026, 8.6) do not close it. The Shopee amendment, SD-120 (the undated `Order Received` counts as completed, pull request 47), holds all three sets of initials (10 Dec 2026, Section 19.2), but it does not close D1.2 |
+| D1.2 | Sections 8.1 and 14.1; sign-off 8.6; Shopee part amended by SD-120 (Section 19) | The Pakistan part is Proposed and waits for SD-85 and SD-86; Andre's initials (10 Dec 2026, 8.6) do not close it. The Shopee amendment, SD-120 (the undated `Order Received` counts as completed, pull request 47), holds all three sets of initials (10 Dec 2026, Section 19.2), but it does not close D1.2. Pull request 55 (open on 12 December 2026) records SD-85 and SD-86 as Closed (Section 14.5); the Pakistan part closes when it merges. Any new `joenel` status label goes into pull request 60 as a D1.2 group decision |
 | D1.4, D1.5, D1.14 | Section 11.1; sign-off 11.6 | Ayes's initials, which are in pull request 37 (`252e79c`, 10 Dec 2026) and not yet merged. They read Closed once it merges |
 | D1.6, D1.8 | Section 15.1; sign-off 15.6 | Only the status: 15.6 holds three sets of initials, and the status column still reads Accepted |
 | D1.11, D1.16 | Section 12.1; sign-off 12.4 | Ayes's initials, which are in pull request 37 and not yet merged. Andre gave his on pull request 35 (10 December 2026); they are entered in 12.4 after pull request 37 merges, because that pull request fills the line above them |
@@ -334,16 +334,30 @@ As of `DECISIONS.md` on this branch. A row leaves this table when its decision r
 
 Closed: D1.7, D1.9 and D1.15 (Sections 2 and 7); D1.1, D1.3, D1.10 and D1.13 (Section 8.6, 10 December 2026).
 
+### What G1 on Sunday 13 December, 14:00, waits for
+
+As of 12 December 2026. By the rule at the top of Section D, G1 does not pass while one of these is open, unless the group records an exception under "Gate exceptions".
+
+| Open point | What closes it | Where it stands |
+|---|---|---|
+| D1.4, D1.5, D1.14, D1.11, D1.16 (item 6) | Pull request 37 merged, then Andre's D1.11 and D1.16 initials entered in Section 12.4 | Pull request 37 is open, and the run plan of 12 December 2026 merges it on Monday 14 December, 14:00, after G1. G1 needs it merged before 14:00 on Sunday |
+| D1.12 (item 6) | Its choice recorded by Ecie and Andre, then three sets of initials | Still open on `main` and in pull request 37 |
+| D1.2, Pakistan part (item 6) | Pull request 55 merged | Open; merges before the lock in the run plan |
+| D1.6, D1.8 (item 6) | Their status set to Closed (question 11) | Three sets of initials already in Section 15.6 |
+| The item 7 exception | SD-119 Closed, and no objection from the adviser (the exception row's conditions) | SD-119 reads Closed only in pull request 37. The adviser was emailed on 12 December 2026 (recorded in pull request 37); no answer is recorded |
+| Items 3 and 7 | The recorded `ato` Stage 1 run, the ledger check and the encrypted backup | Planned on Sunday, 12:15 to 14:00 |
+
 ### Recorded runs (item 2)
 
-One row per public dataset of item 2, filled after the recorded runs on `backend-lock` (Saturday 12 December 2026, SC-1 as amended on 9 December 2026, pull request 46), in the formats of "How to record evidence". Empty until then.
+One row per public dataset of item 2, filled after the recorded runs on `backend-lock` (Sunday 13 December 2026, from 12:15, SC-1 third amendment, pull request 57), in the formats of "How to record evidence". The evidence goes in the G1 evidence pull request after the runs (Monday 14 December, after 10:00), not in this one. Empty until then. The laptop column follows decision B (pull request 59); the tag column names `backend-lock` or the numbered tag the run used.
 
-| Dataset | Run ID | `stage1_run.json` sha256 (12) | `stage1_run.md` sha256 (12) | `backend-lock` commit | Matches SP Section 5, or the difference explained |
-|---|---|---|---|---|---|
-| `synthetic` | | | | | |
-| `online_retail_ii` | | | | | |
-| `orii_bench` | | | | | |
-| `cdnow` | | | | | |
+| Dataset | Laptop | Run ID | `stage1_run.json` sha256 (12) | `stage1_run.md` sha256 (12) | Tag and commit | Matches SP Section 5, or the difference explained |
+|---|---|---|---|---|---|---|
+| `synthetic` | Andre | | | | | |
+| `online_retail_ii` | Andre | | | | | |
+| `orii_bench` | Andre | | | | | |
+| `cdnow` | Ayes; Andre's gate table must agree | | | | | |
+| `pakistan` (only if pull request 55 merged) | Andre | | | | | |
 
 ### Table 3.7 rows
 
@@ -352,9 +366,9 @@ The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed f
 | Dataset | Complete months (L), tier | Selection origin | Reporting origin | Adversarial split (P) | Report cited | Confirmed or flagged |
 |---|---|---|---|---|---|---|
 | `ato` | | | | | none | Open: not run (item 3). G1 waits for it |
-| `joenel` | | | | | none | Flagged: not run. `joenel.yaml` holds no declared range, so the config refuses to load until the custodian copies the range chosen in Seller Centre (SD-58) |
+| `joenel` | | | | | none | Flagged: not run. `joenel.yaml` on `main` holds no declared range, so the config refuses to load. Pull request 60 (SD-123, initialled by all three, open on 12 December 2026) declares the range 1 November 2023 to 31 October 2026 and closes SD-58; if it merges by Sunday 10:00, `joenel` is run on Ayes's laptop on Sunday, otherwise it waits until after the defense |
 | `online_retail_ii` | | | | | | |
-| `pakistan` | L = 25 (July 2016 to July 2018), tier `short` (SD-84) | | Calibration July 2016 to July 2017, holdout August 2017 to July 2018 (SD-84) | Undefined (T1.24; HANDOVER, `stage1/loaders/pakistan.py`) | none: the load waits for the status mapping (SD-85, SD-86), and the T1.24 load test is a strict expected failure | Flagged for update: Table 3.7 gives March 2016 to August 2018 and L = 30; the downloaded file gives L = 25 (SD-84, manuscript conflict C-38) |
+| `pakistan` | L = 25 (July 2016 to July 2018), tier `short` (SD-84) | | Calibration July 2016 to July 2017, holdout August 2017 to July 2018 (SD-84) | Undefined (T1.24; HANDOVER, `stage1/loaders/pakistan.py`) | none: the load waits for the status mapping (SD-85, SD-86), and the T1.24 load test is a strict expected failure. Pull request 55 (open on 12 December 2026) closes SD-84, SD-85 and SD-86; if it merges before the lock, this row is filled from the recorded run of item 2 | Flagged for update: Table 3.7 gives March 2016 to August 2018 and L = 30; the downloaded file gives L = 25 (SD-84, manuscript conflict C-38) |
 
 ### Gate exceptions
 
@@ -364,6 +378,8 @@ An exception names the item it excepts, the reason, the group's decision with ea
 |---|---|---|---|
 | 7 (the raw `ato` export is deleted after its load is verified) | Deletion only. The raw `ato` export is kept until the defense, on the three custodian laptops, in place of Real Data Protocol Section 4, step 5 (SD-119, `DECISIONS.md` Section 18.8; pull request 37). Reason: the live upload of SD-118 needs the export at the defense, and the sellers agreed to keeping it until then in their NDAs of 8 December 2026 (18.2, third row). The rest of item 7 still holds before G1: the load is verified against the cleaning ledger, and the encrypted backup exists. Their evidence goes here, in the forms of "How to record evidence" above: ledger check: ; encrypted backup: . After the defense each member deletes the raw export, their demo folder and key, and the Seller results extract, the USB copy is wiped, and each records the date in this checklist. The exception holds only while SD-119 does: if SD-119 is not Closed by G1, or the adviser objects, the export is deleted as item 7 says and the live upload is cut. Item 7 stays unticked and its evidence line stays empty. The exception does not waive item 3 or any other G1 requirement (Andre, comment on pull request 35, 9 December 2026) | Ayes (9 Dec 2026); Ecie (9 Dec 2026); Andre, entered by Ecie at Andre's request (pull request 35, comment of 10 December 2026), on the conditions stated in this row | 10 Dec 2026 |
 
+State of the item 7 exception's conditions on 12 December 2026, outside the initialled row above: SD-119 reads Closed in pull request 37, which is not merged; the adviser was emailed on 12 December 2026 about SD-117 to SD-119 and decision B (recorded in pull request 37), and no answer is recorded. See "What G1 on Sunday 13 December, 14:00, waits for".
+
 ### Gate signature
 
 | Role | Name | Date | Result |
@@ -372,5 +388,5 @@ An exception names the item it excepts, the reason, the group's decision with ea
 
 | Commit | Hash (7 characters) | What it is |
 |---|---|---|
-| Tested commit, target of the tag `s1-g1` | | The `backend-lock` commit that the recorded runs and the second-laptop test run used |
+| Tested commit, target of the tag `s1-g1` | | The `backend-lock` commit (or the numbered tag's commit) that the recorded Stage 1 runs and the second-laptop test run used |
 | Pack commit | | The later commit on `main` that holds this filled pack; it is not the tested commit |
