@@ -109,7 +109,9 @@ def _share(value: float | None) -> str | None:
     return None if value is None else f"{value:.{SHARE_DECIMALS}f}"
 
 
-def _check_extras(extras: Mapping[str, object] | None, cfg: DatasetConfig) -> dict[str, object]:
+def _check_extras(
+    extras: Mapping[str, object] | None, cfg: DatasetConfig, config_dir: Path | None = None
+) -> dict[str, object]:
     """Return the loader's extra values, or refuse any name or value outside the fixed list.
 
     The names are those of `EXTRA_NAMES`. A count is an integer of 0 or more. `status_counts`
@@ -117,7 +119,8 @@ def _check_extras(extras: Mapping[str, object] | None, cfg: DatasetConfig) -> di
     (`config/status_maps/<name>.yaml`), which is committed and reviewed. `status_map` must be the
     name of that map. So no free text from a source file, such as a name, an address, a phone
     number or a path, can reach a report, whatever the redactor would catch. A refusal names the
-    rule, never the value it refused.
+    rule, never the value it refused. The status map is read from `config_dir`, the folder the
+    run loaded it from.
 
     Basis: Section 3.3.1; Section 3.3.5; Table 3.13; SD-80; SD-90; H-15.
     """
@@ -130,7 +133,7 @@ def _check_extras(extras: Mapping[str, object] | None, cfg: DatasetConfig) -> di
             checked[key] = value
         elif key == STATUS_COUNTS:
             if statuses is None:
-                statuses = _status_values(cfg)
+                statuses = _status_values(cfg, config_dir)
             if not isinstance(value, Mapping) or not all(
                 label in statuses and _is_count(count) for label, count in value.items()
             ):
@@ -151,14 +154,16 @@ def _check_extras(extras: Mapping[str, object] | None, cfg: DatasetConfig) -> di
     return checked
 
 
-def _status_values(cfg: DatasetConfig) -> frozenset[str]:
+def _status_values(cfg: DatasetConfig, config_dir: Path | None = None) -> frozenset[str]:
     """Return every status value the dataset's status map lists; none without a map.
+
+    The map comes from the same configuration folder as the run's own (`config_dir`).
 
     Basis: D1.2; SD-19; SD-90.
     """
     if cfg.status_map is None:
         return frozenset()
-    status_map = load_status_map(cfg.status_map)
+    status_map = load_status_map(cfg.status_map, config_dir)
     return frozenset((*status_map.completed, *status_map.removed))
 
 
@@ -324,6 +329,7 @@ def build_report(
     *,
     run_id: str,
     extras: Mapping[str, object] | None = None,
+    config_dir: Path | None = None,
 ) -> dict[str, object]:
     """Return the Stage 1 report of the main file as one plain dictionary.
 
@@ -333,11 +339,12 @@ def build_report(
     `rows_in` of that ledger. `counts_through` is the reporting (or gate) cutoff: the counts
     cover the main file, and the rows after the cutoff are sealed. `extras` carries the counts
     that only the loader knows, by the fixed names of SD-90; anything else is refused.
+    `config_dir` is the run's configuration folder, which holds the status map.
 
     Basis: Section 3.2.3; Section 3.2.5; Section 3.3.5; Tables 3.1, 3.7, 3.12 and 3.13; T1.26;
     SD-8; SD-80; SD-88 to SD-95.
     """
-    checked = _check_extras(extras, cfg)
+    checked = _check_extras(extras, cfg, config_dir)
     dataset = _dataset(conn, cfg)
     run = _run(conn, run_id)
     build = _build_run(conn, cfg)
@@ -542,6 +549,7 @@ def write_report(
     *,
     run_id: str,
     extras: Mapping[str, object] | None = None,
+    config_dir: Path | None = None,
 ) -> tuple[Path, Path]:
     """Write `reports/stage1_run.json` and `reports/stage1_run.md` and record both as artifacts.
 
@@ -553,7 +561,7 @@ def write_report(
     Basis: 3.2.11; Section 3.3.5; Table 3.12 (artifact); T1.26; SD-88.
     """
     guard.ensure_custodian(cfg)
-    data = build_report(conn, cfg, run_id=run_id, extras=extras)
+    data = build_report(conn, cfg, run_id=run_id, extras=extras, config_dir=config_dir)
     folder = paths.reports_dir(cfg)
     json_text, md_text = to_json(data), to_markdown(data).encode("utf-8")
     folder.mkdir(parents=True, exist_ok=True)
