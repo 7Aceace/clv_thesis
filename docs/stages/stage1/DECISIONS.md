@@ -585,3 +585,23 @@ These two changes carry out rules that are already recorded, so they take no dec
 |---|---|---|
 | `registry.mark_succeeded(conn, run_id)` is new. It marks a running run `succeeded` inside the caller's transaction, and `run_context` keeps that status, even if the step fails afterwards. A step calls it only as its last write, because an earlier call would hide a later failure | The freeze row and the short tier's choice are written once (Stage 2 SPEC 4.5, T11). Their run's success has to commit with them, or a failed final update leaves a row that cannot change under a run that never succeeded | `core/registry.py`; `stage2/selection.py` and `stage2/reporting.py` (Stage 2 `DECISIONS.md`, section S2.3b); `CORE_INTERFACE.md` Section 2.8 |
 | `report.write_report` and `report.build_report` take `config_dir=None`, beside the arguments of SD-88. The runner passes its own folder. Without it, the report reads the default folder, as before | SD-90 checks the `status_counts` labels against the dataset's status map, and the run loads that map from `--config-dir` (SD-109). The report now reads the same map | `stage1/report.py`; `stage1/pipeline.py` |
+
+## 21. The dirty-tree message (12 December 2026)
+
+The second text of `DirtyTreeError` (SD-31) told every reader to "pass --allow-dirty". Four steps refuse a dirty tree whatever the flag says. `stage2 freeze`, `stage2 report` and `stage2 seasonality` (decision 4 of S2.5) raise `DirtyTreeError`, so their message sent the user to a flag that cannot help; `stage2 seasonality --allow-dirty` still exits with code 2. `stage2 gate` refuses with its own `GateRefused` text, so the new text never appears for it. The error is raised in `core`, which is part of the gate fingerprint, so the change goes in before the backend lock (SC-1) as a pull request of its own. Section 20 and SD-121 are on main (pull request 54).
+
+### 21.1 New decision
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-122 | The dirty-tree text becomes `The working tree has uncommitted changes. Commit them. --allow-dirty (recorded in the run row) works only for a step that takes it; freeze, report and seasonality do not.` The exit code stays 2 and the "not a Git checkout" text is unchanged. The `--allow-dirty` help text in `core/cli.py`, which every step shows, becomes `record a dirty tree in the run row; taken only by stage1 run and by stage2 fit, validate and deploy (S2.6)`. No call site, signature or check changes | One text serves every step, so no step needs a keyword or a second class. A step that takes the flag still reads the right instruction, and a step that does not no longer sends the user to it. SD-31 fixed the second text; this changes its wording only. The help names the steps that take the flag, because `stage2 gate` refuses a dirty tree and `stage1 intake`, `stage1 check`, `stage1 report` and `stage1 crosscheck` ignore the flag (reviews of pull request 58). It names `stage2 deploy` before S2.6 registers that step: a later change of `core/cli.py` would end the gate pass that `stage2 deploy` checks | `core/errors.py`, `core/cli.py`, `CORE_INTERFACE.md` (errors table), `tests/stage1/test_t1_03_run_ledger.py`, `tests/test_s1_1_core_rules.py` | Closed 12 December 2026: Ayes, Andre and Ecie initialled (Section 21.2) |
+
+### 21.2 Sign-off for SD-122
+
+Andre and Ecie agreed in the group call and group chat of 12 December 2026, and Ayes enters their rows (Section 1). The help text changed after that, as both asked in their reviews of pull request 58. Ecie's review confirms the row in writing and agrees to a help text that names only the steps that take the flag. Andre's row covers the message text; Andre confirms the new help text in pull request 58 before the merge.
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group call and chat) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group call and chat; confirmed in the review of pull request 58) | 12 Dec 2026 | none |
