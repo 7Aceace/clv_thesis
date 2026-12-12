@@ -129,6 +129,7 @@ def _seasonality(args: argparse.Namespace) -> int:
             f"{row.split_id:<12} {row.month:<8} {row.actual:>8d} {row.expected:>12.2f}"
             f" {row.ratio:>8.3f} {gap:>8}"
         )
+    return 0
 
 
 def _deploy(args: argparse.Namespace) -> int:
