@@ -9,18 +9,20 @@ Paths are relative to `src/clvpipe/`.
 
 S2.6 is a Python API. `deploy.deploy(cfg, annual_rate=...)` or
 `deploy.deploy(cfg, monthly_rate=...)` requires exactly one explicit, finite, nonnegative
-rate; zero is allowed only when explicitly supplied. D2.8 remains open: the caller's rate
-is not a group decision or citation. The deployment settings artifact records the input
-and converted monthly rate. Both the reporting and full-window Gamma-Gamma fits must
-converge with q > 1, and the independent 12-month CLV must agree with PyMC-Marketing.
-Customers without positive repeat mean spend have null monetary forecasts and CLV.
-Full-window results are **unvalidated deployment forecasts**. A rerun with a different
-rate is refused if it would replace an existing reporting-calibration 12-month forecast.
+rate; zero is allowed only when explicitly supplied. While D2.8 is open, deployment is
+limited to synthetic datasets. The caller's rate is not a group decision or citation. The
+deployment settings artifact records the input and converted monthly rate. Both the
+reporting and full-window Gamma-Gamma fits must converge with q > 1, and the independent
+12-month CLV must agree with PyMC-Marketing. Customers without positive repeat mean spend
+have null monetary forecasts and CLV. Full-window results are **unvalidated deployment
+forecasts**. A conflicting existing reporting-calibration CLV is refused before the full
+window is read or refitted.
 
 The D1.6 `too_short` and benchmark-cut exceptions keep `customer_full` in main;
-`holdout.read_customer_full` reads those from main without opening sealed. They have no
-eligible freeze and therefore receive no `customer_full_features` copy: the source is
-already available and R2 forbids a pre-freeze copy. Deployment still requires a freeze.
+`holdout.read_customer_full` reads those from main without opening sealed. The proposal is
+that these cases need no `customer_full_features` copy because their source is already in
+main and R2 forbids a pre-freeze copy. Andre's and Ecie's sign-off is still required.
+Deployment still requires a freeze.
 
 | File | Job | Basis | Key functions | Tests | Increment | Status |
 |---|---|---|---|---|---|---|
