@@ -537,7 +537,7 @@ def test_t1_26_a_report_on_a_build_of_the_split_builder(synthetic_cfg, fake_git)
     by_id = {split["split_id"]: split for split in data["splits"]}
     assert list(by_id) == ["selection", "reporting", "adversarial"]
     assert by_id["reporting"]["sealed_sha256_prefix"] == sealed_sha[:12]
-    # P and the customers with x = 0 show in the reporting row of both texts (SD-103).
+    # P and the customers with x = 0 show in the reporting row of both texts (SD-105).
     assert (by_id["reporting"]["peak_window"], by_id["reporting"]["n_x0_calib"]) == ("06-07", x0)
     assert x0 > 0
     row = next(line for line in md.splitlines() if line.startswith("| reporting |"))
