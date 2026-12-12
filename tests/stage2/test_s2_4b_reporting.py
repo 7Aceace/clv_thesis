@@ -316,6 +316,33 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
             )
 
 
+def test_t2_21_invalid_classification_counts_are_integrity_failure(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    _prepare(synthetic_cfg, "long")
+    _mock_holdout(monkeypatch)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+
+    with closing(db.open_main(synthetic_cfg)) as conn:
+        evidence = json.loads(conn.execute("SELECT evidence FROM freeze").fetchone()[0])
+
+        def reject_counts(counts):
+            raise ValueError("classification counts must not be empty")
+
+        monkeypatch.setattr(report.metrics, "classification_scores", reject_counts)
+
+        with pytest.raises(IntegrityFailure, match="classification_metric"):
+            report.build_report(
+                conn,
+                synthetic_cfg,
+                run_id=result.run_id,
+                fit_run_id=evidence["fit_run_id"],
+                gate_run_id=GATE_RUN,
+                skipped_models=[],
+                n_new_excluded=2,
+            )
+
+
 def test_t2_17_reporting_refuses_before_freeze_without_opening_holdout(
     synthetic_cfg, fake_git, monkeypatch
 ) -> None:

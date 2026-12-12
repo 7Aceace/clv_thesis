@@ -186,11 +186,17 @@ def build_report(
         (run_id,),
     )
     for row in classification_metrics:
-        row.update(
-            metrics.classification_scores(
-                {name: int(row[name]) for name in ("tp", "fp", "tn", "fn")}
+        try:
+            row.update(
+                metrics.classification_scores(
+                    {name: int(row[name]) for name in ("tp", "fp", "tn", "fn")}
+                )
             )
-        )
+        except ValueError as exc:
+            raise IntegrityFailure(
+                "classification_metric",
+                "the stored classification counts are invalid",
+            ) from exc
     choice = conn.execute(
         "SELECT selected_model, selected_fit_id, metric_id, run_id FROM freeze_choice"
     ).fetchone()
