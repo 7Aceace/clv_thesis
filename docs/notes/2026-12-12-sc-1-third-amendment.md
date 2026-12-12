@@ -17,7 +17,7 @@ The 50 percent documentation is due on Monday 14 December 2026, 10:00, and quote
 
 The move is earlier, so it does not fit unfinished work to a date, but SC-1 lets only a decision of all three move a lock. The late merge of pull requests 50 and 52 does set aside the rule that unfinished work is cut, for those two only, and the record says so.
 
-Status: Proposed. Ecie initialled on 12 December 2026. The amendment waits for the initials of Ayes and Andre, at the check-in of Saturday 12 December, 21:00. Until all three are in the record, the second amendment holds, and `backend-lock` is made on Monday 14 December, 22:00. This pull request merges only after the three initials. It changes documents only, so it may merge after the lock it sets.
+Decided on 12 December 2026: Ecie initialled; Ayes asked Ecie to enter Ayes's initials (pull request 57, comment of 12 December 2026); Andre asked Ecie to enter Andre's in the group chat (12 December 2026). It changes documents only, so it may merge after the lock it sets.
 
 Record: [`docs/kit_v3/SC-1_Defense_Dates_Decision.md`](../kit_v3/SC-1_Defense_Dates_Decision.md), section "Third amendment of 12 December 2026".
 
@@ -30,7 +30,7 @@ Record: [`docs/kit_v3/SC-1_Defense_Dates_Decision.md`](../kit_v3/SC-1_Defense_Da
 ## Files
 
 - `docs/kit_v3/SC-1_Defense_Dates_Decision.md`: a status line and the third amendment, with its own initials table.
-- `docs/stages/stage2/DECISIONS.md`: a row for the third amendment (Proposed).
+- `docs/stages/stage2/DECISIONS.md`: a row for the third amendment (Decided).
 - `docs/stages/stage2/HANDOVER.md`: the backend lock and the day of the recorded runs.
 - `docs/notes/2026-12-07-sc-1.md`, `docs/notes/2026-12-09-sc-1-amendment.md` and `docs/notes/2026-12-11-sc-1-second-amendment.md`: a follow-up line pointing here.
 - `docs/notes/2026-12-09-s2.3b.md` and `docs/notes/2026-12-09-s2.4a.md`: the day of the recorded runs, and the moved lock in the answer on SC-1.
@@ -42,10 +42,10 @@ Merge conflicts to expect: pull request 50 adds lines right after the SC-1 bulle
 
 ## Questions for the group
 
-- Is Monday 14 December, 22:00, the right latest time for pull request 52, or should S2.6 be cut if it misses Sunday 16:00?
-- The N8 notices go out with each tag, from Andre. Is a warning before the lock also wanted, for example at the check-in of Saturday 21:00?
-- Is the adviser told of the earlier lock, as on 7 December (N12 channel), and by whom?
-- Decision E (S2.5 and S2.6 as Musts) changes the headings of the Stage 2 `CHECKLIST.md`. Which pull request records it?
+- Is Monday 14 December, 22:00, the right latest time for pull request 52, or should S2.6 be cut if it misses Sunday 16:00? Ayes (12 December 2026): S2.6 is a Must by Sunday 13 December, 10:00, the deadline of every backend pull request. The late path stays as the fallback for a Must that misses it; Ecie asked Ayes on pull request 57 to confirm this reading.
+- The N8 notices go out with each tag, from Andre. Is a warning before the lock also wanted, for example at the check-in of Saturday 21:00? Ayes left it to Ecie. Answer: no extra warning; the check-in of Saturday 21:00 serves as the warning.
+- Is the adviser told of the earlier lock, as on 7 December (N12 channel), and by whom? Ayes (12 December 2026): yes. Who tells the adviser is still open; it can go with the adviser notice of decision B.
+- Decision E (S2.5 and S2.6 as Musts) changes the headings of the Stage 2 `CHECKLIST.md`. Which pull request records it? Ayes (12 December 2026): the pull request that records decision B, which Ayes opens.
 
 ## Follow-ups
 
