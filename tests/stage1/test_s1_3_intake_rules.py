@@ -22,7 +22,7 @@ from clvpipe.core.errors import (
     FileFormatRefused,
     ParseFailure,
 )
-from clvpipe.stage1 import canonical, derive, formats, loaders
+from clvpipe.stage1 import canonical, derive, formats, loaders, months, splits
 from clvpipe.stage1.commands import COMMANDS
 from clvpipe.stage1.loaders import shopee
 
@@ -74,9 +74,40 @@ def test_repo_dataset_configs_and_maps_validate():
         assert config.load_status_map(name).completed
 
 
-def test_repo_joenel_config_refuses_until_declared_range_is_set():
+def test_repo_joenel_config_holds_the_declared_range():
+    # SD-123: the range agreed for the seller gives 36 complete months, the long tier, and the
+    # same two holdout years as ato.
+    joenel = config.load_dataset_config("joenel")
+    assert (joenel.role, joenel.loader, joenel.column_map, joenel.status_map) == (
+        "local",
+        "shopee",
+        "shopee_order_report",
+        "shopee",
+    )
+    assert [(f.path, f.declared_start, f.declared_end) for f in joenel.files] == [
+        ("local/joenel/raw/", date(2023, 11, 1), date(2026, 10, 31))
+    ]
+    info = months.months_info(months.coverage(joenel, []), joenel.timezone, role=joenel.role)
+    assert (info.n_complete_months, info.tier) == (36, "long")
+
+    def holdouts(cfg):
+        cfg_months = months.months_info(months.coverage(cfg, []), cfg.timezone, role=cfg.role)
+        plan = splits.plan_windows(cfg_months, cfg.role)
+        return {w.split_id: (w.holdout_start, w.holdout_end) for w in plan.windows}
+
+    assert holdouts(joenel) == holdouts(config.load_dataset_config("ato"))
+
+
+def test_repo_local_config_refuses_an_empty_declared_range(tmp_path):
+    # SD-16: a local dataset never runs on a guessed range.
+    source = (paths.repo_root() / "config" / "datasets" / "joenel.yaml").read_text(encoding="utf-8")
+    emptied, n_changed = re.subn(r"(declared_(?:start|end)): \S+", r"\1: null", source)
+    assert n_changed == 2
+    folder = tmp_path / "datasets"
+    folder.mkdir()
+    (folder / "joenel.yaml").write_text(emptied, encoding="utf-8")
     with pytest.raises(ConfigError) as refusal:
-        config.load_dataset_config("joenel")
+        config.load_dataset_config("joenel", config_dir=tmp_path)
     assert "files.0.declared_start" in str(refusal.value)
 
 

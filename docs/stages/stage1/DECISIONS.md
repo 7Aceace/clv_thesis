@@ -150,7 +150,7 @@ SD-16 (Section 3) gains its contiguity check in S1.3: `loaders.check_declared_co
 | SD-55 | Every canonical column is in the frame. A recommended field that resolves in some files only is treated as missing in all of them: null, warned and disabled. Text columns are `object` columns that hold `None` | One column set for S1.4 and S1.5; a feature cannot run on part of the data | `FRAMES.md` Section 1 | Accepted |
 | SD-56 | A `FileSpec.sha256` that does not match the file's bytes, and a sheet listed in `FileSpec.sheets` that the workbook lacks, are `ConfigError`s naming the FileSpec | The config describes a file that is not there, which is a configuration problem (exit 2) | S1.8 configs | Accepted |
 | SD-57 | `stage1 intake` writes no run row and no file except a dataset key on the first run. It prints the field report as text, with each file hash as a 12-character prefix | Intake works in memory (build specification Section 3); SD-15 sets the hash form for printed reports | The acceptance run | Accepted |
-| SD-58 | `joenel.yaml` keeps its declared range empty, so the config refuses to load until the custodian copies the range chosen in Seller Centre. `synthetic.yaml` reads `public/synthetic/raw/` with the Shopee maps and `coverage_basis: observed` | A guessed range would hide a gap (SD-16); the synthetic builder, not a seller, chooses its dates | Dataset configs | Accepted |
+| SD-58 | `joenel.yaml` keeps its declared range empty, so the config refuses to load until the custodian copies the range chosen in Seller Centre. `synthetic.yaml` reads `public/synthetic/raw/` with the Shopee maps and `coverage_basis: observed` | A guessed range would hide a gap (SD-16); the synthetic builder, not a seller, chooses its dates | Dataset configs | Accepted; `joenel` part closed by SD-123 |
 | SD-59 | Intake refuses a `.xls` file found in an export folder with the `.xls` message | SD-25 lists only `.xlsx`, `.csv` and `.zip` files, so a legacy export would otherwise be left out without a word | S1.3 rule tests | Accepted |
 | SD-60 | The allowlist is applied at the header: from each later row only the positions of mapped columns are kept. The other cells exist only inside the spreadsheet or text parser while it reads that one row, and are never stored, returned, logged or put in a frame | The pinned parsers build a whole row before any cell can be dropped; a hand-written reader would add risk for no gain in what reaches a frame | T1.11, T1.14 | Accepted |
 | SD-61 | The Pakistan maps are drafted from the published header of the dataset and wait for T1.24 in S1.8. The Shopee map first held the candidate headers of build specification Appendix D; SD-64 replaces them with the seller's header row | Code and tests run on the generic path; only header text changes later | Column and status maps | Accepted; Shopee part closed by SD-64 |
@@ -552,3 +552,30 @@ The choice below settles the status question of the first Ato intake (pack C1, 1
 | Ayes | Ayes | 10 Dec 2026 | none |
 | Andre | Andre | 10 Dec 2026 | none |
 | Ecie | Ecie | 10 Dec 2026 | none |
+
+## 23. The declared range of Joenel (12 December 2026)
+
+SD-58 kept the range of `joenel` empty until the export arrived. It has arrived, and the three members agree on the range below in the group call and group chat of 12 December 2026. Sections 18, 20, 21 and 22 are in pull requests 37, 54, 58 and 59.
+
+### 23.1 New decision
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-123 | `joenel` is loaded with the declared range 2023-11-01 to 2026-10-31, 36 complete months. Export files that start on or after 1 November 2026 stay out of `local/joenel/raw/`. Orders are dated by `Order Creation Date`, as for `ato`, because both use the Shopee column map | D1.4 takes the coverage from the date range of the exports, and no order date moves it. The end of October is the last month end at which both sellers have the same two holdout years: November 2024 to October 2025 (selection) and November 2025 to October 2026 (reporting). Orders of November 2026 and later can still be open for a return or refund at the export date, which D1.2 keeps out (SD-120), so their months are not settled. 36 months meet the long tier, so the model is selected on one holdout and reported on another (Section 3.2.5) | SD-58 (closed for `joenel`); SD-16; D1.4; `config/datasets/joenel.yaml`; `test_repo_joenel_config_holds_the_declared_range`; `test_repo_local_config_refuses_an_empty_declared_range` | Closed |
+
+| Split | Calibration | Holdout |
+|---|---|---|
+| `selection` | 2023-11-01 to 2024-10-31 | 2024-11-01 to 2025-10-31 |
+| `reporting` | 2023-11-01 to 2025-10-31 | 2025-11-01 to 2026-10-31 |
+
+`test_repo_joenel_config_refuses_until_declared_range_is_set` asserted the empty range of SD-58, so it cannot hold once the range is set. Two tests replace it: one checks the range, the tier and the holdouts, and one keeps the rule it stood for, that a local dataset with an empty range is refused.
+
+### 23.2 Sign-off for SD-123
+
+Initials mean the member accepts SD-123 and the replacement of the test above. Andre and Ecie give their agreement in the group call and group chat, and Ayes enters their rows (Section 1).
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group call and chat) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group call and chat) | 12 Dec 2026 | none |
