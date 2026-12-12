@@ -380,13 +380,13 @@ Answered in Ayes's review of pull request 21 (at 8896285): SD-85, agree, keep th
 
 Answered in Ayes's recheck of pull request 21 (at 8576802, 4 December 2026): all five fixes and the smaller fixes are in; the six mutations of the revision are caught ("17 of 19 with mine", the 2 not named); the `cod` and `paid` counts by month and the trial counts add up. Ayes initials SD-83 and SD-87 ("a, Ayes") and asks Ecie to fill in the row below as in Section 11.6. SD-104 goes on the SD-86 branch, in the column-map form above. SD-105 is kept for the duplicate SD-103 of S1.9a.
 
-Answered in pull request 55 (12 December 2026): Ecie, Ayes and Andre initial SD-85 (with `cod` and `paid` removed), SD-86 and SD-104, with no objections, so the three close and D1.2's Pakistan part with them. Ecie ran the two `public_data` tests of T1.24 on the downloaded file at `4be02aa`: 2 passed. SD-84 closed the same day: the three members agreed to it, and to entering C-38, in the group call and group chat of 12 December 2026, and Ayes enters the rows of Andre and Ecie (Section 1). The manuscript correction of C-38 stays open (Section 14.4).
+Answered in pull request 55 (12 December 2026): Ecie, Ayes and Andre initial SD-85 (with `cod` and `paid` removed), SD-86 and SD-104, with no objections, so the three close and D1.2's Pakistan part with them. Ecie ran the two `public_data` tests of T1.24 on the downloaded file at `4be02aa`: 2 passed. SD-84 closed the same day: the three members agreed to it, and to entering C-38, in the group call and group chat of 12 December 2026, and Ayes enters the rows of Andre and Ecie (Section 1). Ecie confirmed SD-84 and C-38 in pull request 55 on 12 December 2026. The manuscript correction of C-38 stays open (Section 14.4).
 
 ### 14.5 Sign-off for S1.8b
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ecie | Ecie; SD-84 entered by Ayes (agreed in the group call and chat) | 2 Dec 2026; SD-106 on 4 Dec 2026; SD-85, SD-86, SD-104 and SD-84 on 12 Dec 2026 | none |
+| Ecie | Ecie; SD-84 entered by Ayes (agreed in the group call and chat) and confirmed by Ecie in pull request 55 (12 December 2026) | 2 Dec 2026; SD-106 on 4 Dec 2026; SD-85, SD-86, SD-104 and SD-84 on 12 Dec 2026 | none |
 | Ayes | Ayes, for SD-83, SD-87 and SD-106; also for SD-85, SD-86, SD-104 and SD-84 | 4 Dec 2026; SD-106 recorded 5 Dec 2026; SD-85, SD-86, SD-104 and SD-84 on 12 Dec 2026 | none |
 | Andre | Andre, also for SD-85, SD-86 and SD-104; SD-84 entered by Ayes (agreed in the group call and chat) | 4 Dec 2026; SD-85, SD-86, SD-104 and SD-84 on 12 Dec 2026 | none |
 
