@@ -97,6 +97,7 @@ def _research(
     nonconverged_bg: bool = False,
     nonconverged_gamma: bool = False,
     nonfinite_bg: bool = False,
+    nonpositive_bg: bool = False,
 ) -> dict[tuple[str, str], int]:
     splits = ("selection", "reporting") if tier == "long" else ("reporting",)
     fit_ids = {}
@@ -110,12 +111,17 @@ def _research(
             for model in ("pareto_nbd", "bg_nbd", "gamma_gamma"):
                 incomplete = incomplete_bg and split_id == "reporting" and model == "bg_nbd"
                 nonconverged = split_id == "reporting" and (
-                    (model == "bg_nbd" and (incomplete or nonconverged_bg or nonfinite_bg))
+                    (
+                        model == "bg_nbd"
+                        and (incomplete or nonconverged_bg or nonfinite_bg or nonpositive_bg)
+                    )
                     or (model == "gamma_gamma" and nonconverged_gamma)
                 )
                 params = {} if incomplete else MODELS[model]
                 if nonfinite_bg and split_id == "reporting" and model == "bg_nbd":
                     params = {**params, "a": float("inf")}
+                if nonpositive_bg and split_id == "reporting" and model == "bg_nbd":
+                    params = {**params, "a": -1e-6}
                 fit_id = int(
                     run.conn.execute(
                         "INSERT INTO model_fit (split_id, model, method, label, converged,"
@@ -308,7 +314,9 @@ def test_t2_19_incomplete_nonconverged_fit_skipped(synthetic_cfg, fake_git, monk
     data = json.loads(result.report_json.read_text(encoding="utf-8"))
     assert data["skipped_models"] == ["bg_nbd"]
     assert "bg_nbd" not in {row["predictor"] for row in data["reporting_origin_metrics"]}
-    assert "incomplete or non-finite" in result.report_markdown.read_text(encoding="utf-8")
+    assert "its parameters were incomplete, not finite or not positive" in (
+        result.report_markdown.read_text(encoding="utf-8")
+    )
 
 
 def test_t2_19_nonconverged_models_and_gamma_fallback(synthetic_cfg, fake_git, monkeypatch) -> None:
@@ -339,6 +347,60 @@ def test_t2_19_nonfinite_fit_skipped_and_report_remains_json(
     assert data["skipped_models"] == ["bg_nbd"]
     bg = next(row for row in data["parameters"] if row["model"] == "bg_nbd")
     assert bg["parameters"]["a"] is None
+
+
+def test_t2_19_nonpositive_nonconverged_fit_skipped(synthetic_cfg, fake_git, monkeypatch) -> None:
+    """A fit that did not converge with a negative parameter is skipped, not fatal (D2.12)."""
+    _stage1(synthetic_cfg, "short")
+    _research(synthetic_cfg, "short", nonpositive_bg=True)
+    selection.select_and_freeze(synthetic_cfg)
+    _mock_holdout(monkeypatch)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    data = json.loads(result.report_json.read_text(encoding="utf-8"))
+    assert data["skipped_models"] == ["bg_nbd"]
+    assert "bg_nbd" not in {row["predictor"] for row in data["reporting_origin_metrics"]}
+
+
+def test_t2_19_long_tier_scores_a_frozen_fit_that_did_not_converge(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    """A usable headline fit that did not converge is reported and marked (SPEC 4.6)."""
+    _stage1(synthetic_cfg, "long")
+    _research(synthetic_cfg, "long", nonconverged_bg=True)
+    record = selection.select_and_freeze(synthetic_cfg)
+    assert record.selected is not None and record.selected.model == "bg_nbd"
+    _mock_holdout(monkeypatch)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    data = json.loads(result.report_json.read_text(encoding="utf-8"))
+    assert data["headline_model"] == "bg_nbd"
+    assert data["skipped_models"] == []
+    for section in ("reporting_origin_metrics", "classification_metrics"):
+        rows = {row["predictor"]: row for row in data[section]}
+        assert rows["bg_nbd"]["converged"] is False
+        assert rows["pareto_nbd"]["converged"] is True
+    assert "| bg_nbd (headline) | no |" in result.report_markdown.read_text(encoding="utf-8")
+
+
+def test_t2_19_long_tier_refuses_a_frozen_fit_that_cannot_be_scored(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    """Without a score for the frozen model there is no headline: nothing is written."""
+    _stage1(synthetic_cfg, "long")
+    _research(synthetic_cfg, "long", nonpositive_bg=True)
+    record = selection.select_and_freeze(synthetic_cfg)
+    assert record.selected is not None and record.selected.model == "bg_nbd"
+    _mock_holdout(monkeypatch)
+    with pytest.raises(IntegrityFailure, match="no reporting-origin score"):
+        reporting.run_reporting_validation(synthetic_cfg)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        assert conn.execute(
+            "SELECT status FROM run WHERE step = 'report' ORDER BY rowid DESC LIMIT 1"
+        ).fetchone() == ("failed",)
+        assert conn.execute(
+            "SELECT (SELECT count(*) FROM validation_metric WHERE split_id = 'reporting'),"
+            " (SELECT count(*) FROM classification_metric WHERE split_id = 'reporting'),"
+            " (SELECT count(*) FROM forecast WHERE split_id = 'reporting')"
+        ).fetchone() == (0, 0, 0)
 
 
 def test_t11_short_tier_rerun_refuses_before_sealed_read(

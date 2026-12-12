@@ -8,7 +8,7 @@ import pytest
 
 from clvpipe.core import db, hashing, registry
 from clvpipe.core.errors import IntegrityFailure
-from clvpipe.stage2 import gate, validation
+from clvpipe.stage2 import forecast, gate, validation
 
 KEYS = ("a" * 64, "b" * 64, "c" * 64)
 GATE_RUN = "d" * 32
@@ -73,6 +73,8 @@ def ready(request, synthetic_cfg, fake_git, monkeypatch):
             params = dict(params)
             if model == "gamma_gamma" and "gamma_q" in options:
                 params["q"] = options["gamma_q"]
+            if model == options.get("negative_model"):
+                params[next(iter(params))] = -0.01
             failed = (
                 model == options.get("failed_model")
                 or model in options.get("failed_models", ())
@@ -271,6 +273,67 @@ def test_bad_later_fit_rolls_back_earlier_forecasts_and_metrics(ready, monkeypat
         assert conn.execute(
             "SELECT status FROM run WHERE step = 'validate' ORDER BY rowid DESC LIMIT 1"
         ).fetchone() == ("failed",)
+
+
+@pytest.mark.parametrize(
+    "ready", [{"nonconverged_model": "pareto_nbd", "negative_model": "pareto_nbd"}], indirect=True
+)
+def test_nonconverged_fit_with_a_negative_parameter_is_skipped(ready, caplog):
+    """A fit that did not converge is evidence only (D2.12): unusable, it is skipped."""
+    run_id = validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        rows = conn.execute(
+            "SELECT predictor FROM validation_metric WHERE run_id = ? ORDER BY predictor", (run_id,)
+        ).fetchall()
+        assert [row[0] for row in rows] == ["bg_nbd", "mbg_nbd", "persistence"]
+    assert "pareto_nbd" in caplog.text
+
+
+@pytest.mark.parametrize("ready", [{"negative_model": "pareto_nbd"}], indirect=True)
+def test_converged_fit_with_a_negative_parameter_is_refused(ready):
+    with pytest.raises(IntegrityFailure, match="not finite and positive"):
+        validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        assert conn.execute("SELECT count(*) FROM validation_metric").fetchone() == (0,)
+
+
+@pytest.mark.parametrize("ready", [{"nonconverged_model": "mbg_nbd"}], indirect=True)
+def test_nonconverged_fit_with_an_invalid_forecast_is_skipped(ready, monkeypatch, caplog):
+    original = validation.forecast_split
+
+    def fail_mbg(fit, split, **kwargs):
+        if fit["model"] == "mbg_nbd":
+            raise forecast.InvalidForecast("model returned invalid forecast values")
+        return original(fit, split, **kwargs)
+
+    monkeypatch.setattr(validation, "forecast_split", fail_mbg)
+    run_id = validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        rows = conn.execute(
+            "SELECT predictor FROM validation_metric WHERE run_id = ? ORDER BY predictor", (run_id,)
+        ).fetchall()
+        assert [row[0] for row in rows] == ["bg_nbd", "pareto_nbd", "persistence"]
+        assert conn.execute(
+            "SELECT count(DISTINCT fit_id) FROM forecast WHERE run_id = ?", (run_id,)
+        ).fetchone() == (2,)
+    assert "mbg_nbd" in caplog.text
+
+
+@pytest.mark.parametrize("ready", [{"nonconverged_model": "mbg_nbd"}], indirect=True)
+def test_nonconverged_fit_does_not_hide_an_error_of_the_split(ready, monkeypatch):
+    """An error that does not come from the fit stops the run with its own message."""
+    original = validation.forecast_split
+
+    def fail_split(fit, split, **kwargs):
+        if fit["model"] == "mbg_nbd":
+            raise ValueError("customer_calib must contain at least one customer")
+        return original(fit, split, **kwargs)
+
+    monkeypatch.setattr(validation, "forecast_split", fail_split)
+    with pytest.raises(ValueError, match="at least one customer"):
+        validation.run_selection_validation(ready.cfg)
+    with closing(db.open_main(ready.cfg, readonly=True)) as conn:
+        assert conn.execute("SELECT count(*) FROM validation_metric").fetchone() == (0,)
 
 
 def test_missing_selection_origin_is_refused_without_writes(ready):

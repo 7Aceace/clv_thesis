@@ -16,12 +16,14 @@ import pandas as pd
 from clvpipe.core import db, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import baselines, gate, holdout, selection
-from clvpipe.stage2.forecast import ForecastSplit, forecast_split
+from clvpipe.stage2.forecast import ForecastSplit
 from clvpipe.stage2.validation import (
     monetary_fit,
     save_classification_metrics,
     save_error_metrics,
     save_forecasts,
+    transaction_forecast,
+    usable_parameters,
 )
 
 if TYPE_CHECKING:
@@ -254,24 +256,35 @@ def _score_reporting(
     scored: list[_Fit] = []
     skipped: list[str] = []
     for fit in fits:
-        if (
-            set(fit.params) != set(PARAMETERS[fit.model])
-            or not np.isfinite(list(fit.params.values())).all()
-        ):
+        if set(fit.params) != set(PARAMETERS[fit.model]) or not usable_parameters(fit.params):
             if fit.converged:
                 raise IntegrityFailure(
-                    "research_fits", f"the converged {fit.model} fit has incomplete parameters"
+                    "research_fits",
+                    f"the converged {fit.model} fit has incomplete parameters or parameters"
+                    " that are not finite and positive",
                 )
             skipped.append(fit.model)
             log.warning(
-                "Reporting validation skipped %s: incomplete or non-finite parameters", fit.model
+                "Reporting validation skipped %s: incomplete, non-finite or non-positive"
+                " parameters",
+                fit.model,
             )
             continue
-        forecast = forecast_split(
-            {"model": fit.model, "params": fit.params},
+        forecast = transaction_forecast(
+            fit.model,
+            fit.converged,
+            fit.params,
             split,
-            gamma_fit=gamma[1] if gamma is not None else None,
+            gamma[1] if gamma is not None else None,
         )
+        if forecast is None:
+            skipped.append(fit.model)
+            log.warning(
+                "Reporting validation skipped %s: the fit did not converge and its forecast is"
+                " invalid",
+                fit.model,
+            )
+            continue
         save_forecasts(conn, run_id, split, fit.fit_id, gamma, forecast)
         expected = forecast["expected_txn"].to_numpy(dtype=float)
         alive = forecast["p_alive"].to_numpy(dtype=float)

@@ -88,11 +88,12 @@ run, calibration occasions and selection actuals for exactly the calibration cus
 It writes forecasts for each transaction model, MAE and RMSE for those models and persistence,
 and classification counts for those models and hiatus. Each run records the excluded new-customer
 count. Existing forecasts for the same fit and horizon are reused only if they match exactly;
-each validation run adds its own metric rows. A transaction fit without finite parameters is
-skipped; its model name is included in the resolved configuration hash and logged. When
-Gamma-Gamma has no finite parameters, is non-converged, has invalid parameters or has `q <= 1`,
-the command logs the reason and stores transaction forecasts without spend. The fallback reason
-is also included in the run's configuration hash. A repeat buyer without a finite positive mean
+each validation run adds its own metric rows. A transaction fit that did not converge is
+skipped when its parameters are missing, not finite or not positive, or when it gives no valid
+forecast; its model name is included in the resolved configuration hash and logged. A converged
+fit in either state stops the run. When Gamma-Gamma has no finite parameters, is non-converged,
+has invalid parameters or has `q <= 1`, the command logs the reason and stores transaction
+forecasts without spend. The fallback reason is also included in the run's configuration hash. A repeat buyer without a finite positive mean
 spend has no monetary forecast; the command logs the count. If every transaction fit has no
 parameters, hiatus gaps are undefined, or transaction forecast parameters are unsupported, the
 run fails rather than publishing partial scores. If Gamma-Gamma does not converge on `ato`,
@@ -129,10 +130,13 @@ python -m clvpipe stage2 report --dataset online_retail_ii
 
 The report command requires a current gate pass and a successful reporting fit run from the
 freeze evidence. It opens the reporting counts only through `stage2.holdout`, scores each
-reporting fit with complete finite parameters plus the persistence and hiatus baselines, and
-stores the metrics and per-customer reporting forecasts in one `report` run. A usable converged
-Gamma-Gamma fit supplies spend forecasts; otherwise the command logs the fallback and stores
-transaction forecasts without spend. A short-tier run calls `selection.record_choice` after all
+reporting fit with complete, finite and positive parameters plus the persistence and hiatus
+baselines, and skips a fit that did not converge when it has no usable parameters or forecast
+(it is listed as not scored in the report). A long-tier headline whose frozen fit did not
+converge is scored and marked as not converged; a frozen model that cannot be scored stops the
+run and writes no reporting score. It stores the metrics and per-customer reporting forecasts
+in one `report` run. A usable converged Gamma-Gamma fit supplies spend forecasts; otherwise the
+command logs the fallback and stores transaction forecasts without spend. A short-tier run calls `selection.record_choice` after all
 converged candidates and both baselines have been scored. The command refuses if the freeze
 commit differs from the reporting run's commit, for both tiers. A long-tier report after later
 backend changes therefore requires checking out the freeze commit. A short-tier rerun refuses
@@ -304,9 +308,11 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   Fisher interval (T2 of #39).
 - A Gamma-Gamma fit with no eligible customers stores its fallback with zero customers, NULL
   log-likelihood and `converged = 0` (T3 of #39).
-- Selection validation skips a transaction fit with no finite parameters and records the model
-  names in its configuration hash and logs. A missing, non-converged or invalid Gamma-Gamma fit
-  leaves spend empty without stopping transaction scores. The expected-value functions reject
+- Selection validation skips a transaction fit that did not converge when its parameters are
+  missing, not finite or not positive, or when its forecast is invalid, and records the model
+  names in its configuration hash and logs. A converged fit in either state stops the run, and
+  so does a run in which no transaction fit can be scored. A missing, non-converged or invalid
+  Gamma-Gamma fit leaves spend empty without stopping transaction scores. The expected-value functions reject
   `a = 1` for BG/NBD and MBG/NBD, `s = 1` for Pareto/NBD, and `q <= 1` for Gamma-Gamma.
 - The hiatus boundary includes the date `calib_end - h` calendar months. Model classification
   treats `P(alive) >= 0.5` as active and `y >= 1` as the active truth.
@@ -406,8 +412,8 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   commit of the freeze row (T11).
 - The freeze reads the selection-origin rows of S2.3a (H-22): one `validation_metric` row
   per scored transaction fit, with `predictor` the model and `fit_id` set, and the
-  persistence row with no `fit_id`. A fit with no finite parameters gets no row, and the
-  freeze lists it as not converged (D2.12). `record_choice` reads the reporting-origin rows
+  persistence row with no `fit_id`. A fit that did not converge and has no usable parameters or
+  forecast gets no row, and the freeze lists it as not converged (D2.12). `record_choice` reads the reporting-origin rows
   of S2.4b the same way, with the hiatus row as `predictor = 'hiatus'` in
   `classification_metric`.
 

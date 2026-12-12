@@ -25,6 +25,10 @@ type DayLike = str | date | datetime | pd.Timestamp
 log = logging.getLogger(__name__)
 
 
+class InvalidForecast(ValueError):
+    """A model returned expected counts or P(alive) values outside their valid range."""
+
+
 @dataclass(frozen=True)
 class ForecastSplit:
     """Calibration data and dates needed to forecast one validation split."""
@@ -143,7 +147,7 @@ def forecast_split(
         or not np.isfinite(alive).all()
         or np.any((alive < 0) | (alive > 1))
     ):
-        raise ValueError("model returned invalid forecast values")
+        raise InvalidForecast("model returned invalid forecast values")
 
     result = pd.DataFrame(
         {
