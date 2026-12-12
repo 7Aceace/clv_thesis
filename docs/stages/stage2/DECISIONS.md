@@ -252,7 +252,7 @@ Initials mean the member accepts decisions 1 to 4 of S2.4a; Andre's initials als
 
 ## S2.5: the adversarial split and the seasonality gap (11 December 2026)
 
-SPEC 4.7 and T8 fix what the table holds; S2.5 adds no D decision (SPEC Section 3) and changes no schema. The choices below are how the code reads SPEC 4.7 where it leaves room, and H-28, which leaves the T2.23 exports open. All are **Proposed** until the three members initial them.
+SPEC 4.7 and T8 fix what the table holds; S2.5 adds no D decision (SPEC Section 3) and changes no schema. The choices below are how the code reads SPEC 4.7 where it leaves room, and H-28, which leaves the T2.23 exports open. They were Proposed until the three members initialled them; all three did on 12 December 2026, so they are **Accepted**.
 
 | # | Question | Decision | Why |
 |---|---|---|---|
@@ -274,6 +274,6 @@ Initials mean the member accepts decisions 1 to 9 of S2.5. This sign-off does no
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes | | | |
-| Andre | | | |
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, filled in by Ayes (pull request 50) | 12 Dec 2026 | none; Andre's caveat on a dataset frozen on a commit without S2.5 stays open as question 5 of the S2.5 note |
 | Ecie | Ecie, filled in by Ayes from Ecie's re-review in pull request 50 (at `4f30ea1`) | 12 Dec 2026 | none |
