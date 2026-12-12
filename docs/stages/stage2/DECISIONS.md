@@ -34,6 +34,27 @@ the pull request review or the checklist evidence required on `main`.
 | Ecie | Both decisions | 10 Dec 2026 | Approval confirmed by the PR author |
 | Andre | Both decisions | 10 Dec 2026 | Approval confirmed by the PR author |
 
+## S2.5 and S2.6 at the defense (12 December 2026)
+
+Ayes proposes this on 12 December 2026 (decision E of the group plan), on branch `docs/c1-custodian-runs`. Status: Proposed until the three members initial below. Until then S2.5 stays a Should, S2.6 stays a Could for the defense, and both can be cut.
+
+| Question | Decision | Why |
+|---|---|---|
+| What priority do S2.5 (seasonality gap, pull request 50) and S2.6 (deployment refit and CLV, pull request 52) have for the defense? | Both are Musts for the defense. They leave the cut order (Pakistan, then S2.5, then S2.6) | The freeze row records its commit, and the seasonality run of S2.5 refuses any other commit, so S2.5 merged after the recorded freezes needs new freezes and new reports. S2.6 gives the CLV and the deployment forecasts, and merged before the recorded runs it uses the same locked code as the figures beside it |
+| When do they merge? | Before the backend lock. The only later times are those SC-1 allows; pull request 57 proposes them. This decision moves no lock | The lock dates belong to SC-1 and change only there |
+| Who builds and who reviews? | Andre owns both, since both are in `stage2/`. Ayes and Ecie review | One owner for the Stage 2 package |
+| What if one misses its last time? | The three members decide under SC-1. A figure of an increment that is not merged is not quoted | A Must does not lower the review or the checklist |
+
+What stays the same: the checklist items of S2.5 and S2.6, the items of G2-D and G2 (SPEC Section 8), the label "unvalidated deployment forecast" on every deployment figure, and D2.8, which closes before a deployment CLV of a real dataset is quoted.
+
+Initials mean the member accepts these four answers. They do not approve pull request 50 or 52 for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes |  |  |  |
+| Andre |  |  |  |
+| Ecie |  |  |  |
+
 ## D2.12 sign-off
 
 Initials mean the member accepts the S2.1b deviation from the SPEC default in D2.12 (caller-supplied fixed starts for S2.1b, seeded perturbation in S2.2). Changing a SPEC default is a group decision (WORKFLOW Section 5).
