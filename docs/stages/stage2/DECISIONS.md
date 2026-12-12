@@ -231,6 +231,19 @@ Initials mean the member accepts D2.9 above and decisions 1 to 4 of S2.3b. This 
 | Andre | Andre, filled in by Ayes at Andre's request in pull request 44 | 9 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request from the group chat | 10 Dec 2026 | none |
 
+### Added in the review of pull request 54: the run's success commits with its written-once rows (12 December 2026)
+
+Ecie's review of pull request 50 (issue 3) found the gap, and the review of pull request 54 asks for this record. It carries out SPEC 4.5 and T11, and changes no rule, schema or score.
+
+| Step | Before | Now |
+|---|---|---|
+| `stage2 freeze` (S2.3b, `selection._write_freeze`) | The freeze row committed first, and `run_context` marked its run `succeeded` in a later transaction | `registry.mark_succeeded` marks the run in the transaction that writes the freeze row, after the row |
+| `stage2 report` (S2.4b, `reporting.run_reporting_validation`) | The scores and, for the short tier, the choice committed first, and the run was marked `succeeded` later | `registry.mark_succeeded` marks the run in the transaction of the scores, the choice and the artifact rows, after all of them. Both tiers do this |
+
+Why: the freeze row and the choice cannot be changed or deleted. If the later update failed, or the process stopped between the two commits, the row stayed under a run that said `failed` or `running`, and `reporting._read_freeze` and S2.5 then refused the dataset for good. Now both commit or both roll back. If the run cannot be marked, the `IntegrityFailure` rolls the rows back too, so the step can run again.
+
+The call is the last write of each step. A write added later to either step goes before it, because `run_context` keeps `succeeded` even if the step fails afterwards.
+
 ## S2.4a: the sealed reader (9 December 2026)
 
 The reader calls `core.sealed.open_sealed_reader` (SD-1), which checks the custodian guard, the freeze row and the file's SHA-256, and opens the file read-only; S2.4a adds no check of its own to those and changes no schema. H-25 asks the group to agree what the reader returns before code. Decision 1 answers it, and the sign-off below records the agreement for S2.4b and S2.6 (pull request 45, 9 December 2026).

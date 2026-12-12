@@ -362,6 +362,9 @@ def _write_freeze(conn: sqlite3.Connection, run_id: str, gate_run_id: str) -> Fr
                 run_id,
             ),
         )
+        # The freeze row is written once: it and its run's success commit together, so a
+        # failure between two commits cannot leave a freeze whose run never succeeded.
+        registry.mark_succeeded(conn, run_id)
     return FreezeRecord(
         dataset_id, tier, selected_on, selected, tier == "short", tuple(candidates), run_id
     )
