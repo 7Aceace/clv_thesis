@@ -8,6 +8,7 @@
 | D2.2 Estimation method (C-23) | MAP under `HalfFlat` priors (equal to MLE) for the gate, research fits, selection and reporting by 4 December. MCMC with the same priors for the frozen model in S2.7, falling back to the library defaults with a sensitivity note if sampling fails | Meets the defense schedule, keeps the point estimates comparable with BTYDplus, and still delivers the credible intervals Section 3.2.4 promises | Closed 2 December 2026 |
 | D2.3 MBG/NBD trigger | Fit MBG/NBD on every calibration split when `share_x0` in the earliest calibration table is strictly above `0.40`. Record the decision before the first fit of the dataset | The SPEC default fixes the threshold before fitting rather than choosing it after seeing results | Proposed SPEC default; see S2.2 D2.3 sign-off below |
 | D2.4 Gamma-Gamma independence | On customers with `x >= 1` and `m_x > 0`, pass when the absolute Pearson correlation between `x` and `m_x` is strictly below `0.3`. Report the correlation and its 95% Fisher-transformation interval; fit Gamma-Gamma either way and flag a failed check | The SPEC default uses `0.3` as a weak-correlation boundary; a pass does not prove independence | Proposed SPEC default; see S2.2 D2.4 sign-off below |
+| D2.8 CLV discount rate and margin (C-22) | Propose the effective annual rate derived from the 7 December 2026 Philippine 365-day Treasury bill auction: `100 / 93.410 - 1`, or approximately `7.0549%`; convert to a monthly rate for Equation 9. Use margin `1.0` in research and seller-entered margin in the dashboard | A dated, published Philippine government benchmark supplies a reproducible proxy for the time value of money; it is not a seller-specific cost of capital | Proposed; D2.8 remains open pending group sign-off below |
 | D2.9 Full-tie order | When two converged candidates tie on MAE to 1e-9 and on RMSE to 1e-9, the order is Pareto/NBD, then BG/NBD, then MBG/NBD (`stage2.selection.TRANSACTION_MODELS`), at the selection origin and in the short tier's choice | Pareto/NBD has no P(alive) = 1 artifact for one-time buyers; MBG/NBD is conditional, so it ranks last (SPEC Section 6). T7 and T11 already apply it | Ayes, Ecie and Andre signed off 9 and 10 December 2026 (S2.3b sign-off below) |
 | D2.11 Benchmark comparison metrics | Report MAE and Spearman correlation beside the Jasek et al. figures; do not attribute an RMSE comparison to that benchmark. Reporting metrics still record RMSE for the thesis's model comparison | The Stage 2 SPEC follows manuscript Section 3.2.6, where Jasek et al. report no RMSE | Group sign-off recorded 10 December 2026; see S2.4b sign-off below |
 | S2.4b reporting commit | Reporting runs for both long and short tiers use the commit recorded in the freeze. T11 requires this for short-tier choice; S2.4b also applies it to long-tier scoring | Fixes the reporting code before the sealed holdout is read. A long-tier report after later backend changes requires checking out the freeze commit | Group sign-off recorded 10 December 2026; see S2.4b sign-off below |
@@ -22,6 +23,30 @@
 | SC-1 amendment: later locks | Backend lock Friday 11 December 2026, 22:00 (`backend-lock`); frontend lock Saturday 12 December, 22:00 (`defense-50`); G1 and G2-D signed on Saturday 12 December on `backend-lock`; hard stop unchanged. Record: `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Amendment of 9 December 2026" | Raised by Ecie on 9 December 2026. SC-1 lets only a decision of all three move a lock | Closed 9 December 2026: Ayes, Andre and Ecie initialled |
 | SC-1 second amendment: locks on 14 and 15 December | Defense Thursday 17 December 2026; backend lock Monday 14 December 2026, 22:00 (`backend-lock`); frontend lock Tuesday 15 December, 22:00 (`defense-50`); recorded runs, G1 and G2-D signed on Tuesday 15 December on `backend-lock`; hard stop Wednesday 16 December, 18:00. Record: `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Second amendment of 11 December 2026" | Raised by Ecie on 11 December 2026, once the defense day was fixed. SC-1 lets only a decision of all three move a lock | Closed 11 December 2026: Ayes, Andre and Ecie initialled (pull request 49) |
 
+
+## D2.8 proposal and sign-off
+
+The [Bureau of the Treasury's 7 December 2026 auction results](https://www.treasury.gov.ph/wp-content/uploads/2026/12/Treasury-Bills-Auction-Results-on-07-December-2026.pdf)
+record an average price of `93.410` per `100` face value for a 365-day Treasury bill,
+and a quoted average rate of `6.958%`. The proposed effective annual rate is the gross
+one-year return calculated from the published, rounded price, without taxes or transaction
+costs: `100 / 93.410 - 1 = 0.07054919173536` (approximately `7.0549%`). This is not
+the quoted auction rate.
+
+The Stage 2 SPEC converts the effective annual rate to the Equation 9 monthly rate as
+`(1 + annual)^(1/12) - 1`. Using the unrounded calculation above gives approximately
+`0.00569714905270`, or `0.569715%` per month. The proposal fixes the source and date;
+the rate is a sovereign benchmark proxy, not a seller-specific cost of capital.
+
+Initials mean the member accepts the D2.8 proposal above. They do not approve the S2.6
+pull request for merge. D2.8 remains open until the group signs off; this proposal does
+not authorize non-synthetic deployment.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | | | |
+| Andre | | | |
+| Ecie | | | |
 
 ## S2.4b decision sign-off
 
