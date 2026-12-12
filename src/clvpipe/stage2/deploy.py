@@ -46,6 +46,10 @@ def _cleanup_on_failure(files: list[Path]) -> Iterator[None]:
 
 
 def _selected(conn: sqlite3.Connection, frozen: reporting._Freeze) -> str:
+    """Return the chosen family for either tier.
+
+    Basis: Stage 2 SPEC 4.5; T7, T11.
+    """
     if frozen.tier == "long":
         model = frozen.selected_model
     else:
@@ -63,6 +67,10 @@ def _selected(conn: sqlite3.Connection, frozen: reporting._Freeze) -> str:
 def _reporting_model(
     conn: sqlite3.Connection, cfg: DatasetConfig, fit_id: int, family: str, params: dict[str, float]
 ) -> object:
+    """Load the selected reporting fit only from its registered, unchanged artifact.
+
+    Basis: Stage 2 SPEC 4.3, 4.8; T2.24.
+    """
     row = conn.execute(
         "SELECT a.rel_path, a.sha256 FROM model_fit f JOIN artifact a"
         " ON a.artifact_id = f.artifact_id WHERE f.fit_id = ? AND a.kind = 'model_file'"
@@ -92,6 +100,10 @@ def _write_forecast(
     weeks: float,
     values: np.ndarray | None = None,
 ) -> None:
+    """Write deployment rows or refuse a conflicting row for the same fit.
+
+    Basis: Stage 2 SPEC 4.8; T2.24 to T2.26; T4, T5.
+    """
     for index, row in enumerate(frame.itertuples(index=False)):
         spend = getattr(row, "expected_spend_amt", None)
         spend = None if spend is None or pd.isna(spend) else float(spend)
@@ -117,7 +129,7 @@ def _write_forecast(
         ).fetchone()
         if prior is not None:
             if prior != record:
-                raise IntegrityFailure("forecast", "existing twelve-month forecast differs")
+                raise IntegrityFailure("forecast", "existing forecast differs")
             continue
         conn.execute(
             "INSERT INTO forecast (fit_id, monetary_fit_id, split_id, customer_key, label,"
@@ -125,6 +137,37 @@ def _write_forecast(
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (*record, run_id),
         )
+
+
+def _require_reporting_clv_unchanged(
+    conn: sqlite3.Connection,
+    fit_id: int,
+    data: pd.DataFrame,
+    values: np.ndarray,
+) -> None:
+    """Refuse a rate change before the full-window refit if reporting CLV was stored.
+
+    Basis: Stage 2 SPEC 4.8; T2.25; T5.
+    """
+    existing = conn.execute(
+        "SELECT customer_key, clv_amt FROM forecast WHERE fit_id = ?"
+        " AND split_id = 'reporting' AND horizon = '12_months' ORDER BY customer_key",
+        (fit_id,),
+    ).fetchall()
+    if not existing:
+        return
+
+    expected = dict(zip(data["customer_key"], values, strict=True))
+    if len(existing) != len(expected) or [row[0] for row in existing] != sorted(expected):
+        raise IntegrityFailure("forecast", "existing reporting CLV rows are incomplete")
+    for customer_key, actual in existing:
+        value = expected[customer_key]
+        if (actual is None) != (not np.isfinite(value)) or (
+            actual is not None and float(actual) != float(value)
+        ):
+            raise IntegrityFailure(
+                "forecast", "existing reporting CLV differs from the requested discount rate"
+            )
 
 
 def deploy(
@@ -138,11 +181,20 @@ def deploy(
 ) -> DeploymentResult:
     """Refit the frozen family, with an explicit caller-supplied rate (D2.8 remains open).
 
-    Both monetary fits must converge with q > 1. No forecasts are saved otherwise.
+    Non-synthetic deployment is disabled until the group records D2.8. Both monetary fits
+    must converge with q > 1. No forecasts are saved otherwise.
+
+    Basis: Stage 2 SPEC 4.5, 4.8; D1.16; D2.8; SD-82; T2.24 to T2.26.
     """
     d = clv.monthly_rate(annual_rate=annual_rate, monthly_rate=monthly_rate)
     if cfg.role in ("gate", "benchmark_cut"):
         raise IntegrityFailure("deployment", "this dataset has no eligible frozen model")
+    if cfg.role != "synthetic":
+        raise IntegrityFailure(
+            "deployment_rate",
+            "D2.8 is open; deployment is limited to synthetic datasets until the group records"
+            " a cited discount rate",
+        )
     gate_pass = gate.require_gate(config_dir=config_dir)
     with closing(db.open_main(cfg, readonly=True)) as conn:
         frozen = reporting._read_freeze(conn, cfg)
@@ -162,9 +214,12 @@ def deploy(
             raise IntegrityFailure("model_fit", "the frozen family has no converged reporting fit")
         row = conn.execute(
             "SELECT fit_id, converged FROM model_fit WHERE run_id = ? AND split_id = 'reporting'"
-            " AND model = 'gamma_gamma' AND label = 'research' AND method = 'map'",
+            " AND model = 'gamma_gamma' AND label = 'research' AND method = 'map'"
+            " ORDER BY fit_id",
             (fit_run,),
         ).fetchone()
+        if row is None:
+            raise IntegrityFailure("model_fit", "the reporting Gamma-Gamma fit is missing")
         gamma_params = dict(
             conn.execute("SELECT param, estimate FROM model_param WHERE fit_id = ?", (row[0],))
         )
@@ -177,10 +232,12 @@ def deploy(
             conn,
         )
         report_model = _reporting_model(conn, cfg, selected.fit_id, family, selected.params)
-    full = holdout.read_customer_full(cfg)
     report_fit = {"model": family, "params": selected.params}
     report_values = clv.clv(report_fit, gamma_params, report_data, 12, d)
     clv.verify_library(report_model, report_data, gamma_params, report_values, months=12, d=d)
+    with closing(db.open_main(cfg, readonly=True)) as conn:
+        _require_reporting_clv_unchanged(conn, selected.fit_id, report_data, report_values)
+    full = holdout.read_customer_full(cfg)
     resolved = {
         "dataset": cfg.model_dump(mode="json"),
         "monthly_discount_rate": d,

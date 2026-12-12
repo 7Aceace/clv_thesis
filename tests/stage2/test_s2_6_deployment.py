@@ -35,9 +35,17 @@ def test_rate_must_be_explicit():
     assert clv.monthly_rate(annual_rate=0.12) == pytest.approx((1.12 ** (1 / 12)) - 1)
 
 
+def test_t2_24_non_synthetic_deployment_waits_for_d28(synthetic_cfg, monkeypatch):
+    cfg = synthetic_cfg.model_copy(update={"role": "benchmark"})
+    monkeypatch.setattr(gate, "require_gate", lambda **kwargs: pytest.fail("checked gate early"))
+
+    with pytest.raises(IntegrityFailure, match="D2.8 is open"):
+        deploy.deploy(cfg, annual_rate=0.12)
+
+
 @pytest.mark.parametrize("family", list(PARAMS))
 @pytest.mark.parametrize("rate", [0.0, 0.01])
-def test_clv_matches_actual_pymc_marketing(family, rate):
+def test_t2_25_clv_matches_actual_pymc_marketing(family, rate):
     data = pd.DataFrame(
         {
             "customer_key": ["a", "b", "c"],
@@ -73,7 +81,9 @@ class _FakeModel:
 
 
 @pytest.mark.parametrize("tier", ["long", "short"])
-def test_deploy_saves_frozen_forecasts_and_features(synthetic_cfg, fake_git, monkeypatch, tier):
+def test_t2_24_t2_26_deploy_saves_frozen_forecasts_and_features(
+    synthetic_cfg, fake_git, monkeypatch, tier
+):
     monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
     _prepare(synthetic_cfg, tier)
     if tier == "short":
@@ -130,6 +140,20 @@ def test_deploy_saves_frozen_forecasts_and_features(synthetic_cfg, fake_git, mon
         )
     rerun = deploy.deploy(synthetic_cfg, monthly_rate=0.01)
     assert rerun.transaction_fit_id != result.transaction_fit_id
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        fit_count_before = conn.execute(
+            "SELECT count(*) FROM model_fit WHERE label = 'deployment_unvalidated'"
+        ).fetchone()[0]
+    monkeypatch.setattr(
+        research,
+        "fit_research_map",
+        lambda *args, **kwargs: pytest.fail("refitted before checking the reporting CLV rate"),
+    )
+    monkeypatch.setattr(
+        holdout,
+        "read_customer_full",
+        lambda cfg: pytest.fail("read the full window before checking the reporting CLV rate"),
+    )
     with pytest.raises(IntegrityFailure, match="differs"):
         deploy.deploy(synthetic_cfg, monthly_rate=0.02)
     with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
@@ -137,12 +161,12 @@ def test_deploy_saves_frozen_forecasts_and_features(synthetic_cfg, fake_git, mon
             conn.execute(
                 "SELECT count(*) FROM model_fit WHERE label = 'deployment_unvalidated'"
             ).fetchone()[0]
-            == 4
+            == fit_count_before
         )
     assert len(list((paths.artifacts_dir(synthetic_cfg) / "deployment").iterdir())) == 6
 
 
-def test_deployment_requires_freeze_before_full_read(synthetic_cfg, fake_git, monkeypatch):
+def test_t2_24_deployment_requires_freeze_before_full_read(synthetic_cfg, fake_git, monkeypatch):
     monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
     monkeypatch.setattr(holdout, "read_customer_full", lambda cfg: pytest.fail("opened full"))
     _stage1(synthetic_cfg, "long")

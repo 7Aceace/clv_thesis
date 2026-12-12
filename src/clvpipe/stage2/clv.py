@@ -16,7 +16,10 @@ MONTH_WEEKS = DAYS_IN_MONTH / DAYS_IN_WEEK
 
 
 def monthly_rate(*, annual_rate: float | None = None, monthly_rate: float | None = None) -> float:
-    """Convert an explicitly supplied nonnegative annual or monthly rate; no D2.8 default."""
+    """Convert an explicitly supplied annual or monthly rate; D2.8 has no default.
+
+    Basis: D2.8; Stage 2 SPEC 4.8.
+    """
     if (annual_rate is None) == (monthly_rate is None):
         raise ValueError("provide exactly one of annual_rate and monthly_rate")
     try:
@@ -35,7 +38,10 @@ def clv(
     months: int,
     d: float,
 ) -> np.ndarray:
-    """Equation 9, with margin 1; customers without usable repeat spend get NaN."""
+    """Compute Equation 9 with margin 1 for customers with usable repeat spend.
+
+    Basis: manuscript 3.1.5, Equation 9; Stage 2 SPEC 4.8; D2.4.
+    """
     d = monthly_rate(monthly_rate=d)
     if isinstance(months, bool) or not isinstance(months, int) or months <= 0:
         raise ValueError("months must be a positive integer")
@@ -84,7 +90,10 @@ def verify_library(
     months: int,
     d: float,
 ) -> None:
-    """Refuse output if the library differs by more than 1e-6 relative."""
+    """Refuse output if the independent result differs by more than 1e-6 relative.
+
+    Basis: Stage 2 SPEC 4.8; T2.25.
+    """
     eligible = np.isfinite(values)
     if not eligible.any():
         return

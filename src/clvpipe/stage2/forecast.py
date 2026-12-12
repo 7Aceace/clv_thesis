@@ -130,7 +130,10 @@ def forecast_horizon(
     split_id: str,
     gamma_fit: Mapping[str, float] | None = None,
 ) -> pd.DataFrame:
-    """Forecast a specified horizon in weeks, including fractional weeks."""
+    """Forecast a specified horizon in weeks, including fractional weeks.
+
+    Basis: manuscript 3.2.6, 3.2.13; Stage 2 SPEC 4.8; T2.24, T2.26.
+    """
     if not split_id or not np.isfinite(horizon_weeks) or horizon_weeks <= 0:
         raise ValueError("split_id and a finite positive horizon are required")
     try:
