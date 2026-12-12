@@ -1,0 +1,225 @@
+"""UI-10 and SD-117: the hashed seller extract and the Seller results page.
+
+One module fixture builds the synthetic export and runs Stage 1 in a temporary data folder, as
+a real data folder would hold a seller dataset; the extract is then written to a
+separate demo data folder. A local dataset is played by the synthetic config with role local.
+
+Basis: UI-10; SD-117; SD-14; T1.26; 3.3.3.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import stat
+from collections.abc import Iterator
+from contextlib import closing
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from streamlit import config as st_config
+from streamlit.testing.v1 import AppTest
+
+from clvpipe.core import config, db, paths, registry
+from clvpipe.core.errors import CustodianRefused
+from clvpipe.demo import __main__ as demo_main
+from clvpipe.demo import local, source
+
+APP = str(Path(source.__file__).with_name("app.py"))
+FAKE = registry.GitState(commit="c" * 40, dirty=False)
+LOCAL_OPTIONS = (("server.address", "127.0.0.1"), ("browser.gatherUsageStats", False))
+TIMEOUT = 300
+CUSTOMER_COLUMN = "customer (hash prefix)"
+
+
+def _customer_tables(at: AppTest) -> list:
+    """The customer tables on the page; the Stage 1 panel draws its own `st.table`s too."""
+    return [t.value for t in at.table if CUSTOMER_COLUMN in t.value.columns]
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory) -> Iterator[SimpleNamespace]:
+    base = tmp_path_factory.mktemp("ui_10")
+    data = base / "data"
+    demo = base / "demo"
+    data.mkdir()
+    demo.mkdir()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("CLV_DATA_DIR", str(data))
+        patch.setenv("CLV_SECRETS_DIR", str(base / "secrets"))
+        patch.delenv("CLV_CUSTODIAN", raising=False)
+        patch.setattr(registry, "git_state", lambda: FAKE)
+        source.build_and_run(source.DEFAULT_BUILD_SEED)
+        written = local.write_extract("synthetic", demo)
+        main = data / "public" / "synthetic" / "synthetic.sqlite"
+        with closing(sqlite3.connect(f"{main.as_uri()}?mode=ro", uri=True)) as conn:
+            rows = conn.execute(
+                "SELECT split_id, customer_key, x, t_x, t_cal, m_x_amt FROM customer_calib"
+                " ORDER BY split_id, customer_key"
+            ).fetchall()
+        report = json.loads(
+            (data / "public" / "synthetic" / "reports" / "stage1_run.json").read_text("utf-8")
+        )
+        yield SimpleNamespace(base=base, data=data, demo=demo, path=written, rows=rows,
+                              report=report)  # fmt: skip
+
+
+def test_ui_10_extract_holds_the_report_and_one_prefixed_row_per_customer(built) -> None:
+    assert built.path == built.demo / "extracts" / "synthetic.json"
+    assert stat.S_IMODE(built.path.stat().st_mode) == 0o600
+    extract = json.loads(built.path.read_text(encoding="utf-8"))
+    assert set(extract) == local.TOP_KEYS
+    assert extract["report"] == built.report
+    assert extract["run_id"] == built.report["run"]["run_id"]
+    assert len(extract["customers"]) == len(built.rows) > 0
+    for row, (split_id, key, x, t_x, t_cal, m_x_amt) in zip(
+        extract["customers"], built.rows, strict=True
+    ):
+        assert row == {"customer": key[:12], "split_id": split_id, "x": x, "t_x": t_x,
+                       "t_cal": t_cal, "m_x_amt": m_x_amt}  # fmt: skip
+
+
+def test_ui_10_extract_holds_no_full_customer_key(built) -> None:
+    text = built.path.read_text(encoding="utf-8")
+    assert not any(key in text for _split, key, *_ in built.rows)
+
+
+def test_ui_10_local_dataset_meets_the_guard_before_any_file(built, monkeypatch) -> None:
+    cfg = config.load_dataset_config("synthetic").model_copy(update={"role": "local"})
+    monkeypatch.setattr(config, "load_dataset_config", lambda *a, **k: cfg)
+
+    def no_open(*args, **kwargs):
+        raise AssertionError("a file was opened before the guard")
+
+    monkeypatch.setattr(db, "connect", no_open)
+    monkeypatch.setenv("CLV_DATA_DIR", str(built.data))
+    monkeypatch.delenv("CLV_CUSTODIAN", raising=False)
+    with pytest.raises(CustodianRefused, match="CLV_CUSTODIAN is not set to 1"):
+        local.write_extract("ato", built.demo)
+    assert demo_main.extract(["--dataset", "ato", "--to", str(built.demo)]) == 3
+
+
+def test_ui_10_gate_and_public_datasets_are_not_extracted(built, monkeypatch) -> None:
+    monkeypatch.setenv("CLV_DATA_DIR", str(built.data))
+    with pytest.raises(source.DemoRefused, match="not role gate"):
+        local.write_extract("cdnow", built.demo)
+    assert demo_main.extract(["--dataset", "cdnow", "--to", str(built.demo)]) == 2
+
+
+@pytest.mark.parametrize("where", ["data", "local", "secrets", "repository", "missing", "holds"])
+def test_ui_10_extract_goes_to_the_demo_folder_only(built, monkeypatch, where) -> None:
+    monkeypatch.setenv("CLV_DATA_DIR", str(built.data))
+    secrets = built.base / "secrets"
+    target = {
+        "data": built.data,
+        "local": built.data / "local" / "ato",
+        "secrets": secrets,
+        "repository": paths.repo_root() / "src",
+        "missing": built.base / "nowhere",
+        "holds": built.base / "holds",
+    }[where]
+    if where in {"local", "secrets"}:
+        target.mkdir(parents=True, exist_ok=True)
+    if where == "holds":  # content and no demo marker, as the real data folder has
+        (target / "local").mkdir(parents=True, exist_ok=True)
+    with pytest.raises(source.DemoRefused):
+        local.write_extract("synthetic", target)
+
+
+def _extract(built) -> dict[str, object]:
+    return json.loads(built.path.read_text(encoding="utf-8"))
+
+
+def _broken(extract: dict[str, object], how: str) -> dict[str, object]:
+    first = extract["customers"][0]
+    if how == "extra column":
+        first["username"] = "made up"
+    elif how == "full key":
+        first["customer"] = "a" * 64
+    elif how == "short key":
+        first["customer"] = "abc"
+    elif how == "sealed split":
+        first["split_id"] = "adversarial"
+    elif how == "extra field":
+        extract["orders"] = []
+    elif how == "format":
+        extract["format"] = 2
+    elif how == "other dataset":
+        extract["dataset_id"] = "joenel"
+    return extract
+
+
+@pytest.mark.parametrize(
+    "how",
+    ["extra column", "full key", "short key", "sealed split", "extra field", "format",
+     "other dataset"],
+)  # fmt: skip
+def test_ui_10_viewer_refuses_an_extract_of_another_shape(built, monkeypatch, how) -> None:
+    demo = built.base / f"broken_{how.replace(' ', '_')}"
+    (demo / "extracts").mkdir(parents=True)
+    (demo / "extracts" / "synthetic.json").write_text(
+        json.dumps(_broken(_extract(built), how)), encoding="utf-8"
+    )
+    monkeypatch.setenv("CLV_DATA_DIR", str(demo))
+    assert local.extract_names() == ["synthetic"]
+    with pytest.raises(source.DemoRefused):
+        local.read_extract("synthetic")
+
+
+def _page(built, demo: Path) -> AppTest:
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(demo))
+            patch.setenv("CLV_SECRETS_DIR", str(built.base / "demo-secrets"))
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+            at.session_state["step"] = 3
+            return at.run()
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+
+
+def test_ui_10_seller_page_shows_the_extract_with_prefixes_only(built) -> None:
+    at = _page(built, built.demo)
+    assert not at.exception
+    assert any("Seller results for the 50 percent defense (SD-117)" in w.value for w in at.warning)
+    frames = _customer_tables(at)
+    assert len(frames) == 1
+    assert not at.dataframe  # a static table only, so nobody can re-sort it by spend
+    shown = frames[0]
+    split = at.selectbox(key="seller_split").value
+    expected = sorted(key[:12] for s, key, *_ in built.rows if s == split)
+    assert list(shown[CUSTOMER_COLUMN]) == expected
+    text = shown.to_string() + "\n".join(str(m.value) for m in at.metric)
+    text += "\n".join(str(c.value) for c in at.caption)
+    assert not any(key in text for _split, key, *_ in built.rows)
+
+
+def test_ui_10_seller_page_without_an_extract_says_how_to_make_one(built) -> None:
+    empty = built.base / "empty-demo"
+    empty.mkdir()
+    at = _page(built, empty)
+    assert any("No seller extract in this data folder" in i.value for i in at.info)
+    assert not _customer_tables(at)
+
+
+def test_ui_10_seller_page_opens_from_step_1_without_a_synthetic_run(built) -> None:
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(built.demo))
+            patch.setenv("CLV_SECRETS_DIR", str(built.base / "demo-secrets"))
+            patch.delenv("CLV_CUSTODIAN", raising=False)  # a custodian start opens on upload
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+            assert "open" not in {b.key for b in at.button}
+            at.button(key="seller_from_build").click().run()
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+    assert len(_customer_tables(at)) == 1
