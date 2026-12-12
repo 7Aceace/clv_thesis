@@ -26,8 +26,8 @@ import pytest
 from helpers.frames import build_orders, key_of
 from synthetic import planted_peak
 
-from clvpipe.core import config, db, paths, registry
-from clvpipe.core.errors import IntegrityFailure
+from clvpipe.core import cli, config, db, paths, registry
+from clvpipe.core.errors import DirtyTreeError, IntegrityFailure
 from clvpipe.stage2 import gate, holdout, research, seasonality, selection
 from clvpipe.stage2.commands import COMMANDS
 from clvpipe.stage2.forecast import ForecastSplit, forecast_split
@@ -35,6 +35,7 @@ from clvpipe.stage2.likelihoods import fit_mle
 
 GATE_RUN = "a" * 32
 OTHER_GATE_RUN = "b" * 32
+OTHER_COMMIT = "b" * 40
 PARAMS = {
     "pareto_nbd": {"r": 0.8, "alpha": 6.0, "s": 0.7, "beta": 12.0},
     "bg_nbd": {"r": 0.8, "alpha": 6.0, "a": 0.9, "b": 3.1},
@@ -369,6 +370,97 @@ def test_s2_5_refuses_after_a_failed_stage1_run(synthetic_cfg, fake_git, monkeyp
         raise RuntimeError("a Stage 1 run that fails")
 
     _refused(cfg, monkeypatch, "Stage 1 run")
+
+
+# The freeze commit and a clean tree (decision 4 of S2.5; Andre's review of pull request 50)
+
+
+def _seasonality_runs(cfg) -> list[tuple]:
+    return _read(cfg, "SELECT status FROM run WHERE step = 'seasonality'")
+
+
+def test_s2_5_refuses_uncommitted_changes_at_the_freeze_commit(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(1, 2))
+    fake_git(dirty=True)  # the freeze commit, with uncommitted changes
+    _no_sealed_reads(monkeypatch)
+
+    with pytest.raises(DirtyTreeError):
+        seasonality.run_seasonality_gap(cfg)
+    with pytest.raises(TypeError):
+        seasonality.run_seasonality_gap(cfg, allow_dirty=True)  # the Python API has no option
+    assert not _seasonality_runs(cfg)
+
+
+def test_s2_5_refuses_a_clean_tree_on_another_commit(synthetic_cfg, fake_git, monkeypatch) -> None:
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(1, 2))
+    fake_git(commit=OTHER_COMMIT)
+
+    _refused(cfg, monkeypatch, "commit recorded in the freeze row")
+
+
+def test_s2_5_checks_the_commit_of_its_run_row_before_any_sealed_read(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    """HEAD moves between the check and the run row: the run fails before the sealed file."""
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(1, 2))
+    ((frozen_commit,),) = _read(cfg, "SELECT git_commit FROM freeze")
+    states = [
+        registry.GitState(commit=frozen_commit, dirty=False),
+        registry.GitState(commit=OTHER_COMMIT, dirty=False),
+    ]
+    monkeypatch.setattr(
+        registry, "git_state", lambda: states.pop(0) if len(states) > 1 else states[0]
+    )
+    _no_sealed_reads(monkeypatch)
+
+    with pytest.raises(IntegrityFailure, match="commit recorded in the freeze row"):
+        seasonality.run_seasonality_gap(cfg)
+    assert _seasonality_runs(cfg) == [("failed",)]
+    assert _read(cfg, "SELECT COUNT(*) FROM seasonality_gap") == [(0,)]
+
+
+@pytest.mark.parametrize(
+    ("git", "code", "message"),
+    [
+        ({"dirty": True}, 2, "uncommitted changes"),
+        ({"commit": OTHER_COMMIT}, 4, "commit recorded in the freeze row"),
+    ],
+    ids=["dirty_at_the_freeze_commit", "clean_on_another_commit"],
+)
+def test_s2_5_command_refuses_with_allow_dirty(
+    synthetic_cfg, fake_git, monkeypatch, capsys, git, code, message
+) -> None:
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(1, 2))
+    fake_git(**git)
+    monkeypatch.setattr(config, "load_dataset_config", lambda *args, **kwargs: cfg)
+    _no_sealed_reads(monkeypatch)
+
+    argv = ["stage2", "seasonality", "--dataset", cfg.dataset_id, "--allow-dirty"]
+    assert cli.main(argv, COMMANDS) == code
+    assert message in capsys.readouterr().err
+    assert not _seasonality_runs(cfg)
+
+
+def test_s2_5_allow_dirty_changes_nothing_on_a_clean_freeze_commit(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    cfg = synthetic_cfg
+    _frozen(cfg, peak=(1, 2))
+    monkeypatch.setattr(config, "load_dataset_config", lambda *args, **kwargs: cfg)
+
+    argv = ["stage2", "seasonality", "--dataset", cfg.dataset_id, "--allow-dirty"]
+    assert cli.main(argv, COMMANDS) == 0
+    assert _read(
+        cfg,
+        "SELECT run.git_commit = freeze.git_commit, run.git_dirty, run.allow_dirty"
+        " FROM run, freeze WHERE run.step = 'seasonality'",
+    ) == [(1, 0, 0)]
 
 
 def test_s2_5_rows_wait_for_the_freeze_in_the_schema(synthetic_cfg, fake_git) -> None:

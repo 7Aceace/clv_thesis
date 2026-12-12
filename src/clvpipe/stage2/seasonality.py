@@ -11,7 +11,8 @@ Pure functions compute the table from frames, so T2.22 and T2.23 test the arithm
 a database. `run_seasonality_gap` reads the frozen model and the windows from the main file,
 the sealed rows only through `stage2.holdout`, refits the frozen family when the adversarial
 calibration is not the reporting one, writes the `seasonality_gap` rows and an
-aggregate-only report.
+aggregate-only report. Like the S2.4b reporting run, it runs only on a clean tree at the
+commit recorded in the freeze row.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ import numpy as np
 import pandas as pd
 
 from clvpipe.core import db, paths, registry
-from clvpipe.core.errors import IntegrityFailure
+from clvpipe.core.errors import DirtyTreeError, IntegrityFailure
 from clvpipe.stage1.report import _redacted
 from clvpipe.stage2 import gate, holdout, research
 from clvpipe.stage2.forecast import ForecastSplit, forecast_split
@@ -374,6 +375,29 @@ def _read_frozen(conn: sqlite3.Connection, cfg: DatasetConfig) -> _Frozen:
     return _Frozen(str(row[1]), fit_run_id, str(row[3]), str(row[4]))
 
 
+FREEZE_COMMIT = (
+    "the seasonality run must use the commit recorded in the freeze row"
+    " (decision 4 of S2.5; S2.4b reporting commit decision)"
+)
+
+
+def _require_freeze_commit(frozen: _Frozen) -> None:
+    """Refuse unless the tree is clean and at the commit recorded in the freeze row.
+
+    The two checks are separate: a clean tree can be on another commit, and the freeze
+    commit can carry uncommitted changes. `--allow-dirty` does not apply to this step, as to
+    the S2.4b reporting run, so the rows and the report come from the frozen code.
+
+    Basis: 3.2.11; Stage 2 SPEC 4.5, 4.7; SD-31; T11; decision 4 of S2.5; S2.4b reporting
+    commit decision.
+    """
+    state = registry.git_state()
+    if state.commit != frozen.git_commit:
+        raise IntegrityFailure("freeze", FREEZE_COMMIT)
+    if state.dirty:
+        raise DirtyTreeError()
+
+
 def _read_windows(conn: sqlite3.Connection, cfg: DatasetConfig) -> _Windows:
     """Return the reporting and adversarial windows; refuse a missing or skipped split.
 
@@ -706,24 +730,26 @@ def run_seasonality_gap(
     *,
     seed: int = 0,
     config_dir: Path | None = None,
-    allow_dirty: bool = False,
 ) -> SeasonalityResult:
     """Measure the seasonality gap of a frozen long-tier dataset and record it.
 
-    Before the run row: a current gate pass, the freeze row of a long tier, the frozen
-    family's converged reporting fit naming that pass, a successful newest Stage 1 run that
-    built both splits, and an adversarial split that is not skipped. Inside the run: the
-    sealed rows through `stage2.holdout`; the reporting fit reused when the adversarial
-    calibration is the reporting one, otherwise a refit of the frozen family; the gap table;
-    its checks against the sealed counts and T2.22; then, in one transaction, a converged
-    refit, the rows and the report.
+    Before the run row: a current gate pass, the freeze row of a long tier, a clean tree at
+    the commit recorded in that row (there is no `allow_dirty`), the frozen family's
+    converged reporting fit naming that pass, a successful newest Stage 1 run that built
+    both splits, and an adversarial split that is not skipped. Inside the run: the run row's
+    commit against the freeze row's, before any sealed read; the sealed rows through
+    `stage2.holdout`; the reporting fit reused when the adversarial calibration is the
+    reporting one, otherwise a refit of the frozen family; the gap table; its checks against
+    the sealed counts and T2.22; then, in one transaction, a converged refit, the rows and
+    the report.
 
-    Basis: 3.2.5, 3.2.9; Stage 2 SPEC 4.7; Rule S; T2.22, T2.23; T5, T6, T8; decisions 1 to 8
-    of S2.5.
+    Basis: 3.2.5, 3.2.9, 3.2.11; Stage 2 SPEC 4.7; Rule S; T2.22, T2.23; T5, T6, T8, T11;
+    decisions 1 to 8 of S2.5; S2.4b reporting commit decision.
     """
     gate_pass = gate.require_gate(config_dir=config_dir)
     with closing(db.open_main(cfg, readonly=True)) as source:
         frozen = _read_frozen(source, cfg)
+        _require_freeze_commit(frozen)
         if not gate.stage1_run_succeeded(source, ["reporting", "adversarial"]):
             raise IntegrityFailure(
                 "stage1_run", "the newest Stage 1 run or a split builder did not succeed"
@@ -748,8 +774,14 @@ def run_seasonality_gap(
         increment="S2.5",
         resolved_config=resolved_config,
         seed=seed,
-        allow_dirty=allow_dirty,
     ) as run:
+        # The run row records the commit `run_context` read; HEAD may have moved since the
+        # check above, so the row itself must name the freeze commit before any sealed read.
+        (run_commit,) = run.conn.execute(
+            "SELECT git_commit FROM run WHERE run_id = ?", (run.run_id,)
+        ).fetchone()
+        if run_commit != frozen.git_commit:
+            raise IntegrityFailure("freeze", FREEZE_COMMIT)
         db.migrate(run.conn, [2])
         reporting_actual = holdout.read_holdout_actual(cfg, "reporting")
         adversarial_actual = holdout.read_holdout_actual(cfg, "adversarial")
