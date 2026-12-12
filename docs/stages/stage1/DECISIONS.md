@@ -561,14 +561,14 @@ Ecie's review of pull request 50 found that the RFM-T cross-check of T1.18 refus
 
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
-| SD-121 | T1.18's "agree to 1e-9" stays absolute for `x`, `t_x` and `t_cal`. For the amounts `m_x_amt` and `v1_amt` it is read as absolute up to 1 and relative above 1: the cross-check fails when the independent and PyMC-Marketing values differ by more than `1e-9 * max(1, abs(library value))` | `v1_amt` and `m_x_amt` are amounts in currency units. A float carries a rounding of about 2.2e-16 times its size, so an absolute 1e-9 refuses a correct customer from about 4.5 million currency units. In tests on the current code, five purchases totalling about 12.6 million PHP fail the cross-check, as do 16 of 100 random customers near 10 million PHP; none fails below 1 million. A real disagreement of 1.4e-9 relative at 7 million, or 2e-9 on a small amount, still fails. `x` is a whole number, so a real difference is at least 1. `t_x` and `t_cal` reach about 333 weeks for the longest window, where rounding is about 6e-14, far below 1e-9; a relative reading would loosen their check about 330 times for no reason | `stage1/features.py` (`CROSSCHECK_TOLERANCE`); T1.18 tests; the gate pass (`gate.relevant_files` covers `stage1`) | Proposed |
+| SD-121 | T1.18's "agree to 1e-9" stays absolute for `x`, `t_x` and `t_cal`. For the amounts `m_x_amt` and `v1_amt` it is read as absolute up to 1 and relative above 1: the cross-check fails when the independent and PyMC-Marketing values differ by more than `1e-9 * max(1, abs(library value))` | `v1_amt` and `m_x_amt` are amounts in currency units. A float carries a rounding of about 2.2e-16 times its size, so an absolute 1e-9 refuses a correct customer from about 4.5 million currency units. In tests on the current code, five purchases totalling about 12.6 million PHP fail the cross-check, as do 16 of 100 random customers near 10 million PHP; none fails below 1 million. A real disagreement of 1.4e-9 relative at 7 million, or 2e-9 on a small amount, still fails. `x` is a whole number, so a real difference is at least 1. `t_x` and `t_cal` reach about 333 weeks for the longest window, where rounding is about 6e-14, far below 1e-9; a relative reading would loosen their check about 330 times for no reason | `stage1/features.py` (`CROSSCHECK_TOLERANCE`); T1.18 tests; the gate pass (`gate.relevant_files` covers `stage1`) | Closed 12 December 2026: Ayes, Andre and Ecie initialled (Section 20.2) |
 
 ### 20.2 Sign-off for SD-121
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 12 Dec 2026 | none |
-| Andre | | | |
+| Andre | Andre, entered by Ayes (agreed in the group call and chat); the narrower text he asked for in his review | 12 Dec 2026 | none |
 | Ecie | Ecie | 12 Dec 2026 | none |
 
 Andre's review of pull request 54 narrowed the relative reading to the amounts after Ayes and Ecie had initialled. Ayes approves the narrower text, and Ecie's initials cover it too: Ecie proposed this wording in the re-review (pull request 54, 12 December 2026).
