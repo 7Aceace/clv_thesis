@@ -10,6 +10,7 @@ SD-88; SD-89; SD-107; SD-108; SD-110; SD-112; S1.9b plan decisions 3, 4, 7 and 8
 from __future__ import annotations
 
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -70,6 +71,38 @@ def _old_schema_file(cfg, *, customer_rows: bool) -> None:
 
 
 # Run order (SD-71, D1.16)
+
+
+def test_s1_9b_report_reads_the_status_map_of_the_run_config(
+    data_dirs, make_cfg, fake_git, tmp_path, monkeypatch
+):
+    """The report checks status labels against the map the run loaded (`--config-dir`)."""
+    custom = tmp_path / "custom_config"
+    shutil.copytree(paths.repo_root() / "config", custom)
+    source = synthetic_export(data_dirs.data) / "shopee_like_a.xlsx"
+    rel = source.relative_to(data_dirs.data).as_posix()
+    cfg = make_cfg(
+        "config_dir_t9",
+        "benchmark_cut",
+        coverage_basis="observed",
+        files=[{"path": rel, "sha256": hashing.sha256_file(source)}],
+        split=False,
+        r5=False,
+        benchmark_cut={"start": date(2021, 6, 15), "end": date(2023, 6, 30)},
+    )
+    seen = []
+    original = pipeline.report.write_report
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs.get("config_dir"))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(pipeline.report, "write_report", spy)
+
+    outcome = pipeline.run(cfg, seed=0, config_dir=custom)
+
+    assert outcome.status == "succeeded"
+    assert seen == [custom]
 
 
 def test_s1_9b_benchmark_cut_skips_r5_and_makes_no_sealed_file(data_dirs, make_cfg, fake_git):

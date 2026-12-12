@@ -92,6 +92,46 @@ def _freeze(args: argparse.Namespace) -> int:
     return 0
 
 
+def _report(args: argparse.Namespace) -> int:
+    """Score the sealed reporting holdout after the freeze and write the Stage 2 report.
+
+    Basis: Stage 2 SPEC 4.6; D2.11; H-23; T2.19 to T2.21.
+    """
+    from clvpipe.stage2 import reporting
+
+    cfg = config.load_dataset_config(args.dataset, args.config_dir)
+    result = reporting.run_reporting_validation(
+        cfg, seed=args.seed or 0, config_dir=args.config_dir
+    )
+    print(f"Reporting run {result.run_id} completed.")
+    return 0
+
+
+def _seasonality(args: argparse.Namespace) -> int:
+    """Measure the seasonality gap of the adversarial split after the freeze (S2.5).
+
+    Prints the aggregate rows only: each month of P and the whole reporting holdout. The run
+    needs a clean tree at the commit recorded in the freeze row, so `--allow-dirty` does not
+    change its rules, as for the S2.4b reporting run.
+
+    Basis: Stage 2 SPEC 4.7; T8; decisions 4 and 8 of S2.5; S2.4b reporting commit decision.
+    """
+    from clvpipe.stage2 import seasonality
+
+    cfg = config.load_dataset_config(args.dataset, args.config_dir)
+    result = seasonality.run_seasonality_gap(cfg, seed=args.seed or 0, config_dir=args.config_dir)
+    fit = "the reporting fit, reused" if result.reused_reporting_fit else "a refit"
+    print(f"Seasonality run {result.run_id}: adversarial expectations from {fit}.")
+    print(f"{'split':<12} {'month':<8} {'actual':>8} {'expected':>12} {'ratio':>8} {'gap':>8}")
+    for row in result.rows:
+        gap = "" if row.gap is None else f"{row.gap:.3f}"
+        print(
+            f"{row.split_id:<12} {row.month:<8} {row.actual:>8d} {row.expected:>12.2f}"
+            f" {row.ratio:>8.3f} {gap:>8}"
+        )
+    return 0
+
+
 COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "gate"): CommandSpec(
         help="compare the CDNOW fits with the published values (S2.1c)", run=_gate
@@ -105,5 +145,13 @@ COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "freeze"): CommandSpec(
         help="choose the model by the frozen rule and write the freeze row once (S2.3b)",
         run=_freeze,
+    ),
+    ("stage2", "report"): CommandSpec(
+        help="score reporting-origin forecasts after the freeze and write the Stage 2 report",
+        run=_report,
+    ),
+    ("stage2", "seasonality"): CommandSpec(
+        help="measure the seasonality gap of the adversarial split after the freeze (S2.5)",
+        run=_seasonality,
     ),
 }
