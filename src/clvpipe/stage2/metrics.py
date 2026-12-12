@@ -90,9 +90,15 @@ def classification_scores(counts: Mapping[str, int]) -> dict[str, float]:
     specificity = tn / (tn + fp) if tn + fp else 0.0
     precision = tp / (tp + fp) if tp + fp else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    present_scores = []
+    if tp + fn:
+        present_scores.append(recall)
+    if tn + fp:
+        present_scores.append(specificity)
+    balanced_accuracy = sum(present_scores) / len(present_scores) if present_scores else 0.0
     return {
         "accuracy": (tp + tn) / total,
-        "balanced_accuracy": (recall + specificity) / 2,
+        "balanced_accuracy": balanced_accuracy,
         "precision": precision,
         "recall": recall,
         "f1": f1,

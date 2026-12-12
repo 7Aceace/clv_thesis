@@ -13,6 +13,7 @@ from clvpipe.core import db, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import gate, holdout, metrics, report, reporting, selection
 from clvpipe.stage2.commands import COMMANDS
+from clvpipe.stage2.report import _balanced_accuracy_comparison
 
 GATE_RUN = "a" * 32
 CUSTOMERS = [f"{number:064x}" for number in range(1, 11)]
@@ -217,6 +218,9 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
     assert "## Baseline comparison" in markdown
     assert "persistence_lower_mae" in report_data["baseline_comparison"]
     assert "hiatus_fewer_errors" in report_data["baseline_comparison"]
+    assert "headline_balanced_accuracy" in report_data["baseline_comparison"]
+    assert "hiatus_balanced_accuracy" in report_data["baseline_comparison"]
+    assert "hiatus_vs_headline_balanced_accuracy" in report_data["baseline_comparison"]
     errors = {row["predictor"]: row for row in report_data["reporting_origin_metrics"]}
     counts = {row["predictor"]: row for row in report_data["classification_metrics"]}
     for row in counts.values():
@@ -224,8 +228,14 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
         assert row["accuracy"] == pytest.approx((tp + tn) / (tp + fp + tn + fn))
         assert row["precision"] == pytest.approx(tp / (tp + fp) if tp + fp else 0.0)
         assert row["recall"] == pytest.approx(tp / (tp + fn) if tp + fn else 0.0)
-        specificity = tn / (tn + fp) if tn + fp else 0.0
-        assert row["balanced_accuracy"] == pytest.approx((row["recall"] + specificity) / 2)
+        present_scores = []
+        if tp + fn:
+            present_scores.append(row["recall"])
+        if tn + fp:
+            present_scores.append(tn / (tn + fp) if tn + fp else 0.0)
+        assert row["balanced_accuracy"] == pytest.approx(
+            sum(present_scores) / len(present_scores) if present_scores else 0.0
+        )
         assert row["f1"] == pytest.approx(
             2 * row["precision"] * row["recall"] / (row["precision"] + row["recall"])
             if row["precision"] + row["recall"]
@@ -235,6 +245,26 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
         f"| {metric} |" in markdown
         for metric in ("Accuracy", "Balanced accuracy", "Precision", "Recall", "F1")
     )
+    classification_table = markdown.split("## Classification metrics", 1)[1].split("\n## ", 1)[0]
+    header = next(
+        line for line in classification_table.splitlines() if line.startswith("| Predictor")
+    )
+    headers = [cell.strip() for cell in header.strip("|").split("|")]
+    for predictor in counts:
+        row_text = next(
+            line for line in classification_table.splitlines() if line.startswith(f"| {predictor} ")
+        )
+        cells = [cell.strip() for cell in row_text.strip("|").split("|")]
+        row = counts[predictor]
+        for metric in ("accuracy", "balanced_accuracy", "precision", "recall", "f1"):
+            label = {
+                "accuracy": "Accuracy",
+                "balanced_accuracy": "Balanced accuracy",
+                "precision": "Precision",
+                "recall": "Recall",
+                "f1": "F1",
+            }[metric]
+            assert float(cells[headers.index(label)]) == pytest.approx(row[metric], abs=1e-4)
     for row in counts.values():
         score_cells = " | ".join(
             f"{row[name]:.4f}"
@@ -249,6 +279,8 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
         counts["hiatus"]["fp"] + counts["hiatus"]["fn"]
         < counts[headline]["fp"] + counts[headline]["fn"]
     )
+    assert report_data["baseline_comparison"]["hiatus_vs_headline_balanced_accuracy"] == "equal"
+    assert "balanced accuracy" in markdown
     assert all(
         row["flagged_same_data"] is (tier == "short")
         for section in ("parameters", "reporting_origin_metrics", "classification_metrics")
@@ -257,9 +289,15 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
     assert ("Persistence has lower MAE" in markdown) == report_data["baseline_comparison"][
         "persistence_lower_mae"
     ]
-    assert ("Hiatus has fewer classification errors" in markdown) == report_data[
-        "baseline_comparison"
-    ]["hiatus_fewer_errors"]
+    comparison = report_data["baseline_comparison"]
+    assert (
+        f"Hiatus has {comparison['hiatus_vs_headline_balanced_accuracy']} balanced accuracy"
+        in markdown
+    )
+    assert (
+        f"classification errors (FP + FN) {comparison['hiatus_classification_errors']} vs"
+        f" {comparison['headline_classification_errors']}" in markdown
+    )
     if tier == "short":
         assert "Same-data limitation" in markdown
         assert "Selected and scored on same 12 months" in markdown
@@ -297,6 +335,19 @@ def test_t2_20_spearman_uses_average_ranks_for_ties() -> None:
 
 def test_t2_21_stage2_report_command_is_registered() -> None:
     assert ("stage2", "report") in COMMANDS
+
+
+@pytest.mark.parametrize(
+    ("headline", "hiatus", "expected"),
+    [
+        (0.700000000, 0.800000000, "higher"),
+        (0.800000000, 0.800000000, "equal"),
+        (0.800000000, 0.700000000, "lower"),
+        (0.800000000, 0.8000000005, "equal"),
+    ],
+)
+def test_balanced_accuracy_comparison(headline: float, hiatus: float, expected: str) -> None:
+    assert _balanced_accuracy_comparison(headline, hiatus) == expected
 
 
 @pytest.mark.parametrize("tier", ["short", "long"])

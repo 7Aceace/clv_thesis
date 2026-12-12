@@ -248,6 +248,15 @@ def test_t2_15_classification_scores_hand_computed() -> None:
     )
 
 
+def test_t2_15_balanced_accuracy_averages_only_present_classes() -> None:
+    assert classification_scores({"tp": 0, "fp": 0, "tn": 4, "fn": 0})[
+        "balanced_accuracy"
+    ] == pytest.approx(1.0)
+    assert classification_scores({"tp": 3, "fp": 0, "tn": 0, "fn": 0})[
+        "balanced_accuracy"
+    ] == pytest.approx(1.0)
+
+
 def test_classification_scores_reject_empty_and_negative_counts() -> None:
     with pytest.raises(ValueError, match="must not be empty"):
         classification_scores({"tp": 0, "fp": 0, "tn": 0, "fn": 0})

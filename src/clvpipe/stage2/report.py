@@ -22,6 +22,13 @@ log = logging.getLogger(__name__)
 REPORT_PREFIX = "stage2_run_"
 
 
+def _balanced_accuracy_comparison(headline: float, hiatus: float) -> str:
+    """Compare balanced accuracy with D2.9's 1e-9 tolerance."""
+    if abs(hiatus - headline) <= 1e-9:
+        return "equal"
+    return "higher" if hiatus > headline else "lower"
+
+
 def _dict_rows(
     conn: sqlite3.Connection, sql: str, params: tuple[object, ...] = ()
 ) -> list[dict[str, object]]:
@@ -212,6 +219,12 @@ def build_report(
     hiatus_class = class_by_model["hiatus"]
     headline_errors = headline_class["fp"] + headline_class["fn"]
     hiatus_errors = hiatus_class["fp"] + hiatus_class["fn"]
+    headline_balanced_accuracy = float(headline_class["balanced_accuracy"])
+    hiatus_balanced_accuracy = float(hiatus_class["balanced_accuracy"])
+    balanced_accuracy_comparison = _balanced_accuracy_comparison(
+        headline_balanced_accuracy,
+        hiatus_balanced_accuracy,
+    )
     same_data = frozen["tier"] == "short"
     for row in selection_metrics + reporting_metrics + classification_metrics:
         row["converged"] = None if row["converged"] is None else bool(row["converged"])
@@ -256,6 +269,9 @@ def build_report(
             "hiatus_fewer_errors": hiatus_errors < headline_errors,
             "headline_classification_errors": headline_errors,
             "hiatus_classification_errors": hiatus_errors,
+            "headline_balanced_accuracy": headline_balanced_accuracy,
+            "hiatus_balanced_accuracy": hiatus_balanced_accuracy,
+            "hiatus_vs_headline_balanced_accuracy": balanced_accuracy_comparison,
             "flagged_same_data": same_data,
         },
         "new_customers_excluded": n_new_excluded,
@@ -463,10 +479,12 @@ def to_markdown(data: Mapping[str, object]) -> str:
         "",
         f"Persistence has {'lower' if comparison['persistence_lower_mae'] else 'no lower'} MAE"
         f" than the headline model. Same-data flag: {same_data}.",
-        f"Hiatus has {'fewer' if comparison['hiatus_fewer_errors'] else 'no fewer'}"
-        " classification errors (FP + FN) than the headline model"
-        f" ({comparison['hiatus_classification_errors']} vs"
-        f" {comparison['headline_classification_errors']}). Same-data flag: {same_data}.",
+        f"Hiatus has {comparison['hiatus_vs_headline_balanced_accuracy']} balanced accuracy"
+        f" to the headline model ({comparison['hiatus_balanced_accuracy']:.4f} vs"
+        f" {comparison['headline_balanced_accuracy']:.4f}); classification errors"
+        " (FP + FN) "
+        f"{comparison['hiatus_classification_errors']} vs"
+        f" {comparison['headline_classification_errors']}. Same-data flag: {same_data}.",
     ]
     if data["selected_and_scored_on_same_twelve_months"]:
         lines += [
