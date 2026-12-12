@@ -351,8 +351,12 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - S2.5 runs only on a clean tree at the freeze commit, as S2.4b does, and refuses
   `--allow-dirty` (decision 4 of S2.5; Ecie's review and Andre's reply on pull request 50).
   A freeze is written once and Stage 1 cannot rerun after it (SD-8), so S2.5 must merge
-  before the backend lock for the recorded freezes on `backend-lock` to carry it. A dataset
-  frozen on a commit without S2.5 cannot run it; its treatment is open for the group.
+  with the backend pull requests by Sunday 13 December, 10:00, for the recorded freezes on
+  `backend-lock` (Sunday 13 December, 12:00) to carry it. The third amendment of SC-1
+  (pull request 57) lets it merge until Sunday 14:00 under N5, before any freeze on a real
+  dataset, with the next numbered tag; every Stage 2 step of every dataset is then run on
+  that tag. A dataset frozen on a commit without S2.5 cannot run it; its treatment is open
+  for the group.
 - S2.5 writes its own report pair; `report.py` is unchanged (decision 6 of S2.5).
 - The T2.23 exports are built inside the test, option b of H-28 (decision 7 of S2.5).
 - `stage2 seasonality` is a command of its own; the kit names none (decision 8 of S2.5).
