@@ -10,9 +10,10 @@ import xarray as xr
 from pymc_extras.prior import Prior
 from test_s2_4b_reporting import GATE_RUN, MODELS, _mock_holdout, _prepare, _stage1
 
-from clvpipe.core import db, paths
+from clvpipe.core import cli, config, db, paths
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import clv, deploy, fit, gate, holdout, reporting, research
+from clvpipe.stage2.commands import COMMANDS
 
 GG = MODELS["gamma_gamma"]
 PARAMS = {
@@ -35,12 +36,59 @@ def test_rate_must_be_explicit():
     assert clv.monthly_rate(annual_rate=0.12) == pytest.approx((1.12 ** (1 / 12)) - 1)
 
 
-def test_t2_24_non_synthetic_deployment_waits_for_d28(synthetic_cfg, monkeypatch):
+def test_t2_24_non_synthetic_deployment_waits_for_d28(synthetic_cfg, monkeypatch, capsys):
     cfg = synthetic_cfg.model_copy(update={"role": "benchmark"})
     monkeypatch.setattr(gate, "require_gate", lambda **kwargs: pytest.fail("checked gate early"))
 
     with pytest.raises(IntegrityFailure, match="D2.8 is open"):
         deploy.deploy(cfg, annual_rate=0.12)
+
+    monkeypatch.setattr(config, "load_dataset_config", lambda *args: cfg)
+    assert cli.main(["stage2", "deploy", "--dataset", cfg.dataset_id], COMMANDS) == 4
+    assert "D2.8 is open" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("allow_dirty", [False, True])
+def test_t2_24_deploy_command_passes_options(
+    synthetic_cfg, tmp_path, monkeypatch, capsys, allow_dirty
+):
+    seen = {}
+
+    def load_config(dataset, config_dir):
+        assert dataset == synthetic_cfg.dataset_id
+        assert config_dir == tmp_path
+        return synthetic_cfg
+
+    def run_deploy(cfg, **kwargs):
+        seen.update(cfg=cfg, **kwargs)
+        return SimpleNamespace(run_id="synthetic-run")
+
+    monkeypatch.setattr(config, "load_dataset_config", load_config)
+    monkeypatch.setattr(deploy, "deploy", run_deploy)
+    arguments = [
+        "stage2",
+        "deploy",
+        "--dataset",
+        synthetic_cfg.dataset_id,
+        "--seed",
+        "42",
+        "--config-dir",
+        str(tmp_path),
+    ]
+    if allow_dirty:
+        arguments.append("--allow-dirty")
+
+    assert cli.main(arguments, COMMANDS) == 0
+    assert seen == {
+        "cfg": synthetic_cfg,
+        "annual_rate": 100 / 93.410 - 1,
+        "seed": 42,
+        "config_dir": tmp_path,
+        "allow_dirty": allow_dirty,
+    }
+    output = capsys.readouterr().out
+    assert "provisional" in output
+    assert "synthetic-run" in output
 
 
 @pytest.mark.parametrize("family", list(PARAMS))

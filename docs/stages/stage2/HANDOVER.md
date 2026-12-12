@@ -7,7 +7,14 @@ deviations and handover status. `DECISIONS.md` records choices used by the code.
 
 Paths are relative to `src/clvpipe/`.
 
-S2.6 is a Python API. `deploy.deploy(cfg, annual_rate=...)` or
+S2.6 offers a Python API and `python -m clvpipe stage2 deploy --dataset <id>`.
+The command uses the provisional annual rate `100 / 93.410 - 1` for synthetic runs only;
+it is not an approved D2.8 decision. The price comes from the
+[7 December 2026 BTr auction](https://www.treasury.gov.ph/wp-content/uploads/2026/12/Treasury-Bills-Auction-Results-on-07-December-2026.pdf).
+The command passes `--seed`, `--config-dir` and `--allow-dirty` to the deployment API.
+Existing reporting-calibration CLV may prevent a later rate change for the same dataset.
+
+`deploy.deploy(cfg, annual_rate=...)` or
 `deploy.deploy(cfg, monthly_rate=...)` requires exactly one explicit, finite, nonnegative
 rate; zero is allowed only when explicitly supplied. While D2.8 is open, deployment is
 limited to synthetic datasets. The caller's rate is not a group decision or citation. The
@@ -30,7 +37,7 @@ Deployment still requires a freeze.
 | `stage2/fit.py` | Builds the four research models and provides the gate MAP fitter | 3.2.4, D2.2, D2.12; C-13; H-18 | `build(model, data, priors)`, `build_gate_models(data)`, `fit_map(model, data, starts)` | T2.04; S2.1b checks | S2.1, S2.2 | Gate models are `pareto_nbd` and `bg_nbd`; research orchestration is in `research.py` |
 | `stage2/research.py` | Runs five-start MAP research fits, records trigger/independence evidence, and registers NetCDF outputs | 3.2.4, 3.2.5; Table 3.6; D2.3, D2.4, D2.12 | `run_research_fits(cfg)`, `fit_research_map(model, data, starts)`, `gamma_gamma_independence(data)` | T2.07 to T2.11 | S2.2 | implemented; each start status and fit fallback are stored in `model_fit.starts`; live runs require a current gate pass and Stage 1 data |
 | `stage2/gate.py` | Runs the CDNOW gate: fits, compares 30 numbers, saves the pass, and refuses every other fit without a valid pass | 3.2.1.3, 3.2.2.2, D2.1, D2.12, C-01, C-13; decisions 1 to 22 and R3 of S2.1c | `run_gate(cfg)`, `require_gate()`, `compare(fits, published)`, `read_btydplus(cfg)`, `fingerprint(conn)`, `code_sha256()`, `relevant_files()`, `stage1_run_succeeded(conn)`, `stage1_data_is_current(conn)` | T2.05, T2.06, T2.28; S2.1c rule tests | S2.1c | built; refuses CDNOW data whose newest Stage 1 run, or the run that built its split, did not succeed (R3, 5 Dec 2026); the recorded gate run waits for S1.9b |
-| `stage2/commands.py` | The `stage2 gate`, `stage2 fit`, `stage2 validate`, `stage2 freeze` and `stage2 report` command-line steps | Stage 2 SPEC 4.2 to 4.6; decisions 1 of S2.3b and D2.11 | `COMMANDS` | T2.07 to T2.21; S2.1c rule tests; `test_s2_3b_freeze_command_prints_the_record` | S2.1c to S2.4b | built |
+| `stage2/commands.py` | The `stage2 gate`, `stage2 fit`, `stage2 validate`, `stage2 freeze`, `stage2 report` and `stage2 deploy` command-line steps | Stage 2 SPEC 4.2 to 4.6, 4.8; decisions 1 of S2.3b, D2.8 and D2.11 | `COMMANDS` | T2.07 to T2.21, T2.24; S2.1c rule tests; `test_s2_3b_freeze_command_prints_the_record` | S2.1c to S2.6 | built; deploy uses a provisional synthetic rate while D2.8 is open |
 | `core/schema/stage2.sql` | The Stage 2 tables and their rules; the same text is in `docs/stages/stage2/schema.sql` | Table 3.12; decisions 8, 9, 10, 15 and 22 of S2.1c; R1, R2; H-23; T1 to T11 of the Stage 2 defense tables | `model_fit`, `model_param`, `gate_check`, `gate_attempt`, `gate_pass`, `model_trigger`, `independence_check`, `forecast`, `validation_metric`, `classification_metric`, `freeze`, `freeze_choice`, `seasonality_gap`, `customer_full_features` | T2.05, T2.07, T2.08, T2.11; S2.1c rule tests; `test_s2_defense_tables.py` | S2.1c, S2.2 | every defense table built; T1 to T11 and H-23 initialled by all three (8 Dec 2026, at `b40e6ed`); T1 to T3 use the agreed trigger, independence and fallback records |
 | `stage2/forecast.py` | Expected transactions, P(alive), and optional expected spend for every eligible calibration customer | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split, gamma_fit=None)`; `ForecastSplit` carries dates and `customer_calib` | T2.12 | S2.3 | built; supports Pareto/NBD, BG/NBD and MBG/NBD |
 | `stage2/metrics.py` | MAE, RMSE, Spearman and classification metrics | Equations 28, 29, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion`, `classification_metrics` | T2.13, T2.15, T2.20 | S2.3, S2.4 | built |
