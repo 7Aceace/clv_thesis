@@ -226,27 +226,6 @@ def _reporting_inputs(
     return split, actual, calibration_occasions, int(n_new)
 
 
-def _require_converged_headline(frozen: _Freeze, scored: list[_Fit]) -> None:
-    """Refuse a long-tier headline whose frozen model has no converged reporting fit.
-
-    The headline is the frozen model's score at the reporting origin. A fit that did not
-    converge is evidence only (D2.12), so it cannot carry the headline, and S2.5 refuses the
-    same fit for the seasonality gap.
-
-    Basis: 3.2.6; Stage 2 SPEC 4.6; D2.12; H-22.
-    """
-    frozen_fits = [fit for fit in scored if fit.model == frozen.selected_model]
-    if not frozen_fits:
-        raise IntegrityFailure(
-            "reporting_metrics", "the frozen model has no reporting-origin score"
-        )
-    if not all(fit.converged for fit in frozen_fits):
-        raise IntegrityFailure(
-            "reporting_metrics",
-            "the frozen model's reporting-origin fit did not converge (D2.12)",
-        )
-
-
 def _score_reporting(
     conn: sqlite3.Connection,
     run_id: str,
@@ -418,8 +397,10 @@ def run_reporting_validation(
             frozen, scored, skipped, n_new = _score_reporting(
                 run.conn, run.run_id, fit_run_id, gate_pass.run_id, cfg
             )
-            if frozen.tier == "long":
-                _require_converged_headline(frozen, scored)
+            if frozen.tier == "long" and frozen.selected_model not in {fit.model for fit in scored}:
+                raise IntegrityFailure(
+                    "reporting_metrics", "the frozen model has no reporting-origin score"
+                )
             if frozen.tier == "short":
                 selection.record_choice(run.conn, run.run_id)
             from clvpipe.stage2 import report

@@ -361,24 +361,46 @@ def test_t2_19_nonpositive_nonconverged_fit_skipped(synthetic_cfg, fake_git, mon
     assert "bg_nbd" not in {row["predictor"] for row in data["reporting_origin_metrics"]}
 
 
-def test_t2_19_long_tier_refuses_a_frozen_fit_that_did_not_converge(
+def test_t2_19_long_tier_scores_a_frozen_fit_that_did_not_converge(
     synthetic_cfg, fake_git, monkeypatch
 ) -> None:
-    """The headline needs the frozen model's reporting fit converged, as S2.5 does (D2.12)."""
+    """A usable headline fit that did not converge is reported and marked (SPEC 4.6)."""
     _stage1(synthetic_cfg, "long")
     _research(synthetic_cfg, "long", nonconverged_bg=True)
     record = selection.select_and_freeze(synthetic_cfg)
     assert record.selected is not None and record.selected.model == "bg_nbd"
     _mock_holdout(monkeypatch)
-    with pytest.raises(IntegrityFailure, match="reporting-origin fit did not converge"):
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    data = json.loads(result.report_json.read_text(encoding="utf-8"))
+    assert data["headline_model"] == "bg_nbd"
+    assert data["skipped_models"] == []
+    for section in ("reporting_origin_metrics", "classification_metrics"):
+        rows = {row["predictor"]: row for row in data[section]}
+        assert rows["bg_nbd"]["converged"] is False
+        assert rows["pareto_nbd"]["converged"] is True
+    assert "| bg_nbd (headline) | no |" in result.report_markdown.read_text(encoding="utf-8")
+
+
+def test_t2_19_long_tier_refuses_a_frozen_fit_that_cannot_be_scored(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    """Without a score for the frozen model there is no headline: nothing is written."""
+    _stage1(synthetic_cfg, "long")
+    _research(synthetic_cfg, "long", nonpositive_bg=True)
+    record = selection.select_and_freeze(synthetic_cfg)
+    assert record.selected is not None and record.selected.model == "bg_nbd"
+    _mock_holdout(monkeypatch)
+    with pytest.raises(IntegrityFailure, match="no reporting-origin score"):
         reporting.run_reporting_validation(synthetic_cfg)
     with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
         assert conn.execute(
             "SELECT status FROM run WHERE step = 'report' ORDER BY rowid DESC LIMIT 1"
         ).fetchone() == ("failed",)
         assert conn.execute(
-            "SELECT count(*) FROM validation_metric WHERE split_id = 'reporting'"
-        ).fetchone() == (0,)
+            "SELECT (SELECT count(*) FROM validation_metric WHERE split_id = 'reporting'),"
+            " (SELECT count(*) FROM classification_metric WHERE split_id = 'reporting'),"
+            " (SELECT count(*) FROM forecast WHERE split_id = 'reporting')"
+        ).fetchone() == (0, 0, 0)
 
 
 def test_t11_short_tier_rerun_refuses_before_sealed_read(

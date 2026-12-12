@@ -7,7 +7,7 @@ Branch: `fix/stage2-review-followups`
 PR: #53
 Tag: none
 
-These three fixes change Stage 2 files outside `gate.relevant_files` (`validation.py`, `reporting.py`, `report.py`, `research.py`), so a merge keeps the current gate pass. Issues 2, 3 and 5 of the same review change `core` or `stage1` files and are on `fix/stage1-core-review-followups`.
+The fixes of issues 1 and 6 change Stage 2 files outside `gate.relevant_files` (`validation.py`, `reporting.py`, `report.py`, `research.py`), so a merge keeps the current gate pass. Issues 2, 3 and 5 of the same review change `core` or `stage1` files and are on `fix/stage1-core-review-followups`.
 
 ## Issue 1: a fit that did not converge can stop a whole run
 
@@ -21,13 +21,19 @@ Fix: `validation.usable_parameters` and `validation.transaction_forecast`, used 
 
 The report's sentence on skipped models now names all three reasons.
 
-## Issue 4: the long-tier headline accepted a fit that did not converge
+## Issue 4: S2.4b and S2.5 treat a headline fit that did not converge differently
 
-Checked against the code: valid. The long-tier check in `reporting.py` required only that the frozen model was scored at the reporting origin. `seasonality._reporting_fit` (S2.5) refuses the same fit when it did not converge, so the two steps disagreed.
+Checked against the code: the difference is real, and both steps keep their own rule. The long-tier check in `reporting.py` requires that the frozen model is scored at the reporting origin, not that its reporting fit converged. `seasonality._reporting_fit` (S2.5) refuses a fit that did not converge.
 
-Fix: `reporting._require_converged_headline` refuses a long-tier reporting run whose frozen model's reporting fit did not converge (D2.12). As with a field with no converged candidate (decision 4 of S2.3b), the run writes nothing and the group decides (N5). The short tier is unchanged: `freeze_choice` already takes only a converged candidate (T11).
+A first version of this branch made S2.4b refuse such a fit too. Andre, as owner of S2.4b, asked for the opposite in the review of pull request 53, and that version is withdrawn:
+- SPEC 4.6 scores every transaction model at the reporting origin, with the frozen model as the headline.
+- D2.12 excludes a fit that did not converge from selection. It sets no such rule for the reporting origin.
 
-This changes what S2.4b accepts, so Andre should confirm it.
+The behavior of S2.4b on a long-tier dataset:
+- A frozen model whose reporting fit did not converge, with usable parameters and a valid forecast, is scored. Its metrics are in the report as the headline, marked `converged: false` in the JSON and `no` in the Converged column of the Markdown.
+- A frozen model that cannot be scored still stops the run, and the run writes no reporting score.
+
+The check in `reporting.py` is the one on `main`, so issue 4 changes no code. Two tests now cover the behavior. The short tier is unchanged: `freeze_choice` takes only a converged candidate (T11). S2.5 keeps its own requirement, so on such a dataset the report is written and the seasonality gap is refused.
 
 ## Issue 6: an unclosed connection in the research fits
 
@@ -43,11 +49,12 @@ Fix: `with closing(db.open_main(...)) as source:`.
 | `test_converged_fit_with_a_negative_parameter_is_refused` | Selection origin: a converged fit with a negative parameter stops the run, nothing written |
 | `test_nonconverged_fit_with_an_invalid_forecast_is_skipped` | Selection origin: an invalid forecast from a fit that did not converge is skipped |
 | `test_t2_19_nonpositive_nonconverged_fit_skipped` | Reporting origin: the same skip, listed in `skipped_models` |
-| `test_t2_19_long_tier_refuses_a_frozen_fit_that_did_not_converge` | Issue 4: the run fails and writes no reporting metric |
+| `test_t2_19_long_tier_scores_a_frozen_fit_that_did_not_converge` | Issue 4: the headline metrics are reported and marked as not converged |
+| `test_t2_19_long_tier_refuses_a_frozen_fit_that_cannot_be_scored` | Issues 1 and 4: the run fails with a named error and writes no reporting score |
 | `test_research_closes_its_read_connection_when_it_refuses` | Issue 6: the connection is closed after a refusal |
 
-Each test fails on `main` and passes with the fix.
+Each test fails on `main` and passes with the fix, except `test_t2_19_long_tier_scores_a_frozen_fit_that_did_not_converge`. That test passes on `main`, because it covers behavior this branch keeps, and it fails on the withdrawn version.
 
 ## Questions for the group
 
-1. Andre: is refusing the long-tier reporting run (issue 4) right, or should the report flag the fit instead?
+None open. Andre answered the question on issue 4 in the review of pull request 53 (12 December 2026): report the fit and mark it.
