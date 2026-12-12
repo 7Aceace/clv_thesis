@@ -47,13 +47,13 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 - [ ] Stage 2 reports written for every dataset with a freeze
 - [ ] Increment note; tag s2.4
 
-### S2.5 Adversarial split and seasonality gap (Should, 4 Dec)
+### S2.5 Adversarial split and seasonality gap (Must for the defense, before the backend lock)
 
 - [ ] T2.22, T2.23 pass
 - [ ] Synthetic planted-peak result in the Stage 2 report
 - [ ] Increment note; tag s2.5
 
-### S2.6 Deployment refit and CLV (Could for the defense; Must for G2)
+### S2.6 Deployment refit and CLV (Must for the defense, before the backend lock; Must for G2)
 
 - [ ] D2.8 closed with a cited discount-rate source
 - [ ] customer_full_features gets rows only after the freeze row exists, and a trigger refuses earlier rows (Rule S; R2)
