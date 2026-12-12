@@ -192,7 +192,7 @@ def test_t1_18_real_disagreements_still_fail(monkeypatch, value_minor, shift) ->
         return result
 
     monkeypatch.setattr(features, "_library_rfm_t", shifted_library)
-    with pytest.raises(IntegrityFailure, match="differ for m_x_amt"):
+    with pytest.raises(IntegrityFailure, match="m_x_amt by more than 1e-9 \\(relative above 1\\)"):
         rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
 
 
@@ -215,8 +215,31 @@ def test_t1_18_counts_and_weeks_keep_the_absolute_tolerance(monkeypatch, column)
         return result
 
     monkeypatch.setattr(features, "_library_rfm_t", shifted_library)
-    with pytest.raises(IntegrityFailure, match=f"differ for {column} by"):
+    with pytest.raises(IntegrityFailure, match=f"{column} by more than 1e-9 \\(absolute\\)"):
         rfm_t(occasions, "2024-01-31", minor_unit_exp=2)
+
+
+def test_t1_18_a_window_near_300_weeks_keeps_the_absolute_tolerance(monkeypatch) -> None:
+    """2e-9 on a `t_cal` of 300 weeks is refused; a relative reading would allow 3e-7."""
+    occasions = pd.DataFrame(
+        {
+            "customer_key": ["a", "a"],
+            "occasion_date": ["2020-07-01", "2020-07-15"],
+            "value_minor": [100, 200],
+        }
+    )
+    calib_end = pd.Timestamp("2020-07-01") + pd.Timedelta(weeks=300)
+    assert rfm_t(occasions, calib_end, minor_unit_exp=2).loc[0, "t_cal"] == 300
+    original = features._library_rfm_t
+
+    def shifted_library(*args, **kwargs):
+        result = original(*args, **kwargs)
+        result["t_cal"] = result["t_cal"] + 2e-9
+        return result
+
+    monkeypatch.setattr(features, "_library_rfm_t", shifted_library)
+    with pytest.raises(IntegrityFailure, match="t_cal by more than 1e-9 \\(absolute\\)"):
+        rfm_t(occasions, calib_end, minor_unit_exp=2)
 
 
 def test_t1_18_rejects_negative_value_minor() -> None:
