@@ -552,3 +552,21 @@ The choice below settles the status question of the first Ato intake (pack C1, 1
 | Ayes | Ayes | 10 Dec 2026 | none |
 | Andre | Andre | 10 Dec 2026 | none |
 | Ecie | Ecie | 10 Dec 2026 | none |
+
+## 21. The dirty-tree message (12 December 2026)
+
+The second text of `DirtyTreeError` (SD-31) told every reader to "pass --allow-dirty". Three steps refuse a dirty tree whatever the flag says: `stage2 freeze`, `stage2 report` and `stage2 seasonality` (decision 4 of S2.5). Their message sent the user to a flag that cannot help; `stage2 seasonality --allow-dirty` still exits with code 2. The error is raised in `core`, which is part of the gate fingerprint, so the change goes in before the backend lock (SC-1) as a pull request of its own. Section 20 and SD-121 are in pull request 54.
+
+### 21.1 New decision
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-122 | The dirty-tree text becomes `The working tree has uncommitted changes. Commit them. --allow-dirty (recorded in the run row) works only for a step that takes it; freeze, report and seasonality do not.` The exit code stays 2 and the "not a Git checkout" text is unchanged. The `--allow-dirty` help text in `core/cli.py` says the same in short. No call site, signature or check changes | One text serves every step, so no step needs a keyword or a second class. A step that takes the flag still reads the right instruction, and a step that does not no longer sends the user to it. SD-31 fixed the second text; this changes its wording only | `core/errors.py`, `core/cli.py`, `CORE_INTERFACE.md` (errors table), `tests/stage1/test_t1_03_run_ledger.py` | Proposed; waits for the three initials |
+
+### 21.2 Sign-off for SD-122
+
+| Member | Initials | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | | | |
+| Andre | | | |
+| Ecie | | | |
