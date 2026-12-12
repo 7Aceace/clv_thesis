@@ -157,7 +157,7 @@ def rfm_t(
             raise IntegrityFailure(
                 "rfm_t_library_crosscheck",
                 f"independent and PyMC-Marketing values differ for {column} by more than 1e-9"
-                + (" (relative above 1)" if is_amount else ""),
+                + (" (relative above 1)" if is_amount else " (absolute)"),
             )
     result = result.reset_index()
     columns = _OUTPUT_COLUMNS if holdout_end is not None else _OUTPUT_COLUMNS[:-1]

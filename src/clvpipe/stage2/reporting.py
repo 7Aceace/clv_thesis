@@ -403,8 +403,8 @@ def run_reporting_validation(
                 skipped_models=skipped,
                 n_new_excluded=n_new,
             )
-            # The short tier's choice is written once: it and the run's success commit
-            # together (T11).
+            # The reporting-origin scores, and on the short tier the choice, are written once:
+            # they and the run's success commit together (T11).
             registry.mark_succeeded(run.conn, run.run_id)
         log.info(
             "%s: reporting-origin scores recorded for %d transaction models",
