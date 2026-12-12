@@ -34,7 +34,7 @@ Checked against the code: valid. The runner loads the status map from `config_di
 |---|---|
 | `test_t1_18_large_amounts_pass_the_cross_check` | Issue 2: the 12.6 million PHP customer passes |
 | `test_t1_18_real_disagreements_still_fail` (2 cases) | Issue 2: 2e-9 on a small amount and 1.4e-9 relative on 7 million still fail |
-| `test_s1_1_a_run_marked_succeeded_with_its_rows_keeps_that_status` | Issue 3: a failing final update does not undo the success |
+| `test_s1_1_a_run_marked_succeeded_with_its_rows_keeps_that_status` | Issue 3: `run_context` makes no final update after the committed success |
 | `test_s1_1_a_step_that_raises_after_its_committed_success_stays_succeeded` | Issue 3 |
 | `test_s1_1_an_uncommitted_success_rolls_back_with_its_rows` | Issue 3: a success inside a transaction that rolls back is not kept |
 | `test_s1_1_only_a_running_run_can_be_marked_succeeded` | Issue 3 |
@@ -43,6 +43,20 @@ Checked against the code: valid. The runner loads the status map from `config_di
 | `test_s1_9b_report_reads_the_status_map_of_the_run_config` | Issue 5: the runner passes its `config_dir` |
 
 The tests of issues 2, 3 and 5 that run on `main` fail there and pass with the fix; the four `registry` tests need the new function.
+
+## Review of pull request 54 (12 December 2026)
+
+Ecie approves the three fixes at `66d2585` with three conditions. Each was checked against the code before the change.
+
+| Condition | Checked | Change |
+|---|---|---|
+| 1. `mark_succeeded` can hide a failure when a step calls it too early | Valid. `run_context` keeps `succeeded` whatever the step raises afterwards. Both callers already make it their last write | The docstring says to call it only as the last write of the step, and why |
+| 2. Documents | Valid. Neither `HANDOVER.md` named the new function, the `config_dir` keyword or the changed behaviour of `stage2 freeze` and `stage2 report` | Stage 1 `HANDOVER.md` (`registry.py` and `report.py` rows), Stage 1 `DECISIONS.md` Section 20.3, Stage 2 `HANDOVER.md` (`selection.py` row, which also covers `reporting.py`; tests; deviations) and Stage 2 `DECISIONS.md` (section S2.3b). `CORE_INTERFACE.md` lists every `core.registry` function, so it gains the new one |
+| 3. The replaced `_mark` in `test_s1_1_a_run_marked_succeeded_with_its_rows_keeps_that_status` | Valid in part. The test passes on this branch without the replacement, as the review says. The replacement still mattered: with the check in `run_context` removed, the test failed with it and passed without it, but only through the error it raised | The test records the calls of `_mark` and asserts that there are none. With the check removed, that assertion fails |
+
+`CROSSCHECK_TOLERANCE` now cites SD-121 without its status, because `DECISIONS.md` holds the status. The docstring then needs no change after the initials, which would end a gate pass once more.
+
+Ecie accepts SD-121 and asks for the initials in `DECISIONS.md` Section 20.2 once the three conditions are fixed (pull request 54, 12 December 2026). They are entered with these changes, and Ayes initials it on the same day. Andre still initials it before the merge. The SD-121 row now says that the cross-check fails when the values differ by more than the tolerance; the words "fails when" were missing, and the rule is the same.
 
 ## Questions for the group
 

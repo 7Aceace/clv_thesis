@@ -19,7 +19,7 @@ Paths are relative to `src/clvpipe/`.
 | `stage2/metrics.py` | MAE, RMSE, Spearman and classification metrics | Equations 28, 29, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion`, `classification_metrics` | T2.13, T2.15, T2.20 | S2.3, S2.4 | built |
 | `stage2/baselines.py` | Persistence forecast and hiatus activity classifier | 3.2.6, D2.5, D2.6 | `persistence(occ, split)`, `hiatus_h(occ, split)`, `hiatus_active(...)` | T2.14, T2.15 | S2.3 | built |
 | `stage2/validation.py` | Scores selection-origin forecasts and baselines and shares forecast and metric writers with S2.4b | 3.2.6; 3.2.12; SPEC 4.4 | `run_selection_validation(cfg)`, `score_selection(conn, run_id, fit_run_id)`, `monetary_fit`, `save_forecasts`, `save_error_metrics`, `save_classification_metrics` | T2.12 to T2.15; `test_s2_3a_validation.py` | S2.3a, S2.4b | built |
-| `stage2/selection.py` | Applies the selection rule of Section 3.2.6, writes the freeze row once, and writes the short tier's choice after the sealed file opens | 3.2.5, 3.2.6, Equations 28 and 29; D2.9, D2.12; C-25; H-23; T7, T11; R3 and decision 22 of S2.1c; decisions 1 to 4 of S2.3b | `select_and_freeze(cfg, *, config_dir=None)`, `record_choice(conn, run_id)`, `choose(candidates)` | T2.16, T2.17; the T2.11 selection exclusion; S2.3b refusal tests | S2.3b | built; the S2.4b reporting run of a short-tier dataset calls `record_choice` |
+| `stage2/selection.py` | Applies the selection rule of Section 3.2.6, writes the freeze row once, and writes the short tier's choice after the sealed file opens | 3.2.5, 3.2.6, Equations 28 and 29; D2.9, D2.12; C-25; H-23; T7, T11; R3 and decision 22 of S2.1c; decisions 1 to 4 of S2.3b | `select_and_freeze(cfg, *, config_dir=None)`, `record_choice(conn, run_id)`, `choose(candidates)` | T2.16, T2.17; the T2.11 selection exclusion; S2.3b refusal tests; `test_t11_written_once_rows_commit_with_their_run_success` | S2.3b | built; the S2.4b reporting run of a short-tier dataset calls `record_choice`; the freeze row and its run's success commit in one transaction (`registry.mark_succeeded`), and `reporting.py` does the same for the scores and the short tier's choice |
 | `stage2/holdout.py` | The only reader of the sealed file. It calls `core.sealed.open_sealed_reader`, which checks the custodian guard, the freeze row and the file's SHA-256, and opens read-only; the connection it hands out also refuses ATTACH. The readers return tables, not the connection | 3.2.5, 3.2.12, Table 3.13; Stage 2 SPEC 2, 4.6 to 4.8; SD-1; H-25; decisions 1 to 4 of S2.4a | `open_reporting(dataset)`, `read_holdout_actual(dataset, split_id)`, `read_reporting_occasions(dataset)`, `read_adversarial_calib(dataset)`, `read_customer_full(dataset)` | T2.18; S2.4a rule tests | S2.4a | built |
 | `stage2/reporting.py` | Writes reporting-origin forecast rows, scores transaction models and both baselines after the freeze, and records the short-tier choice | 3.2.5, 3.2.6; SPEC 4.6; D2.11; H-23 | `run_reporting_validation(cfg)` | T2.19, T2.20; `test_s2_4b_reporting.py` | S2.4b | built; opens reporting counts only through `stage2.holdout` |
 | `stage2/report.py` | Writes aggregate-only JSON and Markdown Stage 2 reports and registers both artifacts | 3.2.6; SPEC 4.6; D2.11 | `build_report(conn, cfg, ...)`, `write_report(conn, cfg, ...)` | T2.21; `test_s2_4b_reporting.py` | S2.4b | built; one report pair per run, with no customer-level rows |
@@ -202,6 +202,8 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - T2.20 checks Spearman correlation against a hand-computed tied-rank example.
 - T2.21 checks that the Stage 2 JSON/Markdown reports are aggregate-only and that the short-tier
   report shows the selected-and-scored-on-the-same-data limitation.
+- `test_t11_written_once_rows_commit_with_their_run_success` makes the run's final update fail, for
+  both tiers: the freeze row and the choice still name runs that succeeded.
 - The S2.3b refusal tests check that nothing is frozen for a tier that is not validated, on
   scores that are missing, failed or of older fits, when a newer fit or validation run
   failed, on fits older than the newest Stage 1 run, on a split built by a failed Stage 1
@@ -283,6 +285,10 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   SPEC 4.5 and D2.12 do not cover that case.
 - `record_choice` writes `freeze_choice` with the same rule function as the freeze (H-23;
   decision 3 of S2.3b).
+- `stage2 freeze` and `stage2 report` mark their own run `succeeded` with
+  `registry.mark_succeeded`, as the last write of the transaction that holds their rows. A failed
+  final update cannot leave a freeze row or a choice under a run that did not succeed. A write
+  added to either step goes before that call (`DECISIONS.md`, section S2.3b).
 
 - S2.4a gives four table readers beside the three names of SPEC 2 and 4.6:
   `read_holdout_actual` and `read_adversarial_calib` join them, and `open_reporting` is a
