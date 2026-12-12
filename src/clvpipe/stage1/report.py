@@ -24,6 +24,7 @@ from clvpipe.core import db, guard, hashing, paths, registry
 from clvpipe.core.config import DatasetConfig, load_status_map
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.core.logs import redact
+from clvpipe.stage1.canonical import status_label
 
 __all__ = [
     "EXTRA_NAMES",
@@ -536,7 +537,7 @@ def to_markdown(data: Mapping[str, object]) -> str:
     rows: list[tuple[str, object]] = []
     for key, value in extras.items():
         if isinstance(value, Mapping):
-            rows += [(f"{key}: {label}", count) for label, count in value.items()]
+            rows += [(f"{key}: {status_label(label)}", count) for label, count in value.items()]
         else:
             rows.append((key, value))
     lines += _table(("Item", "Value"), rows) if rows else ["None."]
