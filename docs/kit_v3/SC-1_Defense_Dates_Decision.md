@@ -8,7 +8,7 @@ Amendment: on 9 December 2026 Ecie proposed later locks: the backend on Friday 1
 
 Second amendment: on 11 December 2026 Ecie proposed, with the defense fixed on Thursday 17 December 2026, the backend lock on Monday 14 December, 22:00, the frontend lock on Tuesday 15 December, 22:00, and the hard stop on Wednesday 16 December (Section "Second amendment of 11 December 2026", below). All three members initialled it on 11 December 2026 (pull request 49), and it is **Decided**: its dates replace those of the amendment of 9 December.
 
-Third amendment: on 12 December 2026 Ecie proposed the backend lock on Sunday 13 December 2026, 12:00, with the recorded runs, G1 and G2-D on the same day, and two named, time-limited ways for S2.5 and S2.6 to merge after that lock (Section "Third amendment of 12 December 2026", below). It is **Proposed** and waits for the initials of all three members; until then the dates of the second amendment hold, and `backend-lock` is made on Monday 14 December, 22:00.
+Third amendment: on 12 December 2026 Ecie proposed the backend lock on Sunday 13 December 2026, 12:00, with the recorded runs, G1 and G2-D on the same day, and two named, time-limited ways for S2.5 and S2.6 to merge after that lock (Section "Third amendment of 12 December 2026", below). It is **Proposed**: Ecie initialled on 12 December 2026, and it waits for the initials of Ayes and Andre; until then the dates of the second amendment hold, and `backend-lock` is made on Monday 14 December, 22:00.
 
 ## Question
 
@@ -178,7 +178,7 @@ The one exception of SC-1 and its rule on the recorded runs are unchanged: the r
 
 Raised by: Ecie   Date: 2026-12-12   Needed by: Saturday 12 December 2026, 21:00, the check-in before the lock it sets
 
-Status: **Proposed**. It needs the initials of all three members. Until they are in the table below, the second amendment holds, and `backend-lock` is made on Monday 14 December, 22:00. All times are Philippine time.
+Status: **Proposed**. It needs the initials of all three members; Ecie initialled on 12 December 2026, and Ayes and Andre have not yet. Until they are in the table below, the second amendment holds, and `backend-lock` is made on Monday 14 December, 22:00. All times are Philippine time.
 
 ### Question
 
@@ -254,4 +254,4 @@ A pull request not merged by its latest time is cut for the defense, and the dec
 |---|---|---|---|
 | Ayes | | | |
 | Andre | | | |
-| Ecie | | | |
+| Ecie | Ecie | 12 Dec 2026 | none |
