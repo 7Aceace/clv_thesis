@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from contextlib import closing
 from types import SimpleNamespace
 
@@ -507,3 +508,30 @@ def test_t2_21_report_redacts_text_without_corrupting_numbers(
     assert data["independence_check"]["pearson_r"] == 1.09171234567
     assert data["independence_check"]["reason"] == "[email]"
     assert "1.0917" in markdown and "person@example.com" not in markdown
+
+
+def _locked(*args: object, **kwargs: object) -> None:
+    raise sqlite3.OperationalError("database is locked")
+
+
+@pytest.mark.parametrize("tier", ["long", "short"])
+def test_t11_written_once_rows_commit_with_their_run_success(
+    synthetic_cfg, fake_git, monkeypatch, tier: str
+) -> None:
+    """If the run's final update fails, the freeze and the choice still name a run that
+    succeeded, so the reporting run and S2.5 can read them (SPEC 4.5, T11)."""
+    _stage1(synthetic_cfg, tier)
+    _research(synthetic_cfg, tier)
+    with monkeypatch.context() as patch:
+        patch.setattr(registry, "_mark", _locked)
+        record = selection.select_and_freeze(synthetic_cfg)
+    _mock_holdout(monkeypatch)
+    monkeypatch.setattr(registry, "_mark", _locked)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        assert conn.execute(
+            "SELECT status FROM run WHERE run_id IN (?, ?) ORDER BY step",
+            (record.run_id, result.run_id),
+        ).fetchall() == [("succeeded",), ("succeeded",)]
+        choice = conn.execute("SELECT run_id FROM freeze_choice").fetchone()
+        assert choice == ((result.run_id,) if tier == "short" else None)
