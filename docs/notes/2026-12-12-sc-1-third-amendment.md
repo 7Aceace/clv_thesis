@@ -17,7 +17,7 @@ The 50 percent documentation is due on Monday 14 December 2026, 10:00, and quote
 
 The move is earlier, so it does not fit unfinished work to a date, but SC-1 lets only a decision of all three move a lock. The late merge of pull requests 50 and 52 does set aside the rule that unfinished work is cut, for those two only, and the record says so.
 
-Status: Proposed. The amendment waits for the initials of Ayes, Andre and Ecie, at the check-in of Saturday 12 December, 21:00. Until all three are in the record, the second amendment holds, and `backend-lock` is made on Monday 14 December, 22:00. This pull request merges only after the three initials. It changes documents only, so it may merge after the lock it sets.
+Status: Proposed. Ecie initialled on 12 December 2026. The amendment waits for the initials of Ayes and Andre, at the check-in of Saturday 12 December, 21:00. Until all three are in the record, the second amendment holds, and `backend-lock` is made on Monday 14 December, 22:00. This pull request merges only after the three initials. It changes documents only, so it may merge after the lock it sets.
 
 Record: [`docs/kit_v3/SC-1_Defense_Dates_Decision.md`](../kit_v3/SC-1_Defense_Dates_Decision.md), section "Third amendment of 12 December 2026".
 
