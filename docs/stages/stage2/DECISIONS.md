@@ -231,6 +231,19 @@ Initials mean the member accepts D2.9 above and decisions 1 to 4 of S2.3b. This 
 | Andre | Andre, filled in by Ayes at Andre's request in pull request 44 | 9 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request from the group chat | 10 Dec 2026 | none |
 
+### Added in the review of pull request 54: the run's success commits with its written-once rows (12 December 2026)
+
+Ecie's review of pull request 50 (issue 3) found the gap, and the review of pull request 54 asks for this record. It carries out SPEC 4.5 and T11, and changes no rule, schema or score.
+
+| Step | Before | Now |
+|---|---|---|
+| `stage2 freeze` (S2.3b, `selection._write_freeze`) | The freeze row committed first, and `run_context` marked its run `succeeded` in a later transaction | `registry.mark_succeeded` marks the run in the transaction that writes the freeze row, after the row |
+| `stage2 report` (S2.4b, `reporting.run_reporting_validation`) | The scores and, for the short tier, the choice committed first, and the run was marked `succeeded` later | `registry.mark_succeeded` marks the run in the transaction of the scores, the choice and the artifact rows, after all of them. Both tiers do this |
+
+Why: the freeze row and the choice cannot be changed or deleted. If the later update failed, or the process stopped between the two commits, the row stayed under a run that said `failed` or `running`, and `reporting._read_freeze` and S2.5 then refused the dataset for good. Now both commit or both roll back. If the run cannot be marked, the `IntegrityFailure` rolls the rows back too, so the step can run again.
+
+The call is the last write of each step. A write added later to either step goes before it, because `run_context` keeps `succeeded` even if the step fails afterwards.
+
 ## S2.4a: the sealed reader (9 December 2026)
 
 The reader calls `core.sealed.open_sealed_reader` (SD-1), which checks the custodian guard, the freeze row and the file's SHA-256, and opens the file read-only; S2.4a adds no check of its own to those and changes no schema. H-25 asks the group to agree what the reader returns before code. Decision 1 answers it, and the sign-off below records the agreement for S2.4b and S2.6 (pull request 45, 9 December 2026).
@@ -249,3 +262,31 @@ Initials mean the member accepts decisions 1 to 4 of S2.4a; Andre's initials als
 | Ayes | Ayes | 10 Dec 2026 | none |
 | Andre | Andre, filled in by Ayes from Andre's comment in pull request 45 (at `06ff1d1`), which also agrees H-25 | 9 Dec 2026 | none; design agreement, not merge approval (SC-1) |
 | Ecie | Ecie, filled in by Ayes at Ecie's request from the group chat | 10 Dec 2026 | none |
+
+## S2.5: the adversarial split and the seasonality gap (11 December 2026)
+
+SPEC 4.7 and T8 fix what the table holds; S2.5 adds no D decision (SPEC Section 3) and changes no schema. The choices below are how the code reads SPEC 4.7 where it leaves room, and H-28, which leaves the T2.23 exports open. They were Proposed until the three members initialled them; all three did on 12 December 2026, so they are **Accepted**.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | Where does a month of P start and end in model time? | From the end of the day before its first day to the end of its last day, in weeks from the end of the adversarial cutoff day: t_start = (first day − 1 − cutoff) / 7 and t_end = (last day − cutoff) / 7. The months meet end to end, and the last ends at the holdout length of D2.7 | `y` (S1.6) counts occasions dated after the cutoff up to the holdout end, and D2.7 measures the horizon the same way. "To the month's first day", read literally, leaves one day of every month out, so the months would not add up to the holdout and T2.22 would fail |
+| 2 | What is the `all` row? | The frozen family's reporting research fit of the frozen fit run (`freeze.evidence.fit_run_id`), forecast over the reporting holdout for every reporting calibration customer with `forecast_split`; actual is the sum of `y` of the reporting holdout. `fit_id` names that fit | SPEC 4.7 step 3 and T8. The same function and fit give S2.4b's reporting forecasts, so the expected total equals the sum of those rows |
+| 3 | How is the frozen family refitted when `calib_ref` is NULL? | Five MAP starts under flat priors through `research.fit_research_map`, the default start and four seeded by the run seed (D2.2, D2.12). The fit is recorded as a `research` fit on split `adversarial` inside the S2.5 run, with its starts, parameters and NetCDF file, and names the current gate pass. A refit that does not converge is recorded and stops the run before any gap row. A converged refit is recorded with the gap rows, in one transaction | SPEC 4.7 step 1 and 4.3 step 5. A non-converged fit is not used for selection (D2.12); the same rule keeps it out of the gap |
+| 4 | What must hold before the run starts? | A clean tree at the commit recorded in the freeze row, as for the S2.4b reporting run: `--allow-dirty` does not apply, and the Python function has no such option. Both are checked before the run row, and the run row's commit again before the sealed file opens. Also a current gate pass; the freeze row of a long tier whose freeze run and fit run succeeded; the frozen family's reporting fit, converged, with finite parameters, naming the current pass; a successful newest Stage 1 run that built the reporting and adversarial rows; an adversarial split that is present and not skipped | The two checks are separate: a clean tree can be on another commit, and the freeze commit can carry uncommitted changes. Together they tie the rows and the report to the frozen code, which a gate pass alone does not, since `seasonality.py` is not among its relevant files (Ecie's review of pull request 50; Andre's reply, 11 December 2026). The first proposal did not require the freeze commit, because a freeze is written once and Stage 1 cannot rerun after it (SD-8). The third amendment of SC-1 (pull request 57) puts the recorded freezes on `backend-lock` on Sunday 13 December, 12:00, so S2.5 must merge by Sunday 10:00 for them to carry it and for the gap run to share their commit; under N5 it may merge until Sunday 14:00, before any freeze on a real dataset, and the steps then run on the next numbered tag. A dataset frozen on a commit without S2.5 cannot run it; no recorded freeze exists yet, and the treatment of such a dataset is open for the group (Andre) |
+| 5 | What does the run check against Stage 1? | The monthly actuals add up to the sum of `y` of the sealed adversarial holdout; the monthly expectations add up to the whole-holdout forecast to 1e-9, relative (T2.22); the calibration rows and the counts name the same customers | Two routes to the same number. A disagreement means the sealed file and the code read different windows, and no row is written |
+| 6 | Where is the result reported? | An aggregate-only pair `stage2_seasonality_run_<run_id>.json` and `.md` in the dataset's `reports/` folder, recorded in `artifact`. `report.py` (S2.4b) is unchanged | The S2.4b report is written by its own run, before S2.5 can run. Whether the main Stage 2 report should also carry a section is a question for the group |
+| 7 | Where do the T2.23 exports come from (H-28)? | Option b of H-28: built inside the test by `tests/synthetic/planted_peak.py`, a seeded Pareto/NBD purchase process over 36 complete months, with the purchase rate doubled in November and December of every year, or not at all for the stationary export. The catalogue tests fit with `fit_mle`; one rules test runs the planted export through the split builder, the freeze and the run | The Shopee-like export of S1.2 has about 250 buyers and no stationary twin, so its ratios cannot meet the 0.9 to 1.1 band. Under flat priors the MAP point is the maximum-likelihood point (D2.2) |
+| 8 | How is S2.5 run? | `python -m clvpipe stage2 seasonality --dataset <id>`; run step `seasonality`, increment `S2.5` | The kit names no command (as for the freeze, decision 1 of S2.3b) |
+| 9 | What sign does the gap have? | Month ratio minus reporting ratio (T8). A positive gap means the stationary model misses the month by more than it misses the year | SPEC 4.7: a stationary model underpredicts a peak, so a sale month is expected to show a positive gap |
+
+Known limit, unchanged: `model_fit` has no freeze trigger for split `adversarial`. Only the code stops an adversarial refit before the freeze, because the sealed reader refuses. A trigger would change `stage2.sql` after its sign-off and after the backend lock.
+
+A converged adversarial refit is recorded in the same transaction as the gap rows and the report, so a check or a report that fails leaves neither a fit nor a row under the failed run. Its NetCDF file and the report files are written inside that transaction; when it rolls back, the run removes them, and a write that fails is named without its path (3.3.1).
+
+Initials mean the member accepts decisions 1 to 9 of S2.5. This sign-off does not approve the S2.5 pull request for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, filled in by Ayes (pull request 50) | 12 Dec 2026 | none; Andre's caveat on a dataset frozen on a commit without S2.5 stays open as question 5 of the S2.5 note |
+| Ecie | Ecie, filled in by Ayes from Ecie's re-review in pull request 50 (at `4f30ea1`) | 12 Dec 2026 | none |

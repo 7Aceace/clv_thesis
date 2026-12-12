@@ -7,7 +7,7 @@
 1. Get a dataset config from `config.load_dataset_config` and pass the `DatasetConfig` object to core functions. `db.open_main` also takes a dataset ID string (SD-18).
 2. Build no data, secrets or key path by hand. `core.paths` returns every path and refuses any path that resolves inside the repository, symbolic links included.
 3. Open SQLite files only through `core.db`. Only `stage1.splits` imports `core.sealed` (the writer), and only `stage2.holdout` (the reader). `lint-imports` fails the build otherwise.
-4. Run every step inside `registry.run_context`. It writes the `run` row before the step starts and marks it `succeeded` or `failed` at the end.
+4. Run every step inside `registry.run_context`. It writes the `run` row before the step starts and marks it `succeeded` or `failed` at the end. A step whose last rows are written once marks the run itself, with `registry.mark_succeeded` in the same transaction (Section 2.8).
 5. Raise errors from `core.errors` with the exact messages of Section 3. No message contains a username, customer key, phone, email or address.
 6. Get loggers with `logging.getLogger(__name__)`. Never add a handler or call `logging.basicConfig`. `core.logs.setup` installs the only handlers and puts the redacting filter on them (SD-33).
 7. Connections run without implicit transactions (`isolation_level = None`). A write runs inside `with db.transaction(conn):`, which issues `BEGIN IMMEDIATE` and `COMMIT` and rolls back when the block or the `COMMIT` fails. Inserts use `executemany` with explicit column lists and Python native types, never `DataFrame.to_sql`, so STRICT typing checks every value.
@@ -129,6 +129,7 @@ class RunHandle:
 | `git_state() -> GitState` | Reads `git rev-parse HEAD` and `git status --porcelain`, untracked files included | `DirtyTreeError` when the folder is not a Git checkout (SD-31) |
 | `lib_versions() -> dict[str, str]` | Versions of `python`, `sqlite` and the packages of Stage 1 SPEC Section 11; a missing package is `absent` | |
 | `run_context(cfg, *, stage, step, increment, resolved_config, seed, allow_dirty=False) -> Iterator[RunHandle]` | Opens the main file (`create=True`), inserts the run row with status `running` and commits at once. When the step returns, a transaction it left open is committed and the row set to `succeeded`; if the step raises, or that `COMMIT` fails, the open transaction rolls back, the row is set to `failed` with the class name, and the error is re-raised | `DirtyTreeError` on a dirty tree without `allow_dirty` |
+| `mark_succeeded(conn, run_id) -> None` | Marks a running run `succeeded` inside the caller's transaction, so rows that are written once and the run's success commit or roll back together. `run_context` then keeps that status, even if the step fails afterwards. Call it only as the last write of the step: an earlier call would hide a later failure | `IntegrityFailure` when the run is not `running` |
 | `record_artifact(conn, run_id, path, kind, base) -> None` | Records `path` relative to `base`, with forward slashes, its size and its SHA-256. `kind` is `source_file`, `sealed_file`, `report_json`, `report_md` or `model_file` (SD-103) | |
 
 ### 2.9 `core.logs`, `core.cli`, `clvpipe.__main__`
