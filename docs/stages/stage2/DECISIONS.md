@@ -289,4 +289,4 @@ Initials mean the member accepts decisions 1 to 9 of S2.5. This sign-off does no
 |---|---|---|---|
 | Ayes | | | |
 | Andre | | | |
-| Ecie | | | |
+| Ecie | Ecie, filled in by Ayes from Ecie's re-review in pull request 50 (at `4f30ea1`) | 12 Dec 2026 | none |
