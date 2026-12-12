@@ -77,7 +77,7 @@ Running `stage1 run` again replaces the build. Do not delete `pakistan.key` whil
 | R2 | 273,539 rows, every status but `complete` and `received` (SD-85, SD-86) |
 | `stage1 check` | every line starts with `ok`; the coverage line reads `L = 25, tier short` |
 
-R1 and R2 come from the counts of the S1.8b trial, and the `public_data` test checks them. Later counts (R3, R4, R5, customers) are read from the report, not from this guide.
+R1 and R2 come from the counts of the S1.8b trial, and the `public_data` test checks them; it passed on the downloaded file on 12 December 2026 (pull request 55). Later counts (R3, R4, R5, customers) are read from the report, not from this guide.
 
 ## 6. When something stops
 
