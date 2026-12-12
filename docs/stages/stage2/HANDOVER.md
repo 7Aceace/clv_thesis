@@ -428,9 +428,9 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - SC-1: the amendment of 9 December 2026 (pull request 46, decided) moved the backend lock to
   Friday 11 December 2026, 22:00. S2.4a merges after S2.3b and before that lock, because
   G2-D item 3 (freeze and reporting metrics) needs both on `backend-lock`. The second
-  amendment of 11 December 2026 moves the backend lock to Monday 14 December 2026, 22:00.
-  The recorded runs that read the sealed file are made on `backend-lock` on Tuesday
-  15 December.
+  amendment of 11 December 2026 moved it to Monday 14 December 2026, 22:00, and the third
+  amendment of 12 December 2026 moves it to Sunday 13 December 2026, 12:00. The recorded
+  runs that read the sealed file are made on `backend-lock` on Sunday 13 December.
 
 - S4.2 (Ecie) reads `seasonality_gap` for the calendar layer: the newest succeeded run with
   step `seasonality` holds one row per month of P on split `adversarial` and one `all` row
