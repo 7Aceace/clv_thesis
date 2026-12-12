@@ -22,8 +22,13 @@ log = logging.getLogger(__name__)
 REPORT_PREFIX = "stage2_run_"
 
 
-def _balanced_accuracy_comparison(headline: float, hiatus: float) -> str:
-    """Compare balanced accuracy with D2.9's 1e-9 tolerance."""
+def _balanced_accuracy_comparison(*, headline: float, hiatus: float) -> str:
+    """Compare hiatus and headline balanced accuracy.
+
+    Return whether hiatus is higher than, equal to or lower than the headline.
+
+    Basis: S2.4b classification report decision; D2.6; C-17; D2.9 tolerance.
+    """
     if abs(hiatus - headline) <= 1e-9:
         return "equal"
     return "higher" if hiatus > headline else "lower"
@@ -222,8 +227,8 @@ def build_report(
     headline_balanced_accuracy = float(headline_class["balanced_accuracy"])
     hiatus_balanced_accuracy = float(hiatus_class["balanced_accuracy"])
     balanced_accuracy_comparison = _balanced_accuracy_comparison(
-        headline_balanced_accuracy,
-        hiatus_balanced_accuracy,
+        headline=headline_balanced_accuracy,
+        hiatus=hiatus_balanced_accuracy,
     )
     same_data = frozen["tier"] == "short"
     for row in selection_metrics + reporting_metrics + classification_metrics:

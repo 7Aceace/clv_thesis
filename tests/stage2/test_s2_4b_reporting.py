@@ -347,7 +347,12 @@ def test_t2_21_stage2_report_command_is_registered() -> None:
     ],
 )
 def test_balanced_accuracy_comparison(headline: float, hiatus: float, expected: str) -> None:
-    assert _balanced_accuracy_comparison(headline, hiatus) == expected
+    assert _balanced_accuracy_comparison(headline=headline, hiatus=hiatus) == expected
+
+
+def test_balanced_accuracy_comparison_requires_named_arguments() -> None:
+    with pytest.raises(TypeError):
+        _balanced_accuracy_comparison(0.8, 0.7)
 
 
 @pytest.mark.parametrize("tier", ["short", "long"])
