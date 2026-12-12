@@ -110,16 +110,16 @@ def _report(args: argparse.Namespace) -> int:
 def _seasonality(args: argparse.Namespace) -> int:
     """Measure the seasonality gap of the adversarial split after the freeze (S2.5).
 
-    Prints the aggregate rows only: each month of P and the whole reporting holdout.
+    Prints the aggregate rows only: each month of P and the whole reporting holdout. The run
+    needs a clean tree at the commit recorded in the freeze row, so `--allow-dirty` does not
+    change its rules, as for the S2.4b reporting run.
 
-    Basis: Stage 2 SPEC 4.7; T8; decision 8 of S2.5.
+    Basis: Stage 2 SPEC 4.7; T8; decisions 4 and 8 of S2.5; S2.4b reporting commit decision.
     """
     from clvpipe.stage2 import seasonality
 
     cfg = config.load_dataset_config(args.dataset, args.config_dir)
-    result = seasonality.run_seasonality_gap(
-        cfg, seed=args.seed or 0, config_dir=args.config_dir, allow_dirty=args.allow_dirty
-    )
+    result = seasonality.run_seasonality_gap(cfg, seed=args.seed or 0, config_dir=args.config_dir)
     fit = "the reporting fit, reused" if result.reused_reporting_fit else "a refit"
     print(f"Seasonality run {result.run_id}: adversarial expectations from {fit}.")
     print(f"{'split':<12} {'month':<8} {'actual':>8} {'expected':>12} {'ratio':>8} {'gap':>8}")

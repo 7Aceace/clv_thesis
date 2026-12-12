@@ -13,7 +13,7 @@ Paths are relative to `src/clvpipe/`.
 | `stage2/fit.py` | Builds the four research models and provides the gate MAP fitter | 3.2.4, D2.2, D2.12; C-13; H-18 | `build(model, data, priors)`, `build_gate_models(data)`, `fit_map(model, data, starts)` | T2.04; S2.1b checks | S2.1, S2.2 | Gate models are `pareto_nbd` and `bg_nbd`; research orchestration is in `research.py` |
 | `stage2/research.py` | Runs five-start MAP research fits, records trigger/independence evidence, and registers NetCDF outputs | 3.2.4, 3.2.5; Table 3.6; D2.3, D2.4, D2.12 | `run_research_fits(cfg)`, `fit_research_map(model, data, starts)`, `gamma_gamma_independence(data)` | T2.07 to T2.11 | S2.2 | implemented; each start status and fit fallback are stored in `model_fit.starts`; live runs require a current gate pass and Stage 1 data |
 | `stage2/gate.py` | Runs the CDNOW gate: fits, compares 30 numbers, saves the pass, and refuses every other fit without a valid pass | 3.2.1.3, 3.2.2.2, D2.1, D2.12, C-01, C-13; decisions 1 to 22 and R3 of S2.1c | `run_gate(cfg)`, `require_gate()`, `compare(fits, published)`, `read_btydplus(cfg)`, `fingerprint(conn)`, `code_sha256()`, `relevant_files()`, `stage1_run_succeeded(conn)`, `stage1_data_is_current(conn)` | T2.05, T2.06, T2.28; S2.1c rule tests | S2.1c | built; refuses CDNOW data whose newest Stage 1 run, or the run that built its split, did not succeed (R3, 5 Dec 2026); the recorded gate run waits for S1.9b |
-| `stage2/commands.py` | The `stage2 gate`, `stage2 fit`, `stage2 validate`, `stage2 freeze`, `stage2 report` and `stage2 seasonality` command-line steps | Stage 2 SPEC 4.2 to 4.7; decisions 1 of S2.3b and D2.11; decision 8 of S2.5 | `COMMANDS` | T2.07 to T2.21; S2.1c rule tests; `test_s2_3b_freeze_command_prints_the_record`; `test_s2_5_command_prints_the_rows` | S2.1c to S2.5 | built |
+| `stage2/commands.py` | The `stage2 gate`, `stage2 fit`, `stage2 validate`, `stage2 freeze`, `stage2 report` and `stage2 seasonality` command-line steps | Stage 2 SPEC 4.2 to 4.7; decisions 1 of S2.3b and D2.11; decisions 4 and 8 of S2.5 | `COMMANDS` | T2.07 to T2.21; S2.1c rule tests; `test_s2_3b_freeze_command_prints_the_record`; `test_s2_5_command_prints_the_rows`; `test_s2_5_command_refuses_with_allow_dirty` | S2.1c to S2.5 | built |
 | `core/schema/stage2.sql` | The Stage 2 tables and their rules; the same text is in `docs/stages/stage2/schema.sql` | Table 3.12; decisions 8, 9, 10, 15 and 22 of S2.1c; R1, R2; H-23; T1 to T11 of the Stage 2 defense tables | `model_fit`, `model_param`, `gate_check`, `gate_attempt`, `gate_pass`, `model_trigger`, `independence_check`, `forecast`, `validation_metric`, `classification_metric`, `freeze`, `freeze_choice`, `seasonality_gap`, `customer_full_features` | T2.05, T2.07, T2.08, T2.11; S2.1c rule tests; `test_s2_defense_tables.py` | S2.1c, S2.2 | every defense table built; T1 to T11 and H-23 initialled by all three (8 Dec 2026, at `b40e6ed`); T1 to T3 use the agreed trigger, independence and fallback records |
 | `stage2/forecast.py` | Expected transactions, P(alive), and optional expected spend for every eligible calibration customer | 3.2.4, 3.2.6, D2.7 | `forecast_split(fit, split, gamma_fit=None)`; `ForecastSplit` carries dates and `customer_calib` | T2.12 | S2.3 | built; supports Pareto/NBD, BG/NBD and MBG/NBD |
 | `stage2/metrics.py` | MAE, RMSE, Spearman and classification metrics | Equations 28, 29, D2.6, D2.11 | `mae`, `rmse`, `spearman`, `confusion`, `classification_metrics` | T2.13, T2.15, T2.20 | S2.3, S2.4 | built |
@@ -157,7 +157,9 @@ Run S2.5 after the freeze, on a long-tier dataset whose adversarial split is not
 python -m clvpipe stage2 seasonality --dataset ato
 ```
 
-The command needs a current gate pass and the frozen family's converged reporting fit naming
+The command needs a clean tree at the commit recorded in the freeze row, as `stage2 report`
+does, so run it on `backend-lock`; `--allow-dirty` does not change that (decision 4 of S2.5).
+It also needs a current gate pass and the frozen family's converged reporting fit naming
 it. It reads the reporting and adversarial counts, the occasions after the reporting cutoff
 and, when `calib_ref` is NULL, the adversarial calibration, all through `stage2.holdout`.
 When P opens the reporting holdout (`calib_ref = 'reporting'`) it reuses the reporting fit;
@@ -165,9 +167,9 @@ otherwise it fits the frozen family again with five MAP starts, seeded by `--see
 records that fit on split `adversarial`. It writes one `seasonality_gap` row per month of P
 and one `all` row for the reporting holdout, prints them, and writes an aggregate-only
 `stage2_seasonality_run_<run_id>` JSON and Markdown pair under `reports/`. A rerun adds a
-new set of rows (T5). It does not need the freeze commit (decision 4 of S2.5). Exit code 3:
-the gate has no current pass; 4: no freeze, not the long tier, a missing or skipped split, a
-reporting fit that did not converge or names an old gate pass, a failed Stage 1 run, a refit
+new set of rows (T5). Exit code 2: uncommitted changes, with or without `--allow-dirty`;
+3: the gate has no current pass; 4: no freeze, another commit than the freeze row's, not the
+long tier, a missing or skipped split, a reporting fit that did not converge or names an old gate pass, a failed Stage 1 run, a refit
 that did not converge, or monthly totals that disagree with the sealed counts.
 
 The sealed file has no command of its own. After the freeze row exists, Stage 2 code reads it
@@ -266,8 +268,10 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   against the sealed counts; reruns that add rows; an aggregate-only report; the command
   output; and refusals, before any run row and without opening the sealed file, for no
   freeze, a short tier, a skipped split, adversarial holdout months that are not P, a
-  reporting fit that did not converge, a gate run again after the freeze and a failed Stage 1
-  run. A refit that does not converge is recorded and stops the run before any gap row, a
+  reporting fit that did not converge, a gate run again after the freeze, a failed Stage 1
+  run, uncommitted changes at the freeze commit and a clean tree on another commit, through
+  the Python function and through `stage2 seasonality --allow-dirty`. A run row whose commit
+  is not the freeze commit fails before the sealed file opens. A refit that does not converge is recorded and stops the run before any gap row, a
   converged refit followed by a failing check leaves no fit and no gap row, a report that
   cannot be written leaves no gap row, a failed second report file leaves neither file and
   quotes no path, a rolled-back refit leaves no NetCDF file, and the table refuses a row
@@ -344,10 +348,11 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 
 - S2.5 reads SPEC 4.7 step 2 with month bounds at the end of the day before a month's first
   day, so the months add up to the holdout (decision 1 of S2.5).
-- S2.5 does not run on the freeze commit, unlike S2.4b: a freeze is written once and cannot
-  be repeated (decision 4 of S2.5). The second amendment of SC-1 lets S2.5 merge before the
-  backend lock, so whether this step should refuse `--allow-dirty` or record a hash of
-  `seasonality.py` is open for the group (Ecie's review of pull request 50).
+- S2.5 runs only on a clean tree at the freeze commit, as S2.4b does, and refuses
+  `--allow-dirty` (decision 4 of S2.5; Ecie's review and Andre's reply on pull request 50).
+  A freeze is written once and Stage 1 cannot rerun after it (SD-8), so S2.5 must merge
+  before the backend lock for the recorded freezes on `backend-lock` to carry it. A dataset
+  frozen on a commit without S2.5 cannot run it; its treatment is open for the group.
 - S2.5 writes its own report pair; `report.py` is unchanged (decision 6 of S2.5).
 - The T2.23 exports are built inside the test, option b of H-28 (decision 7 of S2.5).
 - `stage2 seasonality` is a command of its own; the kit names none (decision 8 of S2.5).
