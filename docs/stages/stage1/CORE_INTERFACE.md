@@ -155,7 +155,7 @@ Every refusal derives from `ClvError`. For a `ClvError` the command line prints 
 | `UnmappedStatus` | `Unmapped order status values: <value> (<count>), ... Add each to config/status_maps/<map>.yaml as completed or removed (D1.2).` | 3 |
 | `ParseFailure` | `Could not parse <field> in <n> rows of <file> (first rows: <r1>, ...). Check the column map options.` | 3 |
 | `CoverageGap` | `Declared export ranges leave a gap from <date> to <date>.` | 3 |
-| `DirtyTreeError` (S1.1: second text) | `The working tree has uncommitted changes. Commit them or pass --allow-dirty (recorded in the run row).` or `The repository is not a Git checkout, so the commit cannot be recorded.` | 2 |
+| `DirtyTreeError` (S1.1: second text) | `The working tree has uncommitted changes. Commit them. --allow-dirty (recorded in the run row) works only for a step that takes it; freeze, report and seasonality do not.` or `The repository is not a Git checkout, so the commit cannot be recorded.` | 2 |
 | `MainFileMissing` (S1.1: new) | `No main file for <dataset_id>. Run stage1 run first.` | 2 |
 | `SchemaDriftError` | `Schema mismatch: <detail>` | 4 |
 | `StageFrozenError` | `Stage 1 data for <dataset_id> is frozen by a Stage 2 freeze row. A rerun needs a group decision (N5).` | 3 |

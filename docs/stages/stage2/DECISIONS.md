@@ -8,9 +8,11 @@
 | D2.2 Estimation method (C-23) | MAP under `HalfFlat` priors (equal to MLE) for the gate, research fits, selection and reporting by 4 December. MCMC with the same priors for the frozen model in S2.7, falling back to the library defaults with a sensitivity note if sampling fails | Meets the defense schedule, keeps the point estimates comparable with BTYDplus, and still delivers the credible intervals Section 3.2.4 promises | Closed 2 December 2026 |
 | D2.3 MBG/NBD trigger | Fit MBG/NBD on every calibration split when `share_x0` in the earliest calibration table is strictly above `0.40`. Record the decision before the first fit of the dataset | The SPEC default fixes the threshold before fitting rather than choosing it after seeing results | Proposed SPEC default; see S2.2 D2.3 sign-off below |
 | D2.4 Gamma-Gamma independence | On customers with `x >= 1` and `m_x > 0`, pass when the absolute Pearson correlation between `x` and `m_x` is strictly below `0.3`. Report the correlation and its 95% Fisher-transformation interval; fit Gamma-Gamma either way and flag a failed check | The SPEC default uses `0.3` as a weak-correlation boundary; a pass does not prove independence | Proposed SPEC default; see S2.2 D2.4 sign-off below |
+| D2.8 CLV discount rate and margin (C-22) | Effective annual rate: `annual_rate = 100 / 93.410 - 1`, approximately `7.0549%`, for the 365-day Treasury bill auctioned on 7 December 2026; convert to a monthly rate for Equation 9. Use margin `1.0` in research and seller-entered margin in the dashboard | The SPEC example is a published Philippine benchmark rate, so this choice is cited, dated and reproducible. It is a near risk-free proxy for the time value of money, not a seller-specific cost of capital. It produces a higher CLV than a 15% cost-of-capital rate: about 4% higher over 12 months with even monthly spending, and less if expected purchases decline. After the first real deployment of a dataset, the rate cannot change for that dataset folder; a different rate needs a new folder | Closed 13 December 2026: Ayes, Andre and Ecie initialled below |
 | D2.9 Full-tie order | When two converged candidates tie on MAE to 1e-9 and on RMSE to 1e-9, the order is Pareto/NBD, then BG/NBD, then MBG/NBD (`stage2.selection.TRANSACTION_MODELS`), at the selection origin and in the short tier's choice | Pareto/NBD has no P(alive) = 1 artifact for one-time buyers; MBG/NBD is conditional, so it ranks last (SPEC Section 6). T7 and T11 already apply it | Ayes, Ecie and Andre signed off 9 and 10 December 2026 (S2.3b sign-off below) |
 | D2.11 Benchmark comparison metrics | Report MAE and Spearman correlation beside the Jasek et al. figures; do not attribute an RMSE comparison to that benchmark. Reporting metrics still record RMSE for the thesis's model comparison | The Stage 2 SPEC follows manuscript Section 3.2.6, where Jasek et al. report no RMSE | Group sign-off recorded 10 December 2026; see S2.4b sign-off below |
 | S2.4b reporting commit | Reporting runs for both long and short tiers use the commit recorded in the freeze. T11 requires this for short-tier choice; S2.4b also applies it to long-tier scoring | Fixes the reporting code before the sealed holdout is read. A long-tier report after later backend changes requires checking out the freeze commit | Group sign-off recorded 10 December 2026; see S2.4b sign-off below |
+| S2.4b classification report | Keep the T5 confusion counts as stored evidence; derive accuracy, balanced accuracy, precision, recall and F1 for each model and the hiatus baseline when building the JSON and Markdown report. Zero denominators for precision, recall and specificity yield 0.0; an empty set of counts is refused. For balanced accuracy, average recall and specificity only over classes present in the holdout, matching scikit-learn. Add headline and hiatus balanced accuracy and a `higher`, `equal` or `lower` comparison to the baseline comparison; differences of 1e-9 or less are equal, the D2.9 tolerance. Keep FP + FN as supporting detail | D2.6 and C-17 define the classifier metrics and no primary metric. Balanced accuracy avoids raw-error bias for imbalanced classes; deriving it preserves the signed-off schema and avoids duplicated stored values | Ace (`7Aceace`) and Andre initialled 12 Dec 2026 on this PR; Ecie initialled 12 Dec 2026 on this PR |
 | D2.12 Convergence and multiple starts | The gate passes five fixed starts from `gate.STARTS` to both Python methods; research MAP uses one default start plus four seeded perturbations. `fit_map`, `fit_mle` and research fits use one selector: choose the highest-LL converged start within `1e-6 * abs(best finite LL)` of the best finite LL; if none qualifies, keep the best finite start and mark it non-converged. MAP convergence requires the largest absolute gradient of the mean log-likelihood in log parameters to be strictly below `1e-4`; MLE uses the L-BFGS-B success flag. Previously `fit_mle` selected the best converged start regardless of its distance below the best finite LL. Now a converged start outside the tolerance is not selected; if no converged start is within tolerance, the fit is non-converged and fails the gate (T2.03). S2.3b excludes a non-converged model from selection for that split (H-22). Every start records optimizer status and message, and a research fit with no finite start records a fallback. | Pareto/NBD likelihoods are flat near the maximum (Section 3.2.2.2) and can stall; the shared selector permits a converged near-tie while retaining each method's own convergence check and per-start evidence | Pending group sign-off |
 | H-18 fit API | `build(model, data, priors)` builds a model with the supplied per-parameter priors; `fit_mle` supports `pareto_nbd`, `bg_nbd` and `mbg_nbd`, while `fit_map` supports `pareto_nbd` and `bg_nbd` using the shared `_gate_model()` and `HalfFlat` priors. Parameter keys match `published.yaml`; every fit result includes `params`, `loglik`, `converged` and per-start records. MAP reports the independent log-likelihood at its returned selected point, with gradient and status evidence for every start | A shared build interface lets later research fits use the same model implementation as the gate | Agreed 2 December 2026 |
 | T2.02 catalogue comparison | Compare each independent BG/NBD, Pareto/NBD and MBG/NBD log-likelihood with PyMC-Marketing's observed log-probability to absolute tolerance `1e-6`; retain the independent numerical-integration checks | Implements the catalogue comparison without losing the integration check | Approved 29 November 2026 |
@@ -23,6 +25,44 @@
 | SC-1 second amendment: locks on 14 and 15 December | Defense Thursday 17 December 2026; backend lock Monday 14 December 2026, 22:00 (`backend-lock`); frontend lock Tuesday 15 December, 22:00 (`defense-50`); recorded runs, G1 and G2-D signed on Tuesday 15 December on `backend-lock`; hard stop Wednesday 16 December, 18:00. Record: `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Second amendment of 11 December 2026" | Raised by Ecie on 11 December 2026, once the defense day was fixed. SC-1 lets only a decision of all three move a lock | Closed 11 December 2026: Ayes, Andre and Ecie initialled (pull request 49) |
 | SC-1 third amendment: backend lock on Sunday 13 December | Backend pull requests merged by Sunday 13 December 2026, 10:00; backend lock Sunday 13 December, 12:00 (`backend-lock`); recorded runs on Sunday 13 December, with G1 at 14:00 and G2-D at 19:00 on `backend-lock`; frontend lock, hard stop and no-change day unchanged. Pull requests 50 (S2.5) and 52 (S2.6) may merge after the lock under N5 by set times, each on the next numbered tag (`backend-lock-2`); tags are added, not moved. Record: `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Third amendment of 12 December 2026" | Raised by Ecie on 12 December 2026. The 50 percent documentation is due Monday 14 December, 10:00, and quotes recorded runs only; the gate pass hashes the backend files, and `stage2 report` and `stage2 seasonality` refuse any commit but the freeze's | Closed 12 December 2026: Ayes, Andre and Ecie initialled (pull request 57) |
 
+
+## D2.8 proposal and sign-off
+
+The [Bureau of the Treasury's 7 December 2026 auction results](https://www.treasury.gov.ph/wp-content/uploads/2026/12/Treasury-Bills-Auction-Results-on-07-December-2026.pdf)
+record an average price of `93.410` per `100` face value for the 365-day Treasury bill
+(ISIN `PH0000063356`, issued 9 December 2026 and maturing 9 December 2027), and an
+average annual rate of `6.958%`.
+
+The proposed effective annual rate is the gross one-year return implied by the published
+price, without taxes or transaction costs: `annual_rate = 100 / 93.410 - 1`, about
+`7.0549%`. The sheet does not state the basis of its `6.958%` rate, so this proposal derives
+the effective annual rate from the published price rather than using that column.
+The Stage 2 SPEC converts the effective annual rate to the Equation 9 monthly rate as
+`(1 + annual)^(1/12) - 1`, about `0.5697%` per month.
+
+The input is the published price `93.410`. Today the S2.6 synthetic command uses that
+expression and does not type a rounded rate into the calculation. Once S2.6 merges, code
+should compute the rates from one D2.8 constant in place of the “D2.8 is open” refusal.
+The alternative considered is the plan's 15% cost-of-capital rate (decision H of the
+12 December plan). This proposal prefers the cited benchmark because the SPEC names a
+published Philippine benchmark as its example, and the resulting 12-month CLV difference
+is small: about 4% higher than the 15% case with even monthly spending, and smaller if
+expected purchases decline. The rate is a sovereign benchmark proxy, not a seller-specific
+cost of capital. The defense should explain this choice and limitation.
+
+After the first real deployment of a dataset, its reporting CLV rows are stored.
+`stage2.deploy` refuses a later deployment whose reporting CLVs differ from them, so the
+rate cannot change for that dataset folder; a different rate needs a new folder.
+
+Initials mean the member accepts the D2.8 decision above. They do not approve the S2.6
+pull request for merge. D2.8 closes when all three members initial; it does not authorize
+deployment on a non-synthetic dataset until the S2.6 implementation records the decision.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Andre at Ayes's request (pull request 56, comment of 13 December 2026) | 13 Dec 2026 | none |
+| Andre | Andre | 12 Dec 2026 | none |
+| Ecie | Ecie, filled in by Andre at Ecie's request (pull request 56, comment of 12 December 2026) | 12 Dec 2026 | none |
 
 ## S2.4b decision sign-off
 
