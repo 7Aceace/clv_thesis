@@ -9,11 +9,13 @@ loader lists agree with the schema.
 Every test uses synthetic values in temporary folders. No test sets CLV_CUSTODIAN; a passed
 guard is simulated through the guard's per-process confirmation set.
 
-Basis: SD-14; SD-16; SD-19 to SD-25; SD-28 to SD-31; SD-33; SD-36; SD-41 to SD-44.
+Basis: SD-14; SD-16; SD-19 to SD-25; SD-28 to SD-31; SD-33; SD-36; SD-41 to SD-44;
+SD-122.
 """
 
 from __future__ import annotations
 
+import inspect
 import io
 import logging
 import os
@@ -45,6 +47,7 @@ from clvpipe.core.errors import (
     StageFrozenError,
 )
 from clvpipe.stage1.commands import COMMANDS
+from clvpipe.stage2.commands import COMMANDS as STAGE2_COMMANDS
 
 posix_only = pytest.mark.skipif(
     os.name != "posix", reason="mode bits and symbolic links are checked on POSIX systems only"
@@ -604,6 +607,51 @@ def test_s1_1_ledger_times_come_from_db_utc_now(synthetic_cfg, fake_git, monkeyp
         conn.close()
 
 
+def _run_rows(cfg) -> list[tuple]:
+    conn = db.connect(paths.main_path(cfg), readonly=True)
+    try:
+        return conn.execute("SELECT status, error_class FROM run").fetchall()
+    finally:
+        conn.close()
+
+
+def test_s1_1_a_run_marked_succeeded_with_its_rows_keeps_that_status(
+    synthetic_cfg, fake_git, monkeypatch
+):
+    """`run_context` makes no final update after a success committed with the last rows."""
+    later_marks = []
+
+    with _run(synthetic_cfg) as run:
+        monkeypatch.setattr(registry, "_mark", lambda *args: later_marks.append(args[2:]))
+        with db.transaction(run.conn):
+            registry.mark_succeeded(run.conn, run.run_id)
+    assert later_marks == []
+    assert _run_rows(synthetic_cfg) == [("succeeded", None)]
+
+
+def test_s1_1_a_step_that_raises_after_its_committed_success_stays_succeeded(
+    synthetic_cfg, fake_git
+):
+    with pytest.raises(RuntimeError), _run(synthetic_cfg) as run:
+        registry.mark_succeeded(run.conn, run.run_id)
+        raise RuntimeError("after the last rows")
+    assert _run_rows(synthetic_cfg) == [("succeeded", None)]
+
+
+def test_s1_1_an_uncommitted_success_rolls_back_with_its_rows(synthetic_cfg, fake_git):
+    with pytest.raises(RuntimeError), _run(synthetic_cfg) as run, db.transaction(run.conn):
+        registry.mark_succeeded(run.conn, run.run_id)
+        raise RuntimeError("inside the last transaction")
+    assert _run_rows(synthetic_cfg) == [("failed", "RuntimeError")]
+
+
+def test_s1_1_only_a_running_run_can_be_marked_succeeded(synthetic_cfg, fake_git):
+    with _run(synthetic_cfg) as run:
+        registry.mark_succeeded(run.conn, run.run_id)
+        with pytest.raises(IntegrityFailure, match="only a running run"):
+            registry.mark_succeeded(run.conn, run.run_id)
+
+
 # db.connect and the custodian guard (SD-14, SD-41)
 
 
@@ -865,6 +913,32 @@ def test_s1_1_help_lists_every_stage1_step(capsys, restored_logging):
     assert "steps:" in shown
     for stage, step in COMMANDS:
         assert f"{stage} {step}" in shown
+
+
+def test_s1_1_allow_dirty_help_names_only_the_steps_that_take_it(capsys, restored_logging):
+    """The help on every step names the steps that pass the flag on, and no other step.
+
+    `stage2 deploy` is named before S2.6 registers it, so a later change of the text does not
+    end the gate pass. Once it is registered, it has to pass the flag on as well.
+
+    Basis: SD-122.
+    """
+    named = {("stage1", "run"), ("stage2", "fit"), ("stage2", "validate"), ("stage2", "deploy")}
+    registry_of_all = {**COMMANDS, **STAGE2_COMMANDS}
+    for stage, step in registry_of_all:
+        assert cli.main([stage, step, "--help"], registry_of_all) == 0
+        shown = " ".join(capsys.readouterr().out.split())
+        assert (
+            "--allow-dirty record a dirty tree in the run row; taken only by stage1 run and by"
+            " stage2 fit, validate and deploy (S2.6)"
+        ) in shown, f"{stage} {step}"
+
+    takes_it = {
+        key
+        for key, spec in registry_of_all.items()
+        if "args.allow_dirty" in inspect.getsource(spec.run)
+    }
+    assert takes_it == named & set(registry_of_all)
 
 
 def test_s1_1_unknown_step_exits_2(capsys, restored_logging):

@@ -195,8 +195,9 @@ class DirtyTreeError(ClvError):
 
     exit_code = 2
     DIRTY = (
-        "The working tree has uncommitted changes. "
-        "Commit them or pass --allow-dirty (recorded in the run row)."
+        "The working tree has uncommitted changes. Commit them. "
+        "--allow-dirty (recorded in the run row) works only for a step that takes it; "
+        "freeze, report and seasonality do not."
     )
     NOT_A_CHECKOUT = "The repository is not a Git checkout, so the commit cannot be recorded."
 

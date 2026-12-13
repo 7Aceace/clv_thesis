@@ -1,7 +1,4 @@
 # Second local seller; rules as for ato (Stage 1 SPEC Section 5).
-# The declared range stays empty until the export arrives. The custodian then copies the
-# date range chosen in Seller Centre (D1.4). Until then the config refuses to load, so no run
-# can start on a guessed range.
 dataset_id: joenel
 role: local
 loader: shopee
@@ -11,8 +8,8 @@ minor_unit_exp: 2
 timezone: Asia/Manila
 coverage_basis: declared
 files:
-  - path: local/joenel/raw/
-    declared_start: null
-    declared_end: null
+  - path: local/joenel/raw/              # every export file the seller sent, up to the range's end
+    declared_start: 2023-11-01           # date range of the loaded exports (D1.4; SD-123)
+    declared_end: 2026-10-31
 column_map: shopee_order_report
 status_map: shopee

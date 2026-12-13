@@ -52,3 +52,13 @@ def test_t2_06_require_gate_passes_with_current_hash(world) -> None:
     assert allowed.fingerprint.code_sha256 == gate.code_sha256()
     assert allowed.git_commit == world.git("rev-parse", "HEAD")
     assert allowed.attempt_id == 1
+
+
+def test_t2_06_research_orchestration_does_not_invalidate_gate(world) -> None:
+    world.run()
+    before = gate.code_sha256()
+    world.edit("src/clvpipe/stage2/research.py")
+    world.commit()
+
+    assert gate.code_sha256() == before
+    assert world.require().fingerprint.code_sha256 == before

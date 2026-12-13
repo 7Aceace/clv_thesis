@@ -83,7 +83,10 @@ def test_s2_1c_btydplus_result_from_another_input_is_refused(world, change) -> N
 
 
 def test_s2_1c_code_hash_ignores_line_endings(world) -> None:
-    names = ("src/clvpipe/stage2/fit.py", "src/clvpipe/stage2/likelihoods.py")
+    names = (
+        "src/clvpipe/stage2/fit.py",
+        "src/clvpipe/stage2/likelihoods.py",
+    )
     lines = [
         f"{name}\0{hashlib.sha256((world.root / name).read_bytes()).hexdigest()}\n"
         for name in names
@@ -313,12 +316,14 @@ def test_s2_1c_gate_rows_are_allowed_only_in_the_cdnow_file(world, synthetic_cfg
 def test_s2_1c_a_research_fit_names_its_pass(world) -> None:
     result = world.run()
     with _gate_run(world) as run:
-        for label in ("research", "deployment_unvalidated"):
-            with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
-                run.conn.execute(RESEARCH_SQL, (label, None, run.run_id))
-            run.conn.execute(RESEARCH_SQL, (label, result.run_id, run.run_id))
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
+            run.conn.execute(RESEARCH_SQL, ("research", None, run.run_id))
+        run.conn.execute(RESEARCH_SQL, ("research", result.run_id, run.run_id))
         with pytest.raises(sqlite3.IntegrityError, match="CHECK constraint failed"):
             run.conn.execute(RESEARCH_SQL, ("gate", result.run_id, run.run_id))
+        # A deployment fit waits for the freeze row (T2.24), which the CDNOW file never has.
+        with pytest.raises(sqlite3.IntegrityError, match="freeze row"):
+            run.conn.execute(RESEARCH_SQL, ("deployment_unvalidated", result.run_id, run.run_id))
 
 
 # Uncommitted code, missing files

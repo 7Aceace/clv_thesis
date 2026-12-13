@@ -1,6 +1,6 @@
-# Defense Kit, version 3: Wednesday 16 or Thursday 17 December 2026
+# Defense Kit, version 3: Thursday 17 December 2026
 
-Replaces `23_Defense_Kit_Dec8`. The defense presents Stages 1 and 2 of Figure 3.3: from raw exports to validated forecasts. This file holds the run sheet, the demo script with its fallback, the explain-the-code drills and the question bank. Sections 1, 2 and 5 keep the wording of version 2 except where a line below says otherwise. Dates follow `06v3_Timeline_to_Dec16_Defense` and SC-1.
+Replaces `23_Defense_Kit_Dec8`. The defense presents Stages 1 and 2 of Figure 3.3: from raw exports to validated forecasts. This file holds the run sheet, the demo script with its fallback, the explain-the-code drills and the question bank. Sections 1, 2 and 5 keep the wording of version 2 except where a line below says otherwise. Dates follow `06v3_Timeline_to_Dec16_Defense` and SC-1 as amended on 12 December 2026.
 
 ## 1. What the group claims on the day
 
@@ -49,7 +49,7 @@ python -m clvpipe stage2 gate --dataset cdnow
 python -m clvpipe stage2 report --dataset online_retail_ii   # only if S2.4b delivers this command
 ```
 
-The last line stays in the script only if `stage2 report` exists on `defense-50`. On the 8 December plan it did not exist on `main`. The machine check on Saturday 12 December removes any line whose command is missing.
+The last line stays in the script only if `stage2 report` exists on `defense-50`. On the 8 December plan it did not exist on `main`. The timed run of dress rehearsal 1 (Tuesday 15 December) removes any line whose command is missing.
 
 **Demo viewer (only if it merged by the frontend lock).** In a second terminal, with the demo's own folders (`docs/stages/demo/HANDOVER.md`, Section 3):
 
@@ -81,13 +81,13 @@ $env:CLV_CUSTODIAN = "1"; $env:CLV_DATA_DIR = "$HOME\clv-demo-data"; $env:CLV_SE
 python -m clvpipe.demo                                      # Seller upload, then Seller results
 ```
 
-Ayes writes the Seller results extract of the recorded run once, on Tue 15 or Wed 16 December, in a plain terminal with the real data folder (SD-117): `export CLV_CUSTODIAN=1`, then `python -m clvpipe.demo extract --dataset ato --to ~/clv-demo-data` (in PowerShell, `$env:CLV_CUSTODIAN = "1"` first).
+Ayes writes the Seller results extract of the recorded run once, on the morning of Wednesday 16 December, in a plain terminal with the real data folder (SD-117): `export CLV_CUSTODIAN=1`, then `python -m clvpipe.demo extract --dataset ato --to ~/clv-demo-data` (in PowerShell, `$env:CLV_CUSTODIAN = "1"` first).
 
 **Fallback.** If anything fails live, open the saved reports from the USB copy (HANDOVER_PROTOCOL Section 6) and continue. Do not debug in front of the panel. Do not open any file under `~/thesis-data/local/` on the projector; the raw export is chosen in the Seller upload page's file dialog, from a copy outside `~/thesis-data`, and never opened on screen (SD-118). If the upload fails, switch to another member's custodian laptop, or show the Seller results page of the recorded run's extract on Ayes's laptop.
 
-**Before the day.** On Saturday 12 December, time every command on the demo laptop. Each member sets up their custodian laptop as the Real Data Protocol, Section 2 says, adds the demo folders to their editor and tool deny list (Master Specification 4.4, layer 2), and rehearses part 7 on synthetic data only. The Seller upload page takes only the real `ato` export (UI-11, UI-12), so it is first used on the day; if it refuses there, part 7 falls back to the recorded report. The raw `ato` export reaches Andre's and Ecie's laptops on Tue 15 or Wed 16 December, on an encrypted USB drive handed over in person (SD-119). All of this happens only if the seller pages (UI-10 to UI-12) merged.
+**Before the day.** Each member sets up their custodian laptop before the USB hand-over on Sunday 13 December, as the Real Data Protocol, Section 2 and SD-124 say, and adds the demo folders to their editor and tool deny list (Master Specification 4.4, layer 2). On Wednesday 16 December, by 18:00, each member rehearses part 7 on synthetic data only, and every command is timed at dress rehearsals 1 and 2. The Seller upload page takes only the real `ato` export (UI-11, UI-12), so it is first used on the day; if it refuses there, part 7 falls back to the recorded report. The raw `ato` export reaches Andre's and Ecie's laptops on Sunday 13 December, on an encrypted USB drive handed over in person after Ayes's recorded `ato` Stage 1 run succeeds (SD-119, SD-124). All of this happens only if the seller pages (UI-10 to UI-12) merged.
 
-**Saturday rehearsal (synthetic only, network off).** The viewer runs on a custodian laptop, so the network stays off while it runs (FX-1 condition 6). The extract cannot go inside the data folder it reads, so the synthetic run is built in a rehearsal folder of its own, never `~/thesis-data` and never the demo folder:
+**Rehearsal on synthetic data (Wednesday 16 December; synthetic only, network off).** The viewer runs on a custodian laptop, so the network stays off while it runs (FX-1 condition 6). The extract cannot go inside the data folder it reads, so the synthetic run is built in a rehearsal folder of its own, never `~/thesis-data` and never the demo folder:
 
 ```text
 mkdir -p ~/clv-rehearsal-data ~/clv-demo-data
@@ -111,7 +111,7 @@ python -m clvpipe.demo                                      # open "Seller resul
 
 The guard asks for a dataset ID only for a local dataset, so it first prompts on the day. If Online Retail II Stage 1 takes more than two minutes, show the saved report and run only the gate live.
 
-## 4. Explain-the-code drills (Saturday 12 December)
+## 4. Explain-the-code drills (Monday 14 December)
 
 1. **File drill.** Pick a file from any Stage 1 or Stage 2 code map, or from the DEMO-UI code map if the viewer merged. The member explains, without notes: what it reads, what it writes, which manuscript rule it implements, and which test fails if that rule breaks. Repeat until every member has done every file once. Initial the HANDOVER explain-it-back tables.
 2. **Break-it drill.** One member changes one line on a scratch branch (the cutoff comparison in `splits.py`, the order-level voucher rule in `occasions.py`, the tolerance in `gate.py`). The others predict which test fails, then run the suite to check.
@@ -159,7 +159,7 @@ The guard asks for a dataset ID only for a local dataset, so it first prompts on
 
 ## 6. Rules for the day
 
-1. No code changes after Friday 11 December, 18:00, and no pipeline changes after Wednesday 9 December, 18:00, except the N5 exception of Timeline v3, Section 2. Nothing changes after the hard stop.
+1. No code changes after Tuesday 15 December, 22:00, and no pipeline changes after Sunday 13 December, 12:00, except the N5 exception of Timeline v3, Section 2. Nothing changes after the hard stop (Wednesday 16 December, 18:00).
 2. Every laptop used on the day on battery and charger, network off, notifications off.
 3. Public data only on screen, except part 7. `ato` figures as copied by hand from the recorded run and as the NDA allows, or live from a custodian laptop, any of the three (SD-119), as SD-116 to SD-119 (pull request 37) allow: the totals, the customers by 12-character hash prefix, and a raw export uploaded and hashed live in the viewer. No raw row, username, name, phone, address or order ID reaches the screen.
 4. Andre answers first on technical questions; anyone may add.

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -12,6 +14,7 @@ from clvpipe.core.config import load_dataset_config
 from clvpipe.core.errors import ConfigError
 from clvpipe.stage1.features import rfm_t
 from clvpipe.stage1.loaders.cdnow import load as load_cdnow
+from clvpipe.stage2 import fit as fit_module
 from clvpipe.stage2.fit import build, build_gate_models, fit_map
 from clvpipe.stage2.likelihoods import fit_mle
 
@@ -48,6 +51,46 @@ def test_s2_1b_build_accepts_model_data_and_parameter_priors() -> None:
     model = build("pareto_nbd", data, priors)
 
     assert {type(rv.owner.op).__name__ for rv in model.model.free_RVs} == {"HalfFlatRV"}
+
+
+def test_t2_04_map_selects_lower_converged_start_within_near_tie(monkeypatch) -> None:
+    starts = [
+        {"r": 2.0, "alpha": 8.0, "a": 1.0, "b": 3.0},
+        {"r": 1.0, "alpha": 8.0, "a": 1.0, "b": 3.0},
+    ]
+    frame = pd.DataFrame({"frequency": [0.0, 1.0], "recency": [0.0, 2.0], "T": [10.0, 10.0]})
+
+    class FakeModel:
+        def fit(self, data, **kwargs):
+            params = kwargs["map_kwargs"]["initvals"]
+            return {
+                "posterior": {
+                    name: SimpleNamespace(values=np.asarray([[value]]))
+                    for name, value in params.items()
+                }
+            }
+
+    monkeypatch.setattr(fit_module, "_gate_model", lambda *args: (FakeModel(), frame))
+    monkeypatch.setitem(
+        fit_module._MAP_MODELS,
+        "bg_nbd",
+        (
+            ("r", "alpha", "a", "b"),
+            object,
+            lambda r, alpha, a, b, x, t_x, t_cal: -100.0 if r == 2.0 else -100.00005,
+        ),
+    )
+    monkeypatch.setattr(
+        fit_module,
+        "_mean_loglik_gradient",
+        lambda loglik_fn, params, names, data: 0.0 if params["r"] == 1.0 else 1.0,
+    )
+
+    result = fit_map("bg_nbd", frame, starts)
+
+    assert result["params"] == starts[1]
+    assert result["loglik"] == pytest.approx(-100.00005)
+    assert result["converged"] is True
 
 
 def _cdnow_calibration_frame() -> pd.DataFrame:
