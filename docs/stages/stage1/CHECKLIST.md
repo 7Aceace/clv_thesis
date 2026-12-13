@@ -326,7 +326,7 @@ As of `DECISIONS.md` on this branch. A row leaves this table when its decision r
 
 | Decision | Where | What is missing |
 |---|---|---|
-| D1.2 | Sections 8.1 and 14.1; sign-off 8.6; Shopee part amended by SD-120 (Section 19) | Only the status of the general row. The Pakistan part, the row `D1.2 (Pakistan)`, reads Closed on 12 December 2026 with SD-85 and SD-86 (Section 14.5, pull request 55, merged). The Shopee amendment, SD-120 (the undated `Order Received` counts as completed, pull request 47), holds all three sets of initials (10 Dec 2026, Section 19.2). The general D1.2 row still reads "Accepted; the Shopee part amended by SD-120", so D1.2 counts as Closed once that status is set to Closed. Any new `joenel` status label goes into pull request 60 as a D1.2 group decision |
+| D1.2 | Sections 8.1 and 14.1; sign-off 8.6; Shopee part amended by SD-120 (Section 19) | Only the status of the general row. The Pakistan part, the row `D1.2 (Pakistan)`, reads Closed on 12 December 2026 with SD-85 and SD-86 (Section 14.5, pull request 55, merged). The Shopee amendment, SD-120 (the undated `Order Received` counts as completed, pull request 47), holds all three sets of initials (10 Dec 2026, Section 19.2). The general D1.2 row still reads "Accepted; the Shopee part amended by SD-120", so D1.2 counts as Closed once that status is set to Closed. Pull request 60 (SD-123) merged on 13 December 2026 and declares the `joenel` range; any new `joenel` status label is a new D1.2 group decision |
 | D1.4, D1.5, D1.14 | Section 11.1; sign-off 11.6 | Ayes's initials, which are in pull request 37 (`252e79c`, 10 Dec 2026) and not yet merged. They read Closed once it merges |
 | D1.6, D1.8 | Section 15.1; sign-off 15.6 | Only the status: 15.6 holds three sets of initials, and the status column still reads Accepted |
 | D1.11, D1.16 | Section 12.1; sign-off 12.4 | Ayes's initials, which are in pull request 37 and not yet merged. Andre gave his on pull request 35 (10 December 2026); they are entered in 12.4 after pull request 37 merges, because that pull request fills the line above them |
@@ -336,7 +336,7 @@ Closed: D1.7, D1.9 and D1.15 (Sections 2 and 7); D1.1, D1.3, D1.10 and D1.13 (Se
 
 ### What G1 on Sunday 13 December, 14:00, waits for
 
-As of 12 December 2026; updated 13 December 2026 after pull request 55 merged. By the rule at the top of Section D, G1 does not pass while one of these is open, unless the group records an exception under "Gate exceptions".
+As of 12 December 2026; updated 13 December 2026 after pull requests 55 and 60 merged and after Andre's review of pull request 35 at `7413640` (13 December 2026). By the rule at the top of Section D, G1 does not pass while one of these is open, unless the group records an exception under "Gate exceptions". As of this update, G1 cannot pass at 14:00 on Sunday: pull request 37 and D1.12 are open. The group chooses one of three: pull request 37 merges before 14:00 and D1.12 is recorded and initialled; G1 moves, which changes the SC-1 dates and needs a group decision; or the group records gate exceptions. Until it chooses, G1 is not signed as passable at 14:00 (Andre, review of 13 December 2026).
 
 | Open point | What closes it | Where it stands |
 |---|---|---|
@@ -344,7 +344,8 @@ As of 12 December 2026; updated 13 December 2026 after pull request 55 merged. B
 | D1.12 (item 6) | Its choice recorded by Ecie and Andre, then three sets of initials | Still open on `main` and in pull request 37 |
 | D1.2 (item 6) | The status of the general D1.2 row set to Closed | The Pakistan part reads Closed (pull request 55, merged on 12 December 2026); the general row still reads Accepted |
 | D1.6, D1.8 (item 6) | Their status set to Closed (question 11) | Three sets of initials already in Section 15.6 |
-| The item 7 exception | SD-119 Closed, and no objection from the adviser (the exception row's conditions) | SD-119 reads Closed only in pull request 37. The adviser was emailed on 12 December 2026 (recorded in pull request 37); no answer is recorded |
+| The item 7 exception | SD-119 Closed, and no objection from the adviser (the exception row's conditions) | Not in effect. SD-119 reads Closed only in pull request 37. The adviser was emailed on 12 December 2026 (recorded in pull request 37); no answer is recorded. The exception takes effect only when both conditions hold, and G1 does not pass on it before then |
+| The Master Specification register (item 6) | C-35, C-37 and C-38 entered in Section 10 of the checked-in Master Specification (`01_Master_Specification.docx` and `.pdf`), and that copy committed | Not done; the checked-in copy lists C-01 to C-27 only. Owner: not yet named; the group names one (question 9 of the note). Added at Andre's request (review of 13 December 2026) |
 | Items 3 and 7 | The recorded `ato` Stage 1 run, the ledger check and the encrypted backup | Planned on Sunday, 12:15 to 14:00 |
 
 ### Recorded runs (item 2)
@@ -366,7 +367,7 @@ The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed f
 | Dataset | Complete months (L), tier | Selection origin | Reporting origin | Adversarial split (P) | Report cited | Confirmed or flagged |
 |---|---|---|---|---|---|---|
 | `ato` | | | | | none | Open: not run (item 3). G1 waits for it |
-| `joenel` | | | | | none | Flagged: not run. `joenel.yaml` on `main` holds no declared range, so the config refuses to load. Pull request 60 (SD-123, initialled by all three, open on 12 December 2026) declares the range 1 November 2023 to 31 October 2026 and closes SD-58; if it merges by Sunday 10:00, `joenel` is run on Ayes's laptop on Sunday, otherwise it waits until after the defense |
+| `joenel` | | | | | none | Flagged: not run. Pull request 60 (SD-123, initialled by all three) merged on 13 December 2026 at 10:12 and declares the range 1 November 2023 to 31 October 2026 (`joenel.yaml` on `main`); it closes SD-58. The run plan ran `joenel` on Ayes's laptop on Sunday if pull request 60 merged by 10:00; the group confirms whether it is run on Sunday or after the defense |
 | `online_retail_ii` | | | | | | |
 | `pakistan` | L = 25 (July 2016 to July 2018), tier `short` (SD-84) | | Calibration July 2016 to July 2017, holdout August 2017 to July 2018 (SD-84) | Undefined (T1.24; HANDOVER, `stage1/loaders/pakistan.py`) | Filled from the recorded `pakistan` run of item 2. Pull request 55 (merged on 12 December 2026) closes SD-84, SD-85, SD-86 and SD-104 and applies the status map, so the load of the downloaded file passes (R1 = 11, R2 = 273,539, Stage 1 HANDOVER) | Flagged for update: Table 3.7 gives March 2016 to August 2018 and L = 30; the downloaded file gives L = 25 (SD-84, manuscript conflict C-38) |
 
@@ -378,7 +379,7 @@ An exception names the item it excepts, the reason, the group's decision with ea
 |---|---|---|---|
 | 7 (the raw `ato` export is deleted after its load is verified) | Deletion only. The raw `ato` export is kept until the defense, on the three custodian laptops, in place of Real Data Protocol Section 4, step 5 (SD-119, `DECISIONS.md` Section 18.8; pull request 37). Reason: the live upload of SD-118 needs the export at the defense, and the sellers agreed to keeping it until then in their NDAs of 8 December 2026 (18.2, third row). The rest of item 7 still holds before G1: the load is verified against the cleaning ledger, and the encrypted backup exists. Their evidence goes here, in the forms of "How to record evidence" above: ledger check: ; encrypted backup: . After the defense each member deletes the raw export, their demo folder and key, and the Seller results extract, the USB copy is wiped, and each records the date in this checklist. The exception holds only while SD-119 does: if SD-119 is not Closed by G1, or the adviser objects, the export is deleted as item 7 says and the live upload is cut. Item 7 stays unticked and its evidence line stays empty. The exception does not waive item 3 or any other G1 requirement (Andre, comment on pull request 35, 9 December 2026) | Ayes (9 Dec 2026); Ecie (9 Dec 2026); Andre, entered by Ecie at Andre's request (pull request 35, comment of 10 December 2026), on the conditions stated in this row | 10 Dec 2026 |
 
-State of the item 7 exception's conditions on 12 December 2026, outside the initialled row above: SD-119 reads Closed in pull request 37, which is not merged; the adviser was emailed on 12 December 2026 about SD-117 to SD-119 and decision B (recorded in pull request 37), and no answer is recorded. See "What G1 on Sunday 13 December, 14:00, waits for".
+State of the item 7 exception's conditions on 13 December 2026, outside the initialled row above: SD-119 reads Closed in pull request 37, which is not merged; the adviser was emailed on 12 December 2026 about SD-117 to SD-119 and decision B (recorded in pull request 37), and no answer is recorded. The exception is therefore not in effect: it takes effect only when SD-119 reads Closed on `main` and the adviser's answer, with no objection, is recorded (Andre, review of 13 December 2026). See "What G1 on Sunday 13 December, 14:00, waits for".
 
 ### Gate signature
 
