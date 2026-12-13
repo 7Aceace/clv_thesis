@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
@@ -27,6 +28,7 @@ _CLASSES = {
 }
 _HORIZONS = {"30_days": 30 / 7, "90_days": 90 / 7, "12_months": 12 * clv.MONTH_WEEKS}
 D28_ANNUAL_RATE = 100 / 93.410 - 1
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -183,7 +185,7 @@ def deploy(
     """Refit the frozen family, using D2.8 for non-synthetic datasets.
 
     The caller supplies one annual or monthly rate; synthetic runs may use a trial rate.
-    Both monetary fits must converge with q > 1. No forecasts are saved otherwise.
+    An unusable monetary fit suppresses its monetary forecasts, not transaction forecasts.
 
     Basis: Stage 2 SPEC 4.5, 4.8; D1.16; D2.8; SD-82; T2.24 to T2.26.
     """
@@ -224,9 +226,7 @@ def deploy(
         gamma_params = dict(
             conn.execute("SELECT param, estimate FROM model_param WHERE fit_id = ?", (row[0],))
         )
-        gamma, reason = monetary_fit(row[0], bool(row[1]), gamma_params)
-        if gamma is None:
-            raise IntegrityFailure("model_fit", f"reporting Gamma-Gamma unavailable: {reason}")
+        gamma, reporting_fallback = monetary_fit(row[0], bool(row[1]), gamma_params)
         report_data = pd.read_sql_query(
             "SELECT customer_key, x, t_x, t_cal, m_x_amt FROM customer_calib"
             " WHERE split_id = 'reporting' ORDER BY customer_key",
@@ -234,10 +234,16 @@ def deploy(
         )
         report_model = _reporting_model(conn, cfg, selected.fit_id, family, selected.params)
     report_fit = {"model": family, "params": selected.params}
-    report_values = clv.clv(report_fit, gamma_params, report_data, 12, d)
-    clv.verify_library(report_model, report_data, gamma_params, report_values, months=12, d=d)
-    with closing(db.open_main(cfg, readonly=True)) as conn:
-        _require_reporting_clv_unchanged(conn, selected.fit_id, report_data, report_values)
+    report_values = None
+    if gamma is not None:
+        report_values = clv.clv(report_fit, gamma_params, report_data, 12, d)
+        clv.verify_library(report_model, report_data, gamma_params, report_values, months=12, d=d)
+        with closing(db.open_main(cfg, readonly=True)) as conn:
+            _require_reporting_clv_unchanged(conn, selected.fit_id, report_data, report_values)
+    else:
+        log.warning(
+            "Reporting Gamma-Gamma unavailable: %s; reporting CLV omitted", reporting_fallback
+        )
     full = holdout.read_customer_full(cfg)
     resolved = {
         "dataset": cfg.model_dump(mode="json"),
@@ -265,13 +271,20 @@ def deploy(
         )
         if not tx["converged"] or tx["inference_data"] is None:
             raise IntegrityFailure("model_fit", "deployment transaction fit did not converge")
-        usable, reason = monetary_fit(0, bool(gg["converged"]), gg["params"])
-        if usable is None or gg["inference_data"] is None:
-            raise IntegrityFailure("model_fit", f"deployment Gamma-Gamma unavailable: {reason}")
+        usable, deployment_fallback = monetary_fit(0, bool(gg["converged"]), gg["params"])
+        if usable is not None and gg["inference_data"] is None:
+            usable, deployment_fallback = None, "fitted model unavailable"
         full_fit = {"model": family, "params": tx["params"]}
-        values = clv.clv(full_fit, gg["params"], full, 12, d)
-        tx["fitted_model"].idata = tx["inference_data"]
-        clv.verify_library(tx["fitted_model"], full, gg["params"], values, months=12, d=d)
+        values = None
+        if usable is not None:
+            values = clv.clv(full_fit, gg["params"], full, 12, d)
+            tx["fitted_model"].idata = tx["inference_data"]
+            clv.verify_library(tx["fitted_model"], full, gg["params"], values, months=12, d=d)
+        else:
+            log.warning(
+                "Deployment Gamma-Gamma unavailable: %s; spend and CLV are null",
+                deployment_fallback,
+            )
         artifact_dir = paths.artifacts_dir(cfg) / "deployment"
         files = [
             artifact_dir / f"{run.run_id}_full_{family}.nc",
@@ -317,7 +330,11 @@ def deploy(
             )
             for horizon, weeks in _HORIZONS.items():
                 frame = forecast_horizon(
-                    full_fit, full, weeks, split_id="full", gamma_fit=gg["params"]
+                    full_fit,
+                    full,
+                    weeks,
+                    split_id="full",
+                    gamma_fit=gg["params"] if usable is not None else None,
                 )
                 _write_forecast(
                     run.conn,
@@ -329,23 +346,24 @@ def deploy(
                     weeks,
                     values if horizon == "12_months" else None,
                 )
-            frame = forecast_horizon(
-                report_fit,
-                report_data,
-                _HORIZONS["12_months"],
-                split_id="reporting",
-                gamma_fit=gamma_params,
-            )
-            _write_forecast(
-                run.conn,
-                run.run_id,
-                selected.fit_id,
-                gamma[0],
-                frame,
-                "12_months",
-                _HORIZONS["12_months"],
-                report_values,
-            )
+            if gamma is not None:
+                frame = forecast_horizon(
+                    report_fit,
+                    report_data,
+                    _HORIZONS["12_months"],
+                    split_id="reporting",
+                    gamma_fit=gamma_params,
+                )
+                _write_forecast(
+                    run.conn,
+                    run.run_id,
+                    selected.fit_id,
+                    gamma[0],
+                    frame,
+                    "12_months",
+                    _HORIZONS["12_months"],
+                    report_values,
+                )
             metadata = files[2]
             metadata.write_text(
                 json.dumps(
@@ -358,6 +376,8 @@ def deploy(
                         "reporting_fit_id": selected.fit_id,
                         "deployment_fit_id": tx_id,
                         "deployment_monetary_fit_id": gg_id,
+                        "reporting_monetary_fallback": reporting_fallback,
+                        "deployment_monetary_fallback": deployment_fallback,
                         "label": "unvalidated deployment forecast",
                     },
                     indent=2,

@@ -12,6 +12,7 @@ from pymc_marketing.clv.utils import DAYS_IN_MONTH, DAYS_IN_WEEK, customer_lifet
 from clvpipe.stage2.forecast import _MODELS, _calibration_frame
 from clvpipe.stage2.likelihoods import expected_m
 
+# Basis: PyMC-Marketing customer_lifetime_value uses its own month length; T2.25.
 MONTH_WEEKS = DAYS_IN_MONTH / DAYS_IN_WEEK
 
 

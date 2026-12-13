@@ -39,9 +39,8 @@ the effective annual rate from the published price rather than using that column
 The Stage 2 SPEC converts the effective annual rate to the Equation 9 monthly rate as
 `(1 + annual)^(1/12) - 1`, about `0.5697%` per month.
 
-The input is the published price `93.410`. Today the S2.6 synthetic command uses that
-expression and does not type a rounded rate into the calculation. Once S2.6 merges, code
-should compute the rates from one D2.8 constant in place of the “D2.8 is open” refusal.
+The input is the published price `93.410`. The S2.6 implementation computes the rate
+from one D2.8 constant instead of typing a rounded rate into the calculation.
 The alternative considered is the plan's 15% cost-of-capital rate (decision H of the
 12 December plan). This proposal prefers the cited benchmark because the SPEC names a
 published Philippine benchmark as its example, and the resulting 12-month CLV difference
@@ -195,6 +194,14 @@ Initials mean the member accepts the R2/T9 proposal, not the S2.6 pull request f
 |---|---|---|---|
 | Andre | Andre | 13 Dec 2026 | accepts |
 | Ecie | Ecie | 13 Dec 2026 | accepts |
+
+### S2.6 Gamma-Gamma fallback (proposed)
+
+Extend the S2.3a fallback to deployment. An unusable full-window Gamma-Gamma fit leaves
+spend and CLV null while transaction forecasts continue. If the reporting Gamma-Gamma fit
+is unusable, omit its reporting CLV rows rather than fixing nulls in the append-only table.
+The other fit may still produce monetary values if usable. The deployment settings record
+the reason. This extension is proposed for review; the S2.3a initials do not approve it.
 
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 

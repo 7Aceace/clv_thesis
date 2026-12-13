@@ -18,9 +18,12 @@ Existing reporting-calibration CLV may prevent a later rate change for the same 
 `deploy.deploy(cfg, monthly_rate=...)` requires exactly one explicit, finite, nonnegative
 rate; zero is allowed only when explicitly supplied for synthetic datasets. Non-synthetic
 deployment requires the D2.8 rate; synthetic runs may use a trial rate. The deployment
-settings artifact records the input, converted monthly rate and rate status. Both the
-reporting and full-window Gamma-Gamma fits must converge with q > 1, and the independent
-12-month CLV must agree with PyMC-Marketing. Customers without positive repeat mean spend
+settings artifact records the input, converted monthly rate and rate status. When a
+Gamma-Gamma fit is unusable, its fallback reason is logged and recorded in the settings.
+An unusable full-window fit leaves spend and CLV null but retains transaction forecasts.
+An unusable reporting fit produces no reporting CLV rows, avoiding immutable null rows;
+the other fit may still provide monetary values. Available independent 12-month CLV
+must agree with PyMC-Marketing. Customers without positive repeat mean spend
 have null monetary forecasts and CLV. Full-window results are **unvalidated deployment
 forecasts**. A conflicting existing reporting-calibration CLV is refused before the full
 window is read or refitted.

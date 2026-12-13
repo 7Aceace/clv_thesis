@@ -9,11 +9,11 @@ import pandas as pd
 import pytest
 import xarray as xr
 from pymc_extras.prior import Prior
-from test_s2_4b_reporting import GATE_RUN, MODELS, _mock_holdout, _prepare, _stage1
+from test_s2_4b_reporting import GATE_RUN, MODELS, _mock_holdout, _prepare, _research, _stage1
 
 from clvpipe.core import cli, config, db, paths
 from clvpipe.core.errors import IntegrityFailure
-from clvpipe.stage2 import clv, deploy, fit, gate, holdout, reporting, research
+from clvpipe.stage2 import clv, deploy, fit, gate, holdout, reporting, research, selection
 from clvpipe.stage2.commands import COMMANDS
 
 GG = MODELS["gamma_gamma"]
@@ -154,6 +154,100 @@ class _FakeModel:
     def save(self, path):
         with open(path, "wb") as file:
             file.write(b"synthetic model")
+
+
+@pytest.mark.parametrize(
+    ("bad_fit", "failure", "reason"),
+    [
+        ("reporting", "nonconverged", "fit did not converge"),
+        ("reporting", "q", "q is not greater than 1"),
+        ("full", "nonconverged", "fit did not converge"),
+        ("full", "q", "q is not greater than 1"),
+        ("full", "no_parameters", "no finite parameters"),
+        ("full", "no_artifact", "fitted model unavailable"),
+        ("both", "nonconverged", "fit did not converge"),
+    ],
+)
+def test_deploy_falls_back_when_monetary_fit_is_unusable(
+    synthetic_cfg, fake_git, monkeypatch, caplog, bad_fit, failure, reason
+):
+    monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
+    _stage1(synthetic_cfg, "long")
+    with monkeypatch.context() as patch:
+        if bad_fit == "reporting" and failure == "q":
+            patch.setitem(MODELS, "gamma_gamma", {**GG, "q": 1.0})
+        _research(
+            synthetic_cfg,
+            "long",
+            nonconverged_gamma=bad_fit in ("reporting", "both") and failure == "nonconverged",
+        )
+    selection.select_and_freeze(synthetic_cfg)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        full = pd.read_sql_query(
+            "SELECT customer_key, x, t_x, t_cal, m_x_amt, v1_amt, recency_conv,"
+            " frequency_conv, monetary_conv FROM customer_calib WHERE split_id = 'reporting'"
+            " ORDER BY customer_key",
+            conn,
+        )
+    monkeypatch.setattr(holdout, "read_customer_full", lambda cfg: full)
+    monkeypatch.setattr(deploy, "_reporting_model", lambda *args: object())
+    monkeypatch.setattr(clv, "verify_library", lambda *args, **kwargs: None)
+
+    def fake_fit(model, data, starts):
+        bad = model == "gamma_gamma" and bad_fit in ("full", "both")
+        return {
+            "params": (
+                {}
+                if bad and failure == "no_parameters"
+                else {**MODELS[model], "q": 1.0}
+                if bad and failure == "q"
+                else MODELS[model]
+            ),
+            "loglik": None if bad and failure == "no_parameters" else -10.0,
+            "converged": not (bad and failure in ("nonconverged", "no_parameters")),
+            "n_customers": len(data),
+            "starts": [],
+            "fallback": None,
+            "inference_data": None if bad and failure in ("no_artifact", "no_parameters") else {},
+            "fitted_model": _FakeModel(),
+        }
+
+    monkeypatch.setattr(research, "fit_research_map", fake_fit)
+    result = deploy.deploy(synthetic_cfg, monthly_rate=0.01)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        rows = conn.execute(
+            "SELECT horizon, count(*), count(expected_txn), count(p_alive),"
+            " count(expected_spend_amt), count(clv_amt), count(monetary_fit_id)"
+            " FROM forecast WHERE fit_id = ? GROUP BY horizon ORDER BY horizon",
+            (result.transaction_fit_id,),
+        ).fetchall()
+        assert [row[:4] for row in rows] == [
+            ("12_months", 10, 10, 10),
+            ("30_days", 10, 10, 10),
+            ("90_days", 10, 10, 10),
+        ]
+        if bad_fit in ("full", "both"):
+            assert all(row[4:] == (0, 0, 0) for row in rows)
+        else:
+            assert rows[0][4:] == (5, 5, 5)
+        report_count = conn.execute(
+            "SELECT count(*) FROM forecast WHERE split_id = 'reporting' AND horizon = '12_months'"
+        ).fetchone()[0]
+        assert report_count == (0 if bad_fit in ("reporting", "both") else 10)
+        metadata_path = conn.execute(
+            "SELECT rel_path FROM artifact WHERE run_id = ? AND kind = 'report_json'",
+            (result.run_id,),
+        ).fetchone()[0]
+    metadata = json.loads(
+        (paths.dataset_dir(synthetic_cfg) / metadata_path).read_text(encoding="utf-8")
+    )
+    assert metadata["reporting_monetary_fallback"] == (
+        reason if bad_fit in ("reporting", "both") else None
+    )
+    assert metadata["deployment_monetary_fallback"] == (
+        reason if bad_fit in ("full", "both") else None
+    )
+    assert reason in caplog.text
 
 
 @pytest.mark.parametrize(
