@@ -5,6 +5,7 @@ rule tests of the deploy-report decision.
 """
 
 import json
+import sqlite3
 from contextlib import closing
 from types import SimpleNamespace
 
@@ -222,6 +223,60 @@ def _frame(counts: dict[str, int]) -> pd.DataFrame:
 def test_s2_6_report_refuses_incomplete_rows(counts):
     with pytest.raises(IntegrityFailure, match="forecast"):
         deploy_report.horizon_rows(_frame(counts))
+
+
+def test_s2_6_report_refuses_a_duplicate_customer_row():
+    forecast = _frame({"30_days": 3, "90_days": 3, "12_months": 3})
+    forecast = pd.concat([forecast, forecast.iloc[[0]]], ignore_index=True)
+    with pytest.raises(IntegrityFailure, match="two rows for one horizon"):
+        deploy_report.horizon_rows(forecast)
+
+
+def test_s2_6_report_refuses_a_horizon_with_two_lengths():
+    forecast = _frame({"30_days": 3, "90_days": 3, "12_months": 3})
+    forecast.loc[0, "horizon_weeks"] = 5.0
+    with pytest.raises(IntegrityFailure, match="more than one length"):
+        deploy_report.horizon_rows(forecast)
+
+
+def _minimal_main(decoy_split: str, decoy_label: str) -> sqlite3.Connection:
+    """An in-memory main file with one deploy run, its three fit-1 rows and one decoy row.
+
+    The decoy belongs to the same run under fit 2, so a missing filter shows as a refusal
+    (two fits) or as a fourth row.
+    """
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(
+        "CREATE TABLE run (run_id TEXT, git_commit TEXT, dataset_id TEXT, stage INTEGER,"
+        " step TEXT, status TEXT);"
+        "CREATE TABLE forecast (run_id TEXT, split_id TEXT, label TEXT, fit_id INTEGER,"
+        " horizon TEXT, horizon_weeks REAL, customer_key TEXT, expected_txn REAL,"
+        " p_alive REAL, expected_spend_amt REAL, clv_amt REAL);"
+        "CREATE TABLE model_fit (fit_id INTEGER, run_id TEXT, model TEXT);"
+    )
+    conn.execute("INSERT INTO run VALUES ('d1', 'abc', 'synthetic', 2, 'deploy', 'succeeded')")
+    conn.execute("INSERT INTO model_fit VALUES (1, 'd1', 'bg_nbd')")
+    rows = [
+        ("d1", "full", "deployment_unvalidated", 1, horizon, 1.0, "c1", 1.0, 0.5, None, None)
+        for horizon in HORIZONS
+    ]
+    rows.append(("d1", decoy_split, decoy_label, 2, "30_days", 1.0, "c2", 1.0, 0.5, None, None))
+    conn.executemany("INSERT INTO forecast VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    return conn
+
+
+@pytest.mark.parametrize(
+    ("decoy_split", "decoy_label"),
+    [("reporting", "deployment_unvalidated"), ("full", "research")],
+    ids=["split_filter", "label_filter"],
+)
+def test_s2_6_report_reads_only_full_split_deployment_rows(decoy_split, decoy_label, monkeypatch):
+    monkeypatch.setattr(deploy_report, "_settings", lambda conn, cfg, run_id: {})
+    with closing(_minimal_main(decoy_split, decoy_label)) as conn:
+        source = deploy_report._read_deploy(conn, SimpleNamespace(dataset_id="synthetic"))
+    assert source.run_id == "d1"
+    assert set(source.forecast["customer_key"]) == {"c1"}
+    assert len(source.forecast) == len(HORIZONS)
 
 
 def test_s2_6_report_refuses_a_count_unlike_the_full_features(synthetic_cfg, fake_git, monkeypatch):

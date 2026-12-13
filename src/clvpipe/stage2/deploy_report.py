@@ -5,7 +5,8 @@ per horizon only, never a customer row, minimum or maximum, and labels every fig
 unvalidated deployment forecast. The reporting-calibration CLV rows that `deploy` also saves
 are input for Stage 3 and stay out of it.
 
-Basis: Stage 2 SPEC 4.8; 3.2.12, 3.3.1; T2.24 to T2.26; deploy-report decision of S2.6.
+Basis: 3.2.6 (the unvalidated label), 3.2.11, 3.2.12, 3.3.1; Stage 2 SPEC 4.8; T2.24 to
+T2.26; deploy-report decision of S2.6.
 """
 
 from __future__ import annotations
@@ -188,6 +189,13 @@ def _report_data(
     source: _Deploy,
     rows: Sequence[HorizonRow],
 ) -> dict[str, object]:
+    """Gather the report's aggregate figures, both commits, the rate and the label.
+
+    A CLV that no customer has carries the deploy run's fallback reason, never 0.
+
+    Basis: 3.2.6; Stage 2 SPEC 4.8; S2.6 Gamma-Gamma fallback; rule 7 of the deploy-report
+    decision.
+    """
     settings = source.settings
     twelve = rows[-1]
     reason = None
@@ -222,6 +230,10 @@ def _figure(value: float | int | None, digits: int = 2) -> str:
 
 
 def _markdown(data: Mapping[str, object]) -> str:
+    """Render the report as Markdown, with the label in the title and in every table row.
+
+    Basis: 3.2.6; 3.3.1; Stage 2 SPEC 4.8; rule 7 of the deploy-report decision.
+    """
     annual = data["annual_rate"]
     monthly = data["monthly_discount_rate"]
     lines = [

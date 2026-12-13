@@ -259,9 +259,9 @@ merge.
 
 | Member | Initials | Date | Status |
 |---|---|---|---|
-| Ayes | | | |
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 61, comment of 13 December 2026) | 13 Dec 2026 | accepts |
 | Andre | | | |
-| Ecie | | | |
+| Ecie | Ecie | 13 Dec 2026 | accepts |
 
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 
