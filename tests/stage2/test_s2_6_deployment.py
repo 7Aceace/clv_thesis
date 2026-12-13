@@ -230,10 +230,18 @@ def test_deploy_falls_back_when_monetary_fit_is_unusable(
             assert all(row[4:] == (0, 0, 0) for row in rows)
         else:
             assert rows[0][4:] == (5, 5, 5)
-        report_count = conn.execute(
-            "SELECT count(*) FROM forecast WHERE split_id = 'reporting' AND horizon = '12_months'"
-        ).fetchone()[0]
-        assert report_count == (0 if bad_fit in ("reporting", "both") else 10)
+        report_rows = conn.execute(
+            "SELECT count(*), count(expected_txn), count(p_alive),"
+            " count(expected_spend_amt), count(clv_amt), count(monetary_fit_id)"
+            " FROM forecast WHERE run_id = ? AND split_id = 'reporting'"
+            " AND horizon = '12_months'",
+            (result.run_id,),
+        ).fetchone()
+        assert report_rows[:3] == (10, 10, 10)
+        if bad_fit in ("reporting", "both"):
+            assert report_rows[3:] == (0, 0, 0)
+        else:
+            assert report_rows[3:] == (5, 5, 5)
         metadata_path = conn.execute(
             "SELECT rel_path FROM artifact WHERE run_id = ? AND kind = 'report_json'",
             (result.run_id,),
@@ -248,6 +256,15 @@ def test_deploy_falls_back_when_monetary_fit_is_unusable(
         reason if bad_fit in ("full", "both") else None
     )
     assert reason in caplog.text
+    deploy.deploy(synthetic_cfg, monthly_rate=0.01)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM forecast WHERE split_id = 'reporting'"
+                " AND horizon = '12_months'",
+            ).fetchone()[0]
+            == 10
+        )
 
 
 @pytest.mark.parametrize(

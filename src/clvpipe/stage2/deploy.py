@@ -97,7 +97,7 @@ def _write_forecast(
     conn: sqlite3.Connection,
     run_id: str,
     fit_id: int,
-    gamma_id: int,
+    gamma_id: int | None,
     frame: pd.DataFrame,
     horizon: str,
     weeks: float,
@@ -242,7 +242,8 @@ def deploy(
             _require_reporting_clv_unchanged(conn, selected.fit_id, report_data, report_values)
     else:
         log.warning(
-            "Reporting Gamma-Gamma unavailable: %s; reporting CLV omitted", reporting_fallback
+            "Reporting Gamma-Gamma unavailable: %s; spend and CLV omitted",
+            reporting_fallback,
         )
     full = holdout.read_customer_full(cfg)
     resolved = {
@@ -346,24 +347,23 @@ def deploy(
                     weeks,
                     values if horizon == "12_months" else None,
                 )
-            if gamma is not None:
-                frame = forecast_horizon(
-                    report_fit,
-                    report_data,
-                    _HORIZONS["12_months"],
-                    split_id="reporting",
-                    gamma_fit=gamma_params,
-                )
-                _write_forecast(
-                    run.conn,
-                    run.run_id,
-                    selected.fit_id,
-                    gamma[0],
-                    frame,
-                    "12_months",
-                    _HORIZONS["12_months"],
-                    report_values,
-                )
+            frame = forecast_horizon(
+                report_fit,
+                report_data,
+                _HORIZONS["12_months"],
+                split_id="reporting",
+                gamma_fit=gamma_params if gamma is not None else None,
+            )
+            _write_forecast(
+                run.conn,
+                run.run_id,
+                selected.fit_id,
+                gamma[0] if gamma is not None else None,
+                frame,
+                "12_months",
+                _HORIZONS["12_months"],
+                report_values,
+            )
             metadata = files[2]
             metadata.write_text(
                 json.dumps(
