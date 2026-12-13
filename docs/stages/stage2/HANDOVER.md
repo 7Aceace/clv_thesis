@@ -471,6 +471,11 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   on split `reporting`; `gap` is the month ratio minus the reporting ratio. Rows exist only
   for a long-tier dataset after its freeze (T6, T8).
 - The custodian runs `stage2 seasonality --dataset ato` after S2.5 merges (CHECKLIST C).
+- The G2-D evidence pack is `CHECKLIST.md` Section D (laid out on 13 December 2026, branch
+  `docs/g2d-pack`): the four G2-D items with empty evidence lines and tables for the recorded
+  gate and Stage 2 runs. It is filled after the recorded runs on `backend-lock`, in the G2-D
+  evidence pull request (Monday 14 December 2026, after 10:00; Andre by Timeline v3), and cites
+  only runs on `backend-lock` or a numbered tag.
 
 ## 7. Explain-it-back check
 

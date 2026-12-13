@@ -75,11 +75,120 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 - [ ] Ato freeze record read on the laptop; reporting-origin table transcribed by hand where the NDA allows
 - [ ] ato seasonality gap run after S2.5 merges
 
-## D. Gate G2-D (Friday 4 December, 18:00)
+## D. Gate G2-D (kit date Friday 4 December, 18:00; Sunday 13 December 2026, 19:00, Andre leads, on `backend-lock`, by the SC-1 third amendment of 12 December 2026, pull request 57)
+
+G2-D is the defense subset of Gate G2 (Stage 2 SPEC Section 8). It covers Stage 2 only: the Stage 1 records it builds on are G1's (`docs/stages/stage1/CHECKLIST.md` Section D). G2-D does not pass while an item of this section is open. An exception the group chooses is recorded under "Gate exceptions" below, and never as the evidence of the item it excepts. If Stage 2 runs slowly on Sunday, G2-D moves to Monday 14 December after 10:00 (Timeline v3, pull request 40), through N5.
+
+This section is the G2-D evidence pack, laid out like the G1 pack (pull request 35). Its boxes and evidence lines are empty: they are filled in the G2-D evidence pull request after the recorded runs (Monday 14 December 2026, after 10:00; Timeline v3 names Andre for it), not here.
+
+### How to record evidence
+
+Write the evidence on the line under its box, then tick the box in the same pull request.
+
+| Kind of evidence | Format |
+|---|---|
+| Passing test | `<test IDs or file>: <passed>/<total> on <laptop> at backend-lock <7-character hash>, <date>`; the log stays outside the repository if it shows a home path |
+| CDNOW gate pass | `cdnow gate run <run_id>, attempt <attempt_id>, gate_pass written <created_at>; gate_attempt.git_commit <7-character hash> (backend-lock); <laptop>`. The two gate tables of Sunday (Ayes and Andre) must agree; name both runs |
+| Freeze record of a public or synthetic dataset | `<dataset_id>: freeze run <run_id>, tier <long or short>, selected_on <selection or reporting>, git_commit <7-character hash>`; for the short tier also `freeze_choice run <run_id>` |
+| Stage 2 report of a public or synthetic dataset | `<role folder>/<dataset_id>/reports/stage2_run_<run_id>.json` (and `.md`), relative to the data folder (`CLV_DATA_DIR`, default `~/thesis-data`); `sha256 <first 12 hexadecimal characters>` of the report file, as the `artifact` row of kind `report_json` or `report_md` records it; `backend-lock <7-character hash>` |
+| Freeze record or report of a local dataset (`ato`, `joenel`) | `read on the custodian laptop by the custodian on <date>; run <run_id>`. No path and no hash, and only the figures the NDA allows, transcribed by hand (RD Section 4) |
+| Gate exception | Only under "Gate exceptions" at the end of this section, never on the evidence line of the item it excepts |
+
+G2-D cites only runs and test runs made on the commit tagged `backend-lock` (`3e75d15`), or on a later numbered tag (`backend-lock-2`, `backend-lock-3`) that a merge under the one exception or under "Late S2.5 or S2.6" adds (SC-1 third amendment). `backend-lock` itself never moves. Each evidence line names the tag and the commit its run used. A run on any other commit is a dry run, and a check run (SD-124) is never cited.
+
+Stage 2 SPEC Section 8 says "`gate_pass` exists for the code tagged `defense-50`". The SC-1 third amendment moves the signing of G2-D onto `backend-lock`, before `defense-50` exists (Tuesday 15 December, 22:00). Between the two tags only `src/clvpipe/demo/`, `tests/demo/`, the UI-7 lines of `pyproject.toml` and documents may change, and none of them is in the gate pass's hash (`stage2.gate.relevant_files`), so a pass on `backend-lock` holds for `defense-50`. The `defense-50` box below checks that.
 
 - [ ] All items in SP 8 (G2-D) met on a fresh clone
-- [ ] Tag defense-50 on main
+  - Status: pending
+  - Evidence:
+- [ ] Gate review meeting held (HANDOVER_PROTOCOL Section 5)
+  - Status: pending
+  - Evidence:
+- [ ] Tag `defense-50` on `main`, and `stage2 gate` still passes on it (no gate-hashed file changed since `backend-lock`)
+  - Status: pending. Andre makes the tag at the frontend lock, Tuesday 15 December 2026, 22:00 (SC-1 third amendment)
+  - Evidence:
 - [ ] Code-freeze notification sent (NOTIFICATIONS, event N8)
+  - Status: pending. Andre sends N8 with the `backend-lock` tag (Sunday 13 December, 12:00) and with the `defense-50` tag (Tuesday 15 December, 22:00)
+  - Evidence:
+
+### SP 8 (G2-D) items, one by one
+
+The first box of this section holds when all four hold.
+
+- [ ] 1. T2.01 to T2.21 pass on a fresh clone (T2.01 and T2.05 with the CDNOW file present)
+  - Status: pending. Andre's fresh-clone run of `pytest -q -m "not local_data"` on the lock candidate (Sunday 13 December 2026, 10:15 to 12:00) covers it if its log shows T2.01 to T2.21 passed with the CDNOW file present
+  - Evidence:
+- [ ] 2. `gate_pass` exists for the tagged code
+  - Status: pending. The recorded `cdnow` gate runs on `backend-lock`, Sunday 13 December 2026, from 12:15: Ayes's run and Andre's; the two gate tables must agree. Cited for `backend-lock` (see the note above on `defense-50`)
+  - Evidence: the table "Recorded gate runs (item 2)" below
+- [ ] 3. Selection, freeze and reporting metrics exist for `online_retail_ii` and, run by the custodian, for `ato`
+  - Status: pending. Stage 2 on Sunday 13 December 2026, 14:15 to 19:00: Andre runs `online_retail_ii` (with `synthetic` and `pakistan`); Ayes, as custodian, runs `ato` (and `joenel`). The `ato` figures are read on the custodian laptop only
+  - Evidence: the table "Recorded Stage 2 runs (items 3 and 4)" below
+- [ ] 4. The Stage 2 report for each dataset is in its `reports/` folder
+  - Status: pending. One `stage2_run_<run_id>.json` and `.md` per dataset with a freeze, written by `stage2 report`
+  - Evidence: the table "Recorded Stage 2 runs (items 3 and 4)" below
+
+### Recorded gate runs (item 2)
+
+| Laptop | Gate run ID | Attempt ID | `gate_pass` created at | `gate_attempt.git_commit` (7) | Tables agree |
+|---|---|---|---|---|---|
+| Ayes | | | | | |
+| Andre | | | | | |
+
+### Recorded Stage 2 runs (items 3 and 4)
+
+One row per dataset with a freeze, filled after the recorded runs on `backend-lock`, in the formats of "How to record evidence". `orii_bench` has no row: it has no split (`split: false`, SD-20), so it has no freeze. The laptop column follows decision B (SD-124, pull request 59). The `ato` and `joenel` rows hold no path and no hash; their figures are read on the custodian laptop.
+
+| Dataset | Laptop | Tier | Freeze run ID | Selected on | Selected model | Reporting run ID | `stage2_run_*.json` sha256 (12) | `stage2_run_*.md` sha256 (12) | Tag and commit |
+|---|---|---|---|---|---|---|---|---|---|
+| `synthetic` | Andre | | | | | | | | |
+| `online_retail_ii` (item 3) | Andre | | | | | | | | |
+| `pakistan` | Andre | | | | | | | | |
+| `ato` (item 3) | Ayes (custodian) | | | | | | read on the custodian laptop | read on the custodian laptop | |
+| `joenel` | Ayes (custodian) | | | | | | read on the custodian laptop | read on the custodian laptop | |
+
+`selected_on` is `selection` for the long tier and `reporting` for the short tier (H-23). A short-tier row names its `freeze_choice` run in the Reporting run ID cell.
+
+### Also run on Sunday, cited for G2, not G2-D items
+
+S2.5 and S2.6 are Musts for the defense (decision E, SD-124), but G2-D does not ask for them; Gate G2 does (items 2 and 3). Their runs are recorded here so that the deck and the documentation can cite them. Filling this table is not a G2-D condition.
+
+| Dataset | Seasonality run ID (`stage2_seasonality_run_*`) | Deploy run ID | Tag and commit |
+|---|---|---|---|
+| `synthetic` | | | |
+| `online_retail_ii` | not run: short tier, L = 24 (T6, T8) | | |
+| `pakistan` | not run: short tier (T6, T8) | | |
+| `ato` | | | |
+| `joenel` | | | |
+
+### What G2-D waits for
+
+As of 13 December 2026, when this pack was laid out.
+
+| Open point | What closes it | Where it stands |
+|---|---|---|
+| Items 1 to 4 | The recorded runs on `backend-lock` and their evidence | Runs planned Sunday 13 December, from 12:15 |
+| Order of the `ato` Stage 2 run and G1 | Section C says the `ato` Stage 2 fit and validate run "after G1". G1 moved to Monday 14 December after 10:00 (N5 of 13 December 2026, `docs/stages/stage1/CHECKLIST.md` Section D), while the recorded runs stay on Sunday | Open, a question for the group: either the `ato` Stage 2 runs wait for G1, or the group records that "after G1" here means "after the recorded Stage 1 `ato` run" |
+| `defense-50` | The tag at the frontend lock, and the gate check on it | Tuesday 15 December 2026, 22:00 |
+
+### Gate exceptions
+
+An exception names the item it excepts, the reason, the group's decision with each member's initials, and the date. It does not tick the item, and the item's evidence line stays empty. The date is the date of the third set of initials; until then the exception is proposed, and G2-D does not pass on it.
+
+| Item | Exception and reason | Initials | Date |
+|---|---|---|---|
+| none yet | | | |
+
+### Gate signature
+
+| Role | Name | Date | Result |
+|---|---|---|---|
+| Gate signer | Andre | | |
+
+| Commit | Hash (7 characters) | What it is |
+|---|---|---|
+| Tested commit | | The `backend-lock` commit (or the numbered tag's commit) that the recorded Stage 2 runs and the fresh-clone test run used |
+| Pack commit | | The later commit on `main` that holds this filled pack; it is not the tested commit |
 
 ## E. Gate G2 (Sunday 20 December)
 

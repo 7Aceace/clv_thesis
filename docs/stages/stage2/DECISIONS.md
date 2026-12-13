@@ -364,3 +364,21 @@ Initials mean the member accepts decisions 1 to 9 of S2.5. This sign-off does no
 | Ayes | Ayes | 12 Dec 2026 | none |
 | Andre | Andre, filled in by Ayes (pull request 50) | 12 Dec 2026 | none; Andre's caveat on a dataset frozen on a commit without S2.5 stays open as question 5 of the S2.5 note |
 | Ecie | Ecie, filled in by Ayes from Ecie's re-review in pull request 50 (at `4f30ea1`) | 12 Dec 2026 | none |
+
+## G2-D evidence pack (proposed 13 December 2026)
+
+Ecie proposes this on 13 December 2026, on branch `docs/g2d-pack`. It lays out `CHECKLIST.md` Section D as the G2-D evidence pack, in the form of the G1 pack (pull request 35). Note: `docs/notes/2026-12-13-g2d-pack.md`.
+
+| # | Decision | Why |
+|---|---|---|
+| 1 | G2-D cites the `gate_pass` of the recorded `cdnow` gate runs on `backend-lock`, not one made on `defense-50` (Stage 2 SPEC Section 8, item 2). The `defense-50` box checks that `stage2 gate` still passes on that tag | The SC-1 third amendment signs G2-D on `backend-lock`, two days before `defense-50` exists. Between the two tags no file in the gate pass's hash may change (`stage2.gate.relevant_files`), so the pass holds for both |
+| 2 | G2-D covers Stage 2 only. It cites the recorded Stage 2 runs of every dataset with a freeze, and the Stage 1 records stay in G1. The S2.5 and S2.6 runs are recorded in Section D for the deck, but are not G2-D conditions; G2 asks for them (items 2 and 3) | Stage 2 SPEC Section 8 lists four G2-D items, none of them about Stage 1, seasonality or deployment |
+| 3 | The evidence formats and the rules of the G1 pack apply: only runs on `backend-lock` or a numbered tag are cited, a check run (SD-124) never is, and the local datasets give no path, no hash and only the figures the NDA allows | One rule for both gate packs; Real Data Protocol Section 4 |
+
+Initials mean the member accepts decisions 1 to 3, not the pull request for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | | | |
+| Andre | | | |
+| Ecie | | | |
