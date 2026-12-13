@@ -16,7 +16,7 @@ from clvpipe.core.cli import CommandSpec
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.core.logs import redact
 from clvpipe.stage1 import integrity, loaders, pipeline
-from clvpipe.stage1.canonical import FieldReport
+from clvpipe.stage1.canonical import FieldReport, status_label
 from clvpipe.stage1.integrity import CheckResult
 
 HASH_PREFIX = 12
@@ -45,7 +45,9 @@ def report_text(dataset_id: str, report: FieldReport) -> str:
     lines.append(f"Money cells rounded: {report.money_cells_rounded}")
     lines.append(f"Case-fold collisions: {report.case_fold_collisions}")
     lines.append("Order status counts:")
-    lines.extend(f"  {label}: {count}" for label, count in report.status_counts.items())
+    lines.extend(
+        f"  {status_label(label)}: {count}" for label, count in report.status_counts.items()
+    )
     lines.append("Parse failures: 0")
     return redact("\n".join(lines))
 

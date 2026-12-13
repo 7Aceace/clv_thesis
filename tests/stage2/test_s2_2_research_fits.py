@@ -13,7 +13,7 @@ import xarray as xr
 from helpers.gate import GateWorld, make_world
 
 from clvpipe.core import db, hashing, paths, registry
-from clvpipe.core.errors import GateRefused
+from clvpipe.core.errors import GateRefused, IntegrityFailure
 from clvpipe.stage2 import gate, likelihoods, research
 
 
@@ -566,3 +566,32 @@ def test_stage1_check_refuses_a_failed_split_builder_even_after_new_success() ->
         assert not gate.stage1_run_succeeded(conn, ["selection", "reporting"])
         conn.execute("UPDATE split SET run_id = 'new' WHERE split_id = 'selection'")
         assert gate.stage1_run_succeeded(conn, ["selection", "reporting"])
+
+
+def test_research_closes_its_read_connection_when_it_refuses(
+    make_cfg, data_dirs, fake_git, monkeypatch
+) -> None:
+    """The read-only main connection is closed, not only ended as a transaction."""
+    cfg = make_cfg("research_close", "synthetic")
+    with (
+        pytest.raises(RuntimeError),
+        registry.run_context(
+            cfg, stage=1, step="build", increment="S1.7", resolved_config={}, seed=0
+        ),
+    ):
+        raise RuntimeError("the Stage 1 run fails")
+    monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id="a" * 32))
+    opened: list[sqlite3.Connection] = []
+    original = db.open_main
+
+    def track(*args, **kwargs):
+        conn = original(*args, **kwargs)
+        opened.append(conn)
+        return conn
+
+    monkeypatch.setattr(db, "open_main", track)
+    with pytest.raises(IntegrityFailure):
+        research.run_research_fits(cfg)
+    assert len(opened) == 1
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        opened[0].execute("SELECT 1")

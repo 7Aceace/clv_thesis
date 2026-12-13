@@ -3,11 +3,13 @@
 # Checked against the downloaded file (SHA-256 aa1344e8...) on 2 December 2026 (S1.8b,
 # T1.24): the header is the first row and holds 26 cells, the last five blank; MV is written
 # " MV " with spaces; created_at is month/day/year with no time; Customer ID and increment_id
-# are integer text. line_net_value is price times quantity, as for the other sources.
+# are integer text. line_net_value is price times quantity, as for the other sources. Eleven
+# rows hold the spreadsheet marker #N/A in Customer ID; it reads as no customer, so R1 removes
+# them (SD-104).
 # Columns not listed are never read.
 fields:
   order_id:         {source: "increment_id"}
-  username:         {source: "Customer ID"}           # hashed while the frame is built
+  username:         {source: "Customer ID", empty: ["#N/A"]}  # hashed; #N/A is no customer
   order_timestamp:  {source: "created_at", format: "%m/%d/%Y"}
   order_status:     {source: "status"}
   quantity:         {source: "qty_ordered"}

@@ -284,6 +284,27 @@ def test_t1_26_extras_appear_as_counts_and_labels(built) -> None:
     assert "| status_map | shopee |" in as_md
 
 
+def test_t1_26_the_empty_status_is_shown_as_the_status_map_writes_it(built) -> None:
+    """SD-86 with SD-90: a map that lists `""` lets the report count the empty status, and the
+    Markdown shows it as `""`, never as a blank cell. The `pakistan` map lists it."""
+    conn, cfg = built
+    cfg = cfg.model_copy(update={"status_map": "pakistan"})
+    extras = {"status_counts": {"": 15, "\\N": 4, "complete": 9}, "status_map": "pakistan"}
+    report.write_report(conn, cfg, run_id=RUN_ID, extras=extras)
+    as_json, as_md = _texts(cfg)
+    assert json.loads(as_json)["extras"]["status_counts"] == {"": 15, "\\N": 4, "complete": 9}
+    assert '| status_counts: "" | 15 |' in as_md
+    assert "| status_counts: \\N | 4 |" in as_md
+    assert "| status_counts:  |" not in as_md
+
+
+def test_t1_26_the_empty_status_is_refused_under_a_map_that_does_not_list_it(built) -> None:
+    """SD-90: the Shopee map does not list `""`, so a count under it is refused."""
+    conn, cfg = built
+    with pytest.raises(ValueError, match="extras.status_counts"):
+        report.write_report(conn, cfg, run_id=RUN_ID, extras={"status_counts": {"": 1}})
+
+
 @pytest.mark.parametrize(
     "extras",
     [

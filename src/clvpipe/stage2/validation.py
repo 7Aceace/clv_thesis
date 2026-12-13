@@ -14,14 +14,14 @@ import pandas as pd
 from clvpipe.core import db, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import baselines, gate, metrics
-from clvpipe.stage2.forecast import ForecastSplit, forecast_split
+from clvpipe.stage2.forecast import ForecastSplit, InvalidForecast, forecast_split
 
 if TYPE_CHECKING:
     from clvpipe.core.config import DatasetConfig
 
 log = logging.getLogger(__name__)
 
-type TransactionFit = tuple[int, str, dict[str, float]]
+type TransactionFit = tuple[int, str, bool, dict[str, float]]
 type MonetaryFit = tuple[int, dict[str, float]]
 
 
@@ -187,10 +187,53 @@ def _research_fits(
                     raise IntegrityFailure("research_fits", f"{model} has no fit parameters")
                 skipped.append(model)
                 continue
-            fits.append((fit_id, model, params))
+            if not usable_parameters(params):
+                if converged:
+                    raise IntegrityFailure(
+                        "research_fits",
+                        f"the converged {model} fit has parameters that are not finite"
+                        " and positive",
+                    )
+                skipped.append(model)
+                continue
+            fits.append((fit_id, model, bool(converged), params))
     if not fits:
         raise IntegrityFailure("research_fits", "no transaction fit has finite parameters")
     return fits, gamma, skipped, gamma_fallback
+
+
+def usable_parameters(params: dict[str, float]) -> bool:
+    """True when every parameter is finite and positive, as every model forecast needs.
+
+    Basis: 3.1.4, 3.1.5 (shape and scale of the gamma and beta mixing distributions); D2.12.
+    """
+    values = np.asarray(list(params.values()), dtype=float)
+    return bool(values.size) and bool(np.isfinite(values).all()) and bool(np.all(values > 0))
+
+
+def transaction_forecast(
+    model: str,
+    converged: bool,
+    params: dict[str, float],
+    split: ForecastSplit,
+    gamma_fit: dict[str, float] | None,
+) -> pd.DataFrame | None:
+    """Return a fit's forecast, or None when a fit that did not converge forecasts invalid values.
+
+    A fit that did not converge is scored as evidence but never selected (D2.12, H-22), so an
+    invalid forecast from it is skipped with a warning instead of stopping the run. The same
+    failure from a converged fit still stops the run. Any other `ValueError`, such as one about
+    the split's customer data or the Gamma-Gamma spend, does not depend on the fit and stops the
+    run with its own message.
+
+    Basis: Stage 2 SPEC 4.4; D2.12; H-22.
+    """
+    try:
+        return forecast_split({"model": model, "params": params}, split, gamma_fit=gamma_fit)
+    except InvalidForecast:
+        if converged:
+            raise
+        return None
 
 
 def score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> None:
@@ -215,7 +258,7 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
     split, actual, occasions, n_new = _selection_inputs(conn)
     fits, gamma, skipped, gamma_fallback = _research_fits(conn, fit_run_id)
     for model in skipped:
-        log.warning("Selection validation skipped %s: no finite fit parameters", model)
+        log.warning("Selection validation skipped %s: no usable fit parameters", model)
     if gamma_fallback is not None:
         log.warning("Gamma-Gamma spend forecasts unavailable: %s", gamma_fallback)
     truth = actual["y"].to_numpy(dtype=float)
@@ -224,12 +267,19 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
     hiatus_months = baselines.hiatus_h(occasions, split)
     hiatus = baselines.hiatus_active(occasions, split, hiatus_months)
     with db.transaction(conn):
-        for fit_id, model, params in fits:
-            forecast = forecast_split(
-                {"model": model, "params": params},
-                split,
-                gamma_fit=gamma[1] if gamma is not None else None,
+        n_scored = 0
+        for fit_id, model, converged, params in fits:
+            forecast = transaction_forecast(
+                model, converged, params, split, gamma[1] if gamma is not None else None
             )
+            if forecast is None:
+                log.warning(
+                    "Selection validation skipped %s: the fit did not converge and its forecast"
+                    " is invalid",
+                    model,
+                )
+                continue
+            n_scored += 1
             save_forecasts(conn, run_id, split, fit_id, gamma, forecast)
             save_error_metrics(
                 conn,
@@ -252,6 +302,8 @@ def _score_selection(conn: sqlite3.Connection, run_id: str, fit_run_id: str) -> 
                 n_new,
                 threshold=0.5,
             )
+        if n_scored == 0:
+            raise IntegrityFailure("research_fits", "no transaction fit could be scored")
         save_error_metrics(
             conn,
             run_id,

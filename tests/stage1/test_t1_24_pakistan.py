@@ -7,13 +7,20 @@ temporary data folder, so CI covers the loader without the public file. The last
 downloaded file (marker `public_data`) through the `pakistan_real_file` fixture of
 `tests/stage1/conftest.py`, which links or copies it into a temporary data folder and skips with
 a message when the file is absent.
+
+The status map follows SD-85 (`complete` and `received` are purchases; the other 15 raw values,
+the empty status `""` of SD-86 included, are removed by R2), and the column map reads the text
+`#N/A` in `Customer ID` as no customer (SD-104), so R1 removes those rows.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import logging
 import shutil
+import sqlite3
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 
@@ -21,10 +28,10 @@ import pandas as pd
 import pytest
 from helpers import files
 
-from clvpipe.core import hashing, paths
+from clvpipe.core import config, db, hashing, paths
 from clvpipe.core.config import DatasetConfig, load_dataset_config
-from clvpipe.core.errors import ConfigError, ParseFailure, UnmappedStatus
-from clvpipe.stage1 import commands, months, splits
+from clvpipe.core.errors import ConfigError, UnmappedStatus
+from clvpipe.stage1 import clean, commands, months, pipeline, splits
 from clvpipe.stage1.loaders import _MODULES, CanonicalBatch, get_loader, pakistan
 
 HEADER = [
@@ -57,6 +64,27 @@ HEADER = [
 ]
 SOURCE = "public/pakistan/raw/Pakistan Largest Ecommerce Dataset.csv"
 BLANK = [""] * len(HEADER)
+
+# The 17 raw status values of the downloaded file with their row counts (S1.8b listing, SD-85).
+DOWNLOADED_STATUSES = [
+    ("complete", 233_685),
+    ("canceled", 201_249),
+    ("received", 77_290),
+    ("order_refunded", 59_529),
+    ("refund", 8_050),
+    ("cod", 2_859),
+    ("paid", 1_159),
+    ("closed", 494),
+    ("payment_review", 57),
+    ("pending", 48),
+    ("processing", 33),
+    ("holded", 31),
+    ("", 15),
+    ("fraud", 10),
+    ("pending_paypal", 7),
+    ("\\N", 4),
+    ("exchange", 4),
+]
 
 
 def _line(order: str, status: str, created: str, customer: str = "4521") -> list[str]:
@@ -301,6 +329,131 @@ def test_t1_24_stage1_intake_prints_the_report_of_the_batch(data_dirs) -> None:
     assert "  received: 1" in text
 
 
+def test_t1_24_stage1_intake_prints_the_empty_status_as_written_in_the_map(data_dirs) -> None:
+    """SD-86: the printout shows the empty status as `""`, as the status map writes it."""
+    path = _write(
+        data_dirs, [_line("100000001", "received", "3/1/2016"), _line("2", "", "3/2/2016")]
+    )
+    text = commands.report_text("pakistan", pakistan.load(_with_file(path)).report)
+    assert '  "": 1' in text
+    assert "  : 1" not in text
+
+
+# -- the maps of SD-85, SD-86 and SD-104 -----------------------------------------------------
+
+
+def test_t1_24_the_status_map_maps_the_17_raw_values_by_sd_85() -> None:
+    """SD-85: `complete` and `received` are purchases; the other 15 values, `""` included, are
+    removed. Each raw value of the downloaded file is listed once, so its load meets no
+    unmapped value (D1.2)."""
+    status_map = config.load_status_map("pakistan")
+    assert status_map.completed == ("complete", "received")
+    raw = {value for value, _ in DOWNLOADED_STATUSES}
+    assert set(status_map.completed) | set(status_map.removed) == raw
+    assert len(status_map.completed) + len(status_map.removed) == len(raw) == 17
+    # In the YAML, \\N sits in single quotes: in double quotes it is an escape (SD-86).
+    assert "\\N" in status_map.removed and "" in status_map.removed
+
+
+def test_t1_24_the_column_map_reads_n_a_in_customer_id_as_no_customer() -> None:
+    """SD-104: only the `pakistan` column map lists the marker."""
+    assert config.load_column_map("pakistan").fields["username"].empty == ("#N/A",)
+    for name in ("shopee_order_report", "online_retail_ii"):
+        assert config.load_column_map(name).fields["username"].empty is None
+
+
+def test_t1_24_the_shipped_maps_send_each_row_to_its_rule(data_dirs) -> None:
+    """SD-85, SD-86 and SD-104 with the shipped maps: R1 removes the `#N/A` customer, R2 every
+    status but `complete` and `received`, the empty one and `\\N` included."""
+    path = _write(
+        data_dirs,
+        [
+            _line("100000001", "complete", "7/1/2016", customer="4521"),
+            _line("100000002", "received", "7/2/2016", customer="4522"),
+            _line("100000003", "", "7/3/2016", customer="4523"),
+            _line("100000004", "\\N", "7/4/2016", customer="4524"),
+            _line("100000005", "cod", "7/5/2016", customer="4525"),
+            _line("100000006", "received", "7/6/2016", customer="#N/A"),
+            _line("100000007", "canceled", "7/7/2016", customer="#N/A"),
+        ],
+    )
+    batch = pakistan.load(_with_file(path))
+    assert batch.report.status_counts == {
+        "": 1,
+        "\\N": 1,
+        "canceled": 1,
+        "cod": 1,
+        "complete": 1,
+        "received": 2,
+    }
+    assert batch.frame["customer_key"].isna().tolist() == [False] * 5 + [True] * 2
+    ledger: list[clean.LedgerEntry] = []
+    kept = clean.apply_rules(batch.frame, ledger)
+    assert [(e.rule, e.rows_removed) for e in ledger][:2] == [
+        ("R1_unattributed", 2),
+        ("R2_status", 3),
+    ]
+    assert kept["order_id"].tolist() == ["100000001", "100000002"]
+
+
+def _download_like_rows() -> list[list[str]]:
+    """Made-up rows in the layout of the downloaded file, from 1 July 2016 to 28 August 2018.
+
+    Thirty customers buy in turn, about one order every four days, so every month holds orders;
+    every seventh order carries a status that R2 removes, the empty one included, and one order
+    has the customer `#N/A`.
+    """
+    removed = ["canceled", "", "\\N", "cod", "order_refunded"]
+    days = pd.date_range("2016-07-01", "2018-08-28", freq="4D").append(
+        pd.DatetimeIndex(["2018-08-28"])
+    )
+    rows = []
+    for n, day in enumerate(days):
+        status = removed[(n // 7) % len(removed)] if n % 7 == 6 else ("complete", "received")[n % 2]
+        customer = "#N/A" if n == 100 else str(5000 + n % 30)
+        rows.append(
+            _line(str(100_000_000 + n), status, f"{day.month}/{day.day}/{day.year}", customer)
+        )
+    return rows
+
+
+@pytest.mark.slow
+def test_t1_24_stage1_runs_end_to_end_on_a_file_in_the_layout_of_the_download(
+    data_dirs, fake_git
+) -> None:
+    """The Pakistan run of S1.9b: L = 25, one reporting split of 13 and 12 months (SD-84), the
+    ledger counts R1 and R2, and the report lists every raw status, the empty one as `""`."""
+    rows = _download_like_rows()
+    path = _write(data_dirs, rows)
+    cfg = _with_file(path)
+
+    outcome = pipeline.run(cfg, seed=0)
+
+    assert outcome.status == "succeeded"
+    with closing(db.connect(paths.main_path(cfg), readonly=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        ledger = conn.execute("SELECT rule, rows_removed FROM cleaning_ledger ORDER BY seq")
+        removed = {row["rule"]: row["rows_removed"] for row in ledger}
+        split_rows = conn.execute(
+            "SELECT split_id, calib_start, calib_end, holdout_start, holdout_end FROM split"
+        ).fetchall()
+        tier = conn.execute("SELECT tier FROM dataset").fetchone()[0]
+    attributed = [row for row in rows if row[20] != "#N/A"]
+    assert removed["R1_unattributed"] == len(rows) - len(attributed) == 1
+    assert removed["R2_status"] == sum(row[1] not in ("complete", "received") for row in attributed)
+    assert [tuple(row) for row in split_rows] == [
+        ("reporting", "2016-07-01", "2017-07-31", "2017-08-01", "2018-07-31")
+    ]
+    assert tier == "short"
+    data = json.loads(outcome.report_json.read_text(encoding="utf-8"))
+    counts = data["extras"]["status_counts"]
+    assert set(counts) == {"", "\\N", "canceled", "cod", "complete", "order_refunded", "received"}
+    assert sum(counts.values()) == len(rows)
+    markdown = outcome.report_md.read_text(encoding="utf-8")
+    assert '| status_counts: "" | ' in markdown
+    assert "| status_map | pakistan |" in markdown
+
+
 # -- the downloaded file (public_data, fixture `pakistan_real_file` in conftest.py) ----------
 
 
@@ -357,42 +510,32 @@ def test_t1_24_a_missing_public_file_skips_without_the_home_path(data_dirs) -> N
 @pytest.mark.slow
 def test_t1_24_the_downloaded_file_holds_17_raw_status_values(pakistan_real_file) -> None:
     listed = pakistan.list_statuses(pakistan_real_file, load_dataset_config("pakistan"))
-    assert listed == [
-        ("complete", 233_685),
-        ("canceled", 201_249),
-        ("received", 77_290),
-        ("order_refunded", 59_529),
-        ("refund", 8_050),
-        ("cod", 2_859),
-        ("paid", 1_159),
-        ("closed", 494),
-        ("payment_review", 57),
-        ("pending", 48),
-        ("processing", 33),
-        ("holded", 31),
-        ("", 15),
-        ("fraud", 10),
-        ("pending_paypal", 7),
-        ("\\N", 4),
-        ("exchange", 4),
-    ]
+    assert listed == DOWNLOADED_STATUSES
     assert sum(count for _, count in listed) == 584_524
 
 
 @pytest.mark.public_data
 @pytest.mark.slow
-@pytest.mark.xfail(
-    raises=ParseFailure,
-    strict=True,
-    reason="waits for the D1.2 mapping of the 17 raw values and the empty status (SD-85, SD-86):"
-    " intake refuses the 15 empty status cells with ParseFailure",
-)
 def test_t1_24_the_downloaded_file_covers_july_2016_to_august_2018(pakistan_real_file) -> None:
+    """SD-84 to SD-86 and SD-104 on the downloaded file: the load passes, every raw value is
+    counted, and R1 and R2 remove what the maps send them.
+
+    R1 removes the 11 rows whose `Customer ID` holds `#N/A` (SD-104); 10 of them are `canceled`
+    or `order_refunded`, so R2 removes 273,549 - 10 = 273,539 rows, every row whose status is
+    not `complete` or `received` (S1.8b trial counts).
+    """
     batch = pakistan.load(load_dataset_config("pakistan"))
     assert sum(f["rows_read"] for f in batch.report.files) == 584_524
+    assert batch.report.status_counts == dict(sorted(DOWNLOADED_STATUSES))
     info = batch.months
     # Observed coverage (SD-78) is 2016-07-01 to 2018-08-28: August 2018 is partial and the
     # file starts in July 2016, not March, so L = 25, not the 30 of Table 3.7 (SD-84).
     assert (info.coverage_start, info.coverage_end) == (date(2016, 7, 1), date(2018, 8, 28))
     assert (info.first_complete_month, info.last_complete_month) == ("2016-07", "2018-07")
     assert (info.L, info.tier) == (25, "short")
+    ledger: list[clean.LedgerEntry] = []
+    clean.apply_rules(batch.frame, ledger)
+    assert [(e.rule, e.rows_removed) for e in ledger][:2] == [
+        ("R1_unattributed", 11),
+        ("R2_status", 273_539),
+    ]
