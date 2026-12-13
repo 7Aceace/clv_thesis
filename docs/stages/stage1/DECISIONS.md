@@ -608,7 +608,7 @@ Andre and Ecie agreed in the group call and group chat of 12 December 2026, and 
 
 ## 23. The declared range of Joenel (12 December 2026)
 
-SD-58 kept the range of `joenel` empty until the export arrived. It has arrived, and the three members agree on the range below in the group call and group chat of 12 December 2026. Sections 18, 20, 21 and 22 are in pull requests 37, 54, 58 and 59.
+SD-58 kept the range of `joenel` empty until the export arrived. It has arrived, and the three members agree on the range below in the group call and group chat of 12 December 2026. Sections 18 and 22 are in pull requests 37 and 59.
 
 ### 23.1 New decision
 
@@ -631,4 +631,4 @@ Initials mean the member accepts SD-123 and the replacement of the test above. A
 |---|---|---|---|
 | Ayes | Ayes | 12 Dec 2026 | none |
 | Andre | Andre, entered by Ayes (agreed in the group call and chat) | 12 Dec 2026 | none |
-| Ecie | Ecie, entered by Ayes (agreed in the group call and chat) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group call and chat; confirmed in the review of pull request 60) | 12 Dec 2026 | none |

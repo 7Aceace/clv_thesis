@@ -20,7 +20,7 @@ Tag: none
 
 - The files in `local/joenel/raw/` cover every day from 2023-11-01 to 2026-10-31. Stage 1 cannot see a missing export file, because the coverage is the declared range.
 - No two files cover the same days, since overlapping exports can count an order twice.
-- Files that start on or after 2026-11-01 are outside the folder.
+- Files that start on or after 2026-11-01 are outside the folder. If a file runs past 2026-10-31, R5 removes its orders of November 2026 and later, and the cleaning ledger counts their lines.
 - `stage1 intake` runs first. If it refuses on a status label, the label goes into the status map by a group decision, as SD-120 did for `ato`.
 
 ## Order of merging
