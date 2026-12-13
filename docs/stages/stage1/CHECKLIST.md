@@ -110,11 +110,11 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
   - Status: pending
   - Evidence:
 - [ ] Consent form and anonymization protocol written and signed (Section 3.3)
-  - Status: pending
-  - Evidence:
+  - Status: pending: the date the consent forms were signed, from Ayes
+  - Evidence: Consent form, signed by each local seller (`ato`, `joenel`), signed <date>, kept outside the repository by Ayes
 - [ ] Retention period agreed with each seller (D1.12)
-  - Status: pending
-  - Evidence:
+  - Status: pending: SD-125 awaits the initials of Ayes and Andre (`DECISIONS.md` Section 24.2)
+  - Evidence: `DECISIONS.md` Section 24, SD-125: kept until 30 May 2027 at the latest, agreed with each seller in the signed consent forms
 - [ ] Each seller's preference on being named recorded (Section 3.3.4)
   - Status: pending
   - Evidence:
@@ -326,7 +326,7 @@ As of `DECISIONS.md` on this branch. A row leaves this table when its decision r
 
 | Decision | Where | What is missing |
 |---|---|---|
-| D1.12 | Section 6 (open; Ecie and Andre) | The choice itself. Not initialled while any part is pending |
+| D1.12 | Section 24, SD-125 (Proposed 13 December 2026) | The initials of Ayes and Andre (Section 24.2) |
 
 Closed: D1.7, D1.9 and D1.15 (Sections 2 and 7); D1.1, D1.3, D1.10 and D1.13 (Section 8.6, 10 December 2026); D1.2 (Section 8.6), D1.6 and D1.8 (Section 15.6), whose statuses were set to Closed on 13 December 2026 at Andre's request (comment on pull request 35), each already holding three sets of initials; D1.4, D1.5 and D1.14 (Section 11.6) and D1.11 and D1.16 (Section 12.4), with pull request 37, merged on 13 December 2026. Any new `joenel` status label is a new D1.2 group decision.
 
@@ -336,7 +336,7 @@ As of 12 December 2026; updated 13 December 2026 after pull requests 55 and 60 m
 
 | Open point | What closes it | Where it stands |
 |---|---|---|
-| D1.12 (item 6) | Its choice recorded by Ecie and Andre, then three sets of initials | Still open on `main` |
+| D1.12 (item 6) | Its choice recorded by Ecie and Andre, then three sets of initials | Choice recorded as SD-125 (`DECISIONS.md` Section 24): kept until 30 May 2027 at the latest. Ecie initialled on 13 December 2026; Ayes and Andre to initial |
 | The item 7 exception | SD-119 Closed, and no objection from the adviser (the exception row's conditions) | In effect since 13 December 2026: SD-119 reads Closed on `main` (pull request 37, merged at 12:41), and Ayes reports that the adviser answered by email with no objection (`DECISIONS.md` Section 18.2; the answer stays outside the repository). Item 7 stays unticked; the ledger check and the encrypted backup are still required |
 | The Master Specification register (item 6) | C-35, C-37 and C-38 entered in Section 10 of the checked-in Master Specification (`01_Master_Specification.docx` and `.pdf`), and that copy committed | Not done; the checked-in copy lists C-01 to C-27 only. Owner: not yet named; the group names one (question 9 of the note). Added at Andre's request (review of 13 December 2026) |
 | Items 3 and 7 | The recorded `ato` Stage 1 run, the ledger check and the encrypted backup | Item 3 done: run `96237e1175fa42919366125c6cbc41ac` on `backend-lock`, 13 December 2026. Item 7: the dates of the ledger check and of the encrypted backup, from Ayes |
