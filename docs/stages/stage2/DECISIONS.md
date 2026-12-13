@@ -196,13 +196,21 @@ Initials mean the member accepts the R2/T9 proposal, not the S2.6 pull request f
 | Andre | Andre | 13 Dec 2026 | accepts |
 | Ecie | Ecie | 13 Dec 2026 | accepts |
 
-### S2.6 Gamma-Gamma fallback (proposed)
+### S2.6 Gamma-Gamma fallback (Ayes and Andre accept; Ecie pending)
 
 Extend the S2.3a fallback to deployment. An unusable full-window Gamma-Gamma fit leaves
 spend and CLV null while transaction forecasts continue. If the reporting Gamma-Gamma fit
-is unusable, omit its reporting CLV rows rather than fixing nulls in the append-only table.
-The other fit may still produce monetary values if usable. The deployment settings record
-the reason. This extension is proposed for review; the S2.3a initials do not approve it.
+is unusable, do not store reporting-window 12-month expected transactions or CLV rows;
+the Stage 3 calibration run (D3.1) must handle their absence. This avoids fixing incomplete
+reporting results in the append-only table. The other fit may still produce monetary values
+if usable. The deployment settings record the reason. The S2.3a initials do not approve
+this S2.6 extension.
+
+| Member | Initials | Date | Status |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Andre at Andre's request (pull request 52, comment of 13 December 2026) | 13 Dec 2026 | accepts |
+| Andre | Andre | 13 Dec 2026 | accepts |
+| Ecie | | | pending |
 
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 

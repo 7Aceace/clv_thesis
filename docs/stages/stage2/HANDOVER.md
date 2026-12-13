@@ -21,8 +21,9 @@ deployment requires the D2.8 rate; synthetic runs may use a trial rate. The depl
 settings artifact records the input, converted monthly rate and rate status. When a
 Gamma-Gamma fit is unusable, its fallback reason is logged and recorded in the settings.
 An unusable full-window fit leaves spend and CLV null but retains transaction forecasts.
-An unusable reporting fit produces no reporting CLV rows, avoiding immutable null rows;
-the other fit may still provide monetary values. Available independent 12-month CLV
+An unusable reporting fit produces no reporting-window 12-month transaction or CLV rows;
+the Stage 3 calibration run (D3.1) must handle their absence. The other fit may still
+provide monetary values. Available independent 12-month CLV
 must agree with PyMC-Marketing. Customers without positive repeat mean spend
 have null monetary forecasts and CLV. Full-window results are **unvalidated deployment
 forecasts**. A conflicting existing reporting-calibration CLV is refused before the full
