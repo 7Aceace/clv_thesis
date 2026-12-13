@@ -40,9 +40,8 @@ the effective annual rate from the published price rather than using that column
 The Stage 2 SPEC converts the effective annual rate to the Equation 9 monthly rate as
 `(1 + annual)^(1/12) - 1`, about `0.5697%` per month.
 
-The input is the published price `93.410`. Today the S2.6 synthetic command uses that
-expression and does not type a rounded rate into the calculation. Once S2.6 merges, code
-should compute the rates from one D2.8 constant in place of the “D2.8 is open” refusal.
+The input is the published price `93.410`. The S2.6 implementation computes the rate
+from one D2.8 constant instead of typing a rounded rate into the calculation.
 The alternative considered is the plan's 15% cost-of-capital rate (decision H of the
 12 December plan). This proposal prefers the cited benchmark because the SPEC names a
 published Philippine benchmark as its example, and the resulting 12-month CLV difference
@@ -179,6 +178,40 @@ Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S
 |---|---|---|---|
 | R1 | `customer_full_features` and two nullable columns of `model_param`, `r_hat` and `ess_bulk` (one value per parameter), go into `stage2.sql` with the six tables, before S1.9b saves the CDNOW file for the recorded gate run. Proposed columns of `customer_full_features`: those of the sealed `customer_full`, namely `customer_key` (key), `x`, `recency_conv`, `frequency_conv`, `monetary_conv` and `run_id`; they become final with the six tables | Any later change to `stage2.sql` makes files built before it refuse writing (`SchemaDriftError` in `core/db.py`), and a frozen file must not be rebuilt. The rows come later: `customer_full_features` in S2.6, `r_hat` and `ess_bulk` in S2.7 | Ayes proposes; Andre agrees (pull request 26, 4 Dec 2026); Ecie agrees, filled in by Ayes at Ecie's request (pull request 26, 4 Dec 2026) |
 | R2 | `customer_full_features` stays empty until the dataset's `freeze` row exists. A trigger in `stage2.sql` refuses a row before that | Rule S (Master Specification): until a `freeze` row exists, the main file holds nothing derived from an occasion dated after the reporting cutoff. `customer_full` covers the full window, so its copy is such data, and it stays in the sealed file until the freeze (D1.6). After the freeze, Rule S allows the copy, as it allows the reporting-origin metrics (Stage 2 SPEC 4.6). S2.6 reads `customer_full` only through `stage2.holdout.read_customer_full()`, which needs the freeze row and a matching hash (SPEC 4.8). A too-short dataset and `orii_bench` keep `customer_full` in the main file (D1.6), so S2.6 decides whether they need the copy and records the answer here | Andre asks (pull request 26, 4 Dec 2026); Ayes agrees (4 Dec 2026); Andre agrees (4 Dec 2026), with S2.6 deciding whether those datasets need the copy; Ecie agrees with the same condition, filled in by Ayes at Ecie's request (pull request 26, 4 Dec 2026) |
+
+### S2.6 decision for R2 and T9 (Andre and Ecie initialled 13 December 2026)
+
+The decision is that the too-short and benchmark-cut exceptions need no
+`customer_full_features` copy: their `customer_full` is already in main (D1.6), and they
+have no freeze permitting the copy (R2). The full-window reader uses main for those
+exceptions, not the sealed file. A deployment refit still requires a frozen model. Andre
+and Ecie, whose condition on R2 this answers, have both initialled, so this is the R2/T9
+decision. It is separate from D2.8, which was closed with a cited rate in
+[pull request 56](https://github.com/7Aceace/clv_thesis/pull/56).
+
+Initials mean the member accepts the R2/T9 proposal, not the S2.6 pull request for merge.
+
+| Member | Initials | Date | Status |
+|---|---|---|---|
+| Andre | Andre | 13 Dec 2026 | accepts |
+| Ecie | Ecie | 13 Dec 2026 | accepts |
+
+### S2.6 Gamma-Gamma fallback (Ayes, Andre and Ecie accept 13 December 2026)
+
+Extend the S2.3a fallback to deployment. An unusable full-window Gamma-Gamma fit leaves
+spend and CLV null while transaction forecasts continue. If the reporting Gamma-Gamma fit
+is unusable, store its reporting-window 12-month expected transactions and P(alive), with
+`monetary_fit_id`, spend and CLV null. This gives the Stage 3 calibration run (D3.1) the
+reporting transaction forecasts regardless of monetary-fit convergence. The reporting and
+full-window fits are handled independently; the other fit may still produce monetary
+values if usable. The deployment settings record each fallback reason. The S2.3a initials
+do not approve this S2.6 extension.
+
+| Member | Initials | Date | Status |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Andre at Ayes's request (pull request 52, comment of 13 December 2026) | 13 Dec 2026 | accepts |
+| Andre | Andre | 13 Dec 2026 | accepts |
+| Ecie | Ecie, filled in by Andre at Ecie's request (pull request 52, comment of 13 December 2026) | 13 Dec 2026 | accepts |
 
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 
