@@ -132,6 +132,26 @@ def _seasonality(args: argparse.Namespace) -> int:
     return 0
 
 
+def _deploy(args: argparse.Namespace) -> int:
+    """Run deployment with the D2.8 rate.
+
+    Basis: Stage 2 SPEC 4.8; D2.8; T2.24 to T2.26.
+    """
+    from clvpipe.stage2 import deploy
+
+    cfg = config.load_dataset_config(args.dataset, args.config_dir)
+    print("Using the D2.8 annual discount rate. Existing reporting CLV can prevent a rate change.")
+    result = deploy.deploy(
+        cfg,
+        annual_rate=deploy.D28_ANNUAL_RATE,
+        seed=args.seed or 0,
+        config_dir=args.config_dir,
+        allow_dirty=args.allow_dirty,
+    )
+    print(f"Deployment run {result.run_id} completed (unvalidated deployment forecast).")
+    return 0
+
+
 COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "gate"): CommandSpec(
         help="compare the CDNOW fits with the published values (S2.1c)", run=_gate
@@ -153,5 +173,8 @@ COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "seasonality"): CommandSpec(
         help="measure the seasonality gap of the adversarial split after the freeze (S2.5)",
         run=_seasonality,
+    ),
+    ("stage2", "deploy"): CommandSpec(
+        help="refit for deployment with the D2.8 rate (S2.6)", run=_deploy
     ),
 }
