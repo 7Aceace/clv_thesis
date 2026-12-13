@@ -179,13 +179,13 @@ Ayes builds S2.1c and Andre reviews it. The code calls each row "decision N of S
 | R1 | `customer_full_features` and two nullable columns of `model_param`, `r_hat` and `ess_bulk` (one value per parameter), go into `stage2.sql` with the six tables, before S1.9b saves the CDNOW file for the recorded gate run. Proposed columns of `customer_full_features`: those of the sealed `customer_full`, namely `customer_key` (key), `x`, `recency_conv`, `frequency_conv`, `monetary_conv` and `run_id`; they become final with the six tables | Any later change to `stage2.sql` makes files built before it refuse writing (`SchemaDriftError` in `core/db.py`), and a frozen file must not be rebuilt. The rows come later: `customer_full_features` in S2.6, `r_hat` and `ess_bulk` in S2.7 | Ayes proposes; Andre agrees (pull request 26, 4 Dec 2026); Ecie agrees, filled in by Ayes at Ecie's request (pull request 26, 4 Dec 2026) |
 | R2 | `customer_full_features` stays empty until the dataset's `freeze` row exists. A trigger in `stage2.sql` refuses a row before that | Rule S (Master Specification): until a `freeze` row exists, the main file holds nothing derived from an occasion dated after the reporting cutoff. `customer_full` covers the full window, so its copy is such data, and it stays in the sealed file until the freeze (D1.6). After the freeze, Rule S allows the copy, as it allows the reporting-origin metrics (Stage 2 SPEC 4.6). S2.6 reads `customer_full` only through `stage2.holdout.read_customer_full()`, which needs the freeze row and a matching hash (SPEC 4.8). A too-short dataset and `orii_bench` keep `customer_full` in the main file (D1.6), so S2.6 decides whether they need the copy and records the answer here | Andre asks (pull request 26, 4 Dec 2026); Ayes agrees (4 Dec 2026); Andre agrees (4 Dec 2026), with S2.6 deciding whether those datasets need the copy; Ecie agrees with the same condition, filled in by Ayes at Ecie's request (pull request 26, 4 Dec 2026) |
 
-### S2.6 proposal for R2 and T9 (pending sign-off)
+### S2.6 decision for R2 and T9 (Andre and Ecie initialled 13 December 2026)
 
-The proposal is that the too-short and benchmark-cut exceptions need no
+The decision is that the too-short and benchmark-cut exceptions need no
 `customer_full_features` copy: their `customer_full` is already in main (D1.6), and they
 have no freeze permitting the copy (R2). The full-window reader uses main for those
-exceptions, not the sealed file. A deployment refit still requires a frozen model. This
-proposal has Andre's initials and awaits Ecie's before it is treated as the R2/T9
+exceptions, not the sealed file. A deployment refit still requires a frozen model. Andre
+and Ecie, whose condition on R2 this answers, have both initialled, so this is the R2/T9
 decision. It is separate from D2.8, which was closed with a cited rate in
 [pull request 56](https://github.com/7Aceace/clv_thesis/pull/56).
 
@@ -194,7 +194,7 @@ Initials mean the member accepts the R2/T9 proposal, not the S2.6 pull request f
 | Member | Initials | Date | Status |
 |---|---|---|---|
 | Andre | Andre | 13 Dec 2026 | accepts |
-| Ecie | | | pending |
+| Ecie | Ecie | 13 Dec 2026 | accepts |
 
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 

@@ -26,9 +26,9 @@ forecasts**. A conflicting existing reporting-calibration CLV is refused before 
 window is read or refitted.
 
 The D1.6 `too_short` and benchmark-cut exceptions keep `customer_full` in main;
-`holdout.read_customer_full` reads those from main without opening sealed. The proposal is
-that these cases need no `customer_full_features` copy because their source is already in
-main and R2 forbids a pre-freeze copy. Andre has initialled; Ecie's sign-off is still required.
+`holdout.read_customer_full` reads those from main without opening sealed. These cases need
+no `customer_full_features` copy because their source is already in main and R2 forbids a
+pre-freeze copy (R2/T9 decision; Andre and Ecie initialled 13 December 2026).
 Deployment still requires a freeze.
 
 | File | Job | Basis | Key functions | Tests | Increment | Status |
