@@ -1,5 +1,6 @@
 """S2.6 forecasts, rate policy and library CLV agreement."""
 
+import json
 from contextlib import closing
 from types import SimpleNamespace
 
@@ -36,16 +37,43 @@ def test_rate_must_be_explicit():
     assert clv.monthly_rate(annual_rate=0.12) == pytest.approx((1.12 ** (1 / 12)) - 1)
 
 
-def test_t2_24_non_synthetic_deployment_waits_for_d28(synthetic_cfg, monkeypatch, capsys):
+def test_d28_rate_conversion():
+    assert pytest.approx(0.07054919173536023) == deploy.D28_ANNUAL_RATE
+    assert clv.monthly_rate(annual_rate=deploy.D28_ANNUAL_RATE) == pytest.approx(
+        0.00569715, abs=1e-8
+    )
+
+
+@pytest.mark.parametrize("rate", [{"annual_rate": 0.12}, {"monthly_rate": 0.01}])
+def test_t2_24_non_synthetic_rejects_other_rates(synthetic_cfg, monkeypatch, rate):
     cfg = synthetic_cfg.model_copy(update={"role": "benchmark"})
     monkeypatch.setattr(gate, "require_gate", lambda **kwargs: pytest.fail("checked gate early"))
 
-    with pytest.raises(IntegrityFailure, match="D2.8 is open"):
-        deploy.deploy(cfg, annual_rate=0.12)
+    with pytest.raises(IntegrityFailure, match="D2.8"):
+        deploy.deploy(cfg, **rate)
 
-    monkeypatch.setattr(config, "load_dataset_config", lambda *args: cfg)
-    assert cli.main(["stage2", "deploy", "--dataset", cfg.dataset_id], COMMANDS) == 4
-    assert "D2.8 is open" in capsys.readouterr().err
+
+@pytest.mark.parametrize("rate_kind", ["annual_rate", "monthly_rate"])
+def test_t2_24_non_synthetic_accepts_d28_before_gate(synthetic_cfg, monkeypatch, rate_kind):
+    cfg = synthetic_cfg.model_copy(update={"role": "benchmark"})
+    value = deploy.D28_ANNUAL_RATE
+    if rate_kind == "monthly_rate":
+        value = clv.monthly_rate(annual_rate=value)
+
+    def reached_gate(**kwargs):
+        raise RuntimeError("reached gate")
+
+    monkeypatch.setattr(gate, "require_gate", reached_gate)
+    with pytest.raises(RuntimeError, match="reached gate"):
+        deploy.deploy(cfg, **{rate_kind: value})
+
+
+@pytest.mark.parametrize("role", ["gate", "benchmark_cut"])
+def test_t2_24_d28_does_not_make_ineligible_roles_deployable(synthetic_cfg, monkeypatch, role):
+    cfg = synthetic_cfg.model_copy(update={"role": role})
+    monkeypatch.setattr(gate, "require_gate", lambda **kwargs: pytest.fail("checked gate early"))
+    with pytest.raises(IntegrityFailure, match="no eligible frozen model"):
+        deploy.deploy(cfg, annual_rate=deploy.D28_ANNUAL_RATE)
 
 
 @pytest.mark.parametrize("allow_dirty", [False, True])
@@ -81,13 +109,13 @@ def test_t2_24_deploy_command_passes_options(
     assert cli.main(arguments, COMMANDS) == 0
     assert seen == {
         "cfg": synthetic_cfg,
-        "annual_rate": 100 / 93.410 - 1,
+        "annual_rate": deploy.D28_ANNUAL_RATE,
         "seed": 42,
         "config_dir": tmp_path,
         "allow_dirty": allow_dirty,
     }
     output = capsys.readouterr().out
-    assert "provisional" in output
+    assert "D2.8" in output
     assert "synthetic-run" in output
 
 
@@ -128,10 +156,16 @@ class _FakeModel:
             file.write(b"synthetic model")
 
 
-@pytest.mark.parametrize("tier", ["long", "short"])
+@pytest.mark.parametrize(
+    ("tier", "role"), [("long", "synthetic"), ("short", "synthetic"), ("long", "benchmark")]
+)
 def test_t2_24_t2_26_deploy_saves_frozen_forecasts_and_features(
-    synthetic_cfg, fake_git, monkeypatch, tier
+    synthetic_cfg, fake_git, monkeypatch, tier, role
 ):
+    synthetic_cfg = synthetic_cfg.model_copy(update={"role": role})
+    rate = (
+        {"annual_rate": deploy.D28_ANNUAL_RATE} if role == "benchmark" else {"monthly_rate": 0.01}
+    )
     monkeypatch.setattr(gate, "require_gate", lambda **kwargs: SimpleNamespace(run_id=GATE_RUN))
     _prepare(synthetic_cfg, tier)
     if tier == "short":
@@ -162,7 +196,7 @@ def test_t2_24_t2_26_deploy_saves_frozen_forecasts_and_features(
         }
 
     monkeypatch.setattr(research, "fit_research_map", fake_fit)
-    result = deploy.deploy(synthetic_cfg, monthly_rate=0.01)
+    result = deploy.deploy(synthetic_cfg, **rate)
     with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
         assert conn.execute(
             "SELECT model, split_id, label FROM model_fit WHERE fit_id = ?",
@@ -186,7 +220,16 @@ def test_t2_24_t2_26_deploy_saves_frozen_forecasts_and_features(
             ).fetchone()[0]
             == 3
         )
-    rerun = deploy.deploy(synthetic_cfg, monthly_rate=0.01)
+        metadata_path = conn.execute(
+            "SELECT rel_path FROM artifact WHERE run_id = ? AND kind = 'report_json'",
+            (result.run_id,),
+        ).fetchone()[0]
+    metadata = json.loads(
+        (paths.dataset_dir(synthetic_cfg) / metadata_path).read_text(encoding="utf-8")
+    )
+    assert metadata["rate_status"] == ("D2.8" if role == "benchmark" else "synthetic trial rate")
+    assert metadata["monthly_discount_rate"] == pytest.approx(clv.monthly_rate(**rate))
+    rerun = deploy.deploy(synthetic_cfg, **rate)
     assert rerun.transaction_fit_id != result.transaction_fit_id
     with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
         fit_count_before = conn.execute(
@@ -202,7 +245,7 @@ def test_t2_24_t2_26_deploy_saves_frozen_forecasts_and_features(
         "read_customer_full",
         lambda cfg: pytest.fail("read the full window before checking the reporting CLV rate"),
     )
-    with pytest.raises(IntegrityFailure, match="differs"):
+    with pytest.raises(IntegrityFailure, match="differs" if role == "synthetic" else "D2.8"):
         deploy.deploy(synthetic_cfg, monthly_rate=0.02)
     with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
         assert (

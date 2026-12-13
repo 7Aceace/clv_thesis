@@ -16,7 +16,7 @@ MONTH_WEEKS = DAYS_IN_MONTH / DAYS_IN_WEEK
 
 
 def monthly_rate(*, annual_rate: float | None = None, monthly_rate: float | None = None) -> float:
-    """Convert an explicitly supplied annual or monthly rate; D2.8 has no default.
+    """Convert an explicitly supplied annual or monthly rate.
 
     Basis: D2.8; Stage 2 SPEC 4.8.
     """

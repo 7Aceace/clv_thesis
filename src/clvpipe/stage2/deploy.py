@@ -26,6 +26,7 @@ _CLASSES = {
     "mbg_nbd": ModifiedBetaGeoModel,
 }
 _HORIZONS = {"30_days": 30 / 7, "90_days": 90 / 7, "12_months": 12 * clv.MONTH_WEEKS}
+D28_ANNUAL_RATE = 100 / 93.410 - 1
 
 
 @dataclass(frozen=True)
@@ -179,21 +180,21 @@ def deploy(
     config_dir: Path | None = None,
     allow_dirty: bool = False,
 ) -> DeploymentResult:
-    """Refit the frozen family, with an explicit caller-supplied rate (D2.8 remains open).
+    """Refit the frozen family, using D2.8 for non-synthetic datasets.
 
-    Non-synthetic deployment is disabled until the group records D2.8. Both monetary fits
-    must converge with q > 1. No forecasts are saved otherwise.
+    The caller supplies one annual or monthly rate; synthetic runs may use a trial rate.
+    Both monetary fits must converge with q > 1. No forecasts are saved otherwise.
 
     Basis: Stage 2 SPEC 4.5, 4.8; D1.16; D2.8; SD-82; T2.24 to T2.26.
     """
     d = clv.monthly_rate(annual_rate=annual_rate, monthly_rate=monthly_rate)
     if cfg.role in ("gate", "benchmark_cut"):
         raise IntegrityFailure("deployment", "this dataset has no eligible frozen model")
-    if cfg.role != "synthetic":
+    d28_monthly = clv.monthly_rate(annual_rate=D28_ANNUAL_RATE)
+    if cfg.role != "synthetic" and d != d28_monthly:
         raise IntegrityFailure(
             "deployment_rate",
-            "D2.8 is open; deployment is limited to synthetic datasets until the group records"
-            " a cited discount rate",
+            "non-synthetic deployment requires the D2.8 discount rate",
         )
     gate_pass = gate.require_gate(config_dir=config_dir)
     with closing(db.open_main(cfg, readonly=True)) as conn:
@@ -352,7 +353,7 @@ def deploy(
                         "annual_rate": annual_rate,
                         "monthly_rate_input": monthly_rate,
                         "monthly_discount_rate": d,
-                        "rate_status": "caller supplied; D2.8 remains open",
+                        "rate_status": ("D2.8" if d == d28_monthly else "synthetic trial rate"),
                         "margin": 1.0,
                         "reporting_fit_id": selected.fit_id,
                         "deployment_fit_id": tx_id,
