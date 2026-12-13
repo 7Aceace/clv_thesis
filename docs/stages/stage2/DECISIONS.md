@@ -381,4 +381,4 @@ Initials mean the member accepts decisions 1 to 3, not the pull request for merg
 |---|---|---|---|
 | Ayes | | | |
 | Andre | | | |
-| Ecie | | | |
+| Ecie | Ecie | 13 Dec 2026 | none |
