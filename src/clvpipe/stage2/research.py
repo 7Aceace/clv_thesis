@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 import sqlite3
 from collections.abc import Mapping, Sequence
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -428,6 +429,8 @@ def _save_fit(
     split_id: str,
     model: str,
     result: Mapping[str, object],
+    *,
+    label: str = "research",
 ) -> int:
     """Save a reloadable model and record its fit, parameters and optimizer attempts.
 
@@ -443,7 +446,9 @@ def _save_fit(
         inference_data["fit_data"] = fit_data
         fitted_model.set_idata_attrs(inference_data)
         fitted_model.idata = inference_data
-        artifact_dir = paths.artifacts_dir(cfg) / "research"
+        artifact_dir = paths.artifacts_dir(cfg) / (
+            "deployment" if label == "deployment_unvalidated" else "research"
+        )
         artifact_dir.mkdir(parents=True, exist_ok=True)
         artifact_path = artifact_dir / f"{run_id}_{split_id}_{model}.nc"
         fitted_model.save(str(artifact_path))
@@ -457,10 +462,11 @@ def _save_fit(
         cursor = conn.execute(
             "INSERT INTO model_fit (split_id, model, method, label, converged, loglik,"
             " n_customers, starts, artifact_id, gate_run_id, run_id)"
-            " VALUES (?, ?, 'map', 'research', ?, ?, ?, ?, ?, ?, ?)",
+            " VALUES (?, ?, 'map', ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 split_id,
                 model,
+                label,
                 int(bool(result["converged"])),
                 result["loglik"],
                 result["n_customers"],
@@ -551,7 +557,7 @@ def run_research_fits(
     if cfg.role in ("gate", "benchmark_cut"):
         raise GateRefused("research fits exclude CDNOW and benchmark-cut datasets")
     gate_pass: GatePass = gate.require_gate(config_dir=config_dir)
-    with db.open_main(cfg, readonly=True) as source:
+    with closing(db.open_main(cfg, readonly=True)) as source:
         split_ids = _split_ids(source)
         if not gate.stage1_run_succeeded(source, split_ids):
             raise IntegrityFailure(
