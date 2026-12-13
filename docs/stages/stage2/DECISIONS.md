@@ -185,9 +185,16 @@ The proposal is that the too-short and benchmark-cut exceptions need no
 `customer_full_features` copy: their `customer_full` is already in main (D1.6), and they
 have no freeze permitting the copy (R2). The full-window reader uses main for those
 exceptions, not the sealed file. A deployment refit still requires a frozen model. This
-proposal needs Andre's and Ecie's initials before it is treated as the R2/T9 decision. It
-is separate from D2.8, which was closed with a cited rate in
+proposal has Andre's initials and awaits Ecie's before it is treated as the R2/T9
+decision. It is separate from D2.8, which was closed with a cited rate in
 [pull request 56](https://github.com/7Aceace/clv_thesis/pull/56).
+
+Initials mean the member accepts the R2/T9 proposal, not the S2.6 pull request for merge.
+
+| Member | Initials | Date | Status |
+|---|---|---|---|
+| Andre | Andre | 13 Dec 2026 | accepts |
+| Ecie | | | pending |
 
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 
