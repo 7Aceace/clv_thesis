@@ -44,3 +44,4 @@ The lines that say what held when S2.3b and S2.4a merged are not changed; they a
 - Pull request 35: G1 and the recorded runs on Tuesday 15 December, in `CHECKLIST.md` and the G1 pack note; question 12 asks about Tuesday instead of Saturday.
 - Pull request 37: the lock dates in its note and in the Stage 1 `DECISIONS.md`.
 - `backend-lock` on Monday 14 December, 22:00, and `defense-50` on Tuesday 15 December, 22:00.
+- 12 December 2026: the third amendment, decided, moves the backend lock and the recorded runs to Sunday 13 December (`docs/notes/2026-12-12-sc-1-third-amendment.md`).

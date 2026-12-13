@@ -3,7 +3,7 @@
 Raised by: Ayes
 Reviewer: Andre, Ecie
 Branch: `feature/c1-joenel-range`
-PR: to be filled in when it opens
+PR: #60
 Tag: none
 
 ## What changed

@@ -248,16 +248,19 @@ class _FieldReader:
     def __call__(self, row: Sequence[object]) -> object:
         """Return the parsed value, None for an empty cell, `_FAIL` for an unparseable one.
 
-        An empty required cell other than `order_id` and the username gives `_EMPTY`, which
-        `to_canonical` counts as a failure unless R1 removes the row.
+        A cell that holds one of the field's `empty` markers reads as empty. An empty required
+        cell other than `order_id` and the username gives `_EMPTY`, which `to_canonical` counts
+        as a failure unless R1 removes the row or, for the status, the status map lists `""`.
 
-        Basis: Table 3.4; Section 4.3; SD-17; SD-52.
+        Basis: Table 3.4; Section 4.3; SD-17; SD-52; SD-86; SD-104.
         """
         cells = [row[i] for i in self.positions]
         raw = cells[0] if self.spec.derive is None else self._derived(cells)
         if raw is _FAIL:
             return _FAIL
         value = self._parsed(raw)
+        if self.spec.empty is not None and value in self.spec.empty:
+            value = None  # a listed marker such as `#N/A` names no customer (SD-104)
         if value is None and self.name in REQUIRED_FIELDS and self.name not in R1_FIELDS:
             return _EMPTY
         return value
@@ -342,6 +345,17 @@ def source_name(rel_path: str, sheet: str | None) -> str:
     return rel_path if sheet is None else f"{rel_path}, sheet {sheet}"
 
 
+def status_label(value: str) -> str:
+    """Return how a report or a printout shows a raw status: the empty status as `""`.
+
+    A blank label would leave an empty cell in the report table, so the empty status is shown
+    as the status map writes it.
+
+    Basis: SD-86; SD-90.
+    """
+    return '""' if value == "" else value
+
+
 def _status_lookup(status_map: StatusMap) -> dict[str, str]:
     """Map each trimmed raw status to `completed` or `removed`; case is kept.
 
@@ -378,12 +392,16 @@ def to_canonical(
     `features_disabled`. Every canonical column is in the frame, with `customer_key` in place
     of `username`, plus `_src_file`, `_src_sheet` and `_src_row`. Rows whose mapped cells are
     all empty are skipped. In a row with an empty `order_id` or username, which R1 removes,
-    other empty required cells stay empty instead of failing. Parse failures are checked table
-    by table, fields in Section 4.3 order; statuses are checked afterwards over all tables.
-    `frame.attrs["money_levels"]` holds the `level` of each present money field.
+    other empty required cells stay empty instead of failing. An empty status cell is the
+    status `""` when the status map lists it under removed, in every row, so the status counts
+    add up to the rows read and R2 removes the row; otherwise it fails as any empty required
+    cell does. Parse failures are checked table by table, fields in Section 4.3 order; statuses
+    are checked afterwards over all tables. `frame.attrs["money_levels"]` holds the `level` of
+    each present money field.
 
     Basis: Table 3.4; 3.2.1.2 (pseudonymization at load); 3.2.12 (no username column);
-    3.3.1; Section 4.3; Section 4.4; D1.2; D1.3; D1.13; SD-4; SD-17; SD-52; SD-53; SD-55.
+    3.3.1; Section 4.3; Section 4.4; D1.2; D1.3; D1.13; SD-4; SD-17; SD-52; SD-53; SD-55;
+    SD-86; SD-104.
     """
     map_name = cfg.column_map or ""
     inputs = field_inputs(column_map, map_name)
@@ -393,6 +411,7 @@ def to_canonical(
         if name in inputs and all(set(inputs[name]) <= set(t.columns) for t in tables)
     ]
     zone = ZoneInfo(cfg.timezone)
+    empty_status_listed = "" in status_map.removed  # SD-86: an empty status goes to R2
     values: dict[str, list[object]] = {name: [] for name in present}
     src_file: list[int] = []
     src_sheet: list[str | None] = []
@@ -426,6 +445,8 @@ def to_canonical(
                 or (isinstance(username, str) and not pseudonymize.normalize(username))
             )
             for name, value in parsed.items():
+                if value is _EMPTY and name == "order_status" and empty_status_listed:
+                    value = ""  # counted and mapped as the empty status (SD-86)
                 if value is _EMPTY and r1_row:
                     value = None  # R1 removes the row, so an empty required cell is no failure
                 if value is _FAIL or value is _EMPTY:

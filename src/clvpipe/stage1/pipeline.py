@@ -155,7 +155,7 @@ def run(
         )
         _record_files(handle, cfg, result)
         report_json, report_md = report.write_report(
-            handle.conn, cfg, run_id=handle.run_id, extras=stage_one.extras
+            handle.conn, cfg, run_id=handle.run_id, extras=stage_one.extras, config_dir=config_dir
         )
         with closing(db.connect(paths.main_path(cfg), readonly=True)) as checks_conn:
             results = integrity.check_main(
