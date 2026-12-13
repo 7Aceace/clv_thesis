@@ -231,9 +231,9 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
 - [x] Online Retail II: T1.23 passes; non-product codes counted (D1.11)
   - Status: done
   - Evidence: PR 18, merged 2 Dec 2026, commit 8a00a75; T1.23, with `test_t1_23_non_product_lines_are_counted_and_kept`: 8/8 on Ecie's laptop at backend-lock 3e75d15, 13 Dec 2026, public file present; D1.11 Closed (`DECISIONS.md` Section 6)
-- [ ] `orii_bench` config and its row count in the report (D1.16)
-  - Status: pending: the config exists; the row count in the report waits for the recorded `orii_bench` run on `backend-lock` (item 2)
-  - Evidence: `config/datasets/orii_bench.yaml` (PR 18); D1.16 Closed (`DECISIONS.md` Section 6)
+- [x] `orii_bench` config and its row count in the report (D1.16)
+  - Status: done
+  - Evidence: `config/datasets/orii_bench.yaml` (PR 18); D1.16 Closed (`DECISIONS.md` Section 6); the report of run `140afed90e7941d88025a96828caedee` (Andre's laptop, backend-lock 3e75d15) gives 541,910 raw rows beside the 541,909 Kumar cites; see "Recorded runs (item 2)"
 - [x] Pakistan: statuses listed; D1.2 mapping recorded; T1.24 passes
   - Status: done
   - Evidence: statuses listed by PR 21, merged 5 Dec 2026, commit 9a52bab; D1.2 (Pakistan) mapping Closed 12 Dec 2026 (`DECISIONS.md` Section 14.5, SD-85 and SD-86), applied by PR 55, merged 12 Dec 2026, commit 68f1533; T1.24: 20/20 on Ecie's laptop at backend-lock 3e75d15, 13 Dec 2026, public file present
@@ -246,9 +246,9 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
 
 ### S1.9 Runner, report, integrity suite
 
-- [ ] `python -m clvpipe stage1 run --dataset <id>` works for `synthetic`, `online_retail_ii`, `orii_bench`, `cdnow` (and `pakistan`)
-  - Status: pending: the recorded runs on `backend-lock`, 13 Dec 2026 (item 2)
-  - Evidence:
+- [x] `python -m clvpipe stage1 run --dataset <id>` works for `synthetic`, `online_retail_ii`, `orii_bench`, `cdnow` (and `pakistan`)
+  - Status: done
+  - Evidence: the five recorded runs at backend-lock 3e75d15: `synthetic`, `online_retail_ii`, `orii_bench` and `pakistan` on Andre's laptop, `cdnow` on Ayes's laptop; run IDs in "Recorded runs (item 2)"
 - [x] T1.26 to T1.28 pass
   - Status: done
   - Evidence: T1.26 to T1.28: 80/80 on Ecie's laptop at backend-lock 3e75d15, 13 Dec 2026
@@ -261,17 +261,17 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
 
 ## C. Real data (custodian, RD)
 
-- [ ] `ato` Stage 1 run in a plain terminal with the guard confirmation
-  - Status: pending
-  - Evidence:
-- [ ] `ato` report read on the laptop; L, tier, split dates and P transcribed by hand where the NDA allows
-  - Status: pending
-  - Evidence:
-- [ ] Table 3.7 `ato` row confirmed or flagged
-  - Status: pending
-  - Evidence:
+- [x] `ato` Stage 1 run in a plain terminal with the guard confirmation
+  - Status: done
+  - Evidence: run by the custodian on the custodian laptop on 13 Dec 2026, at backend-lock 3e75d15, not dirty; run `96237e1175fa42919366125c6cbc41ac`. Figures transcribed by Ecie from the custodian's report on 13 Dec 2026, as the NDA allows (Ayes, 13 Dec 2026); no path, no hash, no counts. The guard runs before any file of a local dataset opens and refuses a non-interactive terminal or an unconfirmed dataset ID (SP Section 4.1), so the run exists only if it passed
+- [x] `ato` report read on the laptop; L, tier, split dates and P transcribed by hand where the NDA allows
+  - Status: done
+  - Evidence: run by the custodian on the custodian laptop on 13 Dec 2026, at backend-lock 3e75d15, not dirty; run `96237e1175fa42919366125c6cbc41ac`. Figures transcribed by Ecie from the custodian's report on 13 Dec 2026, as the NDA allows (Ayes, 13 Dec 2026); no path, no hash, no counts. L = 76, tier `long`; selection, reporting and adversarial splits and P in "Table 3.7 rows"
+- [x] Table 3.7 `ato` row confirmed or flagged
+  - Status: done: confirmed
+  - Evidence: run `96237e1175fa42919366125c6cbc41ac`: L = 76 with October 2026 as the last complete month, tier `long`, P reported, which is SP Section 5's acceptance for the Table 3.7 dates; see "Table 3.7 rows"
 - [ ] Load verified against the cleaning ledger; raw export deleted; encrypted backup confirmed
-  - Status: pending
+  - Status: pending: the dates of the ledger check and of the encrypted backup, from Ayes. The deletion is excepted until the defense (item 7, "Gate exceptions")
   - Evidence:
 
 ## D. Gate G1 (kit date Monday 30 November; Sunday 13 December 2026, 14:00, Ecie leads, on `backend-lock`, by the SC-1 third amendment of 12 December 2026, pull request 57)
@@ -301,9 +301,9 @@ The first box of Section D holds when all eight hold.
 - [ ] 2. Stage 1 reports exist for `synthetic`, `online_retail_ii`, `orii_bench` and `cdnow` (and `pakistan` if ready), and match SP Section 5 or explain each difference
   - Status: pending; the recorded runs on `backend-lock` are planned for Sunday 13 December 2026, from 12:15, with every run and report on Ayes's laptop by 21:00 (SC-1 third amendment, pull request 57). Under decision B (SD-124, agreed by all three on 12 December 2026, recorded in pull request 59, not yet merged) the public datasets are run and cited on Andre's laptop, and `cdnow` with its gate on Ayes's, where Andre's gate table must agree. `pakistan` is run too: pull request 55, which closes SD-84, SD-85, SD-86 and SD-104, merged on 12 December 2026, before the lock, and the load of the downloaded file passes (Stage 1 HANDOVER, `stage1/loaders/pakistan.py`)
   - Evidence: the table "Recorded runs (item 2)" below
-- [ ] 3. The custodian has run `ato` under REAL_DATA_PROTOCOL; its report gives L, tier, split dates and P; the dates match Table 3.7 or the table is flagged for update
-  - Status: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, `f88a87c` then; its head on 10 December 2026, `fb10af2`, follows SC-1 as amended) and Timeline v3 (pull request 40), neither merged yet, set the sequence that Andre agreed on pull request 35 on 8 December 2026: the tag `s1.9` on `dfc85fd` (created on 8 December 2026) and a dry run of `ato` on Tuesday 8 December at 21:00; the backend lock on Wednesday 9 December, 18:00; if the dry run succeeds, the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 17:00, the G1 pack at 19:00 and the G1 sign-off at 20:00, with C2 at 21:00. If Thursday's recorded run fails, it is rerun on `backend-lock` by Friday 11 December, 21:00, and G1 is signed after it. A presentation that drops `ato` (the cut order of Timeline v3) does not waive this item (Andre, comment on pull request 35). That sequence was for Thursday: SC-1 as amended on 9 December 2026, pull request 46, moves the backend lock to Friday 11 December 2026, 22:00, and G1 to Saturday 12 December 2026, so the recorded `ato` run on `backend-lock` is on Saturday 12 December; the hours of the recorded `ato` run, the G1 pack and the sign-off on that day are not yet set, and neither is the day of a rerun if it fails (for the group, question 12). The C1 run of `ato` on `main` succeeded on 10 December 2026, after pull request 47 (Ayes, comment on pull request 35); it is the dry run, and nothing from it is cited here or in the deck. Since 12 December 2026 (SC-1 third amendment, pull request 57, Decided): the backend lock is Sunday 13 December 2026, 12:00; the recorded Stage 1 run of `ato` on `backend-lock` is on Ayes's laptop between 12:15 and 14:00, after `cdnow` and its gate, with Ecie present; G1 is signed at 14:00. A failed recorded run is fixed under the one exception the same day if it can be, with the next numbered tag; a failure not fixed by Sunday 21:00 goes into the documentation as pending and is fixed on Monday 14 December after 10:00. This answers question 12. Pull request 37's head on 12 December 2026 is `483346d`
-  - Evidence:
+- [x] 3. The custodian has run `ato` under REAL_DATA_PROTOCOL; its report gives L, tier, split dates and P; the dates match Table 3.7 or the table is flagged for update
+  - Status: done on 13 December 2026: the recorded run on `backend-lock`; the evidence is below and in "Table 3.7 rows". History: open, not run. G1 waits for it (Andre, comment on pull request 35). Pull request 37 (`DECISIONS.md` Section 18.2, `f88a87c` then; its head on 10 December 2026, `fb10af2`, follows SC-1 as amended) and Timeline v3 (pull request 40), neither merged yet, set the sequence that Andre agreed on pull request 35 on 8 December 2026: the tag `s1.9` on `dfc85fd` (created on 8 December 2026) and a dry run of `ato` on Tuesday 8 December at 21:00; the backend lock on Wednesday 9 December, 18:00; if the dry run succeeds, the recorded `ato` run on `backend-lock` on Thursday 10 December 2026 at 17:00, the G1 pack at 19:00 and the G1 sign-off at 20:00, with C2 at 21:00. If Thursday's recorded run fails, it is rerun on `backend-lock` by Friday 11 December, 21:00, and G1 is signed after it. A presentation that drops `ato` (the cut order of Timeline v3) does not waive this item (Andre, comment on pull request 35). That sequence was for Thursday: SC-1 as amended on 9 December 2026, pull request 46, moves the backend lock to Friday 11 December 2026, 22:00, and G1 to Saturday 12 December 2026, so the recorded `ato` run on `backend-lock` is on Saturday 12 December; the hours of the recorded `ato` run, the G1 pack and the sign-off on that day are not yet set, and neither is the day of a rerun if it fails (for the group, question 12). The C1 run of `ato` on `main` succeeded on 10 December 2026, after pull request 47 (Ayes, comment on pull request 35); it is the dry run, and nothing from it is cited here or in the deck. Since 12 December 2026 (SC-1 third amendment, pull request 57, Decided): the backend lock is Sunday 13 December 2026, 12:00; the recorded Stage 1 run of `ato` on `backend-lock` is on Ayes's laptop between 12:15 and 14:00, after `cdnow` and its gate, with Ecie present; G1 is signed at 14:00. A failed recorded run is fixed under the one exception the same day if it can be, with the next numbered tag; a failure not fixed by Sunday 21:00 goes into the documentation as pending and is fixed on Monday 14 December after 10:00. This answers question 12. Pull request 37's head on 12 December 2026 is `483346d`
+  - Evidence: run by the custodian on the custodian laptop on 13 Dec 2026, at backend-lock 3e75d15, not dirty; run `96237e1175fa42919366125c6cbc41ac`. Figures transcribed by Ecie from the custodian's report on 13 Dec 2026, as the NDA allows (Ayes, 13 Dec 2026); no path, no hash, no counts. L = 76, tier `long`, split dates and P in "Table 3.7 rows"; the dates match Table 3.7 (SP Section 5)
 - [x] 4. T1.27 determinism holds on a second laptop
   - Status: done
   - Evidence: T1.27 (`tests/stage1/test_t1_27_determinism.py`): 2/2 on Ecie's laptop at backend-lock 3e75d15, 13 Dec 2026
@@ -339,7 +339,7 @@ As of 12 December 2026; updated 13 December 2026 after pull requests 55 and 60 m
 | D1.12 (item 6) | Its choice recorded by Ecie and Andre, then three sets of initials | Still open on `main` |
 | The item 7 exception | SD-119 Closed, and no objection from the adviser (the exception row's conditions) | In effect since 13 December 2026: SD-119 reads Closed on `main` (pull request 37, merged at 12:41), and Ayes reports that the adviser answered by email with no objection (`DECISIONS.md` Section 18.2; the answer stays outside the repository). Item 7 stays unticked; the ledger check and the encrypted backup are still required |
 | The Master Specification register (item 6) | C-35, C-37 and C-38 entered in Section 10 of the checked-in Master Specification (`01_Master_Specification.docx` and `.pdf`), and that copy committed | Not done; the checked-in copy lists C-01 to C-27 only. Owner: not yet named; the group names one (question 9 of the note). Added at Andre's request (review of 13 December 2026) |
-| Items 3 and 7 | The recorded `ato` Stage 1 run, the ledger check and the encrypted backup | Planned on Sunday, 12:15 to 14:00 |
+| Items 3 and 7 | The recorded `ato` Stage 1 run, the ledger check and the encrypted backup | Item 3 done: run `96237e1175fa42919366125c6cbc41ac` on `backend-lock`, 13 December 2026. Item 7: the dates of the ledger check and of the encrypted backup, from Ayes |
 
 ### Recorded runs (item 2)
 
@@ -347,11 +347,11 @@ One row per public dataset of item 2, filled after the recorded runs on `backend
 
 | Dataset | Laptop | Run ID | `stage1_run.json` sha256 (12) | `stage1_run.md` sha256 (12) | Tag and commit | Matches SP Section 5, or the difference explained |
 |---|---|---|---|---|---|---|
-| `synthetic` | Andre | | | | | |
-| `online_retail_ii` | Andre | | | | | |
-| `orii_bench` | Andre | | | | | |
-| `cdnow` | Ayes; Andre's gate table must agree | | | | | |
-| `pakistan` | Andre | | | | | |
+| `synthetic` | Andre | `bfb8577c3976497d8432478521989ce7` | pending (Andre) | pending (Andre) | `backend-lock` 3e75d15; configuration `e8a97e7bd587`; dirty flag pending (Andre) | SP Section 5 sets no acceptance numbers for it. The run builds every split: L = 42, tier `long`; 1,834 raw rows, 1,620 after R5; selection, reporting and adversarial splits; P = (Nov, Dec) |
+| `online_retail_ii` | Andre | `74c13701acf34ff2852b438bcce97d56` | pending (Andre) | pending (Andre) | `backend-lock` 3e75d15; configuration `dc1344a43494`; dirty flag pending (Andre) | Matches: 1,067,371 raw rows (T1.23); L = 24, tier `short`; calibration 2009-12-01 to 2010-11-30, holdout 2010-12-01 to 2011-11-30 |
+| `orii_bench` | Andre | `140afed90e7941d88025a96828caedee` | pending (Andre) | pending (Andre) | `backend-lock` 3e75d15; configuration `5a5686f5ca0a`; dirty flag pending (Andre) | Matches: cut 2010-12-01 to 2011-12-09, R5 off, no split; raw row count 541,910 beside the 541,909 Kumar cites. The difference is explained: the "Year 2010-2011" sheet holds one row more (S1.8a note, SD-79) |
+| `cdnow` | Ayes; Andre's gate table must agree | `db103c9f32fb4c49a4f03f310c31a7ae`, 13 Dec 2026 | `63fdbb2395f5` | `ea6cbafed5e8` | `backend-lock` 3e75d15, not dirty; configuration `faf91543adac` | Matches: gate split, calibration 1997-01-01 to 1997-09-30, holdout 1997-10-01 to 1998-06-30; 2,357 customers in calibration, 1,411 with x = 0 (share 0.5986), as published. Andre's cross-check: run `ffaac54882d04808b9c0d608037eb67f`, `backend-lock` 3e75d15, configuration `faf91543adac`; his gate table agrees: 2,357 customers in calibration, 1,411 with x = 0. The sealed hashes differ (Ayes `0800e4f72d41`, Andre `c2f7e8d14bdb`), as they must: each laptop pseudonymizes the CDNOW IDs under its own random dataset key (`core/keys.py`), so the sealed file's bytes differ |
+| `pakistan` | Andre | `f67f85363e034c5daaa3431bb47da41d` | pending (Andre) | pending (Andre) | `backend-lock` 3e75d15; configuration `14f9fb47ec6e`; dirty flag pending (Andre) | Matches the corrected row, not Table 3.7: first and last dates 2016-07-01 and 2018-08-28, L = 25, tier `short` (SD-84; Table 3.7 flagged, C-38). R1 removes 11 rows and R2 273,539, as in the Stage 1 HANDOVER |
 
 ### Table 3.7 rows
 
@@ -359,10 +359,10 @@ The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed f
 
 | Dataset | Complete months (L), tier | Selection origin | Reporting origin | Adversarial split (P) | Report cited | Confirmed or flagged |
 |---|---|---|---|---|---|---|
-| `ato` | | | | | none | Open: not run (item 3). G1 waits for it |
-| `joenel` | | | | | none | Flagged: not run. Pull request 60 (SD-123, initialled by all three) merged on 13 December 2026 at 10:12 and declares the range 1 November 2023 to 31 October 2026 (`joenel.yaml` on `main`); it closes SD-58. The run plan ran `joenel` on Ayes's laptop on Sunday if pull request 60 merged by 10:00; the group confirms whether it is run on Sunday or after the defense |
-| `online_retail_ii` | | | | | | |
-| `pakistan` | L = 25 (July 2016 to July 2018), tier `short` (SD-84) | | Calibration July 2016 to July 2017, holdout August 2017 to July 2018 (SD-84) | Undefined (T1.24; HANDOVER, `stage1/loaders/pakistan.py`) | Filled from the recorded `pakistan` run of item 2. Pull request 55 (merged on 12 December 2026) closes SD-84, SD-85, SD-86 and SD-104 and applies the status map, so the load of the downloaded file passes (R1 = 11, R2 = 273,539, Stage 1 HANDOVER) | Flagged for update: Table 3.7 gives March 2016 to August 2018 and L = 30; the downloaded file gives L = 25 (SD-84, manuscript conflict C-38) |
+| `ato` | L = 76 (July 2020 to October 2026, declared range), tier `long` | Calibration 2020-07-01 to 2024-10-31, holdout 2024-11-01 to 2025-10-31 | Calibration 2020-07-01 to 2025-10-31, holdout 2025-11-01 to 2026-10-31 | P = (Nov, Dec); adversarial calibration 2020-07-01 to 2025-10-31, holdout 2025-11-01 to 2025-12-31 | Run `96237e1175fa42919366125c6cbc41ac`, run by the custodian on the custodian laptop, 13 Dec 2026, backend-lock 3e75d15 (item 3) | Confirmed: L = 76 with October 2026 as the last complete month, as SP Section 5 states |
+| `joenel` | L = 36 (November 2023 to October 2026, declared range, SD-123), tier `long` | Calibration 2023-11-01 to 2024-10-31, holdout 2024-11-01 to 2025-10-31 | Calibration 2023-11-01 to 2025-10-31, holdout 2025-11-01 to 2026-10-31 | P = (Jul, Aug); adversarial calibration 2023-11-01 to 2026-06-30, holdout 2026-07-01 to 2026-08-31 | Run `fe3fc51f93fa4619ba9095516518a1bb`, run by the custodian on the custodian laptop, 13 Dec 2026, backend-lock 3e75d15 | Computed at load, as SP Section 5 asks: matches SD-123 (36 complete months; holdouts November 2024 to October 2025 and November 2025 to October 2026). Flagged for update until Table 3.7's `joenel` row is checked against these values |
+| `online_retail_ii` | L = 24 (December 2009 to November 2011), tier `short` | None: the short tier has no selection split | Calibration 2009-12-01 to 2010-11-30, holdout 2010-12-01 to 2011-11-30 | None: the adversarial split is for local and synthetic datasets only | Item 2, run `74c13701acf34ff2852b438bcce97d56` | Confirmed: matches the SP Section 5 acceptance numbers |
+| `pakistan` | L = 25 (July 2016 to July 2018), tier `short` (SD-84) | | Calibration July 2016 to July 2017, holdout August 2017 to July 2018 (SD-84) | Undefined (T1.24; HANDOVER, `stage1/loaders/pakistan.py`) | Item 2, run `f67f85363e034c5daaa3431bb47da41d`: 584,524 raw rows; R1 = 11, R2 = 273,539; 40,377 customers in calibration, 29,468 with x = 0, 38,153 new in holdout. Pull request 55 (merged on 12 December 2026) closes SD-84, SD-85, SD-86 and SD-104 and applies the status map, so the load of the downloaded file passes (R1 = 11, R2 = 273,539, Stage 1 HANDOVER) | Flagged for update: Table 3.7 gives March 2016 to August 2018 and L = 30; the downloaded file gives L = 25 (SD-84, manuscript conflict C-38) |
 
 ### Gate exceptions
 
