@@ -205,6 +205,40 @@ def test_t2_11_map_records_optimizer_status_and_keeps_highest_likelihood(monkeyp
     assert all(not attempt["success"] for attempt in result["starts"])
 
 
+def test_t2_11_optimizer_failure_cannot_pass_zero_gradient(monkeypatch) -> None:
+    data = _calibration()
+    start = {"p": 0.978, "q": 8.3e181, "gamma": 9.4e181}
+    starts = [dict(start) for _ in range(5)]
+    monkeypatch.setattr(
+        research, "_build_model", lambda model, data: (SimpleNamespace(model=None), ())
+    )
+
+    def failed_fit(*, initvals, **kwargs):
+        return _FakeDataTree(
+            posterior=_Group(
+                {
+                    name: SimpleNamespace(values=np.asarray([[value]]))
+                    for name, value in initvals.items()
+                }
+            ),
+            optimizer_result=_Group(
+                success=SimpleNamespace(values=np.asarray(False)),
+                status=SimpleNamespace(values=np.asarray(2)),
+                message=SimpleNamespace(values=np.asarray("ABNORMAL")),
+            ),
+        )
+
+    monkeypatch.setattr(research.pm, "find_MAP", failed_fit)
+    monkeypatch.setattr(research, "_loglik", lambda *args: 0.0)
+    monkeypatch.setattr(research, "_max_log_gradient", lambda *args: 0.0)
+
+    result = research.fit_research_map("gamma_gamma", data, starts)
+
+    assert result["converged"] is False
+    assert all(attempt["optimizer_success"] is False for attempt in result["starts"])
+    assert all(attempt["success"] is False for attempt in result["starts"])
+
+
 def test_t2_11_all_failed_starts_record_fallback(monkeypatch, world) -> None:
     data = _calibration()
     starts = [dict(research.DEFAULT_STARTS["bg_nbd"]) for _ in range(5)]
