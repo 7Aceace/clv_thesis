@@ -163,8 +163,7 @@ S2.5 and S2.6 are Musts for the defense (decision E, SD-124), but G2-D does not 
 
 | Dataset | Seasonality run ID (`stage2_seasonality_run_*`) | Deploy run ID | Tag and commit |
 |---|---|---|---|
-
- | `synthetic` | `2dfe17f04a9f4f7487a703882c1f4826` | | `backend-lock` `3e75d15` |
+| `synthetic` | `2dfe17f04a9f4f7487a703882c1f4826` | | `backend-lock` `3e75d15` |
 | `online_retail_ii` | not run: short tier, L = 24 (T6, T8) | `7626a7c0988e49bbb6f6ec834c0f348d` | `backend-lock` `3e75d15` |
 | `pakistan` | not run: short tier (T6, T8) | | |
 | `ato` | `15161fddf1e742bab3abbd227c12e582` | `048a0e36782c484492b470dd3ab715d6` | `backend-lock` `3e75d15` |
