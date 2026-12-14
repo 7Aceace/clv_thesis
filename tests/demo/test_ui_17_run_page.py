@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 
+from clvpipe.demo import __main__ as demo_main
 from clvpipe.demo import app, progress
 from clvpipe.stage1 import clean
 
@@ -103,11 +104,13 @@ def test_a_line_of_another_logger_names_no_rule() -> None:
     assert progress.Progress.rule_of(other) is None
 
 
-def test_done_and_waiting_are_plain_text_running_and_failed_keep_their_pills() -> None:
+def test_done_waiting_and_failed_are_plain_text_running_keeps_its_pill() -> None:
     assert app.STEP_BADGES["done"] == ("cid-state cid-state-done", "Done")
     assert app.STEP_BADGES["waiting"] == ("cid-state cid-state-wait", "Waiting")
+    # Failed is plain bold text like Done, in red (14 December 2026).
+    assert app.STEP_BADGES["failed"] == ("cid-state cid-state-fail", "Failed")
+    assert app.RULE_MARKS["failed"] == ("cid-state cid-state-fail", "Failed")
     assert app.STEP_BADGES["running"][0].startswith("cid-badge")
-    assert app.STEP_BADGES["failed"][0].startswith("cid-badge")
 
 
 def test_the_live_card_says_one_sentence() -> None:
@@ -120,3 +123,8 @@ def test_a_rule_shows_a_mark_not_a_word_and_says_its_state() -> None:
     assert "<svg" in app.RULE_MARKS["done"][1]
     assert app.RULE_MARKS["waiting"][1] == "..."
     assert app.RULE_MARKS["running"][1].count("<span>.</span>") == 3
+
+
+def test_the_theme_colour_is_the_blue_of_the_step_bar() -> None:
+    # A focused or open dropdown is drawn in the theme's primary colour (14 December 2026).
+    assert f"--theme.primaryColor={app.BLUE}" in demo_main.FLAGS

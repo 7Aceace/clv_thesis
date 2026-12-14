@@ -134,12 +134,12 @@ def test_ui_15_a_custodian_start_offers_the_seller_datasets_first(demo) -> None:
     assert any("Seller upload for the 50 percent defense" in w.value for w in at.warning)
 
 
-def test_ui_15_a_refused_public_upload_shows_the_error_card_without_the_guard_note(demo) -> None:
+def test_ui_15_a_refused_public_upload_shows_its_reason_without_the_guard_note(demo) -> None:
     pending = {"kind": "upload", "dataset": "online_retail_ii", "files": [("x.xlsx", b"x")]}
     at = _app(5, custodian=False, pending=pending, mode="upload", upload_public=True)
     assert not at.exception
     text = "\n".join(str(m.value) for m in at.markdown)
-    assert "The upload did not run" in text
+    assert '<div class="cid-step-err-title">Error: The upload did not run</div>' in text
     assert "The file must be online_retail_II.xlsx" in text
     assert "Check the file against its pinned hash, write the upload" in text
     assert not any("custodian guard" in i.value for i in at.info)

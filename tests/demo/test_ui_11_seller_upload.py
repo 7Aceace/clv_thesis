@@ -238,7 +238,7 @@ def test_ui_11_step_1_shows_only_the_buttons_that_can_work(tmp_path, custodian) 
     assert not any("→" in b.label or "←" in b.label for b in at.button)
 
 
-def test_ui_11_a_refused_upload_shows_the_error_card_and_a_failed_step(tmp_path) -> None:
+def test_ui_11_a_refused_upload_shows_its_reason_under_the_failed_step(tmp_path) -> None:
     saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
     for name, value in LOCAL_OPTIONS:
         st_config.set_option(name, value)
@@ -268,9 +268,11 @@ def test_ui_11_a_refused_upload_shows_the_error_card_and_a_failed_step(tmp_path)
     page = "\n".join(str(m.value) for m in at.markdown)
     # Refused before anything was written, so the ingestion itself failed, as in the mock-up.
     assert "Ingest file · failed" in page
-    assert "The upload did not run" in page
-    # The refusal goes through markdown without HTML, word for word; no invented error code.
-    assert any(m.value == refusal for m in at.markdown)
+    assert "Error: The upload did not run" in page
+    assert '<div class="cid-step-err-title">Error: The upload did not run</div>' in page
+    assert "cid-err-hint" not in page and "show the recorded report instead" not in page
+    # The refusal is shown word for word, HTML-escaped, under the title; no invented error code.
+    assert f'<div class="cid-step-err-text">{refusal}</div>' in page
     assert "INGEST-" not in page
     keys = {b.key for b in at.button}
     assert "back_run" in keys

@@ -17,7 +17,8 @@ the newest run ID with its field) and shows that run's report fields in cards (k
 ledger with a fixed legend of the rules, complete months and splits, run), each value in a tile with
 its field name, and a "Later stages" card with the CDNOW gate table when a gate pass exists and
 fixed placeholders for every model result that does not exist. A refused build or upload marks step
-1 failed and shows a red error card with the refusal as the pipeline words it, and no error code. A
+1 failed and shows, under the failed step, the title in red and the refusal as the pipeline
+words it, and no error code. A
 banner strip right under the top bar says this is a demo viewer, not S4.6, not Figure 3.8 and not
 the real upload. A third page, "Seller results", opened from step 1 or the results page only when
 the data folder holds an extract, shows the extract the custodian wrote with `python -m clvpipe.demo
@@ -192,11 +193,7 @@ PUBLIC_FIRST = (
     "Check the file against its pinned hash, write the upload",
     "the published file is written to the demo folder's raw folder",
 )
-UPLOAD_FAILED_TITLE = "The upload did not run"
-UPLOAD_FAILED = (
-    "Nothing is shown from it. Go back to step 1, choose other files and press Start again. In"
-    " front of the panel, show the recorded report instead; nothing is debugged live (UI-11)."
-)
+UPLOAD_FAILED_TITLE = "Error: The upload did not run"
 UPLOAD_RESULTS_SUB = (
     "Seller upload · the report and each customer by a 12-character hash prefix only; no raw"
     " row is shown"
@@ -246,11 +243,7 @@ SAMPLE_NONE_CUTOFF = (
     " says which."
 )
 SAMPLE_READING = "Reading 5 rows of the published file: up to about 20 seconds for a large file."
-BUILD_FAILED_TITLE = "The build did not run"
-BUILD_FAILED_HINT = (
-    "Nothing is shown from it: the page shows only the newest succeeded Stage 1 run of"
-    " synthetic (UI-5). Press the build button again once the cause above is fixed."
-)
+BUILD_FAILED_TITLE = "Error: The build did not run"
 NO_EXTRACT = (
     "No seller extract in this data folder. The custodian writes one with python -m clvpipe.demo"
     " extract --dataset <id> --to <this folder>."
@@ -376,7 +369,6 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   word-break: break-all; white-space: normal;}}
 .cid-side-label {{font-size: 11px; font-weight: 600; color: {MUTED}; letter-spacing: .06em;
   text-transform: uppercase;}}
-.cid-badge-fail {{background: #fee2e2; color: #991b1b;}}
 .st-key-run_steps, .st-key-run_steps [data-testid="stVerticalBlock"] {{gap: 0;}}
 .st-key-run_steps .cid-h2 {{font-size: 26px; font-weight: 700; margin-bottom: 6px;}}
 .st-key-run_steps .cid-section-text {{margin-bottom: 20px;}}
@@ -415,6 +407,7 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-row-badge {{text-align: right; margin-top: 1px;}}
 .cid-state {{font-size: 15px; font-weight: 700;}}
 .cid-state-done {{color: #15803d;}}
+.cid-state-fail {{color: #b91c1c;}}
 .cid-state-wait {{color: #334155; font-weight: 400;}}
 .cid-live-done .cid-dot {{background: #dbeafe; border-color: #dbeafe;}}
 .cid-live-running .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
@@ -453,15 +446,10 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   gap: 10px;}}
 .cid-later p {{margin: 6px 0 0 0; font-size: 14px; color: {MUTED};}}
 .cid-badge-grey {{background: #e2e8f0; color: #334155;}}
-.st-key-build_error, .st-key-upload_error_card {{background: #fff; border: 2px solid #b91c1c;
-  border-radius: 12px; padding: 22px; margin-bottom: 8px;}}
-.st-key-build_error p, .st-key-upload_error_card p {{color: #334155; font-size: 14px;
-  line-height: 1.5;}}
-.cid-err-head {{display: flex; gap: 14px; align-items: center;}}
-.cid-err-icon {{flex: none; width: 40px; height: 40px; border-radius: 999px;
-  background: #fee2e2; display: flex; align-items: center; justify-content: center;}}
-.cid-err-title {{font-size: 19px; font-weight: 600; color: #7f1d1d;}}
-.cid-err-hint {{font-size: 13px; color: {MUTED};}}
+.cid-step-err {{font-size: 16px; line-height: 1.5; margin: 2px 0 1rem 0;}}
+.cid-step-err-title {{color: #b91c1c; font-weight: 600;}}
+.cid-step-err-text {{color: {INK};}}
+.st-key-step_error_clean {{padding-left: calc(4% + 16px);}}
 div.stButton > button {{min-height: 46px; border-radius: 8px; font-size: 15px;}}
 div.stButton > button[kind="primary"] {{background: {BUTTON}; border: 1px solid {BUTTON};
   color: #fff; font-weight: 600; padding: 0 22px;}}
@@ -510,11 +498,6 @@ LOGO = (
     ' stroke-width="2" aria-hidden="true"><rect x="3" y="15" width="5" height="9" rx="1"/>'
     '<rect x="11.5" y="9" width="5" height="15" rx="1"/>'
     '<rect x="20" y="4" width="5" height="20" rx="1"/></svg>'
-)
-ALERT = (
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b91c1c"'
-    ' stroke-width="2.4" stroke-linecap="round" aria-hidden="true">'
-    '<path d="M12 7v6M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>'
 )
 TICK = (
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + BLUE + '"'
@@ -703,7 +686,7 @@ STEP_BADGES = {
     "done": ("cid-state cid-state-done", "Done"),
     "running": ("cid-badge cid-badge-run", "Running"),
     "waiting": ("cid-state cid-state-wait", "Waiting"),
-    "failed": ("cid-badge cid-badge-fail", "Failed"),
+    "failed": ("cid-state cid-state-fail", "Failed"),
 }
 # An empty second line, so a step is as tall before its source line appears as after.
 BLANK_LINE = "&nbsp;"
@@ -714,6 +697,7 @@ def _step_rows(
     details: list[tuple[str, str | None]] | None = None,
     *,
     rules: list[str] | None = None,
+    error: tuple[str, str] | None = None,
 ) -> None:
     """The six steps, one row each, drawn the same way while the run goes on and after it.
 
@@ -726,6 +710,9 @@ def _step_rows(
     no report value is placed inside HTML (UI-5). Under the cleaning step the five rules follow
     as sub-steps, each with its own state (`rules`, from `Progress.rule_states`; all done after
     a succeeded run), in smaller rows with no line between them.
+
+    `error`, after a failed run, is the title and the refusal: they are shown as plain text
+    under the failed step, or under the rules when cleaning failed (`_step_error`).
 
     Basis: UI-5; UI-14; UI-17.
     """
@@ -744,7 +731,14 @@ def _step_rows(
             name = f":gray[{label}]" if state == "waiting" else f"**{label}**"
             st.markdown(name if line is None else f"{name} · {line}")
             if PROGRESS_STEPS[i][0] != "clean":
-                st.caption(BLANK_LINE if field is None else f"source: {field}")
+                if error is not None and state == "failed":
+                    # The reason takes the place of the blank line, so it sits right under
+                    # the step name (14 December 2026).
+                    if field is not None:
+                        st.caption(f"source: {field}")
+                    _step_error(*error)
+                else:
+                    st.caption(BLANK_LINE if field is None else f"source: {field}")
         with badge:
             st.markdown(
                 f'<div class="cid-row-badge"><span class="{css}">{word}</span></div>',
@@ -752,15 +746,40 @@ def _step_rows(
             )
         if PROGRESS_STEPS[i][0] == "clean":
             _rule_rows(rules or ["waiting"] * len(RULE_NAMES), field)
+            if error is not None and state == "failed":
+                with st.container(key="step_error_clean"):
+                    _step_error(*error)
+
+
+def _step_error(title: str, message: str) -> None:
+    """The reason a run failed, as text under the failed step: the title in red, then the
+    refusal as the pipeline words it, in near-black (`INK`).
+
+    Both lines are one HTML block, so no Streamlit gap sits between them and both are the
+    same size; the refusal, which is not fixed text, is HTML-escaped first. Streamlit pulls a
+    markdown block up by 1rem at its foot, meant for a paragraph's margin; the block has no
+    paragraph, so `.cid-step-err` keeps a 1rem bottom margin, or the refusal would run into
+    the line under the step. No error code is
+    shown: the pipeline has none. For a local
+    dataset the refusal names dates only, never a file (SD-110, UI-12). Asked by Ecie on
+    14 December 2026, in place of the red error card.
+
+    Basis: UI-5; UI-11; UI-12; SD-110.
+    """
+    st.markdown(
+        f'<div class="cid-step-err"><div class="cid-step-err-title">{title}</div>'
+        f'<div class="cid-step-err-text">{html.escape(message, quote=False)}</div></div>',
+        unsafe_allow_html=True,
+    )
 
 
 # The mark of each rule state at the right edge: a green tick, three grey dots, the same dots
-# pulsing while the rule runs, or the red "Failed" pill. Each says its state to a screen reader.
+# pulsing while the rule runs, or "Failed" in bold red. Each says its state to a screen reader.
 RULE_MARKS = {
     "done": ("cid-rule-tick", TICK.replace(BLUE, "#15803d").replace('"16"', '"20"')),
     "running": ("cid-rule-dots cid-rule-dots-run", "<span>.</span><span>.</span><span>.</span>"),
     "waiting": ("cid-rule-dots", "..."),
-    "failed": ("cid-badge cid-badge-fail", "Failed"),
+    "failed": ("cid-state cid-state-fail", "Failed"),
 }
 RULE_STATE_WORDS = {"done": "Done", "running": "Running", "waiting": "Waiting", "failed": "Failed"}
 
@@ -951,7 +970,8 @@ def _step_run() -> None:
     step is marked done when the pipeline logs that it ended (`progress`); the numbers appear
     only after the run, read from its report. An upload waits at the custodian guard in the
     terminal during its first step (UI-11). A refusal marks the running step failed and shows
-    the red card; a refusal before the export was written marks step 1, "Ingest file", failed.
+    its reason under that step (`_step_error`); a refusal before the export was written marks
+    step 1, "Ingest file", failed.
     Opened without pending work, the page shows the steps of the newest succeeded run of the
     mode, or says there is none.
 
@@ -989,9 +1009,11 @@ def _step_run() -> None:
         _card_title(RUN_CARD_TITLE, RUN_LIVE_TEXT)
         live = st.empty()
 
+    failure: tuple[str, str] | None = None
+
     def show() -> None:
         with live.container():
-            _step_rows(progress.states(), rules=progress.rule_states())
+            _step_rows(progress.states(), rules=progress.rule_states(), error=failure)
 
     def first_done() -> None:
         progress.end(0)
@@ -1009,14 +1031,11 @@ def _step_run() -> None:
                 outcome = source.build_and_run(pending["seed"], on_built=first_done)
     except Exception as exc:  # noqa: BLE001
         progress.failed = True
+        failure = (UPLOAD_FAILED_TITLE if upload else BUILD_FAILED_TITLE, _refusal(exc))
         show()
         # Before the export was written the ingestion itself failed, as in the mock-up.
         states = ("failed", "todo", "todo") if progress.done == 0 else ("done", "failed", "todo")
         _head(slot, STEP_RUN, RUN_PAGE_TITLE, states, below=_back_run)
-        if upload:
-            _error_card("upload_error_card", UPLOAD_FAILED_TITLE, _refusal(exc), UPLOAD_FAILED)
-        else:
-            _error_card("build_error", BUILD_FAILED_TITLE, _refusal(exc), BUILD_FAILED_HINT)
         _run_actions(can_open=False)
         _footer()
         return
@@ -1038,28 +1057,6 @@ def _step_run() -> None:
     )
     _run_actions(can_open=report is not None)
     _footer()
-
-
-def _error_card(key: str, title: str, message: str, hint: str) -> DeltaGenerator:
-    """The red card of a refused build or upload, after the error state of the mock-up.
-
-    The title and the hint are fixed text in HTML; the refusal message, which is not fixed,
-    goes through `st.markdown` without HTML. No error code is shown: the pipeline has none.
-    The message is the refusal as the pipeline words it; for a local dataset that names dates
-    only, never a file (SD-110, UI-12). Returns the card, so a page can add its buttons.
-
-    Basis: UI-5; UI-11; UI-12; SD-110.
-    """
-    card = st.container(key=key)
-    with card:
-        st.markdown(
-            f'<div class="cid-err-head"><span class="cid-err-icon">{ALERT}</span>'
-            f'<span class="cid-err-title">{title}</span></div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(message)
-        st.markdown(f'<div class="cid-err-hint">{hint}</div>', unsafe_allow_html=True)
-    return card
 
 
 def _newest_report() -> dict[str, object] | None:

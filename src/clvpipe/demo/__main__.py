@@ -28,6 +28,9 @@ FLAGS = (
     "--server.headless=true",
     "--browser.gatherUsageStats=false",
     "--global.developmentMode=false",
+    # Streamlit draws a focused or open field (the dataset dropdown) in the theme's primary
+    # colour, red by default; this is `app.BLUE`, the blue of the step bar (14 December 2026).
+    "--theme.primaryColor=#1d4ed8",
 )
 
 

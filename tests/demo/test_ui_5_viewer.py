@@ -230,7 +230,7 @@ def test_ui_5_page_refuses_without_local_server_options() -> None:
     assert not at.metric
 
 
-def test_ui_5_a_refused_build_shows_the_error_card_and_a_failed_step(tmp_path) -> None:
+def test_ui_5_a_refused_build_shows_its_reason_under_the_failed_step(tmp_path) -> None:
     data = tmp_path / "demo-data"
     data.mkdir()
 
@@ -253,9 +253,17 @@ def test_ui_5_a_refused_build_shows_the_error_card_and_a_failed_step(tmp_path) -
     # The refusal came before the builder wrote anything, so the ingestion itself failed.
     assert "Ingest file · failed" in text
     assert '<div class="cid-row-dot cid-live-failed"><span class="cid-dot">!</span>' in text
-    assert '<span class="cid-badge cid-badge-fail">Failed</span>' in text
-    assert "The build did not run" in text
+    assert '<span class="cid-state cid-state-fail">Failed</span>' in text
+    assert "Error: The build did not run" in text
     assert "made-up refusal for the test" in text
+    # The title and the refusal are one block, the same size, right under the step name.
+    assert '<div class="cid-step-err-text">made-up refusal for the test</div>' in text
+    # The reason is text under the failed step, the title in red; no card, no hint.
+    title = '<div class="cid-step-err-title">Error: The build did not run</div>'
+    assert title in text
+    # In the failed step's text column, so after its dot (the badge column comes after it).
+    assert text.index('<div class="cid-row-dot cid-live-failed">') < text.index(title)
+    assert "cid-err-hint" not in text and "Press the build button again" not in text
     keys = {b.key for b in at.button}
     assert "open_results" not in keys
     assert "back_run" in keys
