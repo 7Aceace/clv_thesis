@@ -472,10 +472,12 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   for a long-tier dataset after its freeze (T6, T8).
 - The custodian runs `stage2 seasonality --dataset ato` after S2.5 merges (CHECKLIST C).
 - The G2-D evidence pack is `CHECKLIST.md` Section D (laid out on 13 December 2026, branch
-  `docs/g2d-pack`): the four G2-D items with empty evidence lines and tables for the recorded
-  gate and Stage 2 runs. It is filled after the recorded runs on `backend-lock`, in the G2-D
-  evidence pull request (Monday 14 December 2026, after 10:00; Andre by Timeline v3), and cites
-  only runs on `backend-lock` or a numbered tag.
+  `docs/g2d-pack`, pull request 62): the four G2-D items and tables for the recorded gate and
+  Stage 2 runs. Andre entered the first recorded evidence on 14 December 2026 (commit `9add22d`):
+  run IDs, report sha256 prefixes, the `backend-lock` N8 and the fresh-clone test runs. Every box
+  is still unticked; the remaining fields are filled as the evidence is confirmed, and the pack
+  cites only runs on `backend-lock` or a numbered tag. The order of the `ato` Stage 2 run and G1
+  is decision 4 of the `DECISIONS.md` section "G2-D evidence pack", awaiting initials.
 
 ## 7. Explain-it-back check
 

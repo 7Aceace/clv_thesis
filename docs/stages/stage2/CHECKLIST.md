@@ -174,12 +174,12 @@ The `online_retail_ii` and `ato` deployment forecasts are unvalidated. The recor
 
 ### What G2-D waits for
 
-As of 13 December 2026, when this pack was laid out.
+As of 14 December 2026: the layout of 13 December plus the first recorded evidence (commit `9add22d`).
 
 | Open point | What closes it | Where it stands |
 |---|---|---|
 | Items 1 to 4 | The recorded runs on `backend-lock` and their evidence | Some results are recorded above; required evidence fields remain open |
-| Order of the `ato` Stage 2 run and G1 | Section C says the `ato` Stage 2 fit and validate run "after G1". G1 moved to Monday 14 December after 10:00 (N5 of 13 December 2026, `docs/stages/stage1/CHECKLIST.md` Section D), while the recorded runs stay on Sunday | Open, a question for the group: either the `ato` Stage 2 runs wait for G1, or the group records that "after G1" here means "after the recorded Stage 1 `ato` run" |
+| Order of the `ato` Stage 2 run and G1 | Section C says the `ato` Stage 2 fit and validate run "after G1". G1 moved to Monday 14 December after 10:00 (N5 of 13 December 2026, `docs/stages/stage1/CHECKLIST.md` Section D), while the recorded runs stay on Sunday | Proposed as decision 4 of the "G2-D evidence pack" section of `DECISIONS.md` (14 December 2026): "after G1" means "after the recorded Stage 1 `ato` run". Awaits all three initials; Ayes initials after confirming on the custodian laptop that the `ato` Stage 2 freeze run started after the recorded Stage 1 `ato` run |
 | `defense-50` | The tag at the frontend lock, and the gate check on it | Tuesday 15 December 2026, 22:00 |
 
 ### Gate exceptions

@@ -365,7 +365,7 @@ Initials mean the member accepts decisions 1 to 9 of S2.5. This sign-off does no
 | Andre | Andre, filled in by Ayes (pull request 50) | 12 Dec 2026 | none; Andre's caveat on a dataset frozen on a commit without S2.5 stays open as question 5 of the S2.5 note |
 | Ecie | Ecie, filled in by Ayes from Ecie's re-review in pull request 50 (at `4f30ea1`) | 12 Dec 2026 | none |
 
-## G2-D evidence pack (proposed 13 December 2026)
+## G2-D evidence pack (proposed 13 December 2026; decision 4 added 14 December 2026)
 
 Ecie proposes this on 13 December 2026, on branch `docs/g2d-pack`. It lays out `CHECKLIST.md` Section D as the G2-D evidence pack, in the form of the G1 pack (pull request 35). Note: `docs/notes/2026-12-13-g2d-pack.md`.
 
@@ -377,8 +377,26 @@ Ecie proposes this on 13 December 2026, on branch `docs/g2d-pack`. It lays out `
 
 Initials mean the member accepts decisions 1 to 3, not the pull request for merge.
 
+Andre accepted decisions 1 to 3 in a pull request 62 comment of 13 December 2026 (issue comment 7668012104) and said he will add his initials himself once his acceptance is recorded here. His row stays blank for him to fill.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | | | |
+| Andre | | | none (accepted in pull request 62, 13 Dec 2026; initials to be entered by Andre) |
+| Ecie | Ecie | 13 Dec 2026 | none |
+
+### Decision 4: the order of the `ato` Stage 2 run and G1 (proposed 14 December 2026)
+
+Added on 14 December 2026 at Ayes's request (pull request 62 review, 14 December 2026, point 5). It changes the reading of `CHECKLIST.md` Section C, so it needs the initials of all three members; it is separate from decisions 1 to 3.
+
+| # | Decision | Why |
+|---|---|---|
+| 4 | In `CHECKLIST.md` Section C, "`ato` Stage 2 fit and validate run in a plain terminal after G1" means after the recorded Stage 1 `ato` run, not after G1 is signed. The `ato` Stage 2 runs cited in Section D are valid only if they started after that recorded Stage 1 `ato` run | G1 moved to Monday 14 December 2026 after 10:00 (N5 of 13 December 2026), while the recorded Stage 2 runs stayed on Sunday 13 December. What the Stage 2 runs need from Stage 1 is the recorded Stage 1 `ato` run, not the signature. Andre proposed this reading in pull request 62 (13 December 2026, issue comment 7668012104) |
+
+Before initialling, Ayes confirms on the custodian laptop that the `ato` Stage 2 freeze run (`1a50c78b1cff4dde941a3044549fb387`) started after the recorded Stage 1 `ato` run. If it did not, decision 4 is withdrawn and the `ato` Stage 2 runs are repeated after G1.
+
 | Member | Initials | Date | Objections |
 |---|---|---|---|
 | Ayes | | | |
 | Andre | | | |
-| Ecie | Ecie | 13 Dec 2026 | none |
+| Ecie | | | |
