@@ -107,6 +107,7 @@ class SampleColumns:
     sku: str | None = None  # when set, the after side shows the lines of the shown stock codes
     sheets: tuple[str, ...] | None = None  # when set, the sheets a window may come from
     before_cutoff: bool = False  # when set, a window with a row after the cutoff is picked again
+    day_format: str | None = None  # the `strptime` format of a text date not written YYYY-MM-DD
 
 
 SYNTHETIC_SAMPLE = SampleColumns(SAMPLE_RAW, "Order ID", "Order Creation Date")
@@ -331,7 +332,7 @@ def sample_of_run(
     can hold. The after side is the `line_item` rows of the same order IDs in the main file,
     read-only, the first `limit` of them when a limit is given (`_clean_lines`).
 
-    Basis: UI-5; UI-7; UI-13; UI-16; SD-89; SD-113.
+    Basis: UI-5; UI-7; UI-13; UI-16; SD-89; SD-113; SD-12 (identifiers matched trimmed).
     """
     with closing(db.connect(paths.main_path(cfg), readonly=True)) as conn:
         sources = conn.execute(
@@ -354,13 +355,14 @@ def sample_of_run(
         {name: _shown_cell(value) for name, value in zip(columns.raw, row, strict=True)}
         for row in rows
     ]
-    order_ids = list(dict.fromkeys(line[columns.order] for line in raw))
+    # Stage 1 trims identifiers (SD-12), so a cell is matched trimmed and shown as written.
+    order_ids = list(dict.fromkeys(line[columns.order].strip() for line in raw))
     skus = None
     if columns.sku is not None:
-        skus = {(line[columns.order], line[columns.sku]) for line in raw}
+        skus = {(line[columns.order].strip(), line[columns.sku].strip()) for line in raw}
     clean, total, kept = _clean_lines(cfg, order_ids, limit, skus)
     for line, day in zip(raw, days, strict=True):
-        if line[columns.order] in kept:
+        if line[columns.order].strip() in kept:
             line[AFTER_COLUMN] = IN_MAIN
         elif cutoff is not None and day is not None and day > cutoff:
             line[AFTER_COLUMN] = SEALED
@@ -401,7 +403,7 @@ def pick_window(
     tries = SAMPLE_TRIES if columns.before_cutoff and cutoff is not None else 1
     for _try in range(tries):
         sheet, first_row, rows = read(path, rel_path, cfg, columns, rng, size)
-        days = [_day(row[day_at]) for row in rows]
+        days = [_day(row[day_at], columns.day_format) for row in rows]
         if cutoff is None or not any(day is not None and day > cutoff for day in days):
             break
     return sheet, first_row, rows, days
@@ -497,11 +499,22 @@ def _shown_cell(value: object) -> str:
     return str(value)
 
 
-def _day(value: object) -> str | None:
-    """The ISO day of an order-creation cell, or None when it has no readable day."""
+def _day(value: object, day_format: str | None = None) -> str | None:
+    """The ISO day of an order-creation cell, or None when it has no readable day.
+
+    A text cell is read with `day_format` when one is given, as a CSV export writes its dates
+    (Pakistan: `%m/%d/%Y`, as its column map reads them); otherwise it must start YYYY-MM-DD.
+
+    Basis: UI-16; 3.2.5.
+    """
     if isinstance(value, datetime | date):
         return value.isoformat()[:10]
     text = str(value or "").strip()
+    if day_format is not None:
+        try:
+            return datetime.strptime(text, day_format).date().isoformat()  # noqa: DTZ007
+        except ValueError:
+            return None
     return text[:10] if len(text) >= 10 and text[4] == "-" and text[7] == "-" else None
 
 

@@ -83,9 +83,9 @@ def test_ui_15_each_public_config_pins_one_file_under_its_public_folder(dataset_
     assert spec.sha256 is not None and len(spec.sha256) == 64
 
 
-def test_ui_15_pakistan_waits_for_sd_86_and_the_rest_are_offered() -> None:
-    assert public.offered() == ("online_retail_ii",)
-    assert "SD-86" in public.WAITING["pakistan"]
+def test_ui_15_every_public_dataset_is_offered_now_that_sd_86_is_in() -> None:
+    assert public.WAITING == {}
+    assert public.offered() == ("online_retail_ii", "pakistan")
 
 
 @pytest.mark.parametrize(
@@ -116,15 +116,20 @@ def test_ui_15_a_refusal_names_both_hash_prefixes_and_no_path(demo) -> None:
 def test_ui_15_a_public_dataset_needs_no_custodian_start(demo) -> None:
     at = _app(4, custodian=False)
     assert not at.exception
-    assert list(at.selectbox(key="upload_dataset").options) == ["online_retail_ii"]
+    assert list(at.selectbox(key="upload_dataset").options) == ["online_retail_ii", "pakistan"]
     assert any("Public upload for the 50 percent defense (UI-15)" in w.value for w in at.warning)
-    assert any("SD-86" in str(c.value) for c in at.caption)
+    assert not any("not offered yet" in str(c.value) for c in at.caption)
 
 
 def test_ui_15_a_custodian_start_offers_the_seller_datasets_first(demo) -> None:
     at = _app(4, custodian=True)
     assert not at.exception
-    assert list(at.selectbox(key="upload_dataset").options) == ["ato", "joenel", "online_retail_ii"]
+    assert list(at.selectbox(key="upload_dataset").options) == [
+        "ato",
+        "joenel",
+        "online_retail_ii",
+        "pakistan",
+    ]
     # The page opens on ato, so it carries the seller banner (UI-11).
     assert any("Seller upload for the 50 percent defense" in w.value for w in at.warning)
 

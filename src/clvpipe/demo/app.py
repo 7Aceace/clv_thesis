@@ -245,9 +245,7 @@ SAMPLE_NONE_CUTOFF = (
     " file; an earlier row that is not here was removed by R1 to R5. The column after Stage 1"
     " says which."
 )
-SAMPLE_READING = (
-    "Reading 5 rows of the published workbook: up to about 20 seconds for a large file."
-)
+SAMPLE_READING = "Reading 5 rows of the published file: up to about 20 seconds for a large file."
 BUILD_FAILED_TITLE = "The build did not run"
 BUILD_FAILED_HINT = (
     "Nothing is shown from it: the page shows only the newest succeeded Stage 1 run of"

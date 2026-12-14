@@ -19,8 +19,8 @@ from the demo folder's main file through a read-only connection. The sealed file
 
 Sample (`sample_rows`, UI-16). After a run, five consecutive rows of the uploaded file and the
 `line_item` rows of the same invoices and stock codes, as the synthetic card of UI-13 shows them.
-The workbook is streamed up to the chosen rows only (`streamed_window`), since reading the whole
-Online Retail II file takes about 46 seconds.
+The file is streamed up to the chosen rows only (`streamed_window`), since reading the whole
+Online Retail II workbook takes about 46 seconds; the Pakistan CSV is streamed the same way.
 
 Basis: UI-15; UI-16; UI-7; UI-8; UI-11 (the view); SD-117 (12-character prefixes); 3.2.1.3; 3.3.3;
 T1.26; Rule S.
@@ -28,10 +28,11 @@ T1.26; Rule S.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import os
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import closing
 from pathlib import Path
 
@@ -46,22 +47,27 @@ from clvpipe.stage1 import pipeline
 PUBLIC_DATASETS = ("online_retail_ii", "pakistan")
 PUBLIC_ROLES = frozenset({"benchmark", "comparison"})
 HASH_SHOWN = 12
-# Public datasets the page does not offer yet, with the reason it shows. Stage 1 refuses the
-# published Pakistan file until SD-86 is implemented (15 rows with an empty status cell,
-# `docs/stages/stage1/DECISIONS.md`; found again on 10 December 2026), so an upload could only
-# end in a refusal. Remove the entry once a Stage 1 run of the published file succeeds.
-WAITING = {
-    "pakistan": (
-        "Pakistan is not offered yet: Stage 1 refuses the published file until SD-86 is"
-        " implemented (15 rows with an empty status cell)."
-    ),
-}
+# Public datasets the page does not offer yet, with the reason it shows. Empty since
+# 14 December 2026: Pakistan waited here for SD-86 (15 rows with an empty status cell), which
+# pull request 55 implemented, so Stage 1 now runs the published file. A dataset that Stage 1
+# cannot run goes back in here with its reason, so an upload never ends in a known refusal.
+WAITING: dict[str, str] = {}
 
 
 # The before-and-after rows of an upload (UI-16): which columns of the published file are shown,
 # as the file holds them, and which hold the order ID and its date. Customer ID is a number the
-# UCI file publishes, not a name. Pakistan gets its columns once it is offered.
+# UCI file publishes, not a name; so is Pakistan's, a running number. Pakistan's file is a CSV
+# with month/day/year dates (its column map reads them with the same format), and `status` is
+# shown so a cancelled line explains its "removed".
 PUBLIC_SAMPLES = {
+    "pakistan": source.SampleColumns(
+        raw=("increment_id", "Customer ID", "created_at", "status", "sku", "qty_ordered", "price"),
+        order="increment_id",
+        day="created_at",
+        sku="sku",
+        before_cutoff=True,
+        day_format="%m/%d/%Y",
+    ),
     "online_retail_ii": source.SampleColumns(
         raw=("Invoice", "Customer ID", "InvoiceDate", "StockCode", "Quantity", "Price"),
         order="Invoice",
@@ -239,18 +245,21 @@ def streamed_window(
     rng: random.Random,
     size: int,
 ) -> tuple[str | None, int, list[tuple[object, ...]]]:
-    """`size` consecutive rows of one sheet of a large workbook, read up to those rows only.
+    """`size` consecutive rows of a large published file, read up to those rows only.
 
-    Reading the whole Online Retail II workbook takes about 46 seconds and 500 MB, so the sheet
-    is streamed (`openpyxl`, read-only) from its header to the chosen rows, and only the shown
-    columns of those rows are kept. The sheet is one of `columns.sheets` when given, which
-    must be listed in the config, or else one of those the config lists; row 1 is its header,
-    as in the published file.
+    A CSV file goes to `_csv_window`. Reading the whole Online Retail II workbook takes about
+    46 seconds and 500 MB, so the sheet is streamed (`openpyxl`, read-only) from its header to
+    the chosen rows, and only the shown columns of those rows are kept. The sheet is one of
+    `columns.sheets` when given, which must be listed in the config, or else one of those the
+    config lists; row 1 is its header, as in the published file.
 
     Basis: UI-16; Table 3.3 (Accepted Formats).
     """
-    if path.suffix.lower() != ".xlsx":
-        raise DemoRefused(f"Rows of {rel_path} are shown for a workbook (.xlsx) only.")
+    suffix = path.suffix.lower()
+    if suffix == ".csv":
+        return _csv_window(path, rel_path, columns, rng, size)
+    if suffix != ".xlsx":
+        raise DemoRefused(f"Rows of {rel_path} are shown for a workbook or a CSV file only.")
     spec = pinned_file(cfg)
     book = openpyxl.load_workbook(path, read_only=True, data_only=True)
     try:
@@ -278,3 +287,46 @@ def streamed_window(
     finally:
         book.close()
     return name, start, rows
+
+
+def _csv_window(
+    path: Path,
+    rel_path: str,
+    columns: source.SampleColumns,
+    rng: random.Random,
+    size: int,
+) -> tuple[str | None, int, list[tuple[object, ...]]]:
+    """`size` consecutive records of a published CSV file, the header being record 1.
+
+    The file is read twice as a stream, never whole: first to find the records that hold a
+    value, then to keep the shown columns of the chosen ones. The published Pakistan file
+    ends in about 464,000 records of commas only, which Stage 1 skips as blank rows; a window
+    is chosen among the records with a value, so it never lands there. Its bytes are those the
+    config pins (the caller checks the run's hash), so the delimiter is a comma and the text is
+    UTF-8, as Stage 1 found them. Cells are shown as the file writes them.
+
+    Basis: UI-16; Table 3.3 (Accepted Formats).
+    """
+
+    def records() -> Iterator[list[str]]:
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            yield from csv.reader(handle)
+
+    stream = records()
+    header = [cell.strip() for cell in next(stream, [])]
+    missing = [column for column in columns.raw if column not in header]
+    if missing:
+        raise DemoRefused(f"{rel_path} has no column {missing[0]}.")
+    index = [header.index(column) for column in columns.raw]
+    filled = [n for n, row in enumerate(stream, start=2) if any(cell.strip() for cell in row)]
+    if not filled:
+        raise DemoRefused(f"{rel_path} holds no order rows.")
+    first = rng.randrange(max(1, len(filled) - size + 1))
+    wanted = set(filled[first : first + size])
+    rows = []
+    for n, row in enumerate(records(), start=1):
+        if n in wanted:
+            rows.append(tuple(row[i] if i < len(row) else None for i in index))
+            if len(rows) == len(wanted):
+                break
+    return None, filled[first], rows

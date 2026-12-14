@@ -154,19 +154,114 @@ def test_ui_16_the_sealed_label_says_a_rule_may_have_removed_the_row() -> None:
     assert "unless removed by R1 to R5" in source.SEALED
 
 
-def test_ui_16_a_missing_column_or_a_csv_is_refused(workbook, tmp_path) -> None:
+def test_ui_16_a_missing_column_or_another_file_kind_is_refused(workbook, tmp_path) -> None:
     cfg = public.dataset_config("online_retail_ii")
     other = source.SampleColumns(raw=("Invoice", "Postcode"), order="Invoice", day="Invoice")
     with pytest.raises(source.DemoRefused, match="has no column Postcode"):
         public.streamed_window(workbook, "x.xlsx", cfg, other, _rng(1), 5)
     csv = tmp_path / "online_retail_II.csv"
-    csv.write_text("Invoice\n1\n")
-    with pytest.raises(source.DemoRefused, match=r"\.xlsx"):
+    csv.write_text("Invoice\n1\n", encoding="utf-8")
+    with pytest.raises(source.DemoRefused, match="has no column Customer ID"):
         public.streamed_window(csv, "x.csv", cfg, COLUMNS, _rng(1), 5)
+    text = tmp_path / "online_retail_II.txt"
+    text.write_text("Invoice\n1\n", encoding="utf-8")
+    with pytest.raises(source.DemoRefused, match="workbook or a CSV file only"):
+        public.streamed_window(text, "x.txt", cfg, COLUMNS, _rng(1), 5)
 
 
-def test_ui_16_a_dataset_without_sample_columns_has_no_sample() -> None:
-    assert public.sample_rows("pakistan", 1) is None
+def test_ui_16_every_public_dataset_has_sample_columns() -> None:
+    assert set(public.PUBLIC_SAMPLES) == set(public.PUBLIC_DATASETS)
+
+
+# Pakistan's published CSV, made up: the header ends in five empty cells, cells hold spaces and
+# commas in quotes, dates are month/day/year, and the file ends in records of commas only.
+PK_COLUMNS = public.PUBLIC_SAMPLES["pakistan"]
+PK_HEADER = (
+    "item_id,status,created_at,sku,price,qty_ordered,grand_total,increment_id,"
+    "category_name_1, MV ,Customer ID,,,,,"
+)
+PK_ROWS = 30
+PK_BLANK = 50
+
+
+@pytest.fixture
+def pakistan_csv(tmp_path) -> Path:
+    lines = [PK_HEADER]
+    for i in range(PK_ROWS):
+        status = "canceled" if i % 7 == 0 else "complete"
+        lines.append(
+            f"{211131 + i},{status},7/{1 + i % 28}/2016,SKU {i},1950,{1 + i % 3},1950,"
+            f'{100147443 + i // 2},Women\'s Fashion," 1,950 ",{1 + i // 4},,,,,'
+        )
+    lines += [",,,,,,,,,,,,,,,"] * PK_BLANK
+    path = tmp_path / "Pakistan Largest Ecommerce Dataset.csv"
+    path.write_bytes(("\r\n".join(lines) + "\r\n").encode("utf-8"))
+    return path
+
+
+def _pk_window(path: Path, seed: int) -> tuple[str | None, int, list[tuple[object, ...]]]:
+    cfg = public.dataset_config("pakistan")
+    return public.streamed_window(path, path.name, cfg, PK_COLUMNS, _rng(seed), 5)
+
+
+def test_ui_16_the_csv_window_is_five_consecutive_records_never_the_blank_tail(
+    pakistan_csv,
+) -> None:
+    firsts = set()
+    for seed in range(200):
+        sheet, first, rows = _pk_window(pakistan_csv, seed)
+        assert sheet is None
+        assert 2 <= first <= PK_ROWS + 1 - 4
+        firsts.add(first)
+        assert len(rows) == 5
+        for n, row in enumerate(rows):
+            i = first - 2 + n
+            assert row[PK_COLUMNS.raw.index("increment_id")] == str(100147443 + i // 2)
+            assert row[PK_COLUMNS.raw.index("sku")] == f"SKU {i}"
+            assert row[PK_COLUMNS.raw.index("created_at")] == f"7/{1 + i % 28}/2016"
+        assert _pk_window(pakistan_csv, seed) == (sheet, first, rows)
+    assert max(firsts) == PK_ROWS + 1 - 4
+
+
+def test_ui_16_a_csv_with_no_order_rows_is_refused(tmp_path) -> None:
+    path = tmp_path / "Pakistan Largest Ecommerce Dataset.csv"
+    path.write_text(PK_HEADER + "\n" + ",,,,,,,,,,,,,,,\n" * 3, encoding="utf-8")
+    with pytest.raises(source.DemoRefused, match="holds no order rows"):
+        _pk_window(path, 1)
+
+
+@pytest.mark.parametrize(
+    ("value", "day_format", "expected"),
+    [
+        ("7/1/2016", "%m/%d/%Y", "2016-07-01"),
+        ("12/31/2017", "%m/%d/%Y", "2017-12-31"),
+        ("2016-07-01", "%m/%d/%Y", None),
+        ("", "%m/%d/%Y", None),
+        ("2010-12-01 08:26:00", None, "2010-12-01"),
+        (datetime(2010, 12, 1, 8, 26), "%m/%d/%Y", "2010-12-01"),
+    ],
+)
+def test_ui_16_the_day_of_a_row_is_read_with_the_sample_s_format(
+    value, day_format, expected
+) -> None:
+    assert source._day(value, day_format) == expected
+
+
+def test_ui_16_a_pakistan_window_after_the_cutoff_is_picked_again() -> None:
+    read, calls = _windows("1/5/2018", "6/1/2017")
+    cfg = public.dataset_config("pakistan")
+    _sheet, _first, _rows, shown = source.pick_window(
+        read, Path("x.csv"), "x.csv", cfg, _pk_shaped(), _rng(1), 5, "2017-12-31"
+    )
+    assert len(calls) == 2
+    assert set(shown) == {"2017-06-01"}
+
+
+def _pk_shaped() -> source.SampleColumns:
+    """Pakistan's sample columns cut to the six-cell rows `_windows` gives, the date third."""
+    return dataclasses.replace(
+        PK_COLUMNS, raw=("increment_id", "Customer ID", "created_at", "status", "sku", "price")
+    )
 
 
 SAMPLE = source.Sample(
