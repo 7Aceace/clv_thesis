@@ -248,7 +248,7 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
 
 - [x] `python -m clvpipe stage1 run --dataset <id>` works for `synthetic`, `online_retail_ii`, `orii_bench`, `cdnow` (and `pakistan`)
   - Status: done
-  - Evidence: the five recorded runs at backend-lock 3e75d15: `synthetic`, `online_retail_ii`, `orii_bench` and `pakistan` on Andre's laptop, `cdnow` on Ayes's laptop; run IDs in "Recorded runs (item 2)"
+  - Evidence: the five recorded runs at backend-lock 3e75d15: `synthetic`, `online_retail_ii` and `orii_bench` on Andre's laptop, `pakistan` on Ecie's laptop (Andre's run is the cross-check), `cdnow` on Ayes's laptop; run IDs in "Recorded runs (item 2)"
 - [x] T1.26 to T1.28 pass
   - Status: done
   - Evidence: T1.26 to T1.28: 80/80 on Ecie's laptop at backend-lock 3e75d15, 13 Dec 2026
