@@ -1,6 +1,24 @@
-# Pakistan statuses (D1.2): the default keeps complete and received. S1.8b listed the raw
-# values of the downloaded file on 2 December 2026 with `pakistan.list_statuses` (T1.24):
-# 17 values, the empty one and the text \N included. The group maps each value under
-# completed or removed (SD-85, SD-86); until then a load of the downloaded file stops.
+# Pakistan statuses (D1.2, SD-85, SD-86). S1.8b listed the raw values of the downloaded file on
+# 2 December 2026 with `pakistan.list_statuses` (T1.24): 17 values, the empty one and the text
+# \N included. Only `complete` and `received` say that the buyer has the goods (SD-85). The
+# others are orders whose outcome the file does not show (cod, paid, processing, pending,
+# payment_review, holded, pending_paypal), cancellations and after-sale states, the database
+# null marker \N, and the empty status "", which R2 removes and the ledger counts (SD-86).
+# '\N' stays in single quotes: in double quotes YAML reads \N as an escape (U+0085).
 completed: ["complete", "received"]
-removed: []
+removed:
+  - "canceled"
+  - "order_refunded"
+  - "refund"
+  - "cod"
+  - "paid"
+  - "closed"
+  - "payment_review"
+  - "pending"
+  - "processing"
+  - "holded"
+  - "fraud"
+  - "pending_paypal"
+  - '\N'
+  - "exchange"
+  - ""

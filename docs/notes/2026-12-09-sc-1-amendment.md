@@ -34,3 +34,4 @@ The demo records on pull requests 33 and 36 name the frontend lock; their lines 
 - Pull requests 33 and 36: name the amended frontend lock, Saturday 12 December 2026, 22:00, in FX-1 and the demo records.
 - `backend-lock` on Friday 11 December, 22:00, and `defense-50` on Saturday 12 December, 22:00.
 - 11 December 2026: the second amendment moves both locks to Monday 14 and Tuesday 15 December, 22:00 (`docs/notes/2026-12-11-sc-1-second-amendment.md`).
+- 12 December 2026: the third amendment, decided, moves the backend lock to Sunday 13 December, 12:00 (`docs/notes/2026-12-12-sc-1-third-amendment.md`).

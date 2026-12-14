@@ -8,6 +8,8 @@ Amendment: on 9 December 2026 Ecie proposed later locks: the backend on Friday 1
 
 Second amendment: on 11 December 2026 Ecie proposed, with the defense fixed on Thursday 17 December 2026, the backend lock on Monday 14 December, 22:00, the frontend lock on Tuesday 15 December, 22:00, and the hard stop on Wednesday 16 December (Section "Second amendment of 11 December 2026", below). All three members initialled it on 11 December 2026 (pull request 49), and it is **Decided**: its dates replace those of the amendment of 9 December.
 
+Third amendment: on 12 December 2026 Ecie proposed the backend lock on Sunday 13 December 2026, 12:00, with the recorded runs, G1 and G2-D on the same day, and two named, time-limited ways for S2.5 and S2.6 to merge after that lock (Section "Third amendment of 12 December 2026", below). All three members initialled it on 12 December 2026 (pull request 57), and it is **Decided**: its dates replace those of the second amendment.
+
 ## Question
 
 Which dates replace the 8 December plan, now that the defense moves to Wednesday 16 or Thursday 17 December 2026?
@@ -171,3 +173,85 @@ The one exception of SC-1 and its rule on the recorded runs are unchanged: the r
 | Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 49, comment of 11 December 2026) | 11 Dec 2026 | none |
 | Andre | Andre, filled in by Ecie at Andre's request (group chat, 11 December 2026) | 11 Dec 2026 | none |
 | Ecie | Ecie | 11 Dec 2026 | none |
+
+## Third amendment of 12 December 2026: backend lock on Sunday 13 December, 12:00
+
+Raised by: Ecie   Date: 2026-12-12   Needed by: Saturday 12 December 2026, 21:00, the check-in before the lock it sets
+
+Status: **Decided** on 12 December 2026: the table below holds the initials of all three members. The dates under "As amended on 12 December" replace those of the second amendment of 11 December; everything else in SC-1 holds. All times are Philippine time.
+
+### Question
+
+Should the backend lock move from Monday 14 December, 22:00, to Sunday 13 December 2026, 12:00, with the recorded runs, G1 and G2-D on Sunday 13 December? And should S2.5 (pull request 50) and S2.6 (pull request 52) each have one named, time-limited way to merge after that lock?
+
+### Why
+
+The 50 percent documentation is due on Monday 14 December 2026, 10:00, and it quotes recorded runs only. Every report must therefore be on Ayes's laptop by Sunday 13 December, 21:00. Under the second amendment the recorded runs are on Tuesday 15 December, after that deadline.
+
+The recorded runs can be the cited runs only if the backend is fixed before they start:
+
+- The gate pass stores a hash of every Python and SQL file of `core` and `stage1`, of the gate's four Stage 2 files and of the CDNOW configuration (`stage2.gate.relevant_files`). A backend merge that touches one of them after the gate run voids the pass, and every Stage 2 fit after it is refused (`stage2.gate.require_gate`).
+- The freeze row records its commit. `stage2 report` (`stage2.reporting`) and `stage2 seasonality` (`stage2.seasonality`, pull request 50) refuse any other commit. A backend merge after a freeze means freezing again in a new folder, because Stage 1 cannot rerun a frozen dataset in its folder (SD-8).
+
+So the lock moves to Sunday noon, and Monday after 10:00 becomes a buffer for the one exception and its reruns.
+
+This move is earlier, not later, so it does not fit unfinished work to a date. SC-1 still lets only a decision of all three members move a lock, and so this amendment needs the same three initials.
+
+Two parts of the amendment change SC-1 rules. They are stated here so that nobody reads them as a lock that moves:
+
+1. **Late S2.5 or S2.6.** SC-1 says that "a lock date never moves to fit unfinished work: unfinished work is cut." This amendment sets that rule aside for pull requests 50 and 52 only, under the conditions and times below. Both are Musts for the defense under decision E, and neither can be added after the freezes without freezing again. The rule holds for everything else.
+2. **Tags are added, not moved.** SC-1 says that after a fix under the one exception "the tag moves to the new commit". A moved tag leaves other clones on the old commit until they fetch with force, and it hides which commit a run used. Under this amendment `backend-lock` stays where it is made, and each later merge under N5 gets the next numbered tag: `backend-lock-2`, then `backend-lock-3`. The rest of the one exception is unchanged.
+
+### What changes
+
+| Date or rule | Second amendment of 11 December | As amended on 12 December |
+|---|---|---|
+| Backend pull requests merged | Monday 14 December, before 22:00 | Sunday 13 December 2026, 10:00, in the merge order of the run plan of 12 December |
+| Checks on the lock candidate | Not set | Sunday 13 December, 10:15 to 12:00: a fresh clone of `main` passes `ruff format --check .`, `ruff check .`, `lint-imports` and `pytest -q -m "not local_data"` (Andre), and the same `pytest` line passes on a second laptop on the same commit (Ecie) |
+| Backend lock | Monday 14 December, 22:00, tag `backend-lock` | Sunday 13 December 2026, 12:00, tag `backend-lock` (Andre) |
+| Recorded runs | Tuesday 15 December | Sunday 13 December 2026, from 12:15; every run and report on Ayes's laptop by 21:00 |
+| G1 signed on `backend-lock` | Tuesday 15 December | Sunday 13 December 2026, 14:00 (Ecie leads) |
+| G2-D signed on `backend-lock` | Tuesday 15 December | Sunday 13 December 2026, 19:00 (Andre leads) |
+| N8 notices | Monday 14 and Tuesday 15 December, 18:00 (Ayes) | Sunday 13 December, 12:00, with the `backend-lock` tag, and Tuesday 15 December, 22:00, with the `defense-50` tag (Andre, who makes both tags) |
+| A failed recorded run | Not set | Fixed under the one exception the same day if it can be. A failure not fixed by Sunday 13 December, 21:00, goes into the documentation as pending, with its error, and is fixed on Monday 14 December after 10:00 |
+| Frontend lock | Tuesday 15 December 2026, 22:00, tag `defense-50` | Unchanged |
+| Hard stop | Wednesday 16 December 2026, 18:00 | Unchanged |
+| No-change day | Wednesday 16 December, from the hard stop until the defense | Unchanged |
+
+What may merge in each period, as amended:
+
+| Period | May merge | May not merge |
+|---|---|---|
+| Until Sun 13 Dec, 12:00 | Everything in the increment loop (`19_Workflow_Increment_Loop`), as before. Backend pull requests merge by 10:00, so that the checks run on the commit that is tagged | |
+| Backend lock to frontend lock (Sun 13 Dec, 12:00 to Tue 15 Dec, 22:00) | `src/clvpipe/demo/`, `tests/demo/`, the UI-7 lines of `pyproject.toml`, and documents; pull requests 50 and 52 only as set out under "Late S2.5 or S2.6" | Any other change under `src/clvpipe/core`, `stage1` to `stage4`, `config/`, both schema files, `environment.yml`, `conda-lock.yml` or an existing test |
+| Frontend lock to hard stop (Tue 15 Dec, 22:00 to Wed 16 Dec, 18:00) | Defense materials only: deck, notes, report copies, documents | Any code, test or config |
+| After the hard stop | Nothing | Everything |
+
+### Late S2.5 or S2.6
+
+Each needs an N5 message that all three members initial, naming the pull request, and its own review as before. Each applies only while the pull request changes no file that the gate pass hashes: no file under `src/clvpipe/core` (the schema files included) or `src/clvpipe/stage1`, none of `stage2/__init__.py`, `fit.py`, `gate.py` or `likelihoods.py`, and not `config/datasets/cdnow.yaml`. Then the Sunday Stage 1 runs and gate passes stay valid on the new tag. On 12 December 2026 neither pull request 50 nor 52 changes such a file.
+
+| Pull request | Latest merge | Tag | What runs on the new tag |
+|---|---|---|---|
+| 50, S2.5 seasonality gap | Sunday 13 December 2026, 14:00, before any freeze on a real dataset | Next numbered tag | Every Stage 2 step of every dataset: `fit`, `validate`, `freeze`, `report`, `seasonality`, `deploy`. Stage 1 and the gate stay on `backend-lock` |
+| 52, S2.6 deployment refit and CLV | Sunday 13 December 2026, 16:00 | Next numbered tag | `stage2 deploy` only. `freeze`, `report` and `seasonality` stay on the commit of the freeze; `deploy` checks the gate pass and the freeze row, not the commit |
+| 52, if it misses Sunday 16:00 | Monday 14 December 2026, 22:00, the backend lock of the second amendment | Next numbered tag | `stage2 deploy` on every frozen dataset, from Monday 10:00. The documentation shows S2.6 through T2.24 to T2.26 |
+
+A pull request not merged by its latest time is cut for the defense, and the deck shows what its tests show.
+
+### Consequences
+
+- The backend pull requests open on 12 December 2026 (54, 50, 55, 53, 51 and 52) and the `joenel` configuration, which changes `config/`, merge by Sunday 13 December, 10:00. They merge one at a time, each rebased on `main` and green in CI. One not merged by then is cut, apart from pull requests 50 and 52 under "Late S2.5 or S2.6".
+- Any other backend branch, such as a change to `core/cli.py` or `core/errors.py`, merges by Sunday 10:00 or waits until after the defense: after the gate run it voids the gate pass.
+- The recorded runs, G1 and G2-D move from Tuesday 15 to Sunday 13 December. Each run checkout stays on its tag until its last Stage 2 step is done, so a document or viewer merge after the lock does not reach the runs.
+- Monday 14 December after 10:00 holds any fix under the one exception and the runs it repeats. Tuesday 15 December no longer holds the recorded runs.
+- The window between the locks grows from one day to two and a half days. The documents of the run plan merge in it: pull requests 35, 40, 33 and 37, the custodian laptops SD of decision B, and the G1 and G2-D evidence pull requests. None of them blocks a run.
+- S2.5 and S2.6 are Musts for the defense under decision E, which the group initials on its own. The Stage 2 `CHECKLIST.md` headings change in the pull request that records decision E, not here.
+- Records that name a lock date name these dates: `docs/stages/stage2/DECISIONS.md`, the Stage 2 handover and notes here, and the G1 pack, the kit timeline and the demo records on their own branches (pull requests 35, 40, 33, 36 and 37).
+- Manuscript: none.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 57, comment of 12 December 2026) | 12 Dec 2026 | none |
+| Andre | Andre, filled in by Ecie at Andre's request (group chat, 12 December 2026) | 12 Dec 2026 | none |
+| Ecie | Ecie | 12 Dec 2026 | none |

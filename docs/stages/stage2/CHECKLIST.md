@@ -55,7 +55,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 
 ### S2.6 Deployment refit and CLV (Must for the defense, before the backend lock; Must for G2)
 
-- [ ] D2.8 closed with a cited discount-rate source
+- [x] D2.8 closed with a cited discount-rate source
 - [ ] customer_full_features gets rows only after the freeze row exists, and a trigger refuses earlier rows (Rule S; R2)
 - [ ] DECISIONS.md records whether a too-short dataset and orii_bench need the copy in customer_full_features (condition of Andre and Ecie on R2)
 - [ ] T2.24 to T2.26 pass
