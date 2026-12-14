@@ -263,6 +263,10 @@ merge.
 | Andre | Andre, filled in by Ecie from Andre's comment on pull request 61 (13 December 2026) | 13 Dec 2026 | accepts, with the departure from the plan (no `--allow-dirty`, SD-122) |
 | Ecie | Ecie | 13 Dec 2026 | accepts |
 
+Merge after the backend lock: by an N5 of 14 December 2026 that names pull request 61,
+Ayes, Andre and Ecie chose option (a): merge once Ace approves, on the next numbered tag,
+`backend-lock-2`. The pull request changes no file the gate pass hashes.
+
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 
 | # | Decision | Why | Status |
