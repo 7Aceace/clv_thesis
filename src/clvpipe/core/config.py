@@ -14,11 +14,20 @@ from collections.abc import Mapping
 from datetime import date
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    ValidationError,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from clvpipe.core import paths
 from clvpipe.core.errors import ConfigError
@@ -211,8 +220,10 @@ class FieldSpec(_Frozen):
     """How one canonical field is read from an export.
 
     A derivation name stays plain text here; Stage 1 checks it against its derivations.
+    `empty` lists marker texts, such as a spreadsheet's `#N/A`, that stand for an empty cell;
+    the column map allows it on the username only, so R1 removes a row that names no customer.
 
-    Basis: Section 4.2; SD-5; SD-11; SD-12; SD-19.
+    Basis: Section 4.2; SD-5; SD-11; SD-12; SD-19; SD-104.
     """
 
     source: str | None = None
@@ -226,6 +237,7 @@ class FieldSpec(_Frozen):
     minuend: str | None = None
     subtrahend: str | None = None
     value: str | int | None = None
+    empty: tuple[str, ...] | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _has_a_source(self) -> FieldSpec:
@@ -234,6 +246,33 @@ class FieldSpec(_Frozen):
         if self.derive is None and self.sources is not None:
             raise ValueError("sources: is allowed only with derive")
         return self
+
+    @model_validator(mode="after")
+    def _empty_markers_are_written_plainly(self) -> FieldSpec:
+        """Each text of `empty` is compared with a trimmed cell, so it is written trimmed.
+
+        Basis: SD-12; SD-104.
+        """
+        for marker in self.empty or ():
+            if not marker.strip():
+                raise ValueError("empty: a marker must not be blank")
+            if marker != marker.strip():
+                raise ValueError("empty: a marker is written without spaces around it")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _without_unset_empty(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave `empty` out of the dump when a map does not set it.
+
+        The resolved config hashes the dump (SD-23), so a map without the option keeps the
+        configuration hash it had before the option existed.
+
+        Basis: 3.2.11; SD-23; SD-104.
+        """
+        data = handler(self)
+        if self.empty is None:
+            data.pop("empty", None)
+        return data
 
 
 _PERSONAL_HEADER_WORDS = frozenset(
@@ -334,20 +373,22 @@ class ColumnMap(_Frozen):
 
     @model_validator(mode="after")
     def _canonical_fields_only(self) -> ColumnMap:
-        """Refuse a field outside Section 4.3, a money field without `level`, an address column
-        mapped as the delivery province, and a personal column read by any field other than the
-        username.
+        """Refuse a field outside Section 4.3, a money field without `level`, `empty` on a field
+        other than the username, an address column mapped as the delivery province, and a
+        personal column read by any field other than the username.
 
         Only the username field may read the username column, and its values are hashed. Under
         any other field, the username column or a personal header (`_is_personal_header`)
         would carry a person's details into the frame or a refusal message, so the map is
         refused. The province is read only from a province-level column.
 
-        Basis: Section 4.3; stage SPEC 4.3; 3.3.1; D1.10; SD-46; SD-67.
+        Basis: Section 4.3; stage SPEC 4.3; 3.3.1; D1.10; SD-46; SD-67; SD-104.
         """
         for name, spec in self.fields.items():
             if name not in CANONICAL_FIELDS:
                 raise ValueError(f"fields.{name}: is not a canonical field of Section 4.3")
+            if spec.empty is not None and name != "username":
+                raise ValueError(f"fields.{name}.empty: is allowed only on username (SD-104)")
             if name in MONEY_FIELDS and spec.level is None:
                 raise ValueError(f"fields.{name}.level: is required on a money field")
         province = self.fields.get("delivery_province")
@@ -379,11 +420,33 @@ class ColumnMap(_Frozen):
 class StatusMap(_Frozen):
     """Every raw order status value, assigned to completed or removed.
 
-    Basis: Table 3.4 (Required Fields); D1.2; SD-19.
+    `removed` may list `""`, the empty status, so R2 removes rows whose status cell is empty
+    and the ledger counts them; a map that does not list it leaves such a cell refused.
+
+    Basis: Table 3.4 (Required Fields); D1.2; SD-19; SD-86.
     """
 
     completed: tuple[str, ...] = Field(min_length=1)
     removed: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _empty_status_guards(self) -> StatusMap:
+        """`""` is never a purchase, and a blank value is written exactly as `""`.
+
+        A value of spaces would trim to the empty status; refusing it keeps a blank from being
+        listed by accident.
+
+        Basis: Table 3.4; D1.2; SD-17; SD-86.
+        """
+        for name in ("completed", "removed"):
+            for value in getattr(self, name):
+                if value != "" and not value.strip():
+                    raise ValueError(f'{name}: the empty status must be written exactly as ""')
+        if "" in self.completed:
+            raise ValueError(
+                'completed: the empty status "" may be listed under removed only (SD-86)'
+            )
+        return self
 
     @model_validator(mode="after")
     def _no_value_in_both(self) -> StatusMap:
