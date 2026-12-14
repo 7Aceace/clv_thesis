@@ -213,7 +213,7 @@ do not approve this S2.6 extension.
 | Andre | Andre | 13 Dec 2026 | accepts |
 | Ecie | Ecie, filled in by Andre at Ecie's request (pull request 52, comment of 13 December 2026) | 13 Dec 2026 | accepts |
 
-### S2.6 deploy report (proposed 13 December 2026)
+### S2.6 deploy report (Ayes, Andre and Ecie accept 13 December 2026)
 
 Pull request 52 merged without the report pair of item 2 in the tracker's S2.6 plan, so
 `stage2 deploy` saves rows and a settings file but no command shows the figures.
@@ -260,7 +260,7 @@ merge.
 | Member | Initials | Date | Status |
 |---|---|---|---|
 | Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 61, comment of 13 December 2026) | 13 Dec 2026 | accepts |
-| Andre | | | |
+| Andre | Andre, filled in by Ecie from Andre's comment on pull request 61 (13 December 2026) | 13 Dec 2026 | accepts, with the departure from the plan (no `--allow-dirty`, SD-122) |
 | Ecie | Ecie | 13 Dec 2026 | accepts |
 
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
