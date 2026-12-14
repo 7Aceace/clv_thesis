@@ -37,7 +37,7 @@ No full hash, path, customer value or local-dataset figure is written.
 
 ## Update, 14 December 2026
 
-- **Item 2 ticked.** The hashes and dirty flags of Andre's `synthetic`, `online_retail_ii` and `orii_bench` runs are filled. Ecie took them from the report files Andre sent, unedited; Andre confirms them on the pull request. The `pakistan` row now cites Ecie's run on `backend-lock` 3e75d15, not dirty, with Andre's agreement; Andre's run is the cross-check and agrees on every count.
+- **Item 2 ticked.** The hashes and dirty flags of Andre's `synthetic`, `online_retail_ii` and `orii_bench` runs are filled. Ecie took them from the report files Andre sent, unedited; Andre confirmed them on his laptop the same day (group chat). The `pakistan` row now cites Ecie's run on `backend-lock` 3e75d15, not dirty, with Andre's agreement; Andre's run is the cross-check and agrees on every count.
 - **Consent box ticked.** Each local seller signed the consent form, as Ayes reports. The forms and their date stay outside the repository, under the NDA.
-- **SD-125.** Andre's initials are entered by Ecie at his request in the group chat. SD-125 now waits for Ayes only.
+- **SD-125.** Andre's initials are entered by Ecie at his request in the group chat. Ayes's initials are entered the same way, at Ayes's request. SD-125 and D1.12 read Closed on 14 December 2026, and the retention box is ticked. Item 6 still waits for the register (C-35, C-37, C-38).
 - Earlier commits on this branch: the recorded runs of `cdnow`, `ato`, `joenel` and Andre's public runs (13 December 2026), and D1.12 recorded as SD-125 (13 December 2026).

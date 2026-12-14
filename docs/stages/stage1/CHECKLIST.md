@@ -112,8 +112,8 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
 - [x] Consent form and anonymization protocol written and signed (Section 3.3)
   - Status: done
   - Evidence: Consent form signed by each local seller (`ato`, `joenel`), as Ayes reports; the signed forms and their date stay outside the repository with Ayes, under the NDA (14 Dec 2026)
-- [ ] Retention period agreed with each seller (D1.12)
-  - Status: pending: SD-125 awaits the initials of Ayes (`DECISIONS.md` Section 24.2)
+- [x] Retention period agreed with each seller (D1.12)
+  - Status: done: SD-125 reads Closed on 14 December 2026 (`DECISIONS.md` Section 24.2)
   - Evidence: `DECISIONS.md` Section 24, SD-125: kept until 30 May 2027 at the latest, agreed with each seller in the signed consent forms
 - [ ] Each seller's preference on being named recorded (Section 3.3.4)
   - Status: pending
@@ -311,7 +311,7 @@ The first box of Section D holds when all eight hold.
   - Status: pending
   - Evidence:
 - [ ] 6. Decisions D1.1 to D1.16 are recorded in SP Section 6; new manuscript conflicts are in the Master Spec register
-  - Status: open. Each of D1.1 to D1.16 must read Closed: the choice, the date and three sets of initials (`DECISIONS.md` Section 1). On this branch 15 of 16 do; only D1.12 does not; see "Item 6: decisions not yet Closed" below. The register is Master Specification Section 10; its checked-in copy lists C-01 to C-27 only, and C-35, C-37 and C-38 are not in it yet. The implementation decisions stay in `DECISIONS.md` (Andre, comment on pull request 35)
+  - Status: open. Each of D1.1 to D1.16 must read Closed: the choice, the date and three sets of initials (`DECISIONS.md` Section 1). On this branch all 16 do; D1.12 closed on 14 December 2026 (SD-125). The register is Master Specification Section 10; its checked-in copy lists C-01 to C-27 only, and C-35, C-37 and C-38 are not in it yet. The implementation decisions stay in `DECISIONS.md` (Andre, comment on pull request 35)
   - Evidence:
 - [ ] 7. The raw `ato` export is deleted after its load is verified against the cleaning ledger, and the encrypted backup exists (Section 3.2.12 lifecycle)
   - Status: open, not run; it follows item 3, and G1 waits for it (Andre, comment on pull request 35). When the raw export is deleted stays open until the group records a deletion policy (SD-9 versus C-35, `DECISIONS.md` Section 6). Andre asks that the policy be recorded by Wednesday 9 December 2026, and that the deletion, the ledger check and the backup be verified before G1; an exception is recorded only if the group explicitly approves it (comment on pull request 35, 8 December 2026). Ayes's review of pull request 37 (8 December 2026, item 1) proposes to settle SD-9 versus C-35 through SD-119, which keeps the export until the defense, with a gate exception for this item under "Gate exceptions". SD-119 is being revised, so the row of `DECISIONS.md` Section 6 changes in pull request 37, not here, and the exception, if the group approves it, is written here after that. Update of 9 December 2026: pull request 37 (`36a15f8`) answers SD-9 versus C-35 through SD-119 and names this exception in Section 18.2. The exception for the deletion is proposed under "Gate exceptions" below (Ayes's wording, comment on pull request 35, 9 December 2026); it needs all three sets of initials before G1. The ledger check and the encrypted backup are not excepted: their evidence goes in the exception row, and this item's evidence line stays empty
@@ -326,9 +326,9 @@ As of `DECISIONS.md` on this branch. A row leaves this table when its decision r
 
 | Decision | Where | What is missing |
 |---|---|---|
-| D1.12 | Section 24, SD-125 (Proposed 13 December 2026) | The initials of Ayes (Section 24.2) |
+| None | D1.12 reads Closed on 14 December 2026 (Section 24, SD-125) | |
 
-Closed: D1.7, D1.9 and D1.15 (Sections 2 and 7); D1.1, D1.3, D1.10 and D1.13 (Section 8.6, 10 December 2026); D1.2 (Section 8.6), D1.6 and D1.8 (Section 15.6), whose statuses were set to Closed on 13 December 2026 at Andre's request (comment on pull request 35), each already holding three sets of initials; D1.4, D1.5 and D1.14 (Section 11.6) and D1.11 and D1.16 (Section 12.4), with pull request 37, merged on 13 December 2026. Any new `joenel` status label is a new D1.2 group decision.
+Closed: D1.7, D1.9 and D1.15 (Sections 2 and 7); D1.1, D1.3, D1.10 and D1.13 (Section 8.6, 10 December 2026); D1.2 (Section 8.6), D1.6 and D1.8 (Section 15.6), whose statuses were set to Closed on 13 December 2026 at Andre's request (comment on pull request 35), each already holding three sets of initials; D1.4, D1.5 and D1.14 (Section 11.6) and D1.11 and D1.16 (Section 12.4), with pull request 37, merged on 13 December 2026; D1.12 (Section 24, SD-125) on 14 December 2026. Any new `joenel` status label is a new D1.2 group decision.
 
 ### What G1 on Sunday 13 December, 14:00, waits for
 
@@ -336,7 +336,7 @@ As of 12 December 2026; updated 13 December 2026 after pull requests 55 and 60 m
 
 | Open point | What closes it | Where it stands |
 |---|---|---|
-| D1.12 (item 6) | Its choice recorded by Ecie and Andre, then three sets of initials | Choice recorded as SD-125 (`DECISIONS.md` Section 24): kept until 30 May 2027 at the latest. Ecie initialled on 13 December 2026; Andre on 14 December 2026, entered by Ecie at his request in the group chat; Ayes to initial |
+| D1.12 (item 6) | Its choice recorded by Ecie and Andre, then three sets of initials | Choice recorded as SD-125 (`DECISIONS.md` Section 24): kept until 30 May 2027 at the latest. Ecie initialled on 13 December 2026; Andre and Ayes on 14 December 2026, each entered by Ecie at their request in the group chat. Closed on 14 December 2026 |
 | The item 7 exception | SD-119 Closed, and no objection from the adviser (the exception row's conditions) | In effect since 13 December 2026: SD-119 reads Closed on `main` (pull request 37, merged at 12:41), and Ayes reports that the adviser answered by email with no objection (`DECISIONS.md` Section 18.2; the answer stays outside the repository). Item 7 stays unticked; the ledger check and the encrypted backup are still required |
 | The Master Specification register (item 6) | C-35, C-37 and C-38 entered in Section 10 of the checked-in Master Specification (`01_Master_Specification.docx` and `.pdf`), and that copy committed | Not done; the checked-in copy lists C-01 to C-27 only. Owner: not yet named; the group names one (question 9 of the note). Added at Andre's request (review of 13 December 2026) |
 | Items 3 and 7 | The recorded `ato` Stage 1 run, the ledger check and the encrypted backup | Item 3 done: run `96237e1175fa42919366125c6cbc41ac` on `backend-lock`, 13 December 2026. Item 7: the dates of the ledger check and of the encrypted backup, from Ayes |
@@ -353,7 +353,7 @@ One row per public dataset of item 2, filled after the recorded runs on `backend
 | `cdnow` | Ayes; Andre's gate table must agree | `db103c9f32fb4c49a4f03f310c31a7ae`, 13 Dec 2026 | `63fdbb2395f5` | `ea6cbafed5e8` | `backend-lock` 3e75d15, not dirty; configuration `faf91543adac` | Matches: gate split, calibration 1997-01-01 to 1997-09-30, holdout 1997-10-01 to 1998-06-30; 2,357 customers in calibration, 1,411 with x = 0 (share 0.5986), as published. Andre's cross-check: run `ffaac54882d04808b9c0d608037eb67f`, `backend-lock` 3e75d15, configuration `faf91543adac`; his gate table agrees: 2,357 customers in calibration, 1,411 with x = 0. The sealed hashes differ (Ayes `0800e4f72d41`, Andre `c2f7e8d14bdb`), as they must: each laptop pseudonymizes the CDNOW IDs under its own random dataset key (`core/keys.py`), so the sealed file's bytes differ |
 | `pakistan` | Ecie; Andre's run must agree (agreed by Andre, 14 Dec 2026) | `521e0c4718d74c829d0733efaecc6b5f`, 13 Dec 2026 | `90d8a5dd5728` | `2d15d1fd9e7b` | `backend-lock` 3e75d15, not dirty; configuration `14f9fb47ec6e` | Matches the corrected row, not Table 3.7: first and last dates 2016-07-01 and 2018-08-28, L = 25, tier `short` (SD-84; Table 3.7 flagged, C-38). R1 removes 11 rows and R2 273,539, as in the Stage 1 HANDOVER. Andre's cross-check: run `f67f85363e034c5daaa3431bb47da41d`, `backend-lock` 3e75d15, configuration `14f9fb47ec6e`; his report agrees on every count (584,524 raw rows; 40,377 customers in calibration, 29,468 with x = 0, 38,153 new in holdout). The sealed hashes differ (Ecie `22073af37e3e`, Andre `c4a8668cde18`), for the reason given in the `cdnow` row |
 
-The hashes and dirty flags of Andre's rows (`synthetic`, `online_retail_ii`, `orii_bench`) were taken by Ecie on 14 December 2026 from the report files Andre sent, unedited; Andre confirms them on the evidence pull request. The `pakistan` row cites Ecie's run, which Andre agreed to on 14 December 2026; his run is the cross-check.
+The hashes and dirty flags of Andre's rows (`synthetic`, `online_retail_ii`, `orii_bench`) were taken by Ecie on 14 December 2026 from the report files Andre sent, unedited; Andre confirmed them on his laptop on 14 December 2026 (group chat). The `pakistan` row cites Ecie's run, which Andre agreed to on 14 December 2026; his run is the cross-check.
 
 ### Table 3.7 rows
 

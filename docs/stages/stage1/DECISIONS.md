@@ -87,7 +87,6 @@ These stay open and are listed here so that no one builds on an unrecorded answe
 
 | Item | Owner | Needed by |
 |---|---|---|
-| D1.12. Answered by SD-125 (Section 24): kept until 30 May 2027 at the latest; it leaves this list when Section 24.2 holds three sets of initials | Ecie and Andre, in their increments | G1 |
 | Short-tier selection versus the sealed boundary | Group (N5) | Before Tue 1 Dec |
 | SD-9 versus C-35: when the raw export of the local dataset is deleted. Answered for the defense by SD-119 (Section 18.8): the export is kept until the defense, then deleted by each member; G1 passes on a gate exception for Stage 1 SPEC Section 9, item 7 (pull request 35) | Group | Before C1, Mon 30 Nov; answered 9 December 2026 |
 | K-5 (location of `require_gate`) and K-6 (form of the code hash) | Ayes and Andre | S2.1c plan review |
@@ -756,7 +755,7 @@ D1.12 asks how long the data of each seller is kept; Stage 1 SPEC Section 6 reco
 
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
-| SD-125 | D1.12: the data of `ato` and `joenel` is kept until 30 May 2027 at the latest. That covers the raw exports, the main and sealed files, the keys and the reports, on every laptop that holds them. By that date each member deletes them and records the date in the Stage 1 checklist. An earlier deletion that another decision requires still applies: SD-119 (Section 18.8) is unchanged | The date is the one agreed with each seller and held in the signed consent forms. Recording the date alone answers D1.12 without disclosing the terms of the agreements | D1.12 (Section 6); Stage 1 CHECKLIST Section A, "Retention period agreed with each seller" and "Consent form"; SD-119 unchanged | Proposed; Closed when Section 24.2 holds three sets of initials |
+| SD-125 | D1.12: the data of `ato` and `joenel` is kept until 30 May 2027 at the latest. That covers the raw exports, the main and sealed files, the keys and the reports, on every laptop that holds them. By that date each member deletes them and records the date in the Stage 1 checklist. An earlier deletion that another decision requires still applies: SD-119 (Section 18.8) is unchanged | The date is the one agreed with each seller and held in the signed consent forms. Recording the date alone answers D1.12 without disclosing the terms of the agreements | D1.12 (Section 6); Stage 1 CHECKLIST Section A, "Retention period agreed with each seller" and "Consent form"; SD-119 unchanged | Closed (14 December 2026) |
 
 ### 24.2 Sign-off for SD-125
 
@@ -765,5 +764,7 @@ Initials mean the member accepts SD-125.
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ecie | Ecie | 13 Dec 2026 | none |
-| Ayes | | | |
+| Ayes | Ayes, entered by Ecie at Ayes's request (group chat) | 14 Dec 2026 | none |
 | Andre | Andre, entered by Ecie at Andre's request (group chat) | 14 Dec 2026 | none |
+
+With three sets of initials, SD-125 and D1.12 read Closed on 14 December 2026, and D1.12 leaves the list of Section 6.
