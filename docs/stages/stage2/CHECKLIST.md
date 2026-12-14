@@ -79,7 +79,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 
 G2-D is the defense subset of Gate G2 (Stage 2 SPEC Section 8). It covers Stage 2 only: the Stage 1 records it builds on are G1's (`docs/stages/stage1/CHECKLIST.md` Section D). G2-D does not pass while an item of this section is open. An exception the group chooses is recorded under "Gate exceptions" below, and never as the evidence of the item it excepts. If Stage 2 runs slowly on Sunday, G2-D moves to Monday 14 December after 10:00 (Timeline v3, pull request 40), through N5.
 
-This section is the G2-D evidence pack, laid out like the G1 pack (pull request 35). Its boxes and evidence lines are empty: they are filled in the G2-D evidence pull request after the recorded runs (Monday 14 December 2026, after 10:00; Timeline v3 names Andre for it), not here.
+This section is the G2-D evidence pack, laid out like the G1 pack (pull request 35). The recorded evidence below is incomplete; unfilled fields and unchecked boxes remain open.
 
 ### How to record evidence
 
@@ -108,8 +108,8 @@ Stage 2 SPEC Section 8 says "`gate_pass` exists for the code tagged `defense-50`
   - Status: pending. Andre makes the tag at the frontend lock, Tuesday 15 December 2026, 22:00 (SC-1 third amendment)
   - Evidence:
 - [ ] Code-freeze notification sent (NOTIFICATIONS, event N8)
-  - Status: pending. Andre sends N8 with the `backend-lock` tag (Sunday 13 December, 12:00) and with the `defense-50` tag (Tuesday 15 December, 22:00)
-  - Evidence:
+  - Status: pending. Andre sent N8 with `backend-lock`; the `defense-50` notice is due Tuesday 15 December 2026, 22:00.
+  - Evidence: Andre sent the `backend-lock` N8 on 13 December 2026 at 12:45 PM: "`backend-lock` is `3e75d1536023cea820138bd013b229dfb18993e3`. No merges to main without N5. Run laptops: fetch tags and check out `backend-lock`."
 
 ### SP 8 (G2-D) items, one by one
 
@@ -117,7 +117,8 @@ The first box of this section holds when all four hold.
 
 - [ ] 1. T2.01 to T2.21 pass on a fresh clone (T2.01 and T2.05 with the CDNOW file present)
   - Status: pending. Andre's fresh-clone run of `pytest -q -m "not local_data"` on the lock candidate (Sunday 13 December 2026, 10:15 to 12:00) covers it if its log shows T2.01 to T2.21 passed with the CDNOW file present
-  - Evidence:
+  - Evidence: two laptops passed 1,046 tests with no skips on `backend-lock` `3e75d15`. One run used a clean fresh clone in WSL: `pytest -q -m "not local_data"` reported 1,046 passed, 0 failed, 0 skipped and 42 library warnings in 12 min 28 s; `tests/stage1` reported 549 passed, 0 skipped in 6 min 47 s. The result was shared on 13 December 2026 at 12:08 PM. Ruff format, Ruff check and lint-imports also passed on Andre's laptop. Individual test results remain to be recorded.
+  - Rerun: on 14 December 2026, a fresh clone at `backend-lock` `3e75d15` reported 1,046 passed and 42 warnings in 17 min 14 s. The supplied individual results include `test_t2_01_published_cdnow_loglikelihoods`, `test_t2_03_fit_mle_selects_lower_converged_start_within_near_tie` and `test_t2_05_cdnow_gate_passes_and_writes_gate_pass`, all passed. Other individual results remain to be recorded.
 - [ ] 2. `gate_pass` exists for the tagged code
   - Status: pending. The recorded `cdnow` gate runs on `backend-lock`, Sunday 13 December 2026, from 12:15: Ayes's run and Andre's; the two gate tables must agree. Cited for `backend-lock` (see the note above on `defense-50`)
   - Evidence: the table "Recorded gate runs (item 2)" below
@@ -133,7 +134,10 @@ The first box of this section holds when all four hold.
 | Laptop | Gate run ID | Attempt ID | `gate_pass` created at | `gate_attempt.git_commit` (7) | Tables agree |
 |---|---|---|---|---|---|
 | Ayes | | | | | |
-| Andre | | | | | |
+| Ace | `84cf1720378a427ca4cb430c0e1eb545` | | | | |
+| Andre | `e083b5c3ad24443fbddcd72583bae022` | | | | |
+
+Both recorded runs passed 30 of 30 numbers on `backend-lock` `3e75d15`.
 
 ### Recorded Stage 2 runs (items 3 and 4)
 
@@ -141,13 +145,17 @@ One row per dataset with a freeze, filled after the recorded runs on `backend-lo
 
 | Dataset | Laptop | Tier | Freeze run ID | Selected on | Selected model | Reporting run ID | `stage2_run_*.json` sha256 (12) | `stage2_run_*.md` sha256 (12) | Tag and commit |
 |---|---|---|---|---|---|---|---|---|---|
-| `synthetic` | Andre | | | | | | | | |
-| `online_retail_ii` (item 3) | Andre | | | | | | | | |
-| `pakistan` | Andre | | | | | | | | |
-| `ato` (item 3) | Ayes (custodian) | | | | | | read on the custodian laptop | read on the custodian laptop | |
-| `joenel` | Ayes (custodian) | | | | | | read on the custodian laptop | read on the custodian laptop | |
+| `synthetic` | Andre | long | `513c363866a64121bfc3dcce71ac87a2` | selection | `pareto_nbd` | `678a114f31e74e2dbc78a60ee1c7a8f5` | `e1dd8f6cb4fb` | `be579fa72999` | `backend-lock` `3e75d15` |
+| `online_retail_ii` (item 3) | Andre | short | `1677916a9bdf4ab9bc67493c238cda09` | reporting | `bg_nbd` | `ac5a93a7b83040b8a1116682f05625ea` (also `freeze_choice`) | `4ca5c802e13e` | `24986262359f` | `backend-lock` `3e75d15` |
+| `pakistan` | Andre | short | `2738b7c3de68499cb6bd2d48c020aa63` | reporting | `mbg_nbd` | `ae01f41eab5a4a9399ffe37a9f689192` (also `freeze_choice`) | `332137b92e40` | `91150824a64d` | `backend-lock` `3e75d15` |
+| `ato` (item 3) | Ayes (custodian) | | `1a50c78b1cff4dde941a3044549fb387` | selection | | `6ac89c5836b44b859f39917e28c10989` | read on the custodian laptop | read on the custodian laptop | `backend-lock` `3e75d15` |
+| `joenel` | Ayes (custodian) | | `744a0612641746da8c47c51569dc96ea` | selection | | `5cacdd46786e42f4a2981c20f5879a38` | read on the custodian laptop | read on the custodian laptop | `backend-lock` `3e75d15` |
 
 `selected_on` is `selection` for the long tier and `reporting` for the short tier (H-23). A short-tier row names its `freeze_choice` run in the Reporting run ID cell.
+
+Public report paths are `public/<dataset_id>/reports/stage2_run_<reporting_run_id>.json` and `.md`, relative to `CLV_DATA_DIR`.
+
+Fit runs: `online_retail_ii` `ac4b117f6aa14db78756133404410fd7`; `ato` `f69887b83a744d568c927ef58b2b4887`; `joenel` `8c542311577e4e5e84ddfb564cbf27c5`. For `online_retail_ii`, the frozen rule selects at the reporting origin, and selection and scoring use the same data.
 
 ### Also run on Sunday, cited for G2, not G2-D items
 
@@ -155,11 +163,14 @@ S2.5 and S2.6 are Musts for the defense (decision E, SD-124), but G2-D does not 
 
 | Dataset | Seasonality run ID (`stage2_seasonality_run_*`) | Deploy run ID | Tag and commit |
 |---|---|---|---|
-| `synthetic` | | | |
-| `online_retail_ii` | not run: short tier, L = 24 (T6, T8) | | |
+
+ | `synthetic` | `2dfe17f04a9f4f7487a703882c1f4826` | | `backend-lock` `3e75d15` |
+| `online_retail_ii` | not run: short tier, L = 24 (T6, T8) | `7626a7c0988e49bbb6f6ec834c0f348d` | `backend-lock` `3e75d15` |
 | `pakistan` | not run: short tier (T6, T8) | | |
-| `ato` | | | |
-| `joenel` | | | |
+| `ato` | `15161fddf1e742bab3abbd227c12e582` | `048a0e36782c484492b470dd3ab715d6` | `backend-lock` `3e75d15` |
+| `joenel` | `4ec060ff2e1446dfb371c4e4827237d1` | `8c542311577e4e5e84ddfb564cbf27c5` | `backend-lock` `3e75d15` |
+
+The `online_retail_ii` and `ato` deployment forecasts are unvalidated. The recorded `joenel` deployment run ID is the same as its fit run ID above.
 
 ### What G2-D waits for
 
@@ -167,7 +178,7 @@ As of 13 December 2026, when this pack was laid out.
 
 | Open point | What closes it | Where it stands |
 |---|---|---|
-| Items 1 to 4 | The recorded runs on `backend-lock` and their evidence | Runs planned Sunday 13 December, from 12:15 |
+| Items 1 to 4 | The recorded runs on `backend-lock` and their evidence | Some results are recorded above; required evidence fields remain open |
 | Order of the `ato` Stage 2 run and G1 | Section C says the `ato` Stage 2 fit and validate run "after G1". G1 moved to Monday 14 December after 10:00 (N5 of 13 December 2026, `docs/stages/stage1/CHECKLIST.md` Section D), while the recorded runs stay on Sunday | Open, a question for the group: either the `ato` Stage 2 runs wait for G1, or the group records that "after G1" here means "after the recorded Stage 1 `ato` run" |
 | `defense-50` | The tag at the frontend lock, and the gate check on it | Tuesday 15 December 2026, 22:00 |
 
