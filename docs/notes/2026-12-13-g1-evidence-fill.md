@@ -34,3 +34,10 @@ No full hash, path, customer value or local-dataset figure is written.
 2. Andre reruns `tests/stage1/test_t1_24_pakistan.py` at 3e75d15 with the file; then item 1 is ticked.
 3. Andre answers the three open S1.6 and S1.8 boxes, or the group records exceptions.
 4. Phase 3, Monday 14 December after 10:00: D1.12, the register, the gate meeting, `s1-g1`, N6, and the gate signature.
+
+## Update, 14 December 2026
+
+- **Item 2 ticked.** The hashes and dirty flags of Andre's `synthetic`, `online_retail_ii` and `orii_bench` runs are filled. Ecie took them from the report files Andre sent, unedited; Andre confirms them on the pull request. The `pakistan` row now cites Ecie's run on `backend-lock` 3e75d15, not dirty, with Andre's agreement; Andre's run is the cross-check and agrees on every count.
+- **Consent box ticked.** Each local seller signed the consent form, as Ayes reports. The forms and their date stay outside the repository, under the NDA.
+- **SD-125.** Andre's initials are entered by Ecie at his request in the group chat. SD-125 now waits for Ayes only.
+- Earlier commits on this branch: the recorded runs of `cdnow`, `ato`, `joenel` and Andre's public runs (13 December 2026), and D1.12 recorded as SD-125 (13 December 2026).

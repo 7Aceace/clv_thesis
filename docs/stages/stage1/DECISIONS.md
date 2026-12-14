@@ -766,4 +766,4 @@ Initials mean the member accepts SD-125.
 |---|---|---|---|
 | Ecie | Ecie | 13 Dec 2026 | none |
 | Ayes | | | |
-| Andre | | | |
+| Andre | Andre, entered by Ecie at Andre's request (group chat) | 14 Dec 2026 | none |
