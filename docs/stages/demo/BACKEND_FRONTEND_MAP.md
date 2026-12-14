@@ -89,7 +89,7 @@ Short answer: the viewer covers Stage 1 end to end (build, upload, live run, bef
 | Step 3 · Results report | The Stage 1 report of the run | `reports/stage1_run.json`, `run`, `artifact` | On #36 |
 | Step 3 · CDNOW gate table | The gate checks of the accepted pass | `stage2.gate.require_gate`, `gate_check` | On #36 |
 | Seller results (UI-10) and the `extract` command | Seller figures by 12-character hash prefix, from an extract | `customer_calib`, Stage 1 report | On #36 |
-| Tests | `tests/demo`: 163 passed, 1 skipped (the slow `online_retail_ii` test) | | On #36, 14 Dec |
+| Tests | `tests/demo`: 166 passed, 1 skipped (the slow `online_retail_ii` test) | | On #36, 14 Dec |
 | Backend the UI reads | Core; Stage 1 S1.1 to S1.9b; Stage 2 S2.1 to S2.6 (D2.8 rate 7.0549 percent) | `src/clvpipe/` | On `main`, tag `backend-lock`; G1 and G2-D signed Sun 13 Dec; recorded runs on all three laptops done Sun 13 Dec |
 
 ### 5.2 The UI in the defense, part by part

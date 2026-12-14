@@ -255,6 +255,9 @@ NO_EXTRACT = (
     "No seller extract in this data folder. The custodian writes one with python -m clvpipe.demo"
     " extract --dataset <id> --to <this folder>."
 )
+# The most customer rows drawn at once: `st.table` writes every row into the page (UI-10).
+CUSTOMER_PAGE_ROWS = 50
+
 CUSTOMER_HEADINGS = {
     "customer": "customer (hash prefix)",
     "split_id": "split",
@@ -1327,14 +1330,30 @@ def _results_sub(upload: bool) -> str:
     return PUBLIC_RESULTS_SUB if _public_upload() else UPLOAD_RESULTS_SUB
 
 
+def customer_page(frame: pd.DataFrame, page: int) -> pd.DataFrame:
+    """Return page `page` (from 1) of the rows, `CUSTOMER_PAGE_ROWS` at most, order unchanged.
+
+    A page past the last gives the last page and a page below 1 the first, so a page number
+    kept from a longer split never shows an empty table.
+
+    Basis: UI-10; UI-11; UI-15 (a public upload holds tens of thousands of customers).
+    """
+    pages = max(1, -(-len(frame) // CUSTOMER_PAGE_ROWS))
+    page = min(max(page, 1), pages)
+    start = (page - 1) * CUSTOMER_PAGE_ROWS
+    return frame.iloc[start : start + CUSTOMER_PAGE_ROWS]
+
+
 def _customer_table(extract: dict[str, object]) -> None:
-    """Show one row per customer of the chosen split, by hash prefix.
+    """Show the customers of the chosen split by hash prefix, `CUSTOMER_PAGE_ROWS` at a time.
 
     `st.table` is static, so nobody can re-sort the rows by spend and bring the largest buyers
-    to the top; the rows stay in hash-prefix order. Weeks are days divided by 7
-    (`stage1/features.py`).
+    to the top; the rows stay in hash-prefix order. It draws every row it is given as page
+    text, and 40,377 rows of a Pakistan upload froze the browser tab on 14 December 2026, so
+    the rows are shown a page at a time, with a page number to step through them. Weeks are
+    days divided by 7 (`stage1/features.py`).
 
-    Basis: UI-10; UI-11; SD-117.
+    Basis: UI-10; UI-11; UI-15; SD-117.
     """
     customers = pd.DataFrame(extract["customers"], columns=list(CUSTOMER_HEADINGS))
     with st.container(key="customers"):
@@ -1354,10 +1373,27 @@ def _customer_table(extract: dict[str, object]) -> None:
             .reset_index(drop=True)
             .rename(columns=CUSTOMER_HEADINGS)
         )
-        _table(shown)
+        pages = max(1, -(-len(shown) // CUSTOMER_PAGE_ROWS))
+        page = 1
+        if pages > 1:
+            page = int(
+                st.number_input(
+                    f"Page (of {pages:,})",
+                    min_value=1,
+                    max_value=pages,
+                    value=1,
+                    step=1,
+                    key=f"customer_page_{split}",
+                )
+            )
+        rows = customer_page(shown, page)
+        first = (page - 1) * CUSTOMER_PAGE_ROWS + 1
+        st.caption(f"Rows {first:,} to {first + len(rows) - 1:,} of {len(shown):,}")
+        _table(rows)
         st.caption(
             f"source: customer_calib of run {extract['run_id']}; weeks are 7-day periods;"
-            f" spend in {extract['currency']}; rows in hash-prefix order"
+            f" spend in {extract['currency']}; rows in hash-prefix order,"
+            f" {CUSTOMER_PAGE_ROWS} to a page"
         )
 
 

@@ -17,6 +17,7 @@ from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 from streamlit import config as st_config
 from streamlit.testing.v1 import AppTest
@@ -24,7 +25,7 @@ from streamlit.testing.v1 import AppTest
 from clvpipe.core import config, db, paths, registry
 from clvpipe.core.errors import CustodianRefused
 from clvpipe.demo import __main__ as demo_main
-from clvpipe.demo import local, source
+from clvpipe.demo import app, local, source
 
 APP = str(Path(source.__file__).with_name("app.py"))
 FAKE = registry.GitState(commit="c" * 40, dirty=False)
@@ -167,7 +168,11 @@ def test_ui_10_viewer_refuses_an_extract_of_another_shape(built, monkeypatch, ho
         local.read_extract("synthetic")
 
 
-def _page(built, demo: Path) -> AppTest:
+def _page(built, demo: Path, *, page: int | None = None) -> AppTest:
+    """The Seller results page of `demo`; with `page`, after stepping the customer table there.
+
+    Both runs happen inside the patched data folder: a rerun outside it reads another folder.
+    """
     saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
     for name, value in LOCAL_OPTIONS:
         st_config.set_option(name, value)
@@ -177,7 +182,11 @@ def _page(built, demo: Path) -> AppTest:
             patch.setenv("CLV_SECRETS_DIR", str(built.base / "demo-secrets"))
             at = AppTest.from_file(APP, default_timeout=TIMEOUT)
             at.session_state["step"] = 3
-            return at.run()
+            at.run()
+            if page is not None:
+                split = at.selectbox(key="seller_split").value
+                at.number_input(key=f"customer_page_{split}").set_value(page).run()
+            return at
     finally:
         for name, value in saved:
             st_config.set_option(name, value)
@@ -193,7 +202,7 @@ def test_ui_10_seller_page_shows_the_extract_with_prefixes_only(built) -> None:
     shown = frames[0]
     split = at.selectbox(key="seller_split").value
     expected = sorted(key[:12] for s, key, *_ in built.rows if s == split)
-    assert list(shown[CUSTOMER_COLUMN]) == expected
+    assert list(shown[CUSTOMER_COLUMN]) == expected[: app.CUSTOMER_PAGE_ROWS]
     text = shown.to_string() + "\n".join(str(m.value) for m in at.metric)
     text += "\n".join(str(c.value) for c in at.caption)
     assert not any(key in text for _split, key, *_ in built.rows)
@@ -223,3 +232,52 @@ def test_ui_10_seller_page_opens_from_step_1_without_a_synthetic_run(built) -> N
         for name, value in saved:
             st_config.set_option(name, value)
     assert len(_customer_tables(at)) == 1
+
+
+MANY = 120  # more than two pages
+
+
+def _many_customers(built) -> Path:
+    """A demo folder whose extract holds `MANY` made-up prefixes in one split."""
+    extract = _extract(built)
+    template = {**extract["customers"][0], "split_id": "reporting"}
+    extract["customers"] = [{**template, "customer": f"{i:012x}"} for i in range(MANY)]
+    demo = built.base / "many-demo"
+    (demo / "extracts").mkdir(parents=True, exist_ok=True)
+    (demo / "extracts" / "synthetic.json").write_text(json.dumps(extract), encoding="utf-8")
+    return demo
+
+
+def test_ui_10_customer_page_gives_fifty_rows_at_most_in_order() -> None:
+    frame = pd.DataFrame({"customer": [f"{i:012x}" for i in range(MANY)]})
+    size = app.CUSTOMER_PAGE_ROWS
+    assert size == 50
+    assert list(app.customer_page(frame, 1)["customer"]) == list(frame["customer"][:size])
+    assert list(app.customer_page(frame, 3)["customer"]) == list(frame["customer"][2 * size :])
+    assert list(app.customer_page(frame, 99)["customer"]) == list(frame["customer"][2 * size :])
+    assert list(app.customer_page(frame, 0)["customer"]) == list(frame["customer"][:size])
+    assert len(app.customer_page(frame.iloc[:7], 1)) == 7
+
+
+def test_ui_10_a_large_split_is_drawn_a_page_at_a_time(built) -> None:
+    at = _page(built, _many_customers(built))
+    assert not at.exception
+    frames = _customer_tables(at)
+    assert len(frames) == 1
+    assert len(frames[0]) == app.CUSTOMER_PAGE_ROWS
+    assert list(frames[0][CUSTOMER_COLUMN]) == [f"{i:012x}" for i in range(50)]
+    assert any("Rows 1 to 50 of 120" in c.value for c in at.caption)
+    at = _page(built, _many_customers(built), page=3)
+    assert not at.exception
+    frames = _customer_tables(at)
+    assert list(frames[0][CUSTOMER_COLUMN]) == [f"{i:012x}" for i in range(100, MANY)]
+    assert any("Rows 101 to 120 of 120" in c.value for c in at.caption)
+    assert not at.dataframe  # still a static table, so nobody can re-sort it by spend
+
+
+def test_ui_10_a_small_split_has_no_page_number(built) -> None:
+    at = _page(built, built.demo)
+    split = at.selectbox(key="seller_split").value
+    count = sum(1 for s, *_ in built.rows if s == split)
+    keys = {n.key for n in at.number_input}
+    assert (f"customer_page_{split}" in keys) == (count > app.CUSTOMER_PAGE_ROWS)
