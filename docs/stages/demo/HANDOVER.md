@@ -6,6 +6,8 @@ Status: code in review (`feature/demo-ui`, pull request 36). FX-1 option b and U
 
 A read-only demo viewer for the 50 percent defense on Wed 16 or Thu 17 December 2026 (day to be confirmed), with two kinds of page. The synthetic pages show the Stage 1 report of a synthetic run and the CDNOW gate table on any member's laptop. They follow three pages, after Ecie's design C (`docs/notes/2026-12-08-demo-seller-results.md`, "Layout of 9 December 2026"): "Ingestion" builds the synthetic export and takes no file, "Pipeline run" runs Stage 1 and marks each step as the pipeline logs it, and "Results report" shows the report figures with a sidebar. The seller pages run on a custodian laptop only and show `ato` or `joenel`, every customer hashed: "Seller results" reads the extract written from the recorded run (UI-10), and "Seller upload" takes the raw Seller Centre export and runs Stage 1 on it (UI-11, UI-12), the one uploader of the viewer (SD-117 to SD-119). It is not S4.6 and not Figure 3.8 (`docs/stages/demo/DECISIONS.md`, UI-1).
 
+Which backend function each screen calls, which backend output reaches which screen, and what is built and still to build up to Stage 4: `docs/stages/demo/BACKEND_FRONTEND_MAP.md` (14 December 2026). Give it first to an assistant working on the viewer.
+
 ## 2. Code map
 
 | File | Job | Basis |
