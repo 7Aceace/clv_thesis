@@ -112,8 +112,9 @@ def test_t1_03_dirty_tree_refused_without_allow_dirty(synthetic_cfg, fake_git):
     ):
         pass
     assert str(refusal.value) == (
-        "The working tree has uncommitted changes. "
-        "Commit them or pass --allow-dirty (recorded in the run row)."
+        "The working tree has uncommitted changes. Commit them. "
+        "--allow-dirty (recorded in the run row) works only for a step that takes it; "
+        "freeze, report and seasonality do not."
     )
     assert not paths.main_path(synthetic_cfg).exists()
 

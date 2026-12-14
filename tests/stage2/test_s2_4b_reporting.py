@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from contextlib import closing
 from types import SimpleNamespace
 
@@ -13,6 +14,7 @@ from clvpipe.core import db, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.stage2 import gate, holdout, metrics, report, reporting, selection
 from clvpipe.stage2.commands import COMMANDS
+from clvpipe.stage2.report import _balanced_accuracy_comparison
 
 GATE_RUN = "a" * 32
 CUSTOMERS = [f"{number:064x}" for number in range(1, 11)]
@@ -96,6 +98,7 @@ def _research(
     nonconverged_bg: bool = False,
     nonconverged_gamma: bool = False,
     nonfinite_bg: bool = False,
+    nonpositive_bg: bool = False,
 ) -> dict[tuple[str, str], int]:
     splits = ("selection", "reporting") if tier == "long" else ("reporting",)
     fit_ids = {}
@@ -109,12 +112,17 @@ def _research(
             for model in ("pareto_nbd", "bg_nbd", "gamma_gamma"):
                 incomplete = incomplete_bg and split_id == "reporting" and model == "bg_nbd"
                 nonconverged = split_id == "reporting" and (
-                    (model == "bg_nbd" and (incomplete or nonconverged_bg or nonfinite_bg))
+                    (
+                        model == "bg_nbd"
+                        and (incomplete or nonconverged_bg or nonfinite_bg or nonpositive_bg)
+                    )
                     or (model == "gamma_gamma" and nonconverged_gamma)
                 )
                 params = {} if incomplete else MODELS[model]
                 if nonfinite_bg and split_id == "reporting" and model == "bg_nbd":
                     params = {**params, "a": float("inf")}
+                if nonpositive_bg and split_id == "reporting" and model == "bg_nbd":
+                    params = {**params, "a": -1e-6}
                 fit_id = int(
                     run.conn.execute(
                         "INSERT INTO model_fit (split_id, model, method, label, converged,"
@@ -217,8 +225,59 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
     assert "## Baseline comparison" in markdown
     assert "persistence_lower_mae" in report_data["baseline_comparison"]
     assert "hiatus_fewer_errors" in report_data["baseline_comparison"]
+    assert "headline_balanced_accuracy" in report_data["baseline_comparison"]
+    assert "hiatus_balanced_accuracy" in report_data["baseline_comparison"]
+    assert "hiatus_vs_headline_balanced_accuracy" in report_data["baseline_comparison"]
     errors = {row["predictor"]: row for row in report_data["reporting_origin_metrics"]}
     counts = {row["predictor"]: row for row in report_data["classification_metrics"]}
+    for row in counts.values():
+        tp, fp, tn, fn = (row[name] for name in ("tp", "fp", "tn", "fn"))
+        assert row["accuracy"] == pytest.approx((tp + tn) / (tp + fp + tn + fn))
+        assert row["precision"] == pytest.approx(tp / (tp + fp) if tp + fp else 0.0)
+        assert row["recall"] == pytest.approx(tp / (tp + fn) if tp + fn else 0.0)
+        present_scores = []
+        if tp + fn:
+            present_scores.append(row["recall"])
+        if tn + fp:
+            present_scores.append(tn / (tn + fp) if tn + fp else 0.0)
+        assert row["balanced_accuracy"] == pytest.approx(
+            sum(present_scores) / len(present_scores) if present_scores else 0.0
+        )
+        assert row["f1"] == pytest.approx(
+            2 * row["precision"] * row["recall"] / (row["precision"] + row["recall"])
+            if row["precision"] + row["recall"]
+            else 0.0
+        )
+    assert all(
+        f"| {metric} |" in markdown
+        for metric in ("Accuracy", "Balanced accuracy", "Precision", "Recall", "F1")
+    )
+    classification_table = markdown.split("## Classification metrics", 1)[1].split("\n## ", 1)[0]
+    header = next(
+        line for line in classification_table.splitlines() if line.startswith("| Predictor")
+    )
+    headers = [cell.strip() for cell in header.strip("|").split("|")]
+    for predictor in counts:
+        row_text = next(
+            line for line in classification_table.splitlines() if line.startswith(f"| {predictor} ")
+        )
+        cells = [cell.strip() for cell in row_text.strip("|").split("|")]
+        row = counts[predictor]
+        for metric in ("accuracy", "balanced_accuracy", "precision", "recall", "f1"):
+            label = {
+                "accuracy": "Accuracy",
+                "balanced_accuracy": "Balanced accuracy",
+                "precision": "Precision",
+                "recall": "Recall",
+                "f1": "F1",
+            }[metric]
+            assert float(cells[headers.index(label)]) == pytest.approx(row[metric], abs=1e-4)
+    for row in counts.values():
+        score_cells = " | ".join(
+            f"{row[name]:.4f}"
+            for name in ("accuracy", "balanced_accuracy", "precision", "recall", "f1")
+        )
+        assert f"| {score_cells} |" in markdown
     headline = report_data["headline_model"]
     assert report_data["baseline_comparison"]["persistence_lower_mae"] == (
         errors["persistence"]["mae"] < errors[headline]["mae"]
@@ -227,6 +286,8 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
         counts["hiatus"]["fp"] + counts["hiatus"]["fn"]
         < counts[headline]["fp"] + counts[headline]["fn"]
     )
+    assert report_data["baseline_comparison"]["hiatus_vs_headline_balanced_accuracy"] == "equal"
+    assert "balanced accuracy" in markdown
     assert all(
         row["flagged_same_data"] is (tier == "short")
         for section in ("parameters", "reporting_origin_metrics", "classification_metrics")
@@ -235,9 +296,16 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
     assert ("Persistence has lower MAE" in markdown) == report_data["baseline_comparison"][
         "persistence_lower_mae"
     ]
-    assert ("Hiatus has fewer classification errors" in markdown) == report_data[
-        "baseline_comparison"
-    ]["hiatus_fewer_errors"]
+    comparison = report_data["baseline_comparison"]
+    assert (
+        "Hiatus has the same balanced accuracy as the headline model (0.5000 vs 0.5000);"
+        " classification errors (FP + FN) 4 vs 5."
+        f" Same-data flag: {'yes' if tier == 'short' else 'no'}."
+    ) in markdown
+    assert (
+        f"classification errors (FP + FN) {comparison['hiatus_classification_errors']} vs"
+        f" {comparison['headline_classification_errors']}" in markdown
+    )
     if tier == "short":
         assert "Same-data limitation" in markdown
         assert "Selected and scored on same 12 months" in markdown
@@ -251,6 +319,33 @@ def test_t2_19_reporting_metrics_and_t2_21_aggregate_report(
                 and not line.startswith("| Model")
                 and not line.startswith("| Customers")
                 and not line.startswith("| Predictor")
+            )
+
+
+def test_t2_21_invalid_classification_counts_are_integrity_failure(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    _prepare(synthetic_cfg, "long")
+    _mock_holdout(monkeypatch)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+
+    with closing(db.open_main(synthetic_cfg)) as conn:
+        evidence = json.loads(conn.execute("SELECT evidence FROM freeze").fetchone()[0])
+
+        def reject_counts(counts):
+            raise ValueError("classification counts must not be empty")
+
+        monkeypatch.setattr(report.metrics, "classification_scores", reject_counts)
+
+        with pytest.raises(IntegrityFailure, match="classification_metric"):
+            report.build_report(
+                conn,
+                synthetic_cfg,
+                run_id=result.run_id,
+                fit_run_id=evidence["fit_run_id"],
+                gate_run_id=GATE_RUN,
+                skipped_models=[],
+                n_new_excluded=2,
             )
 
 
@@ -275,6 +370,81 @@ def test_t2_20_spearman_uses_average_ranks_for_ties() -> None:
 
 def test_t2_21_stage2_report_command_is_registered() -> None:
     assert ("stage2", "report") in COMMANDS
+
+
+@pytest.mark.parametrize(
+    ("headline", "hiatus", "expected"),
+    [
+        (0.700000000, 0.800000000, "higher"),
+        (0.800000000, 0.800000000, "equal"),
+        (0.800000000, 0.700000000, "lower"),
+        (0.800000000, 0.8000000005, "equal"),
+    ],
+)
+def test_balanced_accuracy_comparison(headline: float, hiatus: float, expected: str) -> None:
+    assert _balanced_accuracy_comparison(headline=headline, hiatus=hiatus) == expected
+
+
+def test_balanced_accuracy_comparison_requires_named_arguments() -> None:
+    with pytest.raises(TypeError):
+        _balanced_accuracy_comparison(0.8, 0.7)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected_score", "expected_sentence"),
+    [
+        (
+            "higher",
+            1.0,
+            "Hiatus has higher balanced accuracy than the headline model (1.0000 vs 0.5000);"
+            " classification errors (FP + FN) 0 vs 4. Same-data flag: no.",
+        ),
+        (
+            "equal",
+            0.5,
+            "Hiatus has the same balanced accuracy as the headline model (0.5000 vs 0.5000);"
+            " classification errors (FP + FN) 4 vs 4. Same-data flag: no.",
+        ),
+        (
+            "lower",
+            0.0,
+            "Hiatus has lower balanced accuracy than the headline model (0.0000 vs 0.5000);"
+            " classification errors (FP + FN) 10 vs 4. Same-data flag: no.",
+        ),
+    ],
+)
+def test_t2_21_baseline_comparison_uses_each_predictors_scores(
+    synthetic_cfg, fake_git, monkeypatch, outcome, expected_score, expected_sentence
+) -> None:
+    _prepare(synthetic_cfg, "long")
+    _mock_holdout(monkeypatch)
+    save_metrics = reporting.save_classification_metrics
+
+    def save_with_controlled_predictions(
+        conn, run_id, split_id, predictor, fit_id, actual, predicted, n_new, **kwargs
+    ):
+        if predictor == "bg_nbd":
+            predicted = actual == actual
+        elif predictor == "hiatus":
+            if outcome == "higher":
+                predicted = actual.copy()
+            elif outcome == "lower":
+                predicted = ~actual
+            else:
+                predicted = actual == actual
+        save_metrics(conn, run_id, split_id, predictor, fit_id, actual, predicted, n_new, **kwargs)
+
+    monkeypatch.setattr(reporting, "save_classification_metrics", save_with_controlled_predictions)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    data = json.loads(result.report_json.read_text(encoding="utf-8"))
+    rows = {row["predictor"]: row for row in data["classification_metrics"]}
+    comparison = data["baseline_comparison"]
+    assert rows["bg_nbd"]["balanced_accuracy"] == pytest.approx(0.5)
+    assert rows["hiatus"]["balanced_accuracy"] == pytest.approx(expected_score)
+    assert comparison["headline_balanced_accuracy"] == rows["bg_nbd"]["balanced_accuracy"]
+    assert comparison["hiatus_balanced_accuracy"] == rows["hiatus"]["balanced_accuracy"]
+    assert comparison["hiatus_vs_headline_balanced_accuracy"] == outcome
+    assert expected_sentence in result.report_markdown.read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("tier", ["short", "long"])
@@ -307,7 +477,9 @@ def test_t2_19_incomplete_nonconverged_fit_skipped(synthetic_cfg, fake_git, monk
     data = json.loads(result.report_json.read_text(encoding="utf-8"))
     assert data["skipped_models"] == ["bg_nbd"]
     assert "bg_nbd" not in {row["predictor"] for row in data["reporting_origin_metrics"]}
-    assert "incomplete or non-finite" in result.report_markdown.read_text(encoding="utf-8")
+    assert "its parameters were incomplete, not finite or not positive" in (
+        result.report_markdown.read_text(encoding="utf-8")
+    )
 
 
 def test_t2_19_nonconverged_models_and_gamma_fallback(synthetic_cfg, fake_git, monkeypatch) -> None:
@@ -338,6 +510,60 @@ def test_t2_19_nonfinite_fit_skipped_and_report_remains_json(
     assert data["skipped_models"] == ["bg_nbd"]
     bg = next(row for row in data["parameters"] if row["model"] == "bg_nbd")
     assert bg["parameters"]["a"] is None
+
+
+def test_t2_19_nonpositive_nonconverged_fit_skipped(synthetic_cfg, fake_git, monkeypatch) -> None:
+    """A fit that did not converge with a negative parameter is skipped, not fatal (D2.12)."""
+    _stage1(synthetic_cfg, "short")
+    _research(synthetic_cfg, "short", nonpositive_bg=True)
+    selection.select_and_freeze(synthetic_cfg)
+    _mock_holdout(monkeypatch)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    data = json.loads(result.report_json.read_text(encoding="utf-8"))
+    assert data["skipped_models"] == ["bg_nbd"]
+    assert "bg_nbd" not in {row["predictor"] for row in data["reporting_origin_metrics"]}
+
+
+def test_t2_19_long_tier_scores_a_frozen_fit_that_did_not_converge(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    """A usable headline fit that did not converge is reported and marked (SPEC 4.6)."""
+    _stage1(synthetic_cfg, "long")
+    _research(synthetic_cfg, "long", nonconverged_bg=True)
+    record = selection.select_and_freeze(synthetic_cfg)
+    assert record.selected is not None and record.selected.model == "bg_nbd"
+    _mock_holdout(monkeypatch)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    data = json.loads(result.report_json.read_text(encoding="utf-8"))
+    assert data["headline_model"] == "bg_nbd"
+    assert data["skipped_models"] == []
+    for section in ("reporting_origin_metrics", "classification_metrics"):
+        rows = {row["predictor"]: row for row in data[section]}
+        assert rows["bg_nbd"]["converged"] is False
+        assert rows["pareto_nbd"]["converged"] is True
+    assert "| bg_nbd (headline) | no |" in result.report_markdown.read_text(encoding="utf-8")
+
+
+def test_t2_19_long_tier_refuses_a_frozen_fit_that_cannot_be_scored(
+    synthetic_cfg, fake_git, monkeypatch
+) -> None:
+    """Without a score for the frozen model there is no headline: nothing is written."""
+    _stage1(synthetic_cfg, "long")
+    _research(synthetic_cfg, "long", nonpositive_bg=True)
+    record = selection.select_and_freeze(synthetic_cfg)
+    assert record.selected is not None and record.selected.model == "bg_nbd"
+    _mock_holdout(monkeypatch)
+    with pytest.raises(IntegrityFailure, match="no reporting-origin score"):
+        reporting.run_reporting_validation(synthetic_cfg)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        assert conn.execute(
+            "SELECT status FROM run WHERE step = 'report' ORDER BY rowid DESC LIMIT 1"
+        ).fetchone() == ("failed",)
+        assert conn.execute(
+            "SELECT (SELECT count(*) FROM validation_metric WHERE split_id = 'reporting'),"
+            " (SELECT count(*) FROM classification_metric WHERE split_id = 'reporting'),"
+            " (SELECT count(*) FROM forecast WHERE split_id = 'reporting')"
+        ).fetchone() == (0, 0, 0)
 
 
 def test_t11_short_tier_rerun_refuses_before_sealed_read(
@@ -371,3 +597,30 @@ def test_t2_21_report_redacts_text_without_corrupting_numbers(
     assert data["independence_check"]["pearson_r"] == 1.09171234567
     assert data["independence_check"]["reason"] == "[email]"
     assert "1.0917" in markdown and "person@example.com" not in markdown
+
+
+def _locked(*args: object, **kwargs: object) -> None:
+    raise sqlite3.OperationalError("database is locked")
+
+
+@pytest.mark.parametrize("tier", ["long", "short"])
+def test_t11_written_once_rows_commit_with_their_run_success(
+    synthetic_cfg, fake_git, monkeypatch, tier: str
+) -> None:
+    """If the run's final update fails, the freeze and the choice still name a run that
+    succeeded, so the reporting run and S2.5 can read them (SPEC 4.5, T11)."""
+    _stage1(synthetic_cfg, tier)
+    _research(synthetic_cfg, tier)
+    with monkeypatch.context() as patch:
+        patch.setattr(registry, "_mark", _locked)
+        record = selection.select_and_freeze(synthetic_cfg)
+    _mock_holdout(monkeypatch)
+    monkeypatch.setattr(registry, "_mark", _locked)
+    result = reporting.run_reporting_validation(synthetic_cfg)
+    with closing(db.open_main(synthetic_cfg, readonly=True)) as conn:
+        assert conn.execute(
+            "SELECT status FROM run WHERE run_id IN (?, ?) ORDER BY step",
+            (record.run_id, result.run_id),
+        ).fetchall() == [("succeeded",), ("succeeded",)]
+        choice = conn.execute("SELECT run_id FROM freeze_choice").fetchone()
+        assert choice == ((result.run_id,) if tier == "short" else None)
