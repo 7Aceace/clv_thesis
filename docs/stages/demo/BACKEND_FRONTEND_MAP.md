@@ -12,7 +12,7 @@ There is one repository, `7Aceace/clv_thesis`, and one Python package, `clvpipe`
 
 | Screen (`src/clvpipe/demo/app.py`) | Who may use it | Demo function | Backend it calls or reads | Writes |
 |---|---|---|---|---|
-| Step 1 · Ingest file: "Build the synthetic export" | Any laptop | `source.build_and_run` | `tests/synthetic/shopee_like.py` (builder, by path), then `stage1.pipeline.run` on `synthetic` | Export, main file, sealed file, key, reports in `public/synthetic/` of the demo folder |
+| Step 1 · Ingest file: "Build synthetic dataset" | Any laptop | `source.build_and_run` | `tests/synthetic/shopee_like.py` (builder, by path), then `stage1.pipeline.run` on `synthetic` | Export, main file, sealed file, key, reports in `public/synthetic/` of the demo folder |
 | Step 1 · "Upload a dataset", public | Any laptop, no guard (UI-15) | `public.ingest_public` | Name and pinned SHA-256 from `config/datasets/<id>.yaml`, then `stage1.pipeline.run` on `online_retail_ii` or `pakistan` | The same, in `public/<id>/` of the demo folder |
 | Step 1 · "Upload a dataset", seller | Custodian start only: plain Ubuntu tab, `CLV_CUSTODIAN=1` (UI-11, SD-118) | `local.check_upload_coverage`, `local.ingest_upload` | `core.guard.ensure_custodian` (ID typed in the terminal), then `stage1.pipeline.run` on `ato` or `joenel` | The same, in `local/<id>/` of the demo folder; the demo folder's own key |
 | Step 2 · Run pipeline | After a build or upload | `progress.listening`, `progress.Progress` | Log lines of `clvpipe.stage1` (`pipeline`, `clean`), no number taken from them (UI-5, UI-14, UI-17) | Nothing |

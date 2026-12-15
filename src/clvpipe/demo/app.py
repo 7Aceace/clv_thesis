@@ -3,8 +3,8 @@
 Every page has a dark top bar that names the app and labels it "Demo viewer", the page banner, and,
 on the synthetic and upload pages, a step bar (Ingest file, Run pipeline, Results report); system
 fonts only. Step 1, "Ingestion", holds only the build card, a plain card since it takes no file, and
-shows nothing as done; its one button is "Build the synthetic export" (UI-3), with no results
-button. "Build the synthetic export" opens step 2, "Pipeline run", which builds the export and runs
+shows nothing as done; its one button is "Build synthetic dataset" (UI-3), with no results
+button. "Build synthetic dataset" opens step 2, "Pipeline run", which builds the export and runs
 Stage 1 there: each of six steps is marked running, done or failed when the pipeline logs that it
 ended (`progress`), each shown running for at least 5 seconds while the pipeline waits (UI-14),
 with no simulation, in rows that keep their size when the numbers appear after the run, read
@@ -303,6 +303,9 @@ UPLOAD_BANNER = (
 UPLOAD_TITLE = "Upload a dataset"
 # The title of the drop box, for every dataset (asked by Ecie on 15 Dec 2026).
 DROP_TITLE = "Drop or Upload your files"
+# The build card's title and button (was "Build the synthetic export"; renamed by Ecie on
+# 16 Dec 2026). The run step that builds the export keeps its own name.
+BUILD_LABEL = "Build synthetic dataset"
 UPLOAD_WAIT = (
     "The first step waits at the custodian guard: type the dataset ID in the terminal that started"
     " the viewer. Nothing is written before the guard and the file names pass."
@@ -319,10 +322,7 @@ PUBLIC_FIRST = (
 )
 UPLOAD_FAILED_TITLE = "Error: The upload did not run"
 NO_UPLOAD = "No upload run in this session yet. Go back to step 1 and upload the exports."
-CUSTOMERS_TEXT = (
-    "One row per calibration customer, named by the first 12 characters of a keyed hash, in"
-    " hash-prefix order (UI-10)."
-)
+CUSTOMERS_TEXT = "One row per customer, named by the first 12 characters of a keyed hash."
 SYNTHETIC_LABEL = "Use the synthetic export"
 NO_FILE = "Choose at least one Seller Centre export file, then press Start."
 UPLOAD_SIDE_LINKS = (
@@ -452,7 +452,7 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
 .st-key-upload_box {{border: 1px solid #e3e8f0; border-radius: 8px;
   background: #fff; padding: 26px 24px 18px 24px;}}
 .st-key-upload_box [data-testid="stFileUploaderDropzone"] {{background: #f3f5fa;
-  border: 2px dashed #b4bfd2; border-radius: 8px;}}
+  border: 2px dashed #b4bfd2; border-radius: 8px; min-height: 102px;}}
 .st-key-upload_box [data-testid="stFileUploaderDropzone"] button {{background: {BUTTON};
   border: 1px solid {BUTTON}; color: #fff; font-weight: 600; border-radius: 8px;}}
 .cid-h2 {{font-size: 20px; font-weight: 700; color: {INK}; margin: 0 0 4px 0;}}
@@ -613,8 +613,20 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 /* The customers card: the count tiles at the right of the title, the pager at the right. */
 .st-key-cust_pager [data-testid="stCaptionContainer"] p {{text-align: right; margin: 0;}}
 [class*="st-key-cust_prev_"] button, [class*="st-key-cust_next_"] button {{min-height: 0;
-  padding: 4px 12px; width: 100%;}}
-[class*="st-key-cust_prev_"] button p, [class*="st-key-cust_next_"] button p {{font-size: 13px;}}
+  padding: 0; width: 100%;}}
+[class*="st-key-cust_prev_"] button p, [class*="st-key-cust_next_"] button p {{font-size: 16px;}}
+.st-key-cust_pager [data-testid="stCaptionContainer"],
+.st-key-cust_pager [data-testid="stCaptionContainer"] * {{color: {INK} !important;
+  opacity: 1 !important; font-size: 16px !important; line-height: 24px !important;
+  margin: 0 !important;}}
+[class*="st-key-cust_prev_"] button p, [class*="st-key-cust_next_"] button p {{
+  line-height: 24px !important; margin: 0 !important;}}
+.st-key-customers .cid-section-text {{color: {INK} !important;}}
+.cid-h2 .cid-info {{margin-left: 8px; vertical-align: 2px;}}
+[data-testid="stElementContainer"]:has(.cid-h2 .cid-info) {{z-index: 31;}}
+[class*="st-key-tile_mark_cust_"] [data-testid="stMetricLabel"] p {{font-size: 16px !important;
+  font-weight: 700 !important;}}
+[class*="st-key-tile_mark_cust_"] [data-testid="stMetricValue"] {{font-size: 27px !important;}}
 /* "Proceed to Stage 2": a compact button at the right of the Stage 1 header. */
 .st-key-proceed_stage2 .stButton {{display: flex; justify-content: flex-end;}}
 .st-key-proceed_stage2 button {{min-height: 0; width: auto !important; padding: 6px 16px;}}
@@ -645,11 +657,13 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-rule {{display: flex; align-items: baseline; gap: 14px; padding-left: 24px;
   font-size: {STEP_PX}; line-height: 1.5; color: {INK};}}
 .cid-rule-words {{color: {MUTED};}}
+/* R5 keeps as much space under it as R1 has above it, before the line (16 Dec 2026). */
+.cid-rule-last {{padding-bottom: 14px;}}
 .cid-rule-waiting .cid-rule-name, .cid-rule-waiting .cid-rule-words {{color: #64748b;}}
 .st-key-run_steps .cid-state {{font-size: {STEP_PX};}}
 .st-key-run_steps .cid-badge {{font-size: {STEP_PX}; padding: 2px 12px;}}
 .st-key-run_steps [data-testid="stHorizontalBlock"] {{border-bottom: 1px solid #e2e8f0;
-  padding: 8px 0;}}
+  padding: 10px 0;}}
 .st-key-run_steps [data-testid="stLayoutWrapper"]:last-child > [data-testid="stHorizontalBlock"]
   {{border-bottom: 0;}}
 .st-key-run_steps [data-testid="stColumn"] [data-testid="stVerticalBlock"] {{gap: 0.1rem;}}
@@ -716,7 +730,8 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   font-weight: 600; border-bottom-color: {INK};}}
 [data-testid="stTable"] thead tr {{background: {INK};}}
 /* A value stays on one line; a wide table scrolls sideways (15 Dec 2026). */
-[data-testid="stTable"] td, [data-testid="stTable"] th {{white-space: nowrap !important;}}
+[data-testid="stTable"] td, [data-testid="stTable"] th,
+[data-testid="stTable"] td *, [data-testid="stTable"] th * {{white-space: nowrap !important;}}
 [data-testid="stTable"] td {{font-size: 15px; color: {INK};}}
 [data-testid="stTable"] tbody tr:nth-child(even) td,
 [data-testid="stTable"] tbody tr:nth-child(even) th {{background: #f1f5f9;}}
@@ -899,7 +914,7 @@ def _steps(states: tuple[str, str, str]) -> None:
 
 
 def _build_box() -> None:
-    """The build card of step 1: the seed and its one button, "Build the synthetic export".
+    """The build card of step 1: the seed and its one button, "Build synthetic dataset".
 
     The card takes no file and runs nothing itself: the build button opens the Pipeline run page,
     which builds the export and runs Stage 1 there (UI-3). The results open from that page only,
@@ -909,8 +924,8 @@ def _build_box() -> None:
     """
     with st.container(key="build_box"):
         st.markdown(
-            f'<div class="cid-build">{BUILD_ICON}<div class="cid-build-title">Build the synthetic'
-            " export</div></div>",
+            f'<div class="cid-build">{BUILD_ICON}<div class="cid-build-title">{BUILD_LABEL}'
+            "</div></div>",
             unsafe_allow_html=True,
         )
         seed_col, _gap, build_col = st.columns([1.1, 2.3, 1.5], vertical_alignment="bottom")
@@ -919,9 +934,7 @@ def _build_box() -> None:
                 "Builder seed", min_value=0, value=source.DEFAULT_BUILD_SEED, step=1, key="seed"
             )
         with build_col:
-            if st.button(
-                "Build the synthetic export", key="build", type="primary", use_container_width=True
-            ):
+            if st.button(BUILD_LABEL, key="build", type="primary", use_container_width=True):
                 st.session_state["pending"] = {"kind": "synthetic", "seed": int(seed)}
                 st.session_state["stage2_open"] = False
                 st.session_state["mode"] = "synthetic"
@@ -1114,7 +1127,7 @@ def _rule_rows(states: list[str]) -> None:
             )
         with badge:
             st.markdown(
-                f'<div class="cid-row-badge cid-rule-badge"><span class="cid-rule-mark {css}"'
+                f'<div class="cid-row-badge cid-rule-badge{last}"><span class="cid-rule-mark {css}"'
                 f' role="img" aria-label="{RULE_STATE_WORDS[state]}">{mark}</span></div>',
                 unsafe_allow_html=True,
             )
@@ -1314,6 +1327,11 @@ def _step_run() -> None:
     with st.container(key="run_steps"):
         _card_title(RUN_CARD_TITLE, RUN_LIVE_TEXT)
         live = st.empty()
+        # Streamlit keeps the elements of the page before, greyed, until this run writes over
+        # them; the upload card's Start sat in the slots below the steps for the whole run. Two
+        # empty slots write over them at once (asked by Ecie on 16 Dec 2026).
+        for _ in range(2):
+            st.empty()
 
     failure: tuple[str, str] | None = None
 
@@ -1466,10 +1484,12 @@ def _tile_rows(count: int, per_row: int) -> list[tuple[int, DeltaGenerator]]:
     return out
 
 
-def _card_title(title: str, text: str) -> None:
-    """The fixed title and one-line text of a card; no report value goes into this HTML."""
+def _card_title(title: str, text: str, source: str = "") -> None:
+    """The fixed title and one-line text of a card; `source` goes into an info mark after the
+    title, escaped by `_info`. No other report value goes into this HTML."""
+    mark = _info(source) if source else ""
     st.markdown(
-        f'<div class="cid-h2">{title}</div><div class="cid-section-text">{text}</div>',
+        f'<div class="cid-h2">{title}{mark}</div><div class="cid-section-text">{text}</div>',
         unsafe_allow_html=True,
     )
 
@@ -1869,7 +1889,13 @@ def _customer_table(extract: dict[str, object]) -> None:
         counts = customers["split_id"].value_counts().sort_index()
         head, tiles = st.columns([3, 1.2 * max(1, len(counts))], vertical_alignment="top")
         with head:
-            _card_title("Customers", CUSTOMERS_TEXT)
+            _card_title(
+                "Customers",
+                CUSTOMERS_TEXT,
+                f"source: customer_calib of run {extract['run_id']}; weeks are 7-day periods;"
+                f" spend in {extract['currency']}; rows in hash-prefix order,"
+                f" {CUSTOMER_PAGE_ROWS} to a page",
+            )
         if counts.empty:
             st.info("The extract holds no customer.")
             return
@@ -1878,7 +1904,7 @@ def _customer_table(extract: dict[str, object]) -> None:
                 zip(st.columns(len(counts)), counts.items(), strict=True)
             ):
                 with column, st.container(key=f"tile_mark_cust_{n}"):
-                    st.metric(f"customers in {split_id}", str(count))
+                    st.metric(f"{str(split_id).capitalize()} customers", str(count))
         names = sorted(counts.index)
         # A choice only when there is one to make: a short tier has its reporting split only.
         split = names[0] if len(names) == 1 else st.selectbox("Split", names, key="seller_split")
@@ -1897,18 +1923,17 @@ def _customer_table(extract: dict[str, object]) -> None:
             _gap, words, prev, nxt = st.columns([5, 2.4, 1, 1], vertical_alignment="center")
             words.caption(f"Rows {first:,} to {first + len(rows) - 1:,} of {len(shown):,}")
             if pages > 1:
-                if prev.button("\u2039 Previous", key=f"cust_prev_{split}", disabled=page <= 1):
+                if prev.button(
+                    "\u2039 Previous", key=f"cust_prev_{split}", type="tertiary", disabled=page <= 1
+                ):
                     st.session_state[key] = page - 1
                     st.rerun()
-                if nxt.button("Next \u203a", key=f"cust_next_{split}", disabled=page >= pages):
+                if nxt.button(
+                    "Next \u203a", key=f"cust_next_{split}", type="tertiary", disabled=page >= pages
+                ):
                     st.session_state[key] = page + 1
                     st.rerun()
         _table(rows)
-        st.caption(
-            f"source: customer_calib of run {extract['run_id']}; weeks are 7-day periods;"
-            f" spend in {extract['currency']}; rows in hash-prefix order,"
-            f" {CUSTOMER_PAGE_ROWS} to a page"
-        )
 
 
 def _step_seller() -> None:

@@ -198,8 +198,8 @@ def _split(at: AppTest) -> str:
     for box in at.selectbox:
         if box.key == "seller_split":
             return str(box.value)
-    label = next(m.label for m in at.metric if m.label.startswith("customers in "))
-    return label.removeprefix("customers in ")
+    label = next(m.label for m in at.metric if m.label.endswith(" customers"))
+    return label.removesuffix(" customers").lower()
 
 
 def test_ui_10_seller_page_shows_the_extract_with_prefixes_only(built) -> None:
@@ -279,6 +279,7 @@ def test_ui_10_a_large_split_is_drawn_a_page_at_a_time(built) -> None:
     assert len(frames[0]) == app.CUSTOMER_PAGE_ROWS
     assert list(frames[0][CUSTOMER_COLUMN]) == [f"{i:012x}" for i in range(10)]
     assert any("Rows 1 to 10 of 120" in c.value for c in at.caption)
+    assert any('data-tip="source: customer_calib of run' in m.value for m in at.markdown)
     assert at.button(key="cust_prev_reporting").disabled  # no page before the first
     at = _page(built, _many_customers(built), page=3)  # "Next" pressed twice
     assert not at.exception
