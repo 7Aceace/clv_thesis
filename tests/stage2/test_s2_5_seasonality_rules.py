@@ -589,7 +589,7 @@ def test_s2_5_a_refit_that_does_not_converge_stops_before_any_row(
     _frozen(cfg, peak=(6, 7))  # P = (Jun, Jul) inside the holdout: the calibration is refitted
 
     def not_converged(model, data, starts):
-        """What `fit_research_map` returns when no start passes the gradient check (D2.12)."""
+        """What `fit_research_map` returns when no start passes the convergence checks (D2.12)."""
         attempt = {"start": dict(starts[0]), "params": dict(starts[0]), "loglik": -50.0}
         return {
             "params": dict(PARAMS[model]),
@@ -598,7 +598,9 @@ def test_s2_5_a_refit_that_does_not_converge_stops_before_any_row(
             "n_customers": len(data),
             "starts": [{**attempt, "success": False}] * 5,
             "inference_data": None,
-            "fallback": "selected start did not pass the MAP gradient convergence check",
+            "fallback": (
+                "selected start did not pass the optimizer and MAP gradient convergence checks"
+            ),
         }
 
     monkeypatch.setattr(research, "fit_research_map", not_converged)
