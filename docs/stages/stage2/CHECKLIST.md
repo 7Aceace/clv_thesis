@@ -102,8 +102,8 @@ Stage 2 SPEC Section 8 says "`gate_pass` exists for the code tagged `defense-50`
   - Status: pending
   - Evidence:
 - [ ] Gate review meeting held (HANDOVER_PROTOCOL Section 5)
-  - Status: pending
-  - Evidence:
+  - Status: held on 13 December 2026; box unticked until the group ticks it with the rest of the evidence
+  - Evidence: gate review meeting on 13 December 2026, attended by all three members (Ayes, Andre, Ecie). The minutes are not shown here because they cover NDA material; the date is confirmed by Ayes in the pull request 62 review of 15 December 2026
 - [ ] Tag `defense-50` on `main`, and `stage2 gate` still passes on it (no gate-hashed file changed since `backend-lock`)
   - Status: pending. Andre makes the tag at the frontend lock, Tuesday 15 December 2026, 22:00 (SC-1 third amendment)
   - Evidence:
@@ -141,15 +141,15 @@ Both recorded runs passed 30 of 30 numbers on `backend-lock` `3e75d15`.
 
 ### Recorded Stage 2 runs (items 3 and 4)
 
-One row per dataset with a freeze, filled after the recorded runs on `backend-lock`, in the formats of "How to record evidence". `orii_bench` has no row: it has no split (`split: false`, SD-20), so it has no freeze. The laptop column follows decision B (SD-124, pull request 59). The `ato` and `joenel` rows hold no path and no hash; their figures are read on the custodian laptop.
+One row per dataset with a freeze, filled after the recorded runs on `backend-lock`, in the formats of "How to record evidence". `orii_bench` has no row: it has no split (`split: false`, SD-20), so it has no freeze. The laptop column follows decision B (SD-124, pull request 59). The `ato` and `joenel` rows hold no path and no hash; their figures are read on the custodian laptop. The NDA allows their tier and selected model (Ayes, pull request 62 review of 15 December 2026).
 
 | Dataset | Laptop | Tier | Freeze run ID | Selected on | Selected model | Reporting run ID | `stage2_run_*.json` sha256 (12) | `stage2_run_*.md` sha256 (12) | Tag and commit |
 |---|---|---|---|---|---|---|---|---|---|
 | `synthetic` | Andre | long | `513c363866a64121bfc3dcce71ac87a2` | selection | `pareto_nbd` | `678a114f31e74e2dbc78a60ee1c7a8f5` | `e1dd8f6cb4fb` | `be579fa72999` | `backend-lock` `3e75d15` |
 | `online_retail_ii` (item 3) | Andre | short | `1677916a9bdf4ab9bc67493c238cda09` | reporting | `bg_nbd` | `ac5a93a7b83040b8a1116682f05625ea` (also `freeze_choice`) | `4ca5c802e13e` | `24986262359f` | `backend-lock` `3e75d15` |
 | `pakistan` | Andre | short | `2738b7c3de68499cb6bd2d48c020aa63` | reporting | `mbg_nbd` | `ae01f41eab5a4a9399ffe37a9f689192` (also `freeze_choice`) | `332137b92e40` | `91150824a64d` | `backend-lock` `3e75d15` |
-| `ato` (item 3) | Ayes (custodian) | | `1a50c78b1cff4dde941a3044549fb387` | selection | | `6ac89c5836b44b859f39917e28c10989` | read on the custodian laptop | read on the custodian laptop | `backend-lock` `3e75d15` |
-| `joenel` | Ayes (custodian) | | `744a0612641746da8c47c51569dc96ea` | selection | | `5cacdd46786e42f4a2981c20f5879a38` | read on the custodian laptop | read on the custodian laptop | `backend-lock` `3e75d15` |
+| `ato` (item 3) | Ayes (custodian) | long | `1a50c78b1cff4dde941a3044549fb387` | selection | `mbg_nbd` | `6ac89c5836b44b859f39917e28c10989` | read on the custodian laptop by the custodian on 13 Dec 2026; run `6ac89c5836b44b859f39917e28c10989` | read on the custodian laptop by the custodian on 13 Dec 2026; run `6ac89c5836b44b859f39917e28c10989` | `backend-lock` `3e75d15` |
+| `joenel` | Ayes (custodian) | long | `744a0612641746da8c47c51569dc96ea` | selection | `pareto_nbd` | `5cacdd46786e42f4a2981c20f5879a38` | read on the custodian laptop by the custodian on 13 Dec 2026; run `5cacdd46786e42f4a2981c20f5879a38` | read on the custodian laptop by the custodian on 13 Dec 2026; run `5cacdd46786e42f4a2981c20f5879a38` | `backend-lock` `3e75d15` |
 
 `selected_on` is `selection` for the long tier and `reporting` for the short tier (H-23). A short-tier row names its `freeze_choice` run in the Reporting run ID cell.
 
@@ -167,13 +167,13 @@ S2.5 and S2.6 are Musts for the defense (decision E, SD-124), but G2-D does not 
 | `online_retail_ii` | not run: short tier, L = 24 (T6, T8) | `7626a7c0988e49bbb6f6ec834c0f348d` | `backend-lock` `3e75d15` |
 | `pakistan` | not run: short tier (T6, T8) | | |
 | `ato` | `15161fddf1e742bab3abbd227c12e582` | `048a0e36782c484492b470dd3ab715d6` | `backend-lock` `3e75d15` |
-| `joenel` | `4ec060ff2e1446dfb371c4e4827237d1` | `8c542311577e4e5e84ddfb564cbf27c5` | `backend-lock` `3e75d15` |
+| `joenel` | `4ec060ff2e1446dfb371c4e4827237d1` | not run: no deployment folder on the custodian laptop (Ayes, 15 December 2026); Ayes runs it on `backend-lock` `3e75d15` | `backend-lock` `3e75d15` (seasonality) |
 
-The `online_retail_ii` and `ato` deployment forecasts are unvalidated. The recorded `joenel` deployment run ID is the same as its fit run ID above.
+The `online_retail_ii` and `ato` deployment forecasts are unvalidated.
 
 ### What G2-D waits for
 
-As of 14 December 2026: the layout of 13 December plus the first recorded evidence (commit `9add22d`).
+As of 15 December 2026: the layout of 13 December plus the recorded evidence entered on 14 and 15 December 2026.
 
 | Open point | What closes it | Where it stands |
 |---|---|---|
