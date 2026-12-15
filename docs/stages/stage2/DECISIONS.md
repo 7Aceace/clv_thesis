@@ -119,7 +119,7 @@ merge. The amendment remains proposed until all three members initial.
 | Member | Initials | Date | Objections |
 |---|---|---|---|
 | Ayes | | | |
-| Andre | | | |
+| Andre | Andre | 15 Dec 2026 | none |
 | Ecie | | | |
 
 ## S2.1c: the CDNOW gate (3 December 2026)
