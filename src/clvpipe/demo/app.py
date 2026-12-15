@@ -91,12 +91,6 @@ BANNER = (
     " and not the real upload. Synthetic data only; a run started here is a demo run, not a"
     " result of this study (UI-8)."
 )
-FOOTER = (
-    "Demo viewer for the defense. On these two steps every figure is read from the Stage 1"
-    " report of a synthetic run and labelled with its field, and the before-and-after rows"
-    " from the made-up export and its main file (UI-13); none is a study result. The seller"
-    " pages are separate (UI-10, UI-11)."
-)
 NOT_BUILT = "Not built yet. No results."
 NO_GATE = "No valid gate pass in this data folder: no CDNOW main file. No results."
 NO_RUN = "No Stage 1 run of synthetic in this data folder yet. Press the build button."
@@ -139,7 +133,7 @@ SECTIONS = (
 )
 RESULTS_TITLE = "Results report"
 # The data the Results report is from, beside "Stage 1" in its header (15 Dec 2026).
-RESULTS_TAG = "synthetic"
+RESULTS_TAG = "Synthetic"
 # Where the Stage 1 figures come from, in the info mark of the Stage 1 header.
 STAGE1_SOURCE = "Source: reports/stage1_run.json of the newest succeeded run"
 # What each rule removes, in the words of `stage1/clean.py`; fixed text, not a report value.
@@ -176,9 +170,29 @@ STAGE2_BANNER = (
     " copied unchanged by the custodian. The viewer never runs Stage 2 and computes nothing."
 )
 NO_STAGE2 = (
-    "No Stage 2 copy in this data folder. The custodian writes one with python -m clvpipe.demo"
-    " stage2-extract --dataset <id> --to <this data folder>."
+    "No Stage 2 copy of {dataset} in this data folder. The custodian writes one with python -m"
+    " clvpipe.demo stage2-extract --dataset {dataset} --to <this data folder>."
 )
+# The fill of a marked tile or table cell, a light tint of the banner's orange, and the marked
+# column's heading in the banner's orange (asked by Ecie on 15 Dec 2026).
+MARK_FILL = "#ffe8db"
+# A passed gate: a light tint of #76DD9D with a #76DD9D edge (asked by Ecie on 15 Dec 2026).
+GATE_OK_FILL = "#e4f8eb"
+GATE_OK_LINE = "#76dd9d"
+# The tiles marked on the Stage 2 page: the headline model and the independence check.
+STAGE2_MARKED = frozenset(
+    {"headline_model", "independence_check.pearson_r", "independence_check.passed"}
+)
+# The column of the splits table that is marked: the share of customers with no repeat.
+SPLITS_MARKED = "share_x0"
+# Words of a column name written in capitals, as abbreviations; every other name is shown with
+# spaces for underscores and a capital first letter only (asked by Ecie on 16 Dec 2026).
+HEADING_CAPITALS = frozenset({"mae", "rmse", "tp", "fp", "tn", "fn", "id"})
+# The best value of a scored column, marked in its table: the lowest MAE, the score the long
+# tier's freeze picks by (RMSE only breaks an exact tie, Spearman decides nothing; Stage 2
+# DECISIONS T7), and the highest balanced accuracy.
+STAGE2_ERROR_BEST = {"mae": "low"}
+STAGE2_CLASS_BEST = {"balanced_accuracy": "high"}
 STAGE2_SAME_DATA = (
     "Short tier: the model was selected and scored on the same twelve months, so these scores"
     " are flagged (selected_and_scored_on_same_twelve_months)."
@@ -287,6 +301,8 @@ UPLOAD_BANNER = (
     " the report and 12-character hash prefixes. Stop the viewer (Ctrl+C) when the demo ends."
 )
 UPLOAD_TITLE = "Upload a dataset"
+# The title of the drop box, for every dataset (asked by Ecie on 15 Dec 2026).
+DROP_TITLE = "Drop or Upload your files"
 UPLOAD_WAIT = (
     "The first step waits at the custodian guard: type the dataset ID in the terminal that started"
     " the viewer. Nothing is written before the guard and the file names pass."
@@ -302,8 +318,6 @@ PUBLIC_FIRST = (
     "the published file is written to the demo folder's raw folder",
 )
 UPLOAD_FAILED_TITLE = "Error: The upload did not run"
-UPLOAD_RESULTS_TAG = "seller upload"
-PUBLIC_RESULTS_TAG = "public upload"
 NO_UPLOAD = "No upload run in this session yet. Go back to step 1 and upload the exports."
 CUSTOMERS_TEXT = (
     "One row per calibration customer, named by the first 12 characters of a keyed hash, in"
@@ -351,7 +365,7 @@ NO_EXTRACT = (
     " extract --dataset <id> --to <this folder>."
 )
 # The most customer rows drawn at once: `st.table` writes every row into the page (UI-10).
-CUSTOMER_PAGE_ROWS = 50
+CUSTOMER_PAGE_ROWS = 10
 
 CUSTOMER_HEADINGS = {
     "customer": "customer (hash prefix)",
@@ -369,6 +383,8 @@ BUTTON = "#031e4a"
 BUTTON_HOVER = "#0a2f6b"
 MUTED = "#475569"
 LINE = "#dbe2ea"
+# The hover fill of a sidebar item (C4, asked by Ecie on 15 Dec 2026).
+SIDE_HOVER = "#e0e9fb"
 PAGE = "#eef2f7"
 # The banner strip under the top bar (asked by Ecie on 11 December 2026).
 BANNER_BG = "#FF5F15"
@@ -416,7 +432,8 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
 .cid-dot {{width: 30px; height: 30px; border-radius: 999px; display: flex; align-items: center;
   justify-content: center; font-weight: 600; font-size: 14px; box-sizing: border-box;
   background: #fff; border: 2px solid #94a3b8; color: {MUTED};}}
-.cid-current .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
+/* The step you are on is the banner's orange, apart from the steps done (15 Dec 2026). */
+.cid-current .cid-dot {{background: {BANNER_BG}; border-color: {BANNER_BG}; color: #fff;}}
 .cid-current {{color: {INK} !important; font-weight: 600;}}
 /* The step bar takes the top bar's navy (A6), like the sidebar stepper (15 Dec 2026). */
 .cid-done .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
@@ -439,10 +456,10 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
 .st-key-upload_box [data-testid="stFileUploaderDropzone"] button {{background: {BUTTON};
   border: 1px solid {BUTTON}; color: #fff; font-weight: 600; border-radius: 8px;}}
 .cid-h2 {{font-size: 20px; font-weight: 700; color: {INK}; margin: 0 0 4px 0;}}
-.cid-build {{display: flex; gap: 14px; align-items: center; background: #f8fafc;
-  border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;}}
-.cid-build-title {{font-weight: 600; color: {INK};}}
-.cid-build-text {{font-size: 13px; color: {MUTED};}}
+/* The build box: its mark above its title, both centred (15 Dec 2026). */
+.cid-build {{display: flex; flex-direction: column; gap: 8px; align-items: center;
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px 16px;}}
+.cid-build-title {{font-weight: 600; color: {INK}; font-size: 17px; text-align: center;}}
 .cid-badge {{display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px;
   border-radius: 999px; background: #dcfce7; color: #166534;}}
 .cid-badge-run {{background: {INK}; color: #fff;}}
@@ -492,11 +509,11 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 /* The markers and the line take the top bar's navy (A6), with a white tick (15 Dec 2026). On
    the open page's navy row the marker keeps a white ring so it still shows. */
 .cid-side-now {{display: inline-block; width: 24px; height: 24px; margin: 0 10px 0 0;
-  border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 7px {INK}, 0 0 0 2px #fff;
+  border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 7px {BANNER_BG}, 0 0 0 2px #fff;
   vertical-align: -6px; position: relative; z-index: 2;}}
 [data-testid="stSidebar"] div.stButton > button[kind="tertiary"]:hover {{color: {INK};
-  text-decoration: none; background: #f5f6f8;
-  box-shadow: 0 0 0 100vmax #f5f6f8; clip-path: inset(0 -100vmax);}}
+  text-decoration: none; background: {SIDE_HOVER};
+  box-shadow: 0 0 0 100vmax {SIDE_HOVER}; clip-path: inset(0 -100vmax);}}
 /* The open page's row takes the top bar's navy (A6) with white text (C3, 15 Dec 2026). */
 .cid-side-current {{background: {INK}; color: #fff; font-weight: 600; font-size: 16px;
   line-height: 24px; border-radius: 0; padding: 12px 0; margin: 0 0 4px 0;
@@ -528,8 +545,8 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-side-later li {{padding: 6px 14px; color: #94a3b8;}}
 .cid-side-links a {{display: block; padding: 6px 14px 6px 62px; border-radius: 0;
   color: {MUTED}; text-decoration: none;}}
-.cid-side-links a:hover {{color: {INK}; background: #f5f6f8;
-  box-shadow: 0 0 0 100vmax #f5f6f8; clip-path: inset(0 -100vmax);}}
+.cid-side-links a:hover {{color: {INK}; background: {SIDE_HOVER};
+  box-shadow: 0 0 0 100vmax {SIDE_HOVER}; clip-path: inset(0 -100vmax);}}
 .stApp:has(.cid-anchor:target) .cid-side-current {{background: none; color: {INK};
   font-weight: 500; box-shadow: none;}}
 {ACTIVE}
@@ -541,21 +558,30 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .st-key-side_run code {{background: none; color: {INK}; padding: 0; font-size: 12px;
   word-break: break-all; white-space: normal;}}
 .st-key-side_run .cid-side-label {{color: {INK}; font-size: 12px; letter-spacing: 0;
-  text-transform: none; font-weight: 600;}}
+  text-transform: none; font-weight: 600; display: flex; align-items: center; gap: 8px;}}
+/* The footer's info mark opens upward and stays inside the sidebar (C6, 15 Dec 2026). */
+.st-key-side_run .cid-info:hover::after, .st-key-side_run .cid-info:focus::after {{
+  top: auto; bottom: 24px; left: -8px; transform: none; max-width: 230px;
+  word-break: break-all;}}
 .st-key-side_run [data-testid="stCaptionContainer"] p {{font-size: 11px; color: {INK};}}
 .cid-stage-head {{display: flex; align-items: baseline; gap: 12px; margin: 4px 0 12px 0;}}
 /* The stage name is 26px, under the 32px page title (15 Dec 2026). */
 .cid-stage-name {{font-size: 26px; font-weight: 700; color: {INK};
   text-transform: uppercase; letter-spacing: .04em;}}
 .cid-stage-text {{font-size: 15px; color: {MUTED};}}
-/* The title line carries the data the page is from at its far right (15 Dec 2026). */
-.cid-title-tag {{font-size: 16px; font-weight: 500; color: {INK}; text-align: right;
-  margin-bottom: 24px;}}
+/* The data the page is from sits right after the title, in a dark orange, at the title's size
+   (15 Dec 2026). */
+.cid-title-tag {{font-size: 32px; font-weight: 600; color: #a83500; margin-left: 14px;
+  letter-spacing: 0;}}
 /* The info mark's hint is drawn over the cards below it. */
 [data-testid="stElementContainer"]:has(.cid-info),
 [data-testid="stHorizontalBlock"]:has(.cid-info),
 [data-testid="stLayoutWrapper"]:has(.cid-info) {{position: relative; z-index: 30;
   overflow: visible;}}
+/* The page's own container holds every info mark, so it is kept out of the rule below: a
+   z-index on it would put the fixed top bar under the sidebar (15 Dec 2026). */
+[data-testid="stLayoutWrapper"]:has(> [class*="st-key-page_"]), [class*="st-key-page_"] {{
+  position: static !important; z-index: auto !important;}}
 /* The info mark after a stage's line: hover or focus shows where the figures come from. */
 .cid-info {{position: relative; display: inline-flex; align-items: center;
   justify-content: center; width: 16px; height: 16px; border-radius: 999px;
@@ -575,6 +601,20 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   font: italic 700 10px/1 Georgia, serif; cursor: default;}}
 .cid-h3 .cid-info {{margin-left: 8px; vertical-align: 1px;}}
 [data-testid="stElementContainer"]:has(.cid-h3 .cid-info) {{z-index: 31;}}
+/* "Show 5 other rows": a small button at the right of the sample card (15 Dec 2026). */
+.st-key-sample_again, .st-key-sample_again .stButton {{display: flex; justify-content: flex-end;
+  width: 100%;}}
+.st-key-sample_again button {{min-height: 0 !important; padding: 4px 14px !important;
+  width: auto !important;}}
+/* The last rule closes the cleaning step with the line between steps (15 Dec 2026). */
+.st-key-run_steps [data-testid="stHorizontalBlock"]:has(.cid-rule-last) {{
+  border-bottom: 1px solid #e2e8f0 !important; padding-bottom: 14px !important;}}
+.st-key-sample_again button p {{font-size: 13px;}}
+/* The customers card: the count tiles at the right of the title, the pager at the right. */
+.st-key-cust_pager [data-testid="stCaptionContainer"] p {{text-align: right; margin: 0;}}
+[class*="st-key-cust_prev_"] button, [class*="st-key-cust_next_"] button {{min-height: 0;
+  padding: 4px 12px; width: 100%;}}
+[class*="st-key-cust_prev_"] button p, [class*="st-key-cust_next_"] button p {{font-size: 13px;}}
 /* "Proceed to Stage 2": a compact button at the right of the Stage 1 header. */
 .st-key-proceed_stage2 .stButton {{display: flex; justify-content: flex-end;}}
 .st-key-proceed_stage2 button {{min-height: 0; width: auto !important; padding: 6px 16px;}}
@@ -590,8 +630,12 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   padding: 7px 0;}}
 .st-key-run_steps [data-testid="stHorizontalBlock"]:has(.cid-rule-source) {{border-bottom: 1px
   solid #e2e8f0; padding: 4px 0 14px 0;}}
-.cid-rule-source {{font-size: 15px; line-height: 22px; color: {MUTED}; min-height: 22px;
-  margin: 10px 0 4px 0;}}
+/* A step's report value, dark orange as the data name after the title (15 Dec 2026). */
+.cid-val {{color: #a83500; font-weight: 600;}}
+.st-key-run_steps .cid-info {{margin-left: 8px; vertical-align: 1px;}}
+/* The run's outcome, in green, closes the steps card (item 2, 15 Dec 2026). */
+.cid-run-done {{color: #15803d; font-weight: 600; font-size: 15px; padding: 14px 0 0 0;
+  border-top: 1px solid #e2e8f0;}}
 .cid-rule-mark {{display: inline-flex; justify-content: flex-end; min-width: 40px;}}
 .cid-rule-dots {{color: #94a3b8; letter-spacing: 3px; font-weight: 700;}}
 .cid-rule-dots-run span {{color: {INK}; animation: cid-dot 1.2s infinite;}}
@@ -633,9 +677,23 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .st-key-models, .st-key-customers, [class*="st-key-s2_card_"], .st-key-s2_tables
   {{background: #fff; border: 1px solid {LINE};
   border-radius: 12px; padding: 22px;}}
-.cid-h3 {{font-size: 15px; font-weight: 600; color: {INK}; margin: 8px 0 6px 0;}}
+/* A table's title is 18px, a step under the card title's 20px (D1, 15 Dec 2026). */
+.cid-h3 {{font-size: 18px; font-weight: 600; color: {INK}; margin: 8px 0 6px 0;}}
 [class*="st-key-tile_"] {{background: #f1f5f9; border-radius: 8px; padding: 10px 12px;
   gap: 2px; position: relative;}}
+/* The headline model and the independence check are marked in a light orange (15 Dec 2026). */
+[class*="st-key-tile_mark_"] {{background: {MARK_FILL}; box-shadow: inset 0 0 0 2px {BANNER_BG};}}
+/* "gate passed" is green when the gate passed (item 9, 15 Dec 2026). */
+[class*="st-key-tile_pass_"] {{background: {GATE_OK_FILL};
+  box-shadow: inset 0 0 0 2px {GATE_OK_LINE};}}
+/* The tiles of a row are as tall as the tallest of them (15 Dec 2026). */
+[data-testid="stColumn"]:has([class*="st-key-tile_"]) > [data-testid="stVerticalBlock"] {{
+  height: 100%;}}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [class*="st-key-tile_"] {{
+  flex: 1 1 auto;}}
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(
+  > [class*="st-key-tile_"]) {{flex: 1 1 auto;}}
+[data-testid="stLayoutWrapper"] > [class*="st-key-tile_"] {{height: 100%;}}
 /* Tile labels are black and 15px, values 25px bold (15 Dec 2026). */
 [class*="st-key-tile_"] [data-testid="stMetricLabel"] p {{font-size: 15px; color: {INK};}}
 [class*="st-key-tile_"] [data-testid="stMetricValue"] {{font-size: 25px; font-weight: 700;}}
@@ -648,12 +706,20 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 [class*="st-key-tile_"] [data-testid="stCaptionContainer"] p {{font-size: 11.5px;
   font-family: ui-monospace, Consolas, monospace; color: #64748b;}}
 [data-testid="stTable"] table {{width: 100%; border-collapse: separate; border-spacing: 0;
-  border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; font-size: 14px;
+  border: 1px solid #e2e8f0; border-radius: 3px; overflow: hidden; font-size: 15px;
   background: #fff;}}
 [data-testid="stTable"] th, [data-testid="stTable"] td {{padding: 11px 12px; border: 0;
   border-bottom: 1px solid #e2e8f0; text-align: left; color: {INK};}}
-[data-testid="stTable"] thead th {{background: #f1f5f9; color: #334155; font-size: 12px;
-  font-weight: 600;}}
+/* The header row takes the top bar's navy with white names; names and values are 15px, as the
+   tile labels; every second row is grey (D3 to D6, 15 Dec 2026). */
+[data-testid="stTable"] thead th {{background: {INK}; color: #fff; font-size: 15px;
+  font-weight: 600; border-bottom-color: {INK};}}
+[data-testid="stTable"] thead tr {{background: {INK};}}
+/* A value stays on one line; a wide table scrolls sideways (15 Dec 2026). */
+[data-testid="stTable"] td, [data-testid="stTable"] th {{white-space: nowrap !important;}}
+[data-testid="stTable"] td {{font-size: 15px; color: {INK};}}
+[data-testid="stTable"] tbody tr:nth-child(even) td,
+[data-testid="stTable"] tbody tr:nth-child(even) th {{background: #f1f5f9;}}
 [data-testid="stTable"] tbody tr:last-child td, [data-testid="stTable"] tbody tr:last-child th
   {{border-bottom: 0;}}
 .cid-legend {{display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px;
@@ -703,15 +769,23 @@ div.stButton > button:disabled, div.stButton > button:disabled:hover {{backgroun
   white-space: normal !important; overflow: visible !important;
   text-overflow: clip !important;}}
 [data-testid="stTable"] {{overflow-x: auto;}}
-.cid-footer {{font-size: 12px; color: #4b5563; margin-top: 26px;}}
 </style>
 """
-ICON = (
-    '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="' + BLUE + '"'
+# The upload mark of the drop box: a tray with an arrow up (15 Dec 2026).
+UPLOAD_ICON = (
+    '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="' + BLUE + '"'
     ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-    '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1'
-    ' 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/>'
-    '<path d="M12 22V12"/></svg>'
+    '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/>'
+    '<path d="M12 3v12"/></svg>'
+)
+# The build mark: a file, an arrow over it and its dashed copy with lines (15 Dec 2026).
+BUILD_ICON = (
+    '<svg width="44" height="40" viewBox="0 0 44 40" fill="none" stroke="' + INK + '"'
+    ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    '<path d="M4 12h11l5 5v19H4z"/><path d="M15 12v5h5"/>'
+    '<path d="M24 12h11l5 5v19H24z" stroke-dasharray="3 2.5"/>'
+    '<path d="M28 21h8M28 25h8M28 29h8M28 33h6"/>'
+    '<path d="M12 8c4-6 14-7 20-1"/><path d="M33 3l-1 4-4-1"/></svg>'
 )
 LOGO = (
     '<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#93c5fd"'
@@ -773,7 +847,8 @@ def _head(
 ) -> None:
     """Fill the slot of `_chrome`: the step bar when `states` is given, then the page title.
 
-    `tag` is fixed text at the far right of the title line: the data the page is from.
+    `tag` is fixed text right after the title, in dark orange at the title's size: the data
+    the page is from (asked by Ecie on 15 Dec 2026).
 
     `links` draws the small text links at the top right of the title (the other ingestion and
     Seller results); `back` draws "← Back to step 1" right above the title.
@@ -793,17 +868,15 @@ def _head(
             _steps(states)
         if back is not None:
             back()
-        heading = f'<p class="cid-kicker">{step}</p><div class="cid-title">{title}</div>'
-        if links is None and not tag:
+        mark = f'<span class="cid-title-tag">{tag}</span>' if tag else ""
+        heading = f'<p class="cid-kicker">{step}</p><div class="cid-title">{title}{mark}</div>'
+        if links is None:
             st.markdown(heading, unsafe_allow_html=True)
         else:
             left, right = st.columns([3, 1.2], vertical_alignment="bottom")
             left.markdown(heading, unsafe_allow_html=True)
             with right, st.container(key="switch"):
-                if tag:
-                    st.markdown(f'<div class="cid-title-tag">{tag}</div>', unsafe_allow_html=True)
-                if links is not None:
-                    links()
+                links()
 
 
 def _steps(states: tuple[str, str, str]) -> None:
@@ -836,11 +909,8 @@ def _build_box() -> None:
     """
     with st.container(key="build_box"):
         st.markdown(
-            f'<div class="cid-build">{ICON}<div><div class="cid-build-title">Build the synthetic'
-            ' export</div><div class="cid-build-text">Made-up Shopee-like orders from a seed,'
-            " written to the demo's own data folder. This card takes no file; a real export"
-            " goes only through the Seller upload page, on a custodian laptop (UI-11).</div>"
-            "</div></div>",
+            f'<div class="cid-build">{BUILD_ICON}<div class="cid-build-title">Build the synthetic'
+            " export</div></div>",
             unsafe_allow_html=True,
         )
         seed_col, _gap, build_col = st.columns([1.1, 2.3, 1.5], vertical_alignment="bottom")
@@ -921,8 +991,6 @@ STEP_BADGES = {
     "waiting": ("cid-state cid-state-wait", "Waiting"),
     "failed": ("cid-state cid-state-fail", "Failed"),
 }
-# An empty second line, so a step is as tall before its source line appears as after.
-BLANK_LINE = "&nbsp;"
 
 
 def _step_rows(
@@ -937,10 +1005,9 @@ def _step_rows(
     Each row has three columns of fixed width: the dot (its number, a tick, or "!"), the text
     and the badge at the right edge, all aligned to the top, so the dot and the badge sit on the
     line of the step's name. The text is the step's name and, after a succeeded run, " · " and
-    its value from the report (`details`); under it one line holds the report field, or stays
-    blank, so a row has the same height in every state and the card does not change size when
-    the values appear. The dot and the badge are fixed HTML; the text goes through markdown, so
-    no report value is placed inside HTML (UI-5). Under the cleaning step the five rules follow
+    its value from the report (`details`), dark orange, with the report field in an info mark
+    after it (15 Dec 2026), so a row is one line in every state. The dot and the badge are
+    fixed HTML; the value is escaped (UI-5). Under the cleaning step the five rules follow
     as sub-steps, each with its own state (`rules`, from `Progress.rule_states`; all done after
     a succeeded run), in smaller rows with no line between them.
 
@@ -962,26 +1029,34 @@ def _step_rows(
             )
         with text:
             name = f":gray[{label}]" if state == "waiting" else f"**{label}**"
-            st.markdown(name if line is None else f"{name} · {line}")
-            if PROGRESS_STEPS[i][0] != "clean":
-                if error is not None and state == "failed":
-                    # The reason takes the place of the blank line, so it sits right under
-                    # the step name (14 December 2026).
-                    if field is not None:
-                        st.caption(f"source: {field}")
-                    _step_error(*error)
-                else:
-                    st.caption(BLANK_LINE if field is None else f"source: {field}")
+            st.markdown(_step_text(name, line, field), unsafe_allow_html=True)
+            if PROGRESS_STEPS[i][0] != "clean" and error is not None and state == "failed":
+                _step_error(*error)
         with badge:
             st.markdown(
                 f'<div class="cid-row-badge"><span class="{css}">{word}</span></div>',
                 unsafe_allow_html=True,
             )
         if PROGRESS_STEPS[i][0] == "clean":
-            _rule_rows(rules or ["waiting"] * len(RULE_NAMES), field)
+            _rule_rows(rules or ["waiting"] * len(RULE_NAMES))
             if error is not None and state == "failed":
                 with st.container(key="step_error_clean"):
                     _step_error(*error)
+
+
+def _step_text(name: str, line: str | None, field: str | None) -> str:
+    """A step's name, then " · " and its text. A value read from the report (a step with a
+    field) is dark orange, as the data name after the Results report title, and its field is
+    the info mark after it (asked by Ecie on 15 Dec 2026). The value is escaped, so no report
+    value is placed in HTML as markup (UI-5)."""
+    if line is None:
+        return name
+    if field is None:
+        return f"{name} · {html.escape(line, quote=False)}"
+    return (
+        f'{name} · <span class="cid-val">{html.escape(line, quote=False)}</span>'
+        f"{_info(f'source: {field}')}"
+    )
 
 
 def _step_error(title: str, message: str) -> None:
@@ -1017,22 +1092,22 @@ RULE_MARKS = {
 RULE_STATE_WORDS = {"done": "Done", "running": "Running", "waiting": "Waiting", "failed": "Failed"}
 
 
-def _rule_rows(states: list[str], field: str | None = None) -> None:
+def _rule_rows(states: list[str]) -> None:
     """The five rules under the cleaning step, one row each, indented: name, words, state.
 
     The names and words are fixed text (`RULE_WORDS`), so they may sit in HTML; the class
     `cid-rule` lets the CSS draw these rows without the line between steps. The state is a mark,
-    not a word (`RULE_MARKS`). The cleaning step's source line follows R5, so the step and its
-    rules sit together; it is the report field's name, fixed text, or blank during the run.
+    not a word (`RULE_MARKS`). The cleaning step's field is the info mark after its value.
 
     Basis: UI-17.
     """
     for rule, state in zip(RULE_NAMES, states, strict=True):
         css, mark = RULE_MARKS[state]
+        last = " cid-rule-last" if rule == RULE_NAMES[-1] else ""
         _dot, text, badge = st.columns([0.04, 0.82, 0.14], gap="small", vertical_alignment="center")
         with text:
             st.markdown(
-                f'<div class="cid-rule cid-rule-{state}">'
+                f'<div class="cid-rule cid-rule-{state}{last}">'
                 f'<span class="cid-rule-name">{rule}</span>'
                 f'<span class="cid-rule-words">{RULE_WORDS[rule]}</span></div>',
                 unsafe_allow_html=True,
@@ -1043,9 +1118,6 @@ def _rule_rows(states: list[str], field: str | None = None) -> None:
                 f' role="img" aria-label="{RULE_STATE_WORDS[state]}">{mark}</span></div>',
                 unsafe_allow_html=True,
             )
-    _dot, text, _badge = st.columns([0.04, 0.82, 0.14], gap="small")
-    source = BLANK_LINE if field is None else f"source: {field}"
-    text.markdown(f'<div class="cid-rule-source">{source}</div>', unsafe_allow_html=True)
 
 
 def _details(report: dict[str, object]) -> list[tuple[str, str | None]]:
@@ -1121,13 +1193,25 @@ def _sample_card() -> None:
             return
         last = sample.first_row + len(sample.raw) - 1
         sheet = "" if sample.sheet is None else f", sheet {sample.sheet}"
-        _sub_title(SAMPLE_BEFORE if dataset is None else SAMPLE_BEFORE_PUBLIC)
-        _table(pd.DataFrame(sample.raw))
-        st.caption(
+        _sub_title(
+            SAMPLE_BEFORE if dataset is None else SAMPLE_BEFORE_PUBLIC,
             f"source: {sample.file}{sheet}, rows {sample.first_row} to {last}, the export run"
-            f" {sample.run_id} read"
+            f" {sample.run_id} read",
         )
-        _sub_title(SAMPLE_AFTER if dataset is None else SAMPLE_AFTER_PUBLIC)
+        _table(pd.DataFrame(sample.raw), raw=True)
+        cutoff = ""
+        if sample.cutoff is not None:
+            cutoff = (
+                f"; rows dated after {sample.cutoff} go to the sealed file unless R1 to R5"
+                " removed them"
+            )
+        lines = ""
+        if dataset is not None:
+            lines = f"; {sample.clean_total} lines of these invoices in all"
+        _sub_title(
+            SAMPLE_AFTER if dataset is None else SAMPLE_AFTER_PUBLIC,
+            f"source: line_item of the main file, read-only{cutoff}{lines}",
+        )
         headings = {
             **SAMPLE_HEADINGS,
             "line_net_value": (
@@ -1142,19 +1226,9 @@ def _sample_card() -> None:
                 st.write(SAMPLE_NONE_CUTOFF.format(what=what, cutoff=sample.cutoff))
             else:
                 st.write(SAMPLE_NONE if dataset is None else SAMPLE_NONE_PUBLIC)
-        cutoff = ""
-        if sample.cutoff is not None:
-            cutoff = (
-                f"; rows dated after {sample.cutoff} go to the sealed file unless R1 to R5"
-                " removed them"
-            )
-        lines = ""
-        if dataset is not None:
-            lines = f"; {sample.clean_total} lines of these invoices in all"
-        st.caption(f"source: line_item of the main file, read-only{cutoff}{lines}")
         _gap, again = st.columns([3, 1.3])
         with again:
-            if st.button(SAMPLE_AGAIN, key="sample_again", use_container_width=True):
+            if st.button(SAMPLE_AGAIN, key="sample_again"):
                 st.session_state["sample_pick"] = random.randrange(2**31)  # noqa: S311
                 st.rerun()
 
@@ -1230,7 +1304,6 @@ def _step_run() -> None:
                 _done_steps(report)
             _sample_card()
         _run_actions(can_open=report is not None)
-        _footer()
         return
     _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), back=_back_wait)
     st.session_state.pop("sample_kept", None)  # a new run: its rows are read again (UI-16)
@@ -1270,17 +1343,22 @@ def _step_run() -> None:
         states = ("failed", "todo", "todo") if progress.done == 0 else ("done", "failed", "todo")
         _head(slot, STEP_RUN, RUN_PAGE_TITLE, states, back=_back_run)
         _run_actions(can_open=False)
-        _footer()
         return
     progress.end(len(PROGRESS_STEPS) - 1)  # the post-run checks, held like every step
     show()
     name = pending["dataset"] if upload else source.DATASET_ID
-    st.success(f"Stage 1 run {outcome.run_id} of {name} {outcome.status}.")
+    done = f"Stage 1 run {outcome.run_id} of {name} {outcome.status}."
     report, _view = _mode_view()
     if report is not None:
         with live.container():
             _done_steps(report)
+            st.markdown(
+                f'<div class="cid-run-done">{html.escape(done, quote=False)}</div>',
+                unsafe_allow_html=True,
+            )
         _sample_card()
+    else:
+        st.success(done)
     _head(
         slot,
         STEP_RUN,
@@ -1289,7 +1367,6 @@ def _step_run() -> None:
         back=_back_run,
     )
     _run_actions(can_open=report is not None)
-    _footer()
 
 
 def _newest_report() -> dict[str, object] | None:
@@ -1298,10 +1375,6 @@ def _newest_report() -> dict[str, object] | None:
     except Exception as exc:  # noqa: BLE001
         st.error(_refusal(exc))
         return None
-
-
-def _footer() -> None:
-    st.markdown(f'<div class="cid-footer">{FOOTER}</div>', unsafe_allow_html=True)
 
 
 def _step_build() -> None:
@@ -1316,7 +1389,6 @@ def _step_build() -> None:
 
     _head(_chrome(), STEP_BUILD, BUILD_TITLE, ("current", "todo", "todo"), links=links)
     _build_box()
-    _footer()
 
 
 def _is_custodian() -> bool:
@@ -1341,9 +1413,18 @@ def _seller_button(key: str) -> None:
         st.rerun()
 
 
+def _stage2_dataset() -> str:
+    """The dataset whose Stage 2 report the session shows: `synthetic` after a build, else the
+    dataset uploaded in this session (asked by Ecie on 15 Dec 2026)."""
+    if _mode() == "upload":
+        return str(st.session_state.get("uploaded") or "")
+    return "synthetic"
+
+
 def _has_stage2() -> bool:
+    """Whether the folder holds the Stage 2 copy of the session's dataset."""
     try:
-        return bool(stage2view.copy_names())
+        return _stage2_dataset() in stage2view.copy_names()
     except Exception:  # noqa: BLE001
         return False
 
@@ -1368,10 +1449,21 @@ def _section(report: dict[str, object], block: str, title: str, text: str) -> No
     """
     _card_title(title, text)
     # The Run block holds long identifiers, so it keeps two columns.
-    inner = st.columns(2 if block == "Run" else 4)
-    for i, (label, value, field) in enumerate(figures.figures(report, block)):
-        with inner[i % len(inner)], st.container(key=f"tile_{block}_{i}"):
+    tiles = figures.figures(report, block)
+    for i, column in _tile_rows(len(tiles), 2 if block == "Run" else 4):
+        label, value, field = tiles[i]
+        with column, st.container(key=f"tile_{block}_{i}"):
             st.metric(label, value, help=f"source: {field}")
+
+
+def _tile_rows(count: int, per_row: int) -> list[tuple[int, DeltaGenerator]]:
+    """A row of `per_row` columns for each `per_row` tiles, so a row's tiles line up and are
+    as tall as its tallest (asked by Ecie on 15 Dec 2026); (tile number, column) in order."""
+    out: list[tuple[int, DeltaGenerator]] = []
+    for start in range(0, count, per_row):
+        columns = st.columns(per_row)
+        out += [(i, columns[i - start]) for i in range(start, min(start + per_row, count))]
+    return out
 
 
 def _card_title(title: str, text: str) -> None:
@@ -1397,12 +1489,61 @@ def _info(source: str) -> str:
     return f'<span class="cid-info" tabindex="0" data-tip="{html.escape(source)}">i</span>'
 
 
-def _table(frame: pd.DataFrame) -> None:
+def heading(name: str) -> str:
+    """A column name as shown: underscores as spaces, a capital first letter, abbreviations in
+    capitals (MAE, RMSE, TP, ID). A part in brackets, such as (t_x), keeps the report's symbol.
+    """
+    words, bracket, rest = name.partition(" (")
+    shown = [w.upper() if w.lower() in HEADING_CAPITALS else w for w in words.split("_")]
+    text = " ".join(shown)
+    return text[:1].upper() + text[1:] + bracket + rest
+
+
+def _table(
+    frame: pd.DataFrame,
+    *,
+    column: str | None = None,
+    best: dict[str, set[int]] | None = None,
+    raw: bool = False,
+) -> None:
     """A static table without the row index and with row lines only; the data is unchanged.
 
-    `st.table` is static, so nobody can re-sort it (UI-10).
+    The column names are shown through `heading`, except in a `raw` table, which keeps the
+    uploaded file's own names.
+
+    `st.table` is static, so nobody can re-sort it (UI-10). `column` is a column marked in the
+    banner's orange; `best` holds, per column, the rows whose value is marked as the best
+    (asked by Ecie on 15 Dec 2026). The marks are colours only; no value changes.
     """
-    st.table(frame, hide_index=True, border="horizontal")
+    if not raw:
+        names = {c: heading(str(c)) for c in frame.columns}
+        frame = frame.rename(columns=names)
+        column = names.get(column, column) if column is not None else None
+        best = {names.get(k, k): v for k, v in (best or {}).items()}
+    if column not in frame.columns and not any(best.values() if best else ()):
+        st.table(frame, hide_index=True, border="horizontal")
+        return
+
+    def paint(data: pd.DataFrame) -> pd.DataFrame:
+        css = pd.DataFrame("", index=data.index, columns=data.columns)
+        if column in css.columns:
+            css[column] = f"background-color: {MARK_FILL};"
+        for name, rows in (best or {}).items():
+            for row in rows:
+                css.loc[row, name] = f"background-color: {MARK_FILL}; font-weight: 700;"
+        return css
+
+    styler = frame.style.apply(paint, axis=None).hide(axis="index")
+    if column in frame.columns:
+        styler = styler.set_table_styles(
+            [
+                {
+                    "selector": f"th.col{frame.columns.get_loc(column)}",
+                    "props": [("background-color", BANNER_BG)],
+                }
+            ]
+        )
+    st.table(styler, border="horizontal")
 
 
 def _stage1_panel(report: dict[str, object], *, proceed: bool = False) -> None:
@@ -1436,7 +1577,7 @@ def _stage1_panel(report: dict[str, object], *, proceed: bool = False) -> None:
         _sub_title("Splits", "source: splits[]")
         split_rows = figures.rows(report.get("splits"), figures.SPLIT_COLUMNS)
         if split_rows:
-            _table(pd.DataFrame(split_rows))
+            _table(pd.DataFrame(split_rows), column=SPLITS_MARKED)
         else:
             st.write("No split: the tier has no calibration window.")
     with st.container(key="block_Run"):
@@ -1577,7 +1718,7 @@ def _sidebar(
     there when the folder holds a Stage 2 copy (UI-18), grey and locked until "Proceed to
     Stage 2" on the Stage 1 report is pressed in the session. The marks are states of the
     viewer, not report values: a succeeded run marks Ingestion and Pipeline run done. The run
-    ID of the open page sits at the bottom as plain text with its field.
+    ID of the open page sits at the bottom in an info mark with its field, after its label.
 
     "Pipeline run" opens the steps of the newest succeeded run and never builds. The section
     links jump to the cards of the open page; the one last used is marked, and the stage is
@@ -1631,11 +1772,12 @@ def _sidebar(
                     st.rerun()
         if report is not None:
             with st.container(key="side_run"):
+                run_id = figures.shown(figures.value_at(report, "run.run_id"))
                 st.markdown(
-                    f'<div class="cid-side-label">{run_label}</div>', unsafe_allow_html=True
+                    f'<div class="cid-side-label">{run_label}'
+                    f"{_info(f'Run ID {run_id} (source: run.run_id)')}</div>",
+                    unsafe_allow_html=True,
                 )
-                st.markdown(f"`{figures.shown(figures.value_at(report, 'run.run_id'))}`")
-                st.caption("source: run.run_id")
 
 
 def _step_results() -> None:
@@ -1680,18 +1822,18 @@ def _step_results() -> None:
             _customer_table(view)
     if not upload:
         _model_panel()
-    _footer()
 
 
 def _results_tag(upload: bool) -> str:
-    """The data the Results report is from, beside "Stage 1" in its header (fixed text).
+    """The data the Results report is from, after its title: "Synthetic", or the uploaded
+    dataset's ID (asked by Ecie on 15 Dec 2026), escaped.
 
     It replaced the subtitle under the title on 15 Dec 2026 (asked by Ecie): the banner and the
     card texts already say that no customer or order row and no raw row is shown.
     """
     if not upload:
         return RESULTS_TAG
-    return PUBLIC_RESULTS_TAG if _public_upload() else UPLOAD_RESULTS_TAG
+    return html.escape(str(st.session_state.get("uploaded") or ""))
 
 
 def customer_page(frame: pd.DataFrame, page: int) -> pd.DataFrame:
@@ -1714,23 +1856,32 @@ def _customer_table(extract: dict[str, object]) -> None:
     `st.table` is static, so nobody can re-sort the rows by spend and bring the largest buyers
     to the top; the rows stay in hash-prefix order. It draws every row it is given as page
     text, and 40,377 rows of a Pakistan upload froze the browser tab on 14 December 2026, so
-    the rows are shown a page at a time, with a page number to step through them. Weeks are
-    days divided by 7 (`stage1/features.py`).
+    the rows are shown a page at a time. Since 15 Dec 2026 (asked by Ecie) a page is 10 rows,
+    stepped through with "Previous" and "Next" at the right, the customer count of each split
+    is a marked tile at the right of the title, and the split is a choice only when the
+    extract holds more than one. Weeks are days divided by 7 (`stage1/features.py`).
 
     Basis: UI-10; UI-11; UI-15; SD-117.
     """
     customers = pd.DataFrame(extract["customers"], columns=list(CUSTOMER_HEADINGS))
     with st.container(key="customers"):
         _anchor("customers")
-        _card_title("Customers", CUSTOMERS_TEXT)
         counts = customers["split_id"].value_counts().sort_index()
+        head, tiles = st.columns([3, 1.2 * max(1, len(counts))], vertical_alignment="top")
+        with head:
+            _card_title("Customers", CUSTOMERS_TEXT)
         if counts.empty:
             st.info("The extract holds no customer.")
             return
-        for column, (split_id, count) in zip(st.columns(len(counts)), counts.items(), strict=True):
-            with column:
-                st.metric(f"customers in {split_id}", str(count))
-        split = st.selectbox("Split", sorted(counts.index), key="seller_split")
+        with tiles:
+            for n, (column, (split_id, count)) in enumerate(
+                zip(st.columns(len(counts)), counts.items(), strict=True)
+            ):
+                with column, st.container(key=f"tile_mark_cust_{n}"):
+                    st.metric(f"customers in {split_id}", str(count))
+        names = sorted(counts.index)
+        # A choice only when there is one to make: a short tier has its reporting split only.
+        split = names[0] if len(names) == 1 else st.selectbox("Split", names, key="seller_split")
         shown = (
             customers[customers["split_id"] == split]
             .sort_values("customer", kind="stable")
@@ -1738,21 +1889,20 @@ def _customer_table(extract: dict[str, object]) -> None:
             .rename(columns=CUSTOMER_HEADINGS)
         )
         pages = max(1, -(-len(shown) // CUSTOMER_PAGE_ROWS))
-        page = 1
-        if pages > 1:
-            page = int(
-                st.number_input(
-                    f"Page (of {pages:,})",
-                    min_value=1,
-                    max_value=pages,
-                    value=1,
-                    step=1,
-                    key=f"customer_page_{split}",
-                )
-            )
+        key = f"customer_page_{split}"
+        page = min(max(int(st.session_state.get(key, 1)), 1), pages)
         rows = customer_page(shown, page)
         first = (page - 1) * CUSTOMER_PAGE_ROWS + 1
-        st.caption(f"Rows {first:,} to {first + len(rows) - 1:,} of {len(shown):,}")
+        with st.container(key="cust_pager"):
+            _gap, words, prev, nxt = st.columns([5, 2.4, 1, 1], vertical_alignment="center")
+            words.caption(f"Rows {first:,} to {first + len(rows) - 1:,} of {len(shown):,}")
+            if pages > 1:
+                if prev.button("\u2039 Previous", key=f"cust_prev_{split}", disabled=page <= 1):
+                    st.session_state[key] = page - 1
+                    st.rerun()
+                if nxt.button("Next \u203a", key=f"cust_next_{split}", disabled=page >= pages):
+                    st.session_state[key] = page + 1
+                    st.rerun()
         _table(rows)
         st.caption(
             f"source: customer_calib of run {extract['run_id']}; weeks are 7-day periods;"
@@ -1814,6 +1964,39 @@ def stage2_parameters(report: dict[str, object]) -> list[dict[str, object]]:
     ]
 
 
+def stage2_best(items: object, column: str, how: str) -> set[int]:
+    """The rows of a report list whose value in `column` is the lowest (`how` "low") or the
+    highest ("high"); every row on a tie, none when no row has a number.
+
+    It picks among the recorded values only and computes no new figure.
+    """
+    rows = [r for r in (items if isinstance(items, list) else []) if isinstance(r, dict)]
+    values = {
+        i: float(v)
+        for i, r in enumerate(rows)
+        if isinstance(v := r.get(column), int | float) and not isinstance(v, bool)
+    }
+    if not values:
+        return set()
+    best = min(values.values()) if how == "low" else max(values.values())
+    return {i for i, v in values.items() if v == best}
+
+
+def _scored_table(items: object, columns: tuple[str, ...], best: dict[str, str]) -> None:
+    """A Stage 2 list as a static table, the best value of each scored column marked."""
+    frame = stage2_rows(items, columns)
+    marks = {c: stage2_best(items, c, how) for c, how in best.items()}
+    _table(frame, best=marks)
+
+
+def _stage2_help(report: dict[str, object], field: str) -> str:
+    """A tile's info text: its field; the tier tile adds the short-tier flag when it is set."""
+    text = f"source: {field}"
+    if field == "freeze.tier" and report.get("selected_and_scored_on_same_twelve_months") is True:
+        text += f". {STAGE2_SAME_DATA}"
+    return text
+
+
 def _stage2_panel(report: dict[str, object], *, source: str = "") -> None:
     """The Stage 2 report as cards of tiles, then its lists as static tables, each with its field.
 
@@ -1824,21 +2007,28 @@ def _stage2_panel(report: dict[str, object], *, source: str = "") -> None:
         with st.container(key=f"s2_card_{n}"):
             _anchor(STAGE2_SIDE_LINKS[n][0])
             _card_title(title, text)
-            inner = st.columns(2 if title == "Run" else 3)
-            for i, (label, field) in enumerate(fields):
-                with inner[i % len(inner)], st.container(key=f"tile_s2_{n}_{i}"):
+            for i, column in _tile_rows(len(fields), 2 if title == "Run" else 3):
+                label, field = fields[i]
+                mark = "mark_" if field in STAGE2_MARKED else ""
+                if field == "gate.passed" and figures.value_at(report, field) is True:
+                    mark = "pass_"
+                with column, st.container(key=f"tile_{mark}s2_{n}_{i}"):
                     value = stage2_text(figures.value_at(report, field))
-                    st.metric(label, value, help=f"source: {field}")
+                    st.metric(label, value, help=_stage2_help(report, field))
     with st.container(key="s2_tables"):
         _anchor("s2-scores")
         _card_title("Scores", "Each predictor's scores and each model's parameters, as listed.")
         _sub_title("Reporting-origin errors", "source: reporting_origin_metrics[]")
-        _table(stage2_rows(report.get("reporting_origin_metrics"), STAGE2_ERROR_COLUMNS))
+        _scored_table(
+            report.get("reporting_origin_metrics"), STAGE2_ERROR_COLUMNS, STAGE2_ERROR_BEST
+        )
         if report.get("selection_origin_metrics"):
             _sub_title("Selection-origin errors", "source: selection_origin_metrics[]")
-            _table(stage2_rows(report.get("selection_origin_metrics"), STAGE2_ERROR_COLUMNS))
+            _scored_table(
+                report.get("selection_origin_metrics"), STAGE2_ERROR_COLUMNS, STAGE2_ERROR_BEST
+            )
         _sub_title("Classification", "source: classification_metrics[]")
-        _table(stage2_rows(report.get("classification_metrics"), STAGE2_CLASS_COLUMNS))
+        _scored_table(report.get("classification_metrics"), STAGE2_CLASS_COLUMNS, STAGE2_CLASS_BEST)
         _sub_title("Fitted parameters", "source: parameters[]")
         columns = ("model", "converged", "param", "estimate")
         _table(stage2_rows(stage2_parameters(report), columns))
@@ -1851,7 +2041,11 @@ def _step_stage2() -> None:
     """The Stage 2 results page: the recorded report of a dataset's newest reporting run (UI-18).
 
     It reads `stage2/<id>.json` of the demo folder only, as the custodian copied it, and shows
-    every value with its field. The short-tier flag is shown as a warning above the cards.
+    every value with its field. It is laid out as the Stage 1 report (asked by Ecie on 15 Dec
+    2026): the step bar, "Results report" with the dataset after it, then the STAGE 2 header
+    and cards. The dataset is the session's: `synthetic` after a build, the uploaded dataset
+    after an upload; there is no choice. The short-tier flag is in the info mark of the tier
+    tile, no longer a warning above the cards.
 
     Basis: UI-18; UI-5 (each value with its field); 3.3.5.
     """
@@ -1861,20 +2055,20 @@ def _step_stage2() -> None:
             st.session_state["step"] = 1
             st.rerun()
 
+    dataset_id = _stage2_dataset()
+    tag = RESULTS_TAG if dataset_id == "synthetic" else dataset_id
     _head(
         _chrome(STAGE2_BANNER, lead="", right=STAGE2_RIGHT),
         STEP_STAGE2,
-        STAGE2_LABEL,
-        None,
+        RESULTS_TITLE,
+        ("done", "done", "current"),
         back=back,
+        tag=html.escape(tag),
     )
-    names = stage2view.copy_names()
-    if not names:
+    if not _has_stage2():
         _sidebar(None, current=2)
-        st.info(NO_STAGE2)
-        _footer()
+        st.info(NO_STAGE2.format(dataset=dataset_id or "<id>"))
         return
-    dataset_id = st.selectbox("Dataset", names, key="stage2_dataset")
     try:
         copy = stage2view.read_copy(dataset_id)
     except Exception as exc:  # noqa: BLE001
@@ -1887,10 +2081,7 @@ def _step_stage2() -> None:
         f"Stage 2 report of {copy['dataset_id']}, run {copy['run_id']}, SHA-256"
         f" {str(copy['report_sha256'])[:12]}, copied {copy['created_at']}"
     )
-    if report.get("selected_and_scored_on_same_twelve_months") is True:
-        st.warning(STAGE2_SAME_DATA)
     _stage2_panel(report, source=source)
-    _footer()
 
 
 def upload_choices() -> tuple[str, ...]:
@@ -1915,12 +2106,11 @@ def _drop_text(dataset_id: str) -> tuple[str, str]:
         except Exception:  # noqa: BLE001
             name = "the published file"
         return (
-            "Drop the published file here",
-            f"One file, {name}, exactly as published: its SHA-256 must match the one"
-            " the dataset's config pins (UI-15).",
+            DROP_TITLE,
+            f"One file: {name}.",
         )
     return (
-        "Drop your Seller Centre exports here",
+        DROP_TITLE,
         "Every monthly file named Order.completed.&lt;first day&gt;_&lt;last day&gt; (.xlsx,"
         " .csv or .zip), together covering the declared range with no missing day (UI-12).",
     )
@@ -1939,7 +2129,7 @@ def _upload_box() -> tuple[str, list, bool]:
     title, text = _drop_text(_chosen_dataset())
     with st.container(key="upload_box"):
         st.markdown(
-            f'<div class="cid-drop">{ICON}<div class="cid-drop-title">{title}</div>'
+            f'<div class="cid-drop">{UPLOAD_ICON}<div class="cid-drop-title">{title}</div>'
             f'<div class="cid-drop-text">{text}</div></div>',
             unsafe_allow_html=True,
         )
@@ -2026,6 +2216,15 @@ def main() -> None:
         # (UI-11; FX-1 condition 8 as amended).
         st.session_state["step"] = 4 if _is_custodian() else 1
     step = st.session_state["step"]
+    # One container per page: when the page changes, the new page's container replaces the old
+    # one whole, so no card of the page before lingers, greyed, while the new one draws
+    # (Streamlit keeps a run's elements until the next run writes over them; 15 Dec 2026).
+    with st.container(key=f"page_{step}"):
+        _page(step)
+
+
+def _page(step: int) -> None:
+    """Draw the page of `step`."""
     if step == 6:
         _step_stage2()
     elif step == 5:

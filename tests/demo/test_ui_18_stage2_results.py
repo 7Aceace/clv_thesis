@@ -311,13 +311,13 @@ def test_ui_18_page_shows_each_value_with_its_field(built) -> None:
     marks = "\n".join(str(m.value) for m in at.markdown)
     for field in ("reporting_origin_metrics[]", "classification_metrics[]", "parameters[]"):
         assert f'data-tip="source: {field}"' in marks
-    errors = next(t.value for t in at.table if "mae" in t.value.columns)
-    assert list(errors["predictor"]) == ["bg_nbd", "persistence"]
-    assert list(errors["mae"]) == ["1.2346", "1.5000"]  # four places, as the report's Markdown
-    params = next(t.value for t in at.table if "param" in t.value.columns)
-    assert list(params["param"]) == ["alpha", "r"]  # the report is written with sorted keys
+    errors = next(t.value for t in at.table if "MAE" in t.value.columns)
+    assert list(errors["Predictor"]) == ["bg_nbd", "persistence"]
+    assert list(errors["MAE"]) == ["1.2346", "1.5000"]  # four places, as the report's Markdown
+    params = next(t.value for t in at.table if "Param" in t.value.columns)
+    assert list(params["Param"]) == ["alpha", "r"]  # the report is written with sorted keys
     assert not at.dataframe  # static tables only
-    assert not any(app.STAGE2_SAME_DATA in w.value for w in at.warning)
+    assert not any(app.STAGE2_SAME_DATA in str(m.help) for m in at.metric)
 
 
 def test_ui_18_a_short_tier_report_is_flagged(built) -> None:
@@ -328,14 +328,17 @@ def test_ui_18_a_short_tier_report_is_flagged(built) -> None:
     (demo / "stage2" / "synthetic.json").write_text(json.dumps(copy), encoding="utf-8")
     at = _page(built, demo)
     assert not at.exception
-    assert any(app.STAGE2_SAME_DATA in w.value for w in at.warning)
+    # The flag is in the info mark of the tier tile, no longer a warning (15 Dec 2026).
+    helps = {m.label: m.help for m in at.metric}
+    assert helps["tier"] == f"source: freeze.tier. {app.STAGE2_SAME_DATA}"
+    assert not any(app.STAGE2_SAME_DATA in w.value for w in at.warning)
 
 
 def test_ui_18_page_without_a_copy_says_how_to_make_one(built) -> None:
     empty = built.base / "empty-demo"
     empty.mkdir()
     at = _page(built, empty)
-    assert any("No Stage 2 copy in this data folder" in i.value for i in at.info)
+    assert any("No Stage 2 copy of synthetic in this data folder" in i.value for i in at.info)
     assert not at.metric
 
 
@@ -374,7 +377,13 @@ def test_ui_18_page_opens_from_the_results_sidebar_only_with_a_copy(built) -> No
             side = "\n".join(str(m.value) for m in at.sidebar.markdown)
             for anchor, _label in app.STAGE2_SIDE_LINKS:
                 assert f'href="#cid-{anchor}"' in side
-            assert f"`{built.run_id}`" in side
+            # The run ID sits in the footer's info mark with its field.
+            assert f'data-tip="Run ID {built.run_id} (source: run.run_id)"' in side
+            # Laid out as the Stage 1 report: the step bar, "Results report" and the dataset.
+            page = "\n".join(str(m.value) for m in at.main.markdown)
+            assert '<nav class="cid-steps"' in page
+            assert app.RESULTS_TITLE in page
+            assert '<span class="cid-title-tag">Synthetic</span>' in page
             at.sidebar.button(key="nav_stage1").click().run()
             assert not at.exception
             # Once unlocked, Stage 2 stays open in the sidebar for the session.
@@ -413,3 +422,37 @@ def test_ui_18_sidebar_stepper_line_runs_from_first_to_last_marker() -> None:
         ("lfull", "cb"),
         ("ltop", "cb"),
     ]
+
+
+def test_ui_18_the_best_value_of_a_column_is_picked_from_the_recorded_values() -> None:
+    rows = [
+        {"predictor": "a", "mae": 2.0, "spearman": 0.5, "balanced_accuracy": None},
+        {"predictor": "b", "mae": 1.5, "spearman": 0.7, "balanced_accuracy": None},
+        {"predictor": "c", "mae": 1.5, "spearman": True, "balanced_accuracy": None},
+        "not a row",
+    ]
+    assert app.stage2_best(rows, "mae", "low") == {1, 2}  # every row on a tie
+    assert app.stage2_best(rows, "spearman", "high") == {1}  # a flag is not a number
+    assert app.stage2_best(rows, "balanced_accuracy", "high") == set()  # none recorded
+    assert app.stage2_best(None, "mae", "low") == set()
+
+
+def test_ui_18_the_page_shows_the_session_dataset_without_a_choice(built) -> None:
+    at = _page(built, built.demo)
+    assert not at.exception
+    assert not at.selectbox
+    # The marked tiles are tiles of the page: the headline model and the independence check.
+    fields = {field for _title, _text, pairs in app.STAGE2_CARDS for _label, field in pairs}
+    assert fields >= app.STAGE2_MARKED
+
+
+def test_ui_18_column_names_are_shown_with_spaces_and_abbreviations_in_capitals() -> None:
+    """Underscores become spaces, the first letter is a capital and abbreviations are capitals."""
+    assert app.heading("mae") == "MAE"
+    assert app.heading("rows_removed") == "Rows removed"
+    assert app.heading("split_id") == "Split ID"
+    assert app.heading("balanced_accuracy") == "Balanced accuracy"
+    assert app.heading("tp") == "TP"
+    assert app.heading("weeks from first to last purchase (t_x)") == (
+        "Weeks from first to last purchase (t_x)"
+    )

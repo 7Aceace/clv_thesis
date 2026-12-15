@@ -23,7 +23,7 @@ from streamlit.testing.v1 import AppTest
 
 from clvpipe.core import hashing, registry
 from clvpipe.core.errors import GateRefused
-from clvpipe.demo import figures, source
+from clvpipe.demo import app, figures, source
 
 APP = str(Path(source.__file__).with_name("app.py"))
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -116,7 +116,11 @@ def test_ui_5_the_build_runs_on_the_pipeline_run_page(viewer) -> None:
     assert "Pipeline run" in viewer.built_text
     # After the run each step carries its value from the report and its field (UI-5).
     rows = figures.shown(figures.value_at(viewer.report, "raw_rows"))
-    assert f"**Start the run and read the export** · {rows} rows read" in viewer.built_text
+    # The value is dark orange, its field in the info mark after it (15 Dec 2026).
+    assert (
+        f'**Start the run and read the export** · <span class="cid-val">{rows} rows read</span>'
+        in viewer.built_text
+    )
     assert "source: raw_rows" in viewer.built_text
     assert "source: run.run_id" in viewer.built_text
     assert {"open_results", "back_run"} <= viewer.run_page_keys
@@ -161,7 +165,7 @@ def test_ui_5_results_sidebar_links_the_cards_and_shows_the_run_id(viewer) -> No
     assert "CDNOW gate" in side_text
     assert "Quality gate" not in side_text
     assert "Gate passed" not in side_text
-    assert f"`{viewer.report['run']['run_id']}`" in side_text
+    assert str(viewer.report["run"]["run_id"]) in side_text
     assert "source: run.run_id" in side_text
 
 
@@ -201,10 +205,13 @@ def test_ui_5_every_figure_equals_its_report_field(viewer) -> None:
 
 
 def test_ui_5_ledger_and_splits_equal_the_report(viewer) -> None:
-    ledger = figures.rows(viewer.report["cleaning_ledger"], figures.LEDGER_COLUMNS)
+    def shown(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+        return [{app.heading(k): v for k, v in row.items()} for row in rows]
+
+    ledger = shown(figures.rows(viewer.report["cleaning_ledger"], figures.LEDGER_COLUMNS))
     tables = [t.value for t in viewer.at.table]
     assert any(t.to_dict("records") == ledger for t in tables)
-    splits = figures.rows(viewer.report["splits"], figures.SPLIT_COLUMNS)
+    splits = shown(figures.rows(viewer.report["splits"], figures.SPLIT_COLUMNS))
     assert any(t.to_dict("records") == splits for t in tables)
 
 

@@ -44,7 +44,7 @@ UPLOAD_NAMES = {
     "shopee_like_b.xlsx": "Order.completed.20230501_20250109.xlsx",
 }
 DECLARED = (date(2021, 6, 15), date(2025, 1, 9))
-CUSTOMER_COLUMN = "customer (hash prefix)"
+CUSTOMER_COLUMN = "Customer (hash prefix)"
 
 
 def _config_copy(base: Path) -> Path:
