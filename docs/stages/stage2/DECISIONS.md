@@ -229,6 +229,60 @@ do not approve this S2.6 extension.
 | Andre | Andre | 13 Dec 2026 | accepts |
 | Ecie | Ecie, filled in by Andre at Ecie's request (pull request 52, comment of 13 December 2026) | 13 Dec 2026 | accepts |
 
+### S2.6 deploy report (Ayes, Andre and Ecie accept 13 December 2026)
+
+Pull request 52 merged without the report pair of item 2 in the tracker's S2.6 plan, so
+`stage2 deploy` saves rows and a settings file but no command shows the figures.
+
+Decision: S2.6 gets a separate `stage2 deploy-report` command that writes aggregate
+figures only. It may run on a later tag than `deploy`, because it fits nothing; the report
+names both commits.
+
+Rules of the command:
+
+1. It reports the newest succeeded `deploy` run of the dataset, or stops and names the
+   command to run.
+2. It reads only that run's `forecast` rows with split `full` and label
+   `deployment_unvalidated`; the reporting-calibration 12-month rows are input for Stage 3
+   and stay out of the totals.
+3. It stops if a horizon is missing, if the horizons cover different customers, or if the
+   count differs from that run's `customer_full_features` rows.
+4. It reads the deploy settings file only if its SHA-256 matches its `artifact` row.
+5. It records run step `deploy_report` (increment S2.6) and both files as artifacts; a
+   failed write removes both files. Every check runs before the run row. It needs a clean
+   tree and takes no `--allow-dirty`, as for `stage2 report` and `stage2 seasonality`: the
+   help text SD-122 pins in `core/cli.py` names the steps that take it, and `core/cli.py`
+   is in the gate pass's hash. This departs from the plan, which gave it `allow_dirty`.
+6. It never opens the sealed file or `customer_full`; the custodian guard covers a local
+   dataset through `db.open_main`.
+7. It prints the run ID and the report file name, not the figures. The report holds totals
+   and means only: no customer code, minimum or maximum. A CLV that no customer has is
+   shown as "not available" with the fallback reason, never 0.
+
+Why separate: `deploy` can run on `backend-lock` and the report follow without a second
+deploy; the merged test `test_t2_24_t2_26_deploy_saves_frozen_forecasts_and_features`
+expects exactly three artifacts per deploy run; `deploy.py` stays as reviewed. No schema,
+dependency or formula changes, and no file in the gate pass's hash changes.
+
+Known limit: the dirty-tree message in `core/errors.py` (SD-122) names freeze, report and
+seasonality as steps that do not take `--allow-dirty`, but not `deploy-report`. Its rule
+still holds for this step: commit first, the flag works only for a step that takes it.
+Naming `deploy-report` there would change a file in the gate pass's hash, so the text stays
+until after the defense.
+
+Initials mean the member accepts the decision and rules 1 to 7, not the pull request for
+merge.
+
+| Member | Initials | Date | Status |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 61, comment of 13 December 2026) | 13 Dec 2026 | accepts |
+| Andre | Andre, filled in by Ecie from Andre's comment on pull request 61 (13 December 2026) | 13 Dec 2026 | accepts, with the departure from the plan (no `--allow-dirty`, SD-122) |
+| Ecie | Ecie | 13 Dec 2026 | accepts |
+
+Merge after the backend lock: by an N5 of 14 December 2026 that names pull request 61,
+Ayes, Andre and Ecie chose option (a): merge once Ace approves, on the next numbered tag,
+`backend-lock-2`. The pull request changes no file the gate pass hashes.
+
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 
 | # | Decision | Why | Status |
