@@ -29,6 +29,17 @@ have null monetary forecasts and CLV. Full-window results are **unvalidated depl
 forecasts**. A conflicting existing reporting-calibration CLV is refused before the full
 window is read or refitted.
 
+`python -m clvpipe stage2 deploy-report --dataset <id>` writes the aggregate report of the
+newest succeeded deploy run: `stage2_deploy_run_<run_id>.json` and `.md` in `reports/`,
+one row per horizon (customers, expected transactions, mean P(alive), mean expected spend,
+and for 12 months the CLV total and mean), every figure labelled "unvalidated deployment
+forecast". It fits nothing and reads only the main file: the `full` rows of that run, its
+`customer_full_features` count and its settings file, checked against its SHA-256. A CLV
+that no customer has shows as "not available" with the fallback reason, never 0. It may
+run on a later tag than `deploy` and names both commits (deploy-report decision of S2.6).
+The command prints the run ID and the file name only. It needs a clean tree and takes no
+`--allow-dirty` (SD-122).
+
 The D1.6 `too_short` and benchmark-cut exceptions keep `customer_full` in main;
 `holdout.read_customer_full` reads those from main without opening sealed. These cases need
 no `customer_full_features` copy because their source is already in main and R2 forbids a
@@ -53,6 +64,7 @@ Deployment still requires a freeze.
 | `stage2/report.py` | Writes aggregate-only JSON and Markdown Stage 2 reports, including accuracy, balanced accuracy, precision, recall and F1 from confusion counts, and registers both artifacts | 3.2.6; SPEC 4.6; D2.6, D2.11 | `build_report(conn, cfg, ...)`, `write_report(conn, cfg, ...)` | T2.21; `test_s2_4b_reporting.py` | S2.4b | built; one report pair per run, with no customer-level rows |
 | `stage2/seasonality.py` | Adversarial expectations per month of P, the actual occasions of each month, the seasonality gap against the reporting ratio, the refit of the frozen family on a sealed adversarial calibration, and an aggregate report | 3.2.5, 3.2.9; Stage 2 SPEC 4.7; T8; decisions 1 to 9 of S2.5 | `month_windows`, `expected_by_month`, `actual_by_month`, `gap_table`, `run_seasonality_gap(cfg)` | T2.22, T2.23; `test_s2_5_seasonality_rules.py` | S2.5 | built, not merged; decisions 1 to 9 of S2.5 initialled by Ayes, Andre and Ecie (12 Dec 2026) |
 | `stage2/deploy.py` | Full-window refit of the frozen family, horizons of 30 days, 90 days and 12 months | 3.2.6 | `deploy(cfg, *, annual_rate=... or monthly_rate=...)` | T2.24, T2.26 | S2.6 | implemented; non-synthetic runs require D2.8 |
+| `stage2/deploy_report.py` | Aggregate JSON and Markdown report of the newest succeeded deploy run, labelled unvalidated | 3.2.6, 3.2.11, 3.2.12, 3.3.1; Stage 2 SPEC 4.8; deploy-report decision of S2.6 | `write_deploy_report(cfg, *, seed=0)`, `horizon_rows(forecast)` | T2.26; `test_s2_6_deploy_report.py` | S2.6 | built, not merged; the decision initialled by Ayes, Andre and Ecie (13 Dec 2026) |
 | `stage2/clv.py` | Equation 9 CLV, independent of the library | 3.1.5, Equation 9, D2.8 | `clv(fit, gg_fit, data, months, d)` | T2.25 | S2.6 | implemented |
 | `scripts/btydplus_check.R` | The second check of the gate: maximum-likelihood fits in R, saved in `config/constants/btydplus_cdnow.txt` | 3.2.1.3, 3.2.4; G1 to G3 | none | T2.28 | S2.1c | run on 3 December 2026. The Online Retail II run stays in S2.7 |
 
