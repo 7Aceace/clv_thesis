@@ -377,12 +377,12 @@ Ecie proposes this on 13 December 2026, on branch `docs/g2d-pack`. It lays out `
 
 Initials mean the member accepts decisions 1 to 3, not the pull request for merge.
 
-Andre accepted decisions 1 to 3 in a pull request 62 comment of 13 December 2026 (issue comment 7668012104) and said he will add his initials himself once his acceptance is recorded here. His row stays blank for him to fill.
+Andre accepted decisions 1 to 3 in a pull request 62 comment of 13 December 2026 (issue comment 7668012104) and said he will add his initials himself once his acceptance is recorded here. He entered them on 15 December 2026.
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
 | Ayes | | | |
-| Andre | | | none (accepted in pull request 62, 13 Dec 2026; initials to be entered by Andre) |
+| Andre | Andre | 15 Dec 2026 | none (accepted in pull request 62, 13 Dec 2026) |
 | Ecie | Ecie | 13 Dec 2026 | none |
 
 ### Decision 4: the order of the `ato` Stage 2 run and G1 (proposed 14 December 2026)
@@ -398,5 +398,5 @@ Before initialling, Ayes confirms on the custodian laptop that the `ato` Stage 2
 | Member | Initials | Date | Objections |
 |---|---|---|---|
 | Ayes | | | |
-| Andre | | | |
+| Andre | Andre | 15 Dec 2026 | none; subject to Ayes's run-order check |
 | Ecie | Ecie | 15 Dec 2026 | none |
