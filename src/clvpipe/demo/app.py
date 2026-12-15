@@ -78,6 +78,8 @@ from clvpipe.demo.progress import Progress, listening
 APP_NAME = "Customer Intelligence Dashboard"
 APP_PILL = "Demo viewer"
 APP_RIGHT = "Stage 1 pipeline · demo runs only"
+# The top bar's right text on the Stage 2 page, which shows a recorded report, not a demo run.
+STAGE2_RIGHT = "Stage 2 results · recorded report only"
 # The three steps of the step bar; a run is one call, so step 2 is shown as done, never live.
 STEPS = ("Ingest file", "Run pipeline", "Results report")
 STEP_BUILD = "Step 1 of 3 · Ingest file"
@@ -136,10 +138,10 @@ SECTIONS = (
     ("Run", "Run", "The run, commit and configuration these figures come from."),
 )
 RESULTS_TITLE = "Results report"
-RESULTS_SUB = (
-    "synthetic · aggregates of the newest succeeded Stage 1 run only; no customer or order rows"
-    " are shown"
-)
+# The data the Results report is from, beside "Stage 1" in its header (15 Dec 2026).
+RESULTS_TAG = "synthetic"
+# Where the Stage 1 figures come from, in the info mark of the Stage 1 header.
+STAGE1_SOURCE = "Source: reports/stage1_run.json of the newest succeeded run"
 # What each rule removes, in the words of `stage1/clean.py`; fixed text, not a report value.
 RULE_LEGEND = (
     '<dl class="cid-legend">'
@@ -154,8 +156,8 @@ RULE_LEGEND = (
 SIDE_LINKS = (
     ("figures", "Key figures"),
     ("ledger", "Cleaning ledger"),
-    ("months", "Complete months and splits"),
-    ("run", "Run"),
+    ("months", "Months and splits"),
+    ("run", "Run details"),
     ("later", "CDNOW gate"),
 )
 LATER_TEXT = (
@@ -239,9 +241,12 @@ STAGE2_SIDE_LINKS = (
     ("s2-headline", "Headline"),
     ("s2-baselines", "Against the baselines"),
     ("s2-checks", "Checks"),
-    ("s2-run", "Run"),
+    ("s2-run", "Run details"),
     ("s2-scores", "Scores"),
 )
+# The button at the right of the Stage 1 header, and the hint on the locked "Stage 2" item.
+PROCEED_LABEL = "Proceed to Stage 2"
+STAGE2_LOCKED = "Proceed to Step 2"
 # The header above each stage's report cards, so it is clear which stage the figures are from.
 STAGE_HEADS = {
     1: ("Stage 1", "Ingestion, cleaning, hashing and the calibration and holdout splits."),
@@ -262,7 +267,7 @@ STAGE2_CLASS_COLUMNS = (
     "recall",
 )
 SELLER_LABEL = "Seller results"
-BACK_LABEL = "Back to step 1"
+BACK_LABEL = "\u2190 Back to step 1"
 # The custodian start of UI-11; the guard refuses every upload without it.
 CUSTODIAN_ENV = "CLV_CUSTODIAN"
 SELLER_BANNER = (
@@ -297,14 +302,8 @@ PUBLIC_FIRST = (
     "the published file is written to the demo folder's raw folder",
 )
 UPLOAD_FAILED_TITLE = "Error: The upload did not run"
-UPLOAD_RESULTS_SUB = (
-    "Seller upload · the report and each customer by a 12-character hash prefix only; no raw"
-    " row is shown"
-)
-PUBLIC_RESULTS_SUB = (
-    "Public upload · the report and each customer by a 12-character hash prefix only; no raw"
-    " row is shown"
-)
+UPLOAD_RESULTS_TAG = "seller upload"
+PUBLIC_RESULTS_TAG = "public upload"
 NO_UPLOAD = "No upload run in this session yet. Go back to step 1 and upload the exports."
 CUSTOMERS_TEXT = (
     "One row per calibration customer, named by the first 12 characters of a keyed hash, in"
@@ -315,8 +314,8 @@ NO_FILE = "Choose at least one Seller Centre export file, then press Start."
 UPLOAD_SIDE_LINKS = (
     ("figures", "Key figures"),
     ("ledger", "Cleaning ledger"),
-    ("months", "Complete months and splits"),
-    ("run", "Run"),
+    ("months", "Months and splits"),
+    ("run", "Run details"),
     ("customers", "Customers"),
 )
 SAMPLE_TITLE = "Before and after Stage 1"
@@ -380,8 +379,8 @@ FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, s
 # A sidebar section link is marked while the page is scrolled to its card by that link: the
 # browser marks the card's anchor as the URL target, and CSS alone marks the link (no script).
 ACTIVE = "\n".join(
-    f'.stApp:has(#cid-{a}:target) .cid-side-links a[href="#cid-{a}"] {{background: #e0e9fb;'
-    f" color: {BUTTON}; font-weight: 600; box-shadow: 0 0 0 100vmax #e0e9fb;"
+    f'.stApp:has(#cid-{a}:target) .cid-side-links a[href="#cid-{a}"] {{background: {INK};'
+    f" color: #fff; font-weight: 600; box-shadow: 0 0 0 100vmax {INK};"
     f" clip-path: inset(0 -100vmax);}}"
     for a in dict(SIDE_LINKS + UPLOAD_SIDE_LINKS + STAGE2_SIDE_LINKS)
 )
@@ -413,18 +412,23 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
   gap: 16px; flex-wrap: wrap;}}
 .cid-steps li {{display: flex; align-items: center; gap: 10px; margin: 0; color: {MUTED};}}
 .cid-steps li.cid-bar {{flex: 1 1 60px; height: 2px; background: {LINE};}}
-.cid-steps li.cid-bar.cid-on {{background: {BLUE};}}
+.cid-steps li.cid-bar.cid-on {{background: {INK};}}
 .cid-dot {{width: 30px; height: 30px; border-radius: 999px; display: flex; align-items: center;
   justify-content: center; font-weight: 600; font-size: 14px; box-sizing: border-box;
   background: #fff; border: 2px solid #94a3b8; color: {MUTED};}}
-.cid-current .cid-dot {{background: {BLUE}; border-color: {BLUE}; color: #fff;}}
+.cid-current .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
 .cid-current {{color: {INK} !important; font-weight: 600;}}
-.cid-done .cid-dot {{background: #dbeafe; border-color: #dbeafe; color: {BLUE};}}
+/* The step bar takes the top bar's navy (A6), like the sidebar stepper (15 Dec 2026). */
+.cid-done .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
+.cid-steps .cid-done .cid-dot svg {{stroke: #fff;}}
 .cid-done {{color: {INK} !important;}}
 .cid-failed .cid-dot {{background: #fee2e2; border-color: #b91c1c; color: #b91c1c;}}
 .cid-failed {{color: #991b1b !important; font-weight: 600;}}
-.cid-kicker {{margin: 0 0 4px 0; font-size: 13px; color: {MUTED};}}
-.cid-title {{font-size: 28px; font-weight: 700; color: {INK}; margin: 0 0 18px 0;
+/* The step line is kept for a screen reader only (15 Dec 2026). */
+.cid-kicker {{position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;}}
+/* The page title is 32px, above the 26px stage name and the 20px card titles (15 Dec 2026). */
+.cid-title {{font-size: 32px; font-weight: 700; color: {INK}; margin: 0 0 18px 0;
   line-height: 1.25;}}
 .st-key-build_box, .st-key-run_steps, .st-key-sample {{background: #fff; border: 1px solid {LINE};
   border-radius: 12px; padding: 22px;}}
@@ -434,7 +438,7 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
   border: 2px dashed #b4bfd2; border-radius: 8px;}}
 .st-key-upload_box [data-testid="stFileUploaderDropzone"] button {{background: {BUTTON};
   border: 1px solid {BUTTON}; color: #fff; font-weight: 600; border-radius: 8px;}}
-.cid-h2 {{font-size: 17px; font-weight: 600; color: {INK}; margin: 0 0 4px 0;}}
+.cid-h2 {{font-size: 20px; font-weight: 700; color: {INK}; margin: 0 0 4px 0;}}
 .cid-build {{display: flex; gap: 14px; align-items: center; background: #f8fafc;
   border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;}}
 .cid-build-title {{font-weight: 600; color: {INK};}}
@@ -443,6 +447,9 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
   border-radius: 999px; background: #dcfce7; color: #166534;}}
 .cid-badge-run {{background: {INK}; color: #fff;}}
 .cid-anchor {{scroll-margin-top: 84px;}}
+/* The empty anchor at the top of a card takes no space: the card title then sits as far from
+   the card's top edge as the last tile or table does from its bottom edge (15 Dec 2026). */
+[data-testid="stElementContainer"]:has(.cid-anchor) {{margin-bottom: calc(-1rem - 1px);}}
 section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LINE};
   width: 260px !important; min-width: 260px !important; max-width: 260px !important;
   overflow: hidden;}}
@@ -450,26 +457,76 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
    blocks have none, so the pull made the group labels and the run ID overlap (15 Dec 2026). */
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {{margin-bottom: 0 !important;}}
 [data-testid="stSidebarHeader"] {{display: none;}}
-[data-testid="stSidebarUserContent"] {{padding: 84px 16px 24px 16px;}}
+[data-testid="stSidebarContent"] {{padding: 0;}}
+/* The markers start 12px from the sidebar's left edge (Streamlit adds 10px of its own). */
+[data-testid="stSidebarUserContent"] {{padding: 84px 16px 24px 2px;}}
 [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] {{gap: 4px;}}
 [data-testid="stSidebar"] div.stButton > button[kind="tertiary"] {{width: 100%;
-  justify-content: flex-start; padding: 10px 14px; border-radius: 0; color: {INK};
-  font-weight: 500;}}
-[data-testid="stSidebar"] div.stButton > button[kind="tertiary"] p {{font-size: 15px;
-  line-height: 22px;}}
+  justify-content: flex-start; padding: 12px 0 12px 4px; border-radius: 0; color: {INK};
+  font-weight: 500; gap: 10px;}}
+[data-testid="stSidebar"] div.stButton > button[kind="tertiary"] p {{font-size: 16px;
+  line-height: 24px; margin-left: 6px;}}
+/* The sidebar is a vertical stepper (15 Dec 2026), after the step bar: a light-blue circle
+   with a blue tick when done, a grey ring when not, a solid blue circle with a white centre on
+   the open page, and a line from the first marker to the last. */
+[class*="st-key-side_l"] {{position: relative;}}
+[class*="st-key-side_l"]::before {{content: ""; position: absolute; left: 11px; width: 2px;
+  z-index: 0;}}
+[data-testid="stSidebar"] button[kind="tertiary"] *:has(> [data-testid="stIconMaterial"]) {{
+  margin: 0 !important;}}
+[class*="st-key-side_lfull_"]::before {{top: -4px; bottom: 0;}}
+[class*="st-key-side_lbot_"]::before {{top: 50%; bottom: 0;}}
+[class*="st-key-side_ltop_"]::before {{top: -4px; height: calc(50% + 4px);}}
+[class*="st-key-side_ltop_"][class*="_now_"]::before {{height: 28px;}}
+[class*="st-key-side_lnone_"]::before {{display: none;}}
+[class*="st-key-side_l"][class*="_cb_"]::before {{background: {INK};}}
+[class*="st-key-side_l"][class*="_cg_"]::before {{background: {LINE};}}
+[data-testid="stSidebar"] button[kind="tertiary"] [data-testid="stIconMaterial"] {{
+  width: 24px; height: 24px; box-sizing: border-box; border-radius: 999px; margin: 0 !important;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+  font-weight: 700; flex-shrink: 0; position: relative; z-index: 2;}}
+[class*="_done_"] button[kind="tertiary"] [data-testid="stIconMaterial"] {{
+  background: {INK}; color: #fff;}}
+[class*="_todo_"] button[kind="tertiary"] [data-testid="stIconMaterial"] {{
+  background: #fff; border: 2px solid {LINE}; color: transparent;}}
+/* The markers and the line take the top bar's navy (A6), with a white tick (15 Dec 2026). On
+   the open page's navy row the marker keeps a white ring so it still shows. */
+.cid-side-now {{display: inline-block; width: 24px; height: 24px; margin: 0 10px 0 0;
+  border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 7px {INK}, 0 0 0 2px #fff;
+  vertical-align: -6px; position: relative; z-index: 2;}}
 [data-testid="stSidebar"] div.stButton > button[kind="tertiary"]:hover {{color: {INK};
   text-decoration: none; background: #f5f6f8;
   box-shadow: 0 0 0 100vmax #f5f6f8; clip-path: inset(0 -100vmax);}}
-.cid-side-current {{background: #e0e9fb; color: {BUTTON}; font-weight: 600; font-size: 15px;
-  line-height: 22px; border-radius: 0; padding: 10px 14px; margin: 0 0 4px 0;
-  box-shadow: 0 0 0 100vmax #e0e9fb; clip-path: inset(0 -100vmax);}}
-.cid-side-group {{font-size: 11px; font-weight: 600; color: {MUTED}; letter-spacing: .06em;
-  text-transform: uppercase; margin: 14px 0 2px 14px;}}
+/* The open page's row takes the top bar's navy (A6) with white text (C3, 15 Dec 2026). */
+.cid-side-current {{background: {INK}; color: #fff; font-weight: 600; font-size: 16px;
+  line-height: 24px; border-radius: 0; padding: 12px 0; margin: 0 0 4px 0;
+  box-shadow: 0 0 0 100vmax {INK}; clip-path: inset(0 -100vmax);}}
+/* Results report is the open step: its marker and name, bold, on white (15 Dec 2026). */
+.cid-side-step {{font-size: 16px; line-height: 24px; font-weight: 600; color: {INK};
+  padding: 12px 0;}}
+/* One row per stage under Results report, indented under its name: the open stage marked navy
+   with "▾" and its links, the other a "▸" button (15 Dec 2026). */
+.cid-side-stage {{font-size: 13px; line-height: 20px; letter-spacing: .06em;
+  text-transform: uppercase; padding: 10px 0 10px 34px;}}
+/* A locked stage button sits inside Streamlit's hint wrapper, so these rules reach the button
+   at any depth, and the hint wrapper takes the full width. */
+[class*="st-key-side_stage_shut_"] div.stButton div:has(> button),
+[class*="st-key-side_stage_shut_"] div.stButton button[kind="tertiary"] {{width: 100%;}}
+[class*="st-key-side_stage_shut_"] div.stButton button[kind="tertiary"] {{
+  justify-content: flex-start; padding: 10px 0 10px 34px; border-radius: 0;}}
+[class*="st-key-side_stage_shut_"] div.stButton button[kind="tertiary"]:disabled,
+[class*="st-key-side_stage_shut_"] div.stButton button[kind="tertiary"]:disabled:hover {{
+  color: #94a3b8; background: none; box-shadow: none; cursor: default;}}
+[class*="st-key-side_stage_shut_"] div.stButton button[kind="tertiary"] p {{font-size: 13px;
+  line-height: 20px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600;
+  margin-left: 0;}}
+[class*="st-key-side_stage_shut_"] div.stButton button[kind="tertiary"]:disabled p {{
+  color: #94a3b8;}}
 .cid-side-links {{list-style: none; margin: 0; padding: 0;}}
 .cid-side-later {{list-style: none; margin: 0; padding: 0 0 0 20px;}}
 .cid-side-links li, .cid-side-later li {{margin: 0; font-size: 14px; line-height: 20px;}}
 .cid-side-later li {{padding: 6px 14px; color: #94a3b8;}}
-.cid-side-links a {{display: block; padding: 6px 14px 6px 34px; border-radius: 0;
+.cid-side-links a {{display: block; padding: 6px 14px 6px 62px; border-radius: 0;
   color: {MUTED}; text-decoration: none;}}
 .cid-side-links a:hover {{color: {INK}; background: #f5f6f8;
   box-shadow: 0 0 0 100vmax #f5f6f8; clip-path: inset(0 -100vmax);}}
@@ -478,7 +535,7 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 {ACTIVE}
 /* The run ID sits at the very bottom of the sidebar, as plain text (15 December 2026). */
 .st-key-side_run {{position: fixed; left: 0; bottom: 0; width: 260px; box-sizing: border-box;
-  padding: 12px 30px 16px 30px; background: #fff; gap: 2px !important; z-index: 2;}}
+  padding: 12px 16px 16px 12px; background: #fff; gap: 2px !important; z-index: 2;}}
 .st-key-side_run [data-testid="stMarkdownContainer"] p {{margin: 0; font-size: 12px;
   color: {INK};}}
 .st-key-side_run code {{background: none; color: {INK}; padding: 0; font-size: 12px;
@@ -487,8 +544,41 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   text-transform: none; font-weight: 600;}}
 .st-key-side_run [data-testid="stCaptionContainer"] p {{font-size: 11px; color: {INK};}}
 .cid-stage-head {{display: flex; align-items: baseline; gap: 12px; margin: 4px 0 12px 0;}}
-.cid-stage-name {{font-size: 22px; font-weight: 700; color: {INK};}}
-.cid-stage-text {{font-size: 14px; color: {MUTED};}}
+/* The stage name is 26px, under the 32px page title (15 Dec 2026). */
+.cid-stage-name {{font-size: 26px; font-weight: 700; color: {INK};
+  text-transform: uppercase; letter-spacing: .04em;}}
+.cid-stage-text {{font-size: 15px; color: {MUTED};}}
+/* The title line carries the data the page is from at its far right (15 Dec 2026). */
+.cid-title-tag {{font-size: 16px; font-weight: 500; color: {INK}; text-align: right;
+  margin-bottom: 24px;}}
+/* The info mark's hint is drawn over the cards below it. */
+[data-testid="stElementContainer"]:has(.cid-info),
+[data-testid="stHorizontalBlock"]:has(.cid-info),
+[data-testid="stLayoutWrapper"]:has(.cid-info) {{position: relative; z-index: 30;
+  overflow: visible;}}
+/* The info mark after a stage's line: hover or focus shows where the figures come from. */
+.cid-info {{position: relative; display: inline-flex; align-items: center;
+  justify-content: center; width: 16px; height: 16px; border-radius: 999px;
+  border: 1.5px solid {MUTED}; color: {MUTED}; font-size: 11px; font-weight: 700;
+  font-style: italic; font-family: Georgia, serif; cursor: default; align-self: center;}}
+.cid-info:hover::after, .cid-info:focus::after {{content: attr(data-tip); position: absolute;
+  left: 50%; top: 24px; transform: translateX(-50%); z-index: 20; width: max-content;
+  max-width: 420px; padding: 8px 12px; border-radius: 8px; background: #fff;
+  border: 1px solid {LINE}; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); color: {INK};
+  font: 400 13px/1.4 {FONT}; white-space: normal;}}
+/* A tile's help mark is drawn as the same info mark; its hint is Streamlit's own tooltip
+   with the field (UI-5 as amended, 15 Dec 2026). */
+[class*="st-key-tile_"] [data-testid="stTooltipIcon"] svg {{display: none;}}
+[class*="st-key-tile_"] [data-testid="stTooltipHoverTarget"]::before {{content: "i";
+  display: inline-flex; align-items: center; justify-content: center; width: 14px;
+  height: 14px; border-radius: 999px; border: 1.5px solid {MUTED}; color: {MUTED};
+  font: italic 700 10px/1 Georgia, serif; cursor: default;}}
+.cid-h3 .cid-info {{margin-left: 8px; vertical-align: 1px;}}
+[data-testid="stElementContainer"]:has(.cid-h3 .cid-info) {{z-index: 31;}}
+/* "Proceed to Stage 2": a compact button at the right of the Stage 1 header. */
+.st-key-proceed_stage2 .stButton {{display: flex; justify-content: flex-end;}}
+.st-key-proceed_stage2 button {{min-height: 0; width: auto !important; padding: 6px 16px;}}
+.st-key-proceed_stage2 button p {{font-size: 14px;}}
 .cid-side-label {{font-size: 11px; font-weight: 600; color: {MUTED}; letter-spacing: .06em;
   text-transform: uppercase;}}
 .st-key-run_steps, .st-key-run_steps [data-testid="stVerticalBlock"] {{gap: 0;}}
@@ -531,7 +621,8 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-state-done {{color: #15803d;}}
 .cid-state-fail {{color: #b91c1c;}}
 .cid-state-wait {{color: #334155; font-weight: 400;}}
-.cid-live-done .cid-dot {{background: #dbeafe; border-color: #dbeafe;}}
+.cid-live-done .cid-dot {{background: {INK}; border-color: {INK};}}
+.cid-live-done .cid-dot svg {{stroke: #fff;}}
 .cid-live-running .cid-dot {{background: {INK}; border-color: {INK}; color: #fff;}}
 .cid-live-failed .cid-dot {{background: #fee2e2; border-color: #b91c1c; color: #b91c1c;}}
 .cid-section-text {{font-size: 14px; color: #374151; margin: -6px 0 10px 0;}}
@@ -543,11 +634,17 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   {{background: #fff; border: 1px solid {LINE};
   border-radius: 12px; padding: 22px;}}
 .cid-h3 {{font-size: 15px; font-weight: 600; color: {INK}; margin: 8px 0 6px 0;}}
-.cid-sub {{margin: -10px 0 6px 0; font-size: 14px; color: {MUTED};}}
 [class*="st-key-tile_"] {{background: #f1f5f9; border-radius: 8px; padding: 10px 12px;
-  gap: 2px;}}
-[class*="st-key-tile_"] [data-testid="stMetricLabel"] p {{font-size: 12px; color: {MUTED};}}
-[class*="st-key-tile_"] [data-testid="stMetricValue"] {{font-size: 20px; font-weight: 700;}}
+  gap: 2px; position: relative;}}
+/* Tile labels are black and 15px, values 25px bold (15 Dec 2026). */
+[class*="st-key-tile_"] [data-testid="stMetricLabel"] p {{font-size: 15px; color: {INK};}}
+[class*="st-key-tile_"] [data-testid="stMetricValue"] {{font-size: 25px; font-weight: 700;}}
+/* The tile's info mark sits at its bottom right corner: the label and the metric are left
+   unpositioned so the mark is placed against the tile itself. */
+[class*="st-key-tile_"] span:has(> [data-testid="stTooltipIcon"]),
+[class*="st-key-tile_"] [data-testid="stElementContainer"] {{position: static;}}
+[class*="st-key-tile_"] [data-testid="stTooltipIcon"] {{position: absolute; right: 12px;
+  bottom: 10px; margin: 0;}}
 [class*="st-key-tile_"] [data-testid="stCaptionContainer"] p {{font-size: 11.5px;
   font-family: ui-monospace, Consolas, monospace; color: #64748b;}}
 [data-testid="stTable"] table {{width: 100%; border-collapse: separate; border-spacing: 0;
@@ -640,20 +737,23 @@ def _refusal(exc: Exception) -> str:
     return f"The step stopped with {type(exc).__name__}. See the terminal."
 
 
-def _chrome(banner: str = BANNER, lead: str = BANNER_LEAD) -> DeltaGenerator:
+def _chrome(
+    banner: str = BANNER, lead: str = BANNER_LEAD, right: str = APP_RIGHT
+) -> DeltaGenerator:
     """Draw the top bar and the banner, and return an empty slot for the step bar and title.
 
     The top bar names the app and labels it a demo viewer (UI-1). The banner leads with
     "Demo only." on the synthetic steps only: the seller pages show real seller data, so their
     banners carry no such lead (UI-8, UI-10, UI-11). The slot is filled by `_head` once the page
-    knows whether its run succeeded or failed. All HTML here is fixed text.
+    knows whether its run succeeded or failed. `right` is the top bar's right text: the Stage
+    2 page names its recorded report there (15 Dec 2026). All HTML here is fixed text.
 
     Basis: UI-1; UI-8; UI-9 (system fonts, no outside call).
     """
     st.markdown(
         f'{STYLE}<div class="cid-topbar"><div class="cid-brand">{LOGO}'
         f'<span class="cid-name">{APP_NAME}</span><span class="cid-pill">{APP_PILL}</span></div>'
-        f'<span class="cid-right">{APP_RIGHT}</span></div>',
+        f'<span class="cid-right">{right}</span></div>',
         unsafe_allow_html=True,
     )
     with st.container(key="banner"):
@@ -668,12 +768,18 @@ def _head(
     states: tuple[str, str, str] | None,
     *,
     links: Callable[[], None] | None = None,
-    below: Callable[[], None] | None = None,
+    back: Callable[[], None] | None = None,
+    tag: str = "",
 ) -> None:
     """Fill the slot of `_chrome`: the step bar when `states` is given, then the page title.
 
+    `tag` is fixed text at the far right of the title line: the data the page is from.
+
     `links` draws the small text links at the top right of the title (the other ingestion and
-    Seller results); `below` draws what sits right under the title ("Back to step 1").
+    Seller results); `back` draws "← Back to step 1" right above the title.
+
+    The page's step line ("Step 3 of 3 · Results report") is no longer shown: the step bar
+    says the same (asked by Ecie on 15 Dec 2026). It stays in the page for a screen reader.
 
     Each of STEPS is "current", "done", "todo" or "failed". Step 2 is never shown as running:
     `stage1.pipeline.run` is one call with no progress, so the bar shows it done only after the
@@ -685,16 +791,19 @@ def _head(
     with slot.container():
         if states is not None:
             _steps(states)
+        if back is not None:
+            back()
         heading = f'<p class="cid-kicker">{step}</p><div class="cid-title">{title}</div>'
-        if links is None:
+        if links is None and not tag:
             st.markdown(heading, unsafe_allow_html=True)
         else:
-            left, right = st.columns([3, 1.2], vertical_alignment="center")
+            left, right = st.columns([3, 1.2], vertical_alignment="bottom")
             left.markdown(heading, unsafe_allow_html=True)
             with right, st.container(key="switch"):
-                links()
-        if below is not None:
-            below()
+                if tag:
+                    st.markdown(f'<div class="cid-title-tag">{tag}</div>', unsafe_allow_html=True)
+                if links is not None:
+                    links()
 
 
 def _steps(states: tuple[str, str, str]) -> None:
@@ -744,6 +853,7 @@ def _build_box() -> None:
                 "Build the synthetic export", key="build", type="primary", use_container_width=True
             ):
                 st.session_state["pending"] = {"kind": "synthetic", "seed": int(seed)}
+                st.session_state["stage2_open"] = False
                 st.session_state["mode"] = "synthetic"
                 st.session_state["step"] = 5
                 st.rerun()
@@ -1063,7 +1173,7 @@ def _sample(dataset: str | None, pick: int) -> source.Sample | None:
 
 
 def _back_run() -> None:
-    """ "Back to step 1" under the title of the Pipeline run page, once no run is going on."""
+    """ "Back to step 1" above the title of the Pipeline run page, once no run is going on."""
     if st.button(BACK_LABEL, key="back_run", type="tertiary"):
         st.session_state["step"] = _ingest_step()
         st.rerun()
@@ -1110,7 +1220,7 @@ def _step_run() -> None:
             STEP_RUN,
             RUN_PAGE_TITLE,
             ("done", "done" if report else "current", "todo"),
-            below=_back_run,
+            back=_back_run,
         )
         if report is None:
             st.info(NO_RUN)
@@ -1122,7 +1232,7 @@ def _step_run() -> None:
         _run_actions(can_open=report is not None)
         _footer()
         return
-    _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), below=_back_wait)
+    _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), back=_back_wait)
     st.session_state.pop("sample_kept", None)  # a new run: its rows are read again (UI-16)
     upload = pending["kind"] == "upload"
     if upload and not _public_upload():
@@ -1158,7 +1268,7 @@ def _step_run() -> None:
         show()
         # Before the export was written the ingestion itself failed, as in the mock-up.
         states = ("failed", "todo", "todo") if progress.done == 0 else ("done", "failed", "todo")
-        _head(slot, STEP_RUN, RUN_PAGE_TITLE, states, below=_back_run)
+        _head(slot, STEP_RUN, RUN_PAGE_TITLE, states, back=_back_run)
         _run_actions(can_open=False)
         _footer()
         return
@@ -1176,7 +1286,7 @@ def _step_run() -> None:
         STEP_RUN,
         RUN_PAGE_TITLE,
         ("done", "done", "todo"),
-        below=_back_run,
+        back=_back_run,
     )
     _run_actions(can_open=report is not None)
     _footer()
@@ -1251,7 +1361,8 @@ def _upload_button() -> None:
 def _section(report: dict[str, object], block: str, title: str, text: str) -> None:
     """One report card: its title, a line on what it holds, and its figures as grey tiles.
 
-    Each tile holds the value and, under it, its field (UI-5).
+    Each tile holds the value; its field is in the info mark beside its label (UI-5, amended
+    on 15 Dec 2026).
 
     Basis: UI-5; figures.FIGURES.
     """
@@ -1260,8 +1371,7 @@ def _section(report: dict[str, object], block: str, title: str, text: str) -> No
     inner = st.columns(2 if block == "Run" else 4)
     for i, (label, value, field) in enumerate(figures.figures(report, block)):
         with inner[i % len(inner)], st.container(key=f"tile_{block}_{i}"):
-            st.metric(label, value)
-            st.caption(f"source: {field}")
+            st.metric(label, value, help=f"source: {field}")
 
 
 def _card_title(title: str, text: str) -> None:
@@ -1272,8 +1382,19 @@ def _card_title(title: str, text: str) -> None:
     )
 
 
-def _sub_title(title: str) -> None:
-    st.markdown(f'<div class="cid-h3">{title}</div>', unsafe_allow_html=True)
+def _sub_title(title: str, source: str = "") -> None:
+    """A table's title; `source`, its field in the report, is in the info mark after it (UI-5).
+
+    The source is escaped, since the CDNOW gate's holds a run ID read from the database.
+    """
+    st.markdown(f'<div class="cid-h3">{title}{_info(source)}</div>', unsafe_allow_html=True)
+
+
+def _info(source: str) -> str:
+    """The info mark that shows `source` on hover or focus; nothing when there is none."""
+    if not source:
+        return ""
+    return f'<span class="cid-info" tabindex="0" data-tip="{html.escape(source)}">i</span>'
 
 
 def _table(frame: pd.DataFrame) -> None:
@@ -1284,16 +1405,17 @@ def _table(frame: pd.DataFrame) -> None:
     st.table(frame, hide_index=True, border="horizontal")
 
 
-def _stage1_panel(report: dict[str, object]) -> None:
+def _stage1_panel(report: dict[str, object], *, proceed: bool = False) -> None:
     """The Stage 1 report as cards: key figures, cleaning ledger, months and splits, run.
 
     Every value is a report field with its path under it; the tables are the report's lists,
-    unchanged. The rule legend under the ledger is fixed text, not a value.
+    unchanged. The rule legend under the ledger is fixed text, not a value. With `proceed`,
+    the header carries "Proceed to Stage 2" (the Results report with a Stage 2 copy). The
+    page's source is the header's info mark.
 
-    Basis: UI-5; T1.26; `stage1/report.py`.
+    Basis: UI-5; UI-18; T1.26; `stage1/report.py`.
     """
-    _stage_head(1)
-    st.caption("Source: reports/stage1_run.json of the newest succeeded run")
+    _stage_head(1, proceed=proceed, source=STAGE1_SOURCE)
     titles = {block: (title, text) for block, title, text in SECTIONS}
     with st.container(key="block_Counts"):
         _anchor("figures")
@@ -1301,25 +1423,22 @@ def _stage1_panel(report: dict[str, object]) -> None:
     with st.container(key="block_Cleaning"):
         _anchor("ledger")
         _section(report, "Cleaning", *titles["Cleaning"])
-        _sub_title("Rows removed by each rule")
+        _sub_title("Rows removed by each rule", "source: cleaning_ledger[]")
         _table(pd.DataFrame(figures.rows(report.get("cleaning_ledger"), figures.LEDGER_COLUMNS)))
-        st.caption("source: cleaning_ledger[]")
         st.markdown(RULE_LEGEND, unsafe_allow_html=True)
         statuses = figures.value_at(report, "extras.status_counts")
         if isinstance(statuses, dict):
-            _sub_title("Order status counts")
+            _sub_title("Order status counts", "source: extras.status_counts")
             _table(pd.DataFrame([{"status": k, "count": str(v)} for k, v in statuses.items()]))
-            st.caption("source: extras.status_counts")
     with st.container(key="block_Data"):
         _anchor("months")
         _section(report, "Data", *titles["Data"])
-        _sub_title("Splits")
+        _sub_title("Splits", "source: splits[]")
         split_rows = figures.rows(report.get("splits"), figures.SPLIT_COLUMNS)
         if split_rows:
             _table(pd.DataFrame(split_rows))
         else:
             st.write("No split: the tier has no calibration window.")
-        st.caption("source: splits[]")
     with st.container(key="block_Run"):
         _anchor("run")
         _section(report, "Run", *titles["Run"])
@@ -1335,21 +1454,26 @@ def _model_panel() -> None:
     with st.container(key="models"):
         _anchor("later")
         _card_title("Later stages", LATER_TEXT)
-        _sub_title("CDNOW gate")
         try:
             gate = source.gate_rows()
         except source.DemoRefused as exc:
+            _sub_title("CDNOW gate")
             st.info(exc.message)
         except Exception as exc:  # noqa: BLE001
+            _sub_title("CDNOW gate")
             st.error(_refusal(exc))
         else:
             if gate is None:
+                _sub_title("CDNOW gate")
                 st.info(NO_GATE)
             else:
                 run_id, rows = gate
+                _sub_title(
+                    "CDNOW gate",
+                    f"source: gate_check of the pass require_gate accepts, run {run_id}",
+                )
                 table = [{k: figures.shown(v) for k, v in r.items()} for r in rows]
                 _table(pd.DataFrame(table))
-                st.caption(f"source: gate_check of the pass require_gate accepts, run {run_id}")
         for column, (name, text) in zip(st.columns(2), LATER_TILES, strict=True):
             with column:
                 st.markdown(
@@ -1365,27 +1489,76 @@ def _anchor(name: str) -> None:
     st.markdown(f'<div id="cid-{name}" class="cid-anchor"></div>', unsafe_allow_html=True)
 
 
-def _stage_head(stage: int) -> None:
-    """The header above a stage's report cards: "Stage 1" or "Stage 2" and one fixed line."""
+def _stage_head(stage: int, *, proceed: bool = False, source: str = "") -> None:
+    """The header above a stage's report cards: "Stage 1" or "Stage 2" and one fixed line.
+
+    With `proceed`, "Proceed to Stage 2" sits at its right. It opens the recorded Stage 2
+    report and unlocks "Stage 2" in the sidebar for the session, so the demo goes from Stage 1
+    to Stage 2 in order (asked by Ecie on 15 Dec 2026). It runs nothing: the Stage 2 page
+    still says the viewer never runs Stage 2 (UI-18). `source`, where the stage's figures
+    come from, is shown when the info mark after the line is hovered (asked by Ecie on 15 Dec
+    2026); it is escaped, since the Stage 2 one holds values of the copy.
+    """
     name, text = STAGE_HEADS[stage]
-    st.markdown(
+    info = _info(source)
+    head = (
         f'<div class="cid-stage-head"><span class="cid-stage-name">{name}</span>'
-        f'<span class="cid-stage-text">{text}</span></div>',
+        f'<span class="cid-stage-text">{text}</span>{info}</div>'
+    )
+    if not proceed:
+        st.markdown(head, unsafe_allow_html=True)
+        return
+    left, right = st.columns([4, 1], vertical_alignment="center")
+    with left:
+        st.markdown(head, unsafe_allow_html=True)
+    with right:
+        if st.button(PROCEED_LABEL, key="proceed_stage2", type="primary", use_container_width=True):
+            st.session_state["stage2_open"] = True
+            st.session_state["step"] = 6
+            st.rerun()
+
+
+def _side_step_now(title: str) -> None:
+    """The open step of the sidebar stepper, Results report: its marker and name, no button."""
+    st.markdown(
+        f'<div class="cid-side-step"><span class="cid-side-now"></span>{title}</div>',
         unsafe_allow_html=True,
     )
 
 
-def _side_current(title: str, side_links: tuple[tuple[str, str], ...]) -> None:
-    """The open page in the sidebar, marked, with the links to its cards (fixed text only)."""
+def _side_stage_open(name: str, side_links: tuple[tuple[str, str], ...]) -> None:
+    """The open stage under Results report, marked, with the links to its cards (fixed text)."""
     links = "".join(f'<li><a href="#cid-{anchor}">{label}</a></li>' for anchor, label in side_links)
     st.markdown(
-        f'<div class="cid-side-current">{title}</div><ul class="cid-side-links">{links}</ul>',
+        f'<div class="cid-side-current cid-side-stage"><span class="cid-side-caret">&#9662;</span> '
+        f'{name}</div><ul class="cid-side-links">{links}</ul>',
         unsafe_allow_html=True,
     )
 
 
-def _side_group(name: str) -> None:
-    st.markdown(f'<div class="cid-side-group">{name}</div>', unsafe_allow_html=True)
+def _side_lines(states: list[str | None]) -> list[tuple[str, str]]:
+    """The stepper line and its colour for each sidebar item, in order.
+
+    `states` holds "done", "todo" or "now" for an item with a marker and None for an item
+    without one. The line runs from the first marker's centre to the last one's: "lbot" below
+    the first marker, "ltop" above the last, "lfull" through the items between, "lnone"
+    elsewhere. A piece is navy ("cb") when the marker it leads to is done or open, else grey
+    ("cg").
+    """
+    marks = [i for i, s in enumerate(states) if s is not None]
+    out: list[tuple[str, str]] = []
+    for i, state in enumerate(states):
+        if len(marks) < 2 or i < marks[0] or i > marks[-1]:
+            line = "lnone"
+        elif i == marks[0]:
+            line = "lbot"
+        elif i == marks[-1]:
+            line = "ltop"
+        else:
+            line = "lfull"
+        lead = state if state is not None else next(states[j] for j in marks if j > i)
+        out.append((line, "cb" if lead in ("done", "now") else "cg"))
+    return out
 
 
 def _sidebar(
@@ -1396,18 +1569,22 @@ def _sidebar(
 ) -> None:
     """The sidebar of the results pages, after the mock-up's `<aside>`.
 
-    Ingestion and Pipeline run, then one group per stage: "Stage 1" (Results report) and, when
-    the folder holds a Stage 2 copy, "Stage 2" (Stage 2 results, UI-18). The open page is
-    marked across the full width with the links to its cards; the other stage is one text
-    button. The run ID of the open page sits at the bottom as plain text with its field.
+    A vertical stepper of the three steps, Ingestion, Pipeline run and Results report, like
+    the step bar: a navy circle with a white tick when done, a grey ring when not, a navy
+    circle with a white centre on Results report, the open step. Under Results report, one row
+    per stage (asked by Ecie on 15 Dec 2026): the open stage is marked "▾" across the full width
+    with the links to its cards; the other is a "▸" button that opens its page. "Stage 2" is
+    there when the folder holds a Stage 2 copy (UI-18), grey and locked until "Proceed to
+    Stage 2" on the Stage 1 report is pressed in the session. The marks are states of the
+    viewer, not report values: a succeeded run marks Ingestion and Pipeline run done. The run
+    ID of the open page sits at the bottom as plain text with its field.
 
     "Pipeline run" opens the steps of the newest succeeded run and never builds. The section
-    links jump to the cards of the open page; the one last used is marked, and the page's name
-    is marked while none is (CSS `:target` only). The mock-up's "Quality gate" is the CDNOW
-    gate, the only gate the viewer shows (UI-6), and its "Last run" box is the run ID with its
-    field only: "Gate passed" and the clock time are not report fields (UI-5). The "not built
-    yet" lines left the sidebar on 15 December 2026; the "Later stages" card still says so. All
-    HTML here is fixed text; the run ID goes through markdown.
+    links jump to the cards of the open page; the one last used is marked, and the stage is
+    marked while none is (CSS `:target` only). The mock-up's "Quality gate" is the CDNOW gate,
+    the only gate the viewer shows (UI-6), and its "Last run" box is the run ID with its field
+    only: "Gate passed" and the clock time are not report fields (UI-5). All HTML here is fixed
+    text; the run ID goes through markdown.
 
     After an upload the links end with "Customers" instead of the CDNOW gate, since that page
     shows the hashed customer table and no gate (UI-11).
@@ -1415,26 +1592,43 @@ def _sidebar(
     Basis: UI-5; UI-6; UI-11; UI-18.
     """
     side_links = UPLOAD_SIDE_LINKS if _mode() == "upload" else SIDE_LINKS
+    if current == 1:
+        stage1_done = report is not None
+    elif _mode() == "upload":
+        stage1_done = bool(st.session_state.get("uploaded"))
+    else:
+        stage1_done = _newest_report() is not None
+    one = "done" if stage1_done else "todo"
+    steps = [(one, BUILD_TITLE, "nav_build"), (one, RUN_PAGE_TITLE, "nav_run")]
+    steps.append(("now", RESULTS_TITLE, ""))
+    lines = _side_lines([state for state, _, _ in steps])
+    stages = [(1, "Stage 1", side_links, "nav_stage1", 2)]
+    if current == 2 or _has_stage2():
+        stages.append((2, "Stage 2", STAGE2_SIDE_LINKS, "nav_stage2", 6))
     with st.sidebar:
-        if st.button(BUILD_TITLE, key="nav_build", type="tertiary"):
-            st.session_state["step"] = _ingest_step()
-            st.rerun()
-        if st.button(RUN_PAGE_TITLE, key="nav_run", type="tertiary"):
-            st.session_state["step"] = 5
-            st.rerun()
-        _side_group("Stage 1")
-        if current == 1:
-            _side_current(RESULTS_TITLE, side_links)
-        elif st.button(RESULTS_TITLE, key="nav_stage1", type="tertiary"):
-            st.session_state["step"] = 2
-            st.rerun()
-        if current == 2 or _has_stage2():
-            _side_group("Stage 2")
-            if current == 2:
-                _side_current(STAGE2_LABEL, STAGE2_SIDE_LINKS)
-            elif st.button(STAGE2_LABEL, key="nav_stage2", type="tertiary"):
-                st.session_state["step"] = 6
-                st.rerun()
+        for n, ((state, label, key), (line, colour)) in enumerate(zip(steps, lines, strict=True)):
+            with st.container(key=f"side_{line}_{colour}_{state}_{n}"):
+                if state == "now":
+                    _side_step_now(label)
+                elif st.button(label, key=key, type="tertiary", icon=":material/check:"):
+                    st.session_state["step"] = _ingest_step() if key == "nav_build" else 5
+                    st.rerun()
+        for stage, name, links, key, step in stages:
+            if stage == current:
+                with st.container(key=f"side_stage_open_{stage}"):
+                    _side_stage_open(name, links)
+                continue
+            locked = stage == 2 and not st.session_state.get("stage2_open")
+            with st.container(key=f"side_stage_shut_{stage}"):
+                if st.button(
+                    f"\u25b8 {name}",
+                    key=key,
+                    type="tertiary",
+                    disabled=locked,
+                    help=STAGE2_LOCKED if locked else None,
+                ):
+                    st.session_state["step"] = step
+                    st.rerun()
         if report is not None:
             with st.container(key="side_run"):
                 st.markdown(
@@ -1457,11 +1651,7 @@ def _step_results() -> None:
     upload = _mode() == "upload"
     banner, lead = _page_banner()
 
-    def below() -> None:
-        st.markdown(
-            f'<p class="cid-sub">{_results_sub(upload)}</p>',
-            unsafe_allow_html=True,
-        )
+    def back() -> None:
         if st.button(BACK_LABEL, key="back", type="tertiary"):
             st.session_state["step"] = _ingest_step()
             st.rerun()
@@ -1472,16 +1662,20 @@ def _step_results() -> None:
         RESULTS_TITLE,
         ("done", "done", "current"),
         links=lambda: _seller_button("seller"),
-        below=below,
+        back=back,
+        tag=_results_tag(upload),
     )
     report, view = _mode_view()
     _sidebar(report)
     if report is None:
+        if _has_stage2():
+            # No Stage 1 run to show, but the recorded Stage 2 report can still be opened.
+            _stage_head(1, proceed=True)
         st.info(NO_UPLOAD if upload else NO_RUN)
     else:
         if view is not None:
             st.caption(f"Upload of {view['dataset_id']}, Stage 1 run {view['run_id']}")
-        _stage1_panel(report)
+        _stage1_panel(report, proceed=_has_stage2())
         if view is not None:
             _customer_table(view)
     if not upload:
@@ -1489,10 +1683,15 @@ def _step_results() -> None:
     _footer()
 
 
-def _results_sub(upload: bool) -> str:
+def _results_tag(upload: bool) -> str:
+    """The data the Results report is from, beside "Stage 1" in its header (fixed text).
+
+    It replaced the subtitle under the title on 15 Dec 2026 (asked by Ecie): the banner and the
+    card texts already say that no customer or order row and no raw row is shown.
+    """
     if not upload:
-        return RESULTS_SUB
-    return PUBLIC_RESULTS_SUB if _public_upload() else UPLOAD_RESULTS_SUB
+        return RESULTS_TAG
+    return PUBLIC_RESULTS_TAG if _public_upload() else UPLOAD_RESULTS_TAG
 
 
 def customer_page(frame: pd.DataFrame, page: int) -> pd.DataFrame:
@@ -1563,10 +1762,12 @@ def _customer_table(extract: dict[str, object]) -> None:
 
 
 def _step_seller() -> None:
-    _head(_chrome(SELLER_BANNER, lead=""), STEP_SELLER, "Seller results", None)
-    if st.button(BACK_LABEL, key="back_seller", type="tertiary"):
-        st.session_state["step"] = 1
-        st.rerun()
+    def back() -> None:
+        if st.button(BACK_LABEL, key="back_seller", type="tertiary"):
+            st.session_state["step"] = 1
+            st.rerun()
+
+    _head(_chrome(SELLER_BANNER, lead=""), STEP_SELLER, "Seller results", None, back=back)
     names = local.extract_names()
     if not names:
         st.info(NO_EXTRACT)
@@ -1613,12 +1814,12 @@ def stage2_parameters(report: dict[str, object]) -> list[dict[str, object]]:
     ]
 
 
-def _stage2_panel(report: dict[str, object]) -> None:
+def _stage2_panel(report: dict[str, object], *, source: str = "") -> None:
     """The Stage 2 report as cards of tiles, then its lists as static tables, each with its field.
 
     Basis: UI-18; Stage 2 SPEC 4.6; T2.21.
     """
-    _stage_head(2)
+    _stage_head(2, source=source)
     for n, (title, text, fields) in enumerate(STAGE2_CARDS):
         with st.container(key=f"s2_card_{n}"):
             _anchor(STAGE2_SIDE_LINKS[n][0])
@@ -1626,25 +1827,21 @@ def _stage2_panel(report: dict[str, object]) -> None:
             inner = st.columns(2 if title == "Run" else 3)
             for i, (label, field) in enumerate(fields):
                 with inner[i % len(inner)], st.container(key=f"tile_s2_{n}_{i}"):
-                    st.metric(label, stage2_text(figures.value_at(report, field)))
-                    st.caption(f"source: {field}")
+                    value = stage2_text(figures.value_at(report, field))
+                    st.metric(label, value, help=f"source: {field}")
     with st.container(key="s2_tables"):
         _anchor("s2-scores")
         _card_title("Scores", "Each predictor's scores and each model's parameters, as listed.")
-        _sub_title("Reporting-origin errors")
+        _sub_title("Reporting-origin errors", "source: reporting_origin_metrics[]")
         _table(stage2_rows(report.get("reporting_origin_metrics"), STAGE2_ERROR_COLUMNS))
-        st.caption("source: reporting_origin_metrics[]")
         if report.get("selection_origin_metrics"):
-            _sub_title("Selection-origin errors")
+            _sub_title("Selection-origin errors", "source: selection_origin_metrics[]")
             _table(stage2_rows(report.get("selection_origin_metrics"), STAGE2_ERROR_COLUMNS))
-            st.caption("source: selection_origin_metrics[]")
-        _sub_title("Classification")
+        _sub_title("Classification", "source: classification_metrics[]")
         _table(stage2_rows(report.get("classification_metrics"), STAGE2_CLASS_COLUMNS))
-        st.caption("source: classification_metrics[]")
-        _sub_title("Fitted parameters")
+        _sub_title("Fitted parameters", "source: parameters[]")
         columns = ("model", "converged", "param", "estimate")
         _table(stage2_rows(stage2_parameters(report), columns))
-        st.caption("source: parameters[]")
         skipped = report.get("skipped_models")
         names = ", ".join(map(str, skipped)) if isinstance(skipped, list) and skipped else "none"
         st.caption(f"Skipped models: {names} (source: skipped_models)")
@@ -1658,10 +1855,19 @@ def _step_stage2() -> None:
 
     Basis: UI-18; UI-5 (each value with its field); 3.3.5.
     """
-    _head(_chrome(STAGE2_BANNER, lead=""), STEP_STAGE2, STAGE2_LABEL, None)
-    if st.button(BACK_LABEL, key="back_stage2", type="tertiary"):
-        st.session_state["step"] = 1
-        st.rerun()
+
+    def back() -> None:
+        if st.button(BACK_LABEL, key="back_stage2", type="tertiary"):
+            st.session_state["step"] = 1
+            st.rerun()
+
+    _head(
+        _chrome(STAGE2_BANNER, lead="", right=STAGE2_RIGHT),
+        STEP_STAGE2,
+        STAGE2_LABEL,
+        None,
+        back=back,
+    )
     names = stage2view.copy_names()
     if not names:
         _sidebar(None, current=2)
@@ -1677,13 +1883,13 @@ def _step_stage2() -> None:
         return
     report = copy["report"]
     _sidebar(report, current=2, run_label="Stage 2 report run")
-    st.caption(
+    source = (
         f"Stage 2 report of {copy['dataset_id']}, run {copy['run_id']}, SHA-256"
         f" {str(copy['report_sha256'])[:12]}, copied {copy['created_at']}"
     )
     if report.get("selected_and_scored_on_same_twelve_months") is True:
         st.warning(STAGE2_SAME_DATA)
-    _stage2_panel(report)
+    _stage2_panel(report, source=source)
     _footer()
 
 
@@ -1795,6 +2001,7 @@ def _step_upload() -> None:
             "files": [(f.name, f.getvalue()) for f in uploads],
         }
         st.session_state["upload_public"] = dataset_id in public.PUBLIC_DATASETS
+        st.session_state["stage2_open"] = False
         st.session_state["mode"] = "upload"
         st.session_state["step"] = 5
         st.rerun()

@@ -44,7 +44,8 @@ def _set_options(options) -> list[tuple[str, object]]:
 def _page_text(at: AppTest) -> str:
     parts: list[str] = []
     for metric in at.metric:
-        parts += [str(metric.label), str(metric.value)]
+        # A tile's field is its help text, the info mark beside its label (UI-5 as amended).
+        parts += [str(metric.label), str(metric.value), str(metric.help)]
     for kind in (at.caption, at.markdown, at.info, at.warning, at.error, at.success, at.title):
         parts += [str(e.value) for e in kind]
     parts += [e.value.to_string() for e in at.table]

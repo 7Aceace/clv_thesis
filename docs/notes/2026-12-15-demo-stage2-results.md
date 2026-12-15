@@ -19,6 +19,16 @@ The panel wants to see the results, and Stage 2 holds them. The viewer cannot ru
    - The Stage 2 cards are white cards with grey tiles, as on the Stage 1 page.
    - Second look: the group labels and the run ID overlapped, because Streamlit pulls each markdown block up by 1rem for a paragraph margin these blocks do not have; the pull is turned off in the sidebar. The marked and hovered fills reach both edges of the sidebar through a same-coloured shadow that the sidebar clips (it adds its own side padding, so negative margins fell short). The run ID is fixed to the very bottom of the sidebar.
 
+5. Look, second round, asked by Ecie on the evening of 15 December 2026 (checked on screen after each change):
+   - Sidebar: Ingestion, Pipeline run and Results report form a vertical stepper. A done step is a navy (#0F172A, the top-bar colour) circle with a white tick, and the step you are on is a navy circle with a white centre. A line joins the markers, which sit at the left edge. Below the stepper come "▾ STAGE 1" (the open page: navy with white text, then its card links) and "▸ STAGE 2". The clicked card link is navy too. Links were renamed "Months and splits" and "Run details".
+   - The step bar's done and current marks, and the Pipeline run ticks, are navy.
+   - A "Proceed to Stage 2" button at the right of the STAGE 1 header opens the Stage 2 page. Until it is pressed, STAGE 2 in the sidebar is grey and cannot be clicked, with the tooltip "Proceed to Step 2". A new synthetic build or upload locks it again. The button shows only when the folder holds a Stage 2 copy.
+   - The subtitle under each page title is gone. The dataset tag ("synthetic", "seller upload", "public upload") sits at the far right of the title line, in black.
+   - The page source line under each stage header, the Stage 2 provenance line, each tile's field line and each table's source line are now ⓘ marks that show the same text on hover (UI-5 as amended, proposed in DECISIONS Section 2.2). A tile's ⓘ is at its bottom right.
+   - Sizes: page title 32 px; stage name 26 px, upper case; stage description 15 px; card titles 20 px bold; tile labels 15 px black; tile values 25 px. The space above a card's title is 22 px, the same as inside the card.
+   - The small kicker above each page title is hidden on every page (kept for screen readers). The back link moved above the title as "← Back to step 1", on Results, Pipeline run, Stage 2 and Seller results.
+   - The top-bar text at the right of the Stage 2 page reads "Stage 2 results · recorded report only".
+
 No pipeline code changes. The import contracts are unchanged: the demo package already reads `clvpipe.stage2.gate`, and `stage2view` imports only `clvpipe.core` and the demo package itself.
 
 ## Decision
@@ -36,13 +46,14 @@ Proposed on Tuesday 15 December 2026, before the frontend lock at 22:00 that day
 | `src/clvpipe/demo/stage2view.py` | New: `write_stage2_extract`, `newest_report_run`, `recorded_report`, `check_copy`, `copy_names`, `read_copy` |
 | `src/clvpipe/demo/__main__.py` | `stage2-extract` subcommand, through `extract(..., command="stage2-extract")` |
 | `src/clvpipe/demo/app.py` | The Stage 2 results page (`_step_stage2`, `_stage2_panel`, `STAGE2_CARDS`), its link on step 1 and the results page, step 6 in `main`; "Later stages" text |
-| `tests/demo/test_ui_18_stage2_results.py` | New: 23 tests on a made-up Stage 2 run and report; no model is fitted |
+| `tests/demo/test_ui_5_viewer.py` | The page text it checks includes each tile's ⓘ text (field names moved there) |
+| `tests/demo/test_ui_18_stage2_results.py` | New: 24 tests on a made-up Stage 2 run and report; no model is fitted |
 | `docs/stages/demo/DECISIONS.md` | UI-18 row, Section 2.2, Section 9 |
 | `docs/stages/demo/HANDOVER.md` | Code-map rows of `stage2view.py`, `__main__.py` and the UI-18 test |
 
 ## Checks
 
-On 15 December 2026, in WSL, in a throwaway clone of `~/clv_dev` with the demo package and tests of this branch: `ruff format`, `ruff check`, `lint-imports` (4 kept, 0 broken), `pytest -q -m "not local_data and not public_data" tests/demo`: 189 passed (after the role fix), 190 after the look changes.
+On 15 December 2026, in WSL, in a throwaway clone of `~/clv_dev` with the demo package and tests of this branch: `ruff format`, `ruff check`, `lint-imports` (4 kept, 0 broken), `pytest -q -m "not local_data and not public_data" tests/demo`: 189 passed (after the role fix), 190 after the look changes, 191 after the second round (a new test of the stepper line; the nav test now checks the Stage 2 lock and the Proceed button; `test_ui_5_viewer.py` reads the tiles' ⓘ text).
 
 First try on Ecie's laptop, 15 December 2026, with the recorded public reports: `synthetic` was copied; `online_retail_ii` and `pakistan` were refused, because the roles were first written as "public" while the configs say benchmark and comparison. Fixed by taking the roles from `public.PUBLIC_ROLES`, with a test that pins each dataset's role. The copy refuses a report whose top-level keys differ from `build_report`'s, so a report recorded by an older version of `stage2/report.py` would be refused, not shown wrongly. The first try should be a public dataset.
 

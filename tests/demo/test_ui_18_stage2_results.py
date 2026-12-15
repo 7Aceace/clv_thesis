@@ -302,12 +302,15 @@ def test_ui_18_page_shows_each_value_with_its_field(built) -> None:
     assert metrics["headline model"] == "bg_nbd"
     assert metrics["headline balanced accuracy"] == "0.7891"
     assert metrics["run ID"] == built.run_id
-    captions = [c.value for c in at.caption]
+    # Each tile's field is its help text, the info mark beside its label (UI-5 as amended);
+    # each table's is in the info mark after its title.
+    helps = {m.label: m.help for m in at.metric}
     for _title, _text, fields in app.STAGE2_CARDS:
-        for _label, field in fields:
-            assert f"source: {field}" in captions
+        for label, field in fields:
+            assert helps[label] == f"source: {field}"
+    marks = "\n".join(str(m.value) for m in at.markdown)
     for field in ("reporting_origin_metrics[]", "classification_metrics[]", "parameters[]"):
-        assert f"source: {field}" in captions
+        assert f'data-tip="source: {field}"' in marks
     errors = next(t.value for t in at.table if "mae" in t.value.columns)
     assert list(errors["predictor"]) == ["bg_nbd", "persistence"]
     assert list(errors["mae"]) == ["1.2346", "1.5000"]  # four places, as the report's Markdown
@@ -363,7 +366,9 @@ def test_ui_18_page_opens_from_the_results_sidebar_only_with_a_copy(built) -> No
             at.session_state["step"] = 2
             at.run()
             assert not any(b.key == "stage2" for b in at.main.button)  # no link at the top right
-            at.sidebar.button(key="nav_stage2").click().run()
+            # Stage 2 in the sidebar is locked until "Proceed to Stage 2" is pressed.
+            assert at.sidebar.button(key="nav_stage2").disabled
+            at.button(key="proceed_stage2").click().run()
             assert not at.exception
             assert any(m.label == "headline model" for m in at.metric)
             side = "\n".join(str(m.value) for m in at.sidebar.markdown)
@@ -372,7 +377,10 @@ def test_ui_18_page_opens_from_the_results_sidebar_only_with_a_copy(built) -> No
             assert f"`{built.run_id}`" in side
             at.sidebar.button(key="nav_stage1").click().run()
             assert not at.exception
-            assert "nav_stage2" in _keys(at)
+            # Once unlocked, Stage 2 stays open in the sidebar for the session.
+            assert not at.sidebar.button(key="nav_stage2").disabled
+            at.sidebar.button(key="nav_stage2").click().run()
+            assert any(m.label == "headline model" for m in at.metric)
     finally:
         for name, value in saved:
             st_config.set_option(name, value)
@@ -383,3 +391,25 @@ def test_ui_18_each_stage_has_its_header(built) -> None:
     text = "\n".join(str(m.value) for m in at.markdown)
     assert '<span class="cid-stage-name">Stage 2</span>' in text
     assert '<span class="cid-stage-name">Stage 1</span>' not in text
+    # The top bar names the recorded Stage 2 report, not the Stage 1 demo runs.
+    assert app.STAGE2_RIGHT in text
+    assert app.APP_RIGHT not in text
+
+
+def test_ui_18_sidebar_stepper_line_runs_from_first_to_last_marker() -> None:
+    lines = app._side_lines(["done", "done", None, "now", None, "done"])
+    assert lines == [
+        ("lbot", "cb"),
+        ("lfull", "cb"),
+        ("lfull", "cb"),
+        ("lfull", "cb"),
+        ("lfull", "cb"),
+        ("ltop", "cb"),
+    ]
+    # Before the first run the pieces leading to a page not reached are grey.
+    assert app._side_lines(["todo", "todo", None, "now"]) == [
+        ("lbot", "cg"),
+        ("lfull", "cg"),
+        ("lfull", "cb"),
+        ("ltop", "cb"),
+    ]
