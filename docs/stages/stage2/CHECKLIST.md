@@ -119,9 +119,10 @@ The first box of this section holds when all four hold.
   - Status: pending. Andre's fresh-clone run of `pytest -q -m "not local_data"` on the lock candidate (Sunday 13 December 2026, 10:15 to 12:00) covers it if its log shows T2.01 to T2.21 passed with the CDNOW file present
   - Evidence: two laptops passed 1,046 tests with no skips on `backend-lock` `3e75d15`. One run used a clean fresh clone in WSL: `pytest -q -m "not local_data"` reported 1,046 passed, 0 failed, 0 skipped and 42 library warnings in 12 min 28 s; `tests/stage1` reported 549 passed, 0 skipped in 6 min 47 s. The result was shared on 13 December 2026 at 12:08 PM. Ruff format, Ruff check and lint-imports also passed on Andre's laptop. Individual test results remain to be recorded.
   - Rerun: on 14 December 2026, a fresh clone at `backend-lock` `3e75d15` reported 1,046 passed and 42 warnings in 17 min 14 s. The supplied individual results include `test_t2_01_published_cdnow_loglikelihoods`, `test_t2_03_fit_mle_selects_lower_converged_start_within_near_tie` and `test_t2_05_cdnow_gate_passes_and_writes_gate_pass`, all passed. Other individual results remain to be recorded.
+  - Individual results: `tests/stage2 -m "not local_data" -v -k test_t2_`: 216/216 on Andre's laptop (WSL Ubuntu-24.04, new clone, clean tree) at backend-lock `3e75d15`, 15 Dec 2026, with the CDNOW file present; 0 failed, 0 skipped, 42 library warnings, 2 min 46 s. Every T2 number from T2.01 to T2.21 has at least one test in it, and all 136 of them passed (T2.01 1, T2.02 16, T2.03 11, T2.04 2, T2.05 33, T2.06 5, T2.07 2, T2.08 2, T2.09 3, T2.10 4, T2.11 8, T2.12 2, T2.13 1, T2.14 1, T2.15 4, T2.16 15, T2.17 5, T2.18 5, T2.19 9, T2.20 1, T2.21 6). Run by Andre. The log stays on that laptop because it shows a home path
 - [ ] 2. `gate_pass` exists for the tagged code
   - Status: pending. The recorded `cdnow` gate runs on `backend-lock`, Sunday 13 December 2026, from 12:15: Ayes's run and Andre's; the two gate tables must agree. Cited for `backend-lock` (see the note above on `defense-50`)
-  - Evidence: the table "Recorded gate runs (item 2)" below
+  - Evidence: the table "Recorded gate runs (item 2)" below. Andre: cdnow gate run `e083b5c3ad24443fbddcd72583bae022`, attempt 1, gate_pass written 2026-12-13T06:02:13Z; gate_attempt.git_commit `3e75d15` (backend-lock); Andre (WSL Ubuntu-24.04). Ayes: pending
 - [ ] 3. Selection, freeze and reporting metrics exist for `online_retail_ii` and, run by the custodian, for `ato`
   - Status: pending. Stage 2 on Sunday 13 December 2026, 14:15 to 19:00: Andre runs `online_retail_ii` (with `synthetic` and `pakistan`); Ayes, as custodian, runs `ato` (and `joenel`). The `ato` figures are read on the custodian laptop only
   - Evidence: the table "Recorded Stage 2 runs (items 3 and 4)" below
@@ -135,9 +136,9 @@ The first box of this section holds when all four hold.
 |---|---|---|---|---|---|
 | Ayes | | | | | |
 | Ace | `84cf1720378a427ca4cb430c0e1eb545` | | | | |
-| Andre | `e083b5c3ad24443fbddcd72583bae022` | | | | |
+| Andre | `e083b5c3ad24443fbddcd72583bae022` | 1 | 2026-12-13T06:02:13Z | `3e75d15` | pending Ayes's table |
 
-Both recorded runs passed 30 of 30 numbers on `backend-lock` `3e75d15`.
+Both recorded runs passed 30 of 30 numbers on `backend-lock` `3e75d15`. Source for Andre's run: the `gate_check` table of `public/cdnow/cdnow.sqlite` on Andre's laptop (WSL Ubuntu-24.04) holds 30 rows for run `e083b5c3ad24443fbddcd72583bae022`, all with `passed = 1` (6 fits: `pareto_nbd` and `bg_nbd`, each by `map`, `mle` and `btydplus`; 5 numbers each), read on 15 December 2026.
 
 ### Recorded Stage 2 runs (items 3 and 4)
 
