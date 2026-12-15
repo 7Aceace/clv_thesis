@@ -118,7 +118,7 @@ merge. The amendment remains proposed until all three members initial.
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
-| Ayes | | | |
+| Ayes | Ace, filled in by Andre at Ace's request (pull request 65, comment of 15 Dec 2026) | 15 Dec 2026 | none |
 | Andre | Andre | 15 Dec 2026 | none |
 | Ecie | | | |
 
