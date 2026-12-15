@@ -48,7 +48,13 @@ Seller results are text links at the top right of the title. The sidebar items a
 section last jumped to is marked, by CSS only. The uploader stays on this page only (UI-3, UI-11).
 No page opens a sealed file (UI-7).
 
-Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-17; SD-117 to SD-119;
+A fifth page, "Stage 2 results" (UI-18, proposed), opened from step 1 or the results page only
+when the data folder holds a Stage 2 copy, shows the recorded report of the newest succeeded
+Stage 2 reporting run of a dataset, which the custodian copied with `python -m clvpipe.demo
+stage2-extract` (`stage2view`). The viewer never runs Stage 2. Every value is a report field
+shown in a tile or a static table with its field path; nothing is computed here.
+
+Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-18; SD-117 to SD-119;
 Figure 3.8 (layout only); 3.3.3.
 """
 
@@ -64,7 +70,7 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from clvpipe.core.errors import ClvError
-from clvpipe.demo import figures, local, public, source
+from clvpipe.demo import figures, local, public, source, stage2view
 from clvpipe.demo.progress import RULES as RULE_NAMES
 from clvpipe.demo.progress import STEPS as PROGRESS_STEPS
 from clvpipe.demo.progress import Progress, listening
@@ -152,12 +158,109 @@ SIDE_LINKS = (
     ("run", "Run"),
     ("later", "CDNOW gate"),
 )
-LATER_TEXT = "Stage 2 and later. Only the CDNOW gate table is shown in this viewer (UI-6)."
+LATER_TEXT = (
+    "Stage 2 and later. Only the CDNOW gate table is shown for a demo run (UI-6); recorded"
+    " Stage 2 reports are on the Stage 2 results page when copied (UI-18)."
+)
 LATER_TILES = (
     ("Forecast", "Forecasts are not shown in this viewer."),
-    ("Model results", "Fitted parameters and segments are not shown in this viewer."),
+    ("Model results", "Fitted parameters of a demo run are not shown here."),
 )
 STEP_SELLER = "Seller results"
+STAGE2_LABEL = "Stage 2 results"
+STEP_STAGE2 = "Recorded Stage 2 report"
+STAGE2_BANNER = (
+    "Recorded Stage 2 results (UI-18): the report of the newest succeeded Stage 2 reporting run,"
+    " copied unchanged by the custodian. The viewer never runs Stage 2 and computes nothing."
+)
+NO_STAGE2 = (
+    "No Stage 2 copy in this data folder. The custodian writes one with python -m clvpipe.demo"
+    " stage2-extract --dataset <id> --to <this data folder>."
+)
+STAGE2_SAME_DATA = (
+    "Short tier: the model was selected and scored on the same twelve months, so these scores"
+    " are flagged (selected_and_scored_on_same_twelve_months)."
+)
+# Each card of the Stage 2 page: its title, a line on what it holds, and its (label, field).
+STAGE2_CARDS = (
+    (
+        "Headline",
+        "The frozen model and the context of the reporting-origin scores.",
+        (
+            ("headline model", "headline_model"),
+            ("tier", "freeze.tier"),
+            ("selected on", "freeze.selected_on"),
+            ("frozen model", "freeze.selected_model"),
+            ("new customers excluded", "new_customers_excluded"),
+            ("gate passed", "gate.passed"),
+        ),
+    ),
+    (
+        "Against the baselines",
+        "The headline model against persistence (error) and the hiatus rule (classification).",
+        (
+            ("persistence has lower MAE", "baseline_comparison.persistence_lower_mae"),
+            ("hiatus has fewer errors", "baseline_comparison.hiatus_fewer_errors"),
+            ("headline errors", "baseline_comparison.headline_classification_errors"),
+            ("hiatus errors", "baseline_comparison.hiatus_classification_errors"),
+            ("headline balanced accuracy", "baseline_comparison.headline_balanced_accuracy"),
+            ("hiatus balanced accuracy", "baseline_comparison.hiatus_balanced_accuracy"),
+        ),
+    ),
+    (
+        "Checks",
+        "The independence check of Gamma-Gamma and the MBG/NBD trigger.",
+        (
+            ("customers checked", "independence_check.n_customers"),
+            ("Pearson r", "independence_check.pearson_r"),
+            ("CI low", "independence_check.ci_low"),
+            ("CI high", "independence_check.ci_high"),
+            ("independence passed", "independence_check.passed"),
+            ("share with no repeat", "trigger.share_x0"),
+            ("trigger threshold", "trigger.threshold"),
+            ("MBG/NBD enabled", "trigger.enabled"),
+        ),
+    ),
+    (
+        "Run",
+        "The reporting run that wrote this report.",
+        (
+            ("run ID", "run.run_id"),
+            ("commit", "run.git_commit"),
+            ("seed", "run.seed"),
+            ("started at", "run.started_at"),
+            ("gate run (prefix)", "gate.run_id_prefix"),
+            ("currency", "dataset.currency"),
+        ),
+    ),
+)
+# The sidebar links of the Stage 2 page, to its cards, as SIDE_LINKS are for Stage 1.
+STAGE2_SIDE_LINKS = (
+    ("s2-headline", "Headline"),
+    ("s2-baselines", "Against the baselines"),
+    ("s2-checks", "Checks"),
+    ("s2-run", "Run"),
+    ("s2-scores", "Scores"),
+)
+# The header above each stage's report cards, so it is clear which stage the figures are from.
+STAGE_HEADS = {
+    1: ("Stage 1", "Ingestion, cleaning, hashing and the calibration and holdout splits."),
+    2: ("Stage 2", "Model fitting, selection and validation, from the recorded reporting run."),
+}
+# The columns of the report's lists, as `stage2/report.py` names them.
+STAGE2_ERROR_COLUMNS = ("predictor", "mae", "rmse", "spearman", "n_scored", "converged")
+STAGE2_CLASS_COLUMNS = (
+    "predictor",
+    "threshold",
+    "hiatus_months",
+    "tp",
+    "fp",
+    "tn",
+    "fn",
+    "balanced_accuracy",
+    "precision",
+    "recall",
+)
 SELLER_LABEL = "Seller results"
 BACK_LABEL = "Back to step 1"
 # The custodian start of UI-11; the guard refuses every upload without it.
@@ -278,8 +381,9 @@ FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, s
 # browser marks the card's anchor as the URL target, and CSS alone marks the link (no script).
 ACTIVE = "\n".join(
     f'.stApp:has(#cid-{a}:target) .cid-side-links a[href="#cid-{a}"] {{background: #e0e9fb;'
-    f" color: {BUTTON}; font-weight: 600;}}"
-    for a in dict(SIDE_LINKS + UPLOAD_SIDE_LINKS)
+    f" color: {BUTTON}; font-weight: 600; box-shadow: 0 0 0 100vmax #e0e9fb;"
+    f" clip-path: inset(0 -100vmax);}}"
+    for a in dict(SIDE_LINKS + UPLOAD_SIDE_LINKS + STAGE2_SIDE_LINKS)
 )
 STYLE = f"""
 <style>
@@ -340,33 +444,51 @@ header[data-testid="stHeader"], #MainMenu, footer {{display: none;}}
 .cid-badge-run {{background: {INK}; color: #fff;}}
 .cid-anchor {{scroll-margin-top: 84px;}}
 section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LINE};
-  width: 260px !important; min-width: 260px !important; max-width: 260px !important;}}
+  width: 260px !important; min-width: 260px !important; max-width: 260px !important;
+  overflow: hidden;}}
+/* Streamlit pulls each markdown block up by 1rem, meant for a paragraph's margin; the sidebar's
+   blocks have none, so the pull made the group labels and the run ID overlap (15 Dec 2026). */
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {{margin-bottom: 0 !important;}}
 [data-testid="stSidebarHeader"] {{display: none;}}
 [data-testid="stSidebarUserContent"] {{padding: 84px 16px 24px 16px;}}
 [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"] {{gap: 4px;}}
 [data-testid="stSidebar"] div.stButton > button[kind="tertiary"] {{width: 100%;
-  justify-content: flex-start; padding: 10px 14px; border-radius: 8px; color: {INK};
+  justify-content: flex-start; padding: 10px 14px; border-radius: 0; color: {INK};
   font-weight: 500;}}
 [data-testid="stSidebar"] div.stButton > button[kind="tertiary"] p {{font-size: 15px;
   line-height: 22px;}}
-[data-testid="stSidebar"] div.stButton > button[kind="tertiary"]:hover {{color: {BUTTON};
-  text-decoration: none; background: #f1f5f9;}}
+[data-testid="stSidebar"] div.stButton > button[kind="tertiary"]:hover {{color: {INK};
+  text-decoration: none; background: #f5f6f8;
+  box-shadow: 0 0 0 100vmax #f5f6f8; clip-path: inset(0 -100vmax);}}
 .cid-side-current {{background: #e0e9fb; color: {BUTTON}; font-weight: 600; font-size: 15px;
-  line-height: 22px; border-radius: 8px; padding: 10px 14px; margin: 0 0 4px 0;}}
-.cid-side-links, .cid-side-later {{list-style: none; margin: 0; padding: 0 0 0 20px;}}
+  line-height: 22px; border-radius: 0; padding: 10px 14px; margin: 0 0 4px 0;
+  box-shadow: 0 0 0 100vmax #e0e9fb; clip-path: inset(0 -100vmax);}}
+.cid-side-group {{font-size: 11px; font-weight: 600; color: {MUTED}; letter-spacing: .06em;
+  text-transform: uppercase; margin: 14px 0 2px 14px;}}
+.cid-side-links {{list-style: none; margin: 0; padding: 0;}}
+.cid-side-later {{list-style: none; margin: 0; padding: 0 0 0 20px;}}
 .cid-side-links li, .cid-side-later li {{margin: 0; font-size: 14px; line-height: 20px;}}
 .cid-side-later li {{padding: 6px 14px; color: #94a3b8;}}
-.cid-side-links a {{display: block; padding: 6px 14px; border-radius: 8px; color: {MUTED};
-  text-decoration: none;}}
-.cid-side-links a:hover {{color: {BUTTON}; background: #f1f5f9;}}
+.cid-side-links a {{display: block; padding: 6px 14px 6px 34px; border-radius: 0;
+  color: {MUTED}; text-decoration: none;}}
+.cid-side-links a:hover {{color: {INK}; background: #f5f6f8;
+  box-shadow: 0 0 0 100vmax #f5f6f8; clip-path: inset(0 -100vmax);}}
 .stApp:has(.cid-anchor:target) .cid-side-current {{background: none; color: {INK};
-  font-weight: 500;}}
+  font-weight: 500; box-shadow: none;}}
 {ACTIVE}
-.st-key-side_run {{background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
-  padding: 12px 14px; margin-top: 14px; gap: 4px;}}
-.st-key-side_run [data-testid="stMarkdownContainer"] p {{margin: 0;}}
+/* The run ID sits at the very bottom of the sidebar, as plain text (15 December 2026). */
+.st-key-side_run {{position: fixed; left: 0; bottom: 0; width: 260px; box-sizing: border-box;
+  padding: 12px 30px 16px 30px; background: #fff; gap: 2px !important; z-index: 2;}}
+.st-key-side_run [data-testid="stMarkdownContainer"] p {{margin: 0; font-size: 12px;
+  color: {INK};}}
 .st-key-side_run code {{background: none; color: {INK}; padding: 0; font-size: 12px;
   word-break: break-all; white-space: normal;}}
+.st-key-side_run .cid-side-label {{color: {INK}; font-size: 12px; letter-spacing: 0;
+  text-transform: none; font-weight: 600;}}
+.st-key-side_run [data-testid="stCaptionContainer"] p {{font-size: 11px; color: {INK};}}
+.cid-stage-head {{display: flex; align-items: baseline; gap: 12px; margin: 4px 0 12px 0;}}
+.cid-stage-name {{font-size: 22px; font-weight: 700; color: {INK};}}
+.cid-stage-text {{font-size: 14px; color: {MUTED};}}
 .cid-side-label {{font-size: 11px; font-weight: 600; color: {MUTED}; letter-spacing: .06em;
   text-transform: uppercase;}}
 .st-key-run_steps, .st-key-run_steps [data-testid="stVerticalBlock"] {{gap: 0;}}
@@ -417,7 +539,8 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-drop .cid-drop-title {{font-size: 17px; font-weight: 700; margin: 8px 0 6px 0;}}
 .cid-drop .cid-drop-text {{font-size: 14px; color: #374151;}}
 .st-key-block_Data, .st-key-block_Cleaning, .st-key-block_Counts, .st-key-block_Run,
-.st-key-models, .st-key-customers {{background: #fff; border: 1px solid {LINE};
+.st-key-models, .st-key-customers, [class*="st-key-s2_card_"], .st-key-s2_tables
+  {{background: #fff; border: 1px solid {LINE};
   border-radius: 12px; padding: 22px;}}
 .cid-h3 {{font-size: 15px; font-weight: 600; color: {INK}; margin: 8px 0 6px 0;}}
 .cid-sub {{margin: -10px 0 6px 0; font-size: 14px; color: {MUTED};}}
@@ -1108,6 +1231,13 @@ def _seller_button(key: str) -> None:
         st.rerun()
 
 
+def _has_stage2() -> bool:
+    try:
+        return bool(stage2view.copy_names())
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _upload_button() -> None:
     """Open the upload page, on every start: public datasets need no custodian (UI-15).
 
@@ -1162,6 +1292,7 @@ def _stage1_panel(report: dict[str, object]) -> None:
 
     Basis: UI-5; T1.26; `stage1/report.py`.
     """
+    _stage_head(1)
     st.caption("Source: reports/stage1_run.json of the newest succeeded run")
     titles = {block: (title, text) for block, title, text in SECTIONS}
     with st.container(key="block_Counts"):
@@ -1234,20 +1365,54 @@ def _anchor(name: str) -> None:
     st.markdown(f'<div id="cid-{name}" class="cid-anchor"></div>', unsafe_allow_html=True)
 
 
-def _sidebar(report: dict[str, object] | None) -> None:
-    """The sidebar of the results page, after the mock-up's `<aside>`.
+def _stage_head(stage: int) -> None:
+    """The header above a stage's report cards: "Stage 1" or "Stage 2" and one fixed line."""
+    name, text = STAGE_HEADS[stage]
+    st.markdown(
+        f'<div class="cid-stage-head"><span class="cid-stage-name">{name}</span>'
+        f'<span class="cid-stage-text">{text}</span></div>',
+        unsafe_allow_html=True,
+    )
 
-    Ingestion and Pipeline run are text buttons; "Pipeline run" opens the steps of the newest
-    succeeded run and never builds. The section links jump to the cards of this page; the one
-    last used is marked, and "Results report" is marked while none is (CSS `:target` only). The
-    mock-up's "Quality gate" is the CDNOW gate, the only gate the viewer shows (UI-6), and its
-    "Last run" box shows the run ID with its field only: "Gate passed" and the clock time are
-    not report fields (UI-5). All HTML here is fixed text; the run ID goes through markdown.
+
+def _side_current(title: str, side_links: tuple[tuple[str, str], ...]) -> None:
+    """The open page in the sidebar, marked, with the links to its cards (fixed text only)."""
+    links = "".join(f'<li><a href="#cid-{anchor}">{label}</a></li>' for anchor, label in side_links)
+    st.markdown(
+        f'<div class="cid-side-current">{title}</div><ul class="cid-side-links">{links}</ul>',
+        unsafe_allow_html=True,
+    )
+
+
+def _side_group(name: str) -> None:
+    st.markdown(f'<div class="cid-side-group">{name}</div>', unsafe_allow_html=True)
+
+
+def _sidebar(
+    report: dict[str, object] | None,
+    *,
+    current: int = 1,
+    run_label: str = "Newest succeeded run",
+) -> None:
+    """The sidebar of the results pages, after the mock-up's `<aside>`.
+
+    Ingestion and Pipeline run, then one group per stage: "Stage 1" (Results report) and, when
+    the folder holds a Stage 2 copy, "Stage 2" (Stage 2 results, UI-18). The open page is
+    marked across the full width with the links to its cards; the other stage is one text
+    button. The run ID of the open page sits at the bottom as plain text with its field.
+
+    "Pipeline run" opens the steps of the newest succeeded run and never builds. The section
+    links jump to the cards of the open page; the one last used is marked, and the page's name
+    is marked while none is (CSS `:target` only). The mock-up's "Quality gate" is the CDNOW
+    gate, the only gate the viewer shows (UI-6), and its "Last run" box is the run ID with its
+    field only: "Gate passed" and the clock time are not report fields (UI-5). The "not built
+    yet" lines left the sidebar on 15 December 2026; the "Later stages" card still says so. All
+    HTML here is fixed text; the run ID goes through markdown.
 
     After an upload the links end with "Customers" instead of the CDNOW gate, since that page
     shows the hashed customer table and no gate (UI-11).
 
-    Basis: UI-5; UI-6; UI-11.
+    Basis: UI-5; UI-6; UI-11; UI-18.
     """
     side_links = UPLOAD_SIDE_LINKS if _mode() == "upload" else SIDE_LINKS
     with st.sidebar:
@@ -1257,20 +1422,23 @@ def _sidebar(report: dict[str, object] | None) -> None:
         if st.button(RUN_PAGE_TITLE, key="nav_run", type="tertiary"):
             st.session_state["step"] = 5
             st.rerun()
-        links = "".join(
-            f'<li><a href="#cid-{anchor}">{label}</a></li>' for anchor, label in side_links
-        )
-        later = "".join(f"<li>{label} · not built yet</li>" for label, _text in LATER_TILES)
-        st.markdown(
-            f'<div class="cid-side-current">{RESULTS_TITLE}</div>'
-            f'<ul class="cid-side-links">{links}</ul>'
-            f'<ul class="cid-side-later">{later}</ul>',
-            unsafe_allow_html=True,
-        )
+        _side_group("Stage 1")
+        if current == 1:
+            _side_current(RESULTS_TITLE, side_links)
+        elif st.button(RESULTS_TITLE, key="nav_stage1", type="tertiary"):
+            st.session_state["step"] = 2
+            st.rerun()
+        if current == 2 or _has_stage2():
+            _side_group("Stage 2")
+            if current == 2:
+                _side_current(STAGE2_LABEL, STAGE2_SIDE_LINKS)
+            elif st.button(STAGE2_LABEL, key="nav_stage2", type="tertiary"):
+                st.session_state["step"] = 6
+                st.rerun()
         if report is not None:
             with st.container(key="side_run"):
                 st.markdown(
-                    '<div class="cid-side-label">Newest succeeded run</div>', unsafe_allow_html=True
+                    f'<div class="cid-side-label">{run_label}</div>', unsafe_allow_html=True
                 )
                 st.markdown(f"`{figures.shown(figures.value_at(report, 'run.run_id'))}`")
                 st.caption("source: run.run_id")
@@ -1417,6 +1585,108 @@ def _step_seller() -> None:
     _customer_table(extract)
 
 
+def stage2_text(value: object) -> str:
+    """Screen text of a Stage 2 value: a float to four places, as the report's own Markdown
+    writes it (`stage2/report.py`, `_cell`); anything else as `figures.shown`."""
+    if isinstance(value, float):
+        return f"{value:.4f}"
+    return figures.shown(value)
+
+
+def stage2_rows(items: object, columns: tuple[str, ...]) -> pd.DataFrame:
+    """The listed columns of each row of a report list, as screen text, in the report's order."""
+    rows = items if isinstance(items, list) else []
+    return pd.DataFrame(
+        [{c: stage2_text(r.get(c)) for c in columns} for r in rows if isinstance(r, dict)],
+        columns=list(columns),
+    )
+
+
+def stage2_parameters(report: dict[str, object]) -> list[dict[str, object]]:
+    """One row per model and parameter of `parameters[]`, in the report's order."""
+    models = report.get("parameters")
+    return [
+        {"model": m.get("model"), "converged": m.get("converged"), "param": k, "estimate": v}
+        for m in (models if isinstance(models, list) else [])
+        if isinstance(m, dict) and isinstance(m.get("parameters"), dict)
+        for k, v in m["parameters"].items()
+    ]
+
+
+def _stage2_panel(report: dict[str, object]) -> None:
+    """The Stage 2 report as cards of tiles, then its lists as static tables, each with its field.
+
+    Basis: UI-18; Stage 2 SPEC 4.6; T2.21.
+    """
+    _stage_head(2)
+    for n, (title, text, fields) in enumerate(STAGE2_CARDS):
+        with st.container(key=f"s2_card_{n}"):
+            _anchor(STAGE2_SIDE_LINKS[n][0])
+            _card_title(title, text)
+            inner = st.columns(2 if title == "Run" else 3)
+            for i, (label, field) in enumerate(fields):
+                with inner[i % len(inner)], st.container(key=f"tile_s2_{n}_{i}"):
+                    st.metric(label, stage2_text(figures.value_at(report, field)))
+                    st.caption(f"source: {field}")
+    with st.container(key="s2_tables"):
+        _anchor("s2-scores")
+        _card_title("Scores", "Each predictor's scores and each model's parameters, as listed.")
+        _sub_title("Reporting-origin errors")
+        _table(stage2_rows(report.get("reporting_origin_metrics"), STAGE2_ERROR_COLUMNS))
+        st.caption("source: reporting_origin_metrics[]")
+        if report.get("selection_origin_metrics"):
+            _sub_title("Selection-origin errors")
+            _table(stage2_rows(report.get("selection_origin_metrics"), STAGE2_ERROR_COLUMNS))
+            st.caption("source: selection_origin_metrics[]")
+        _sub_title("Classification")
+        _table(stage2_rows(report.get("classification_metrics"), STAGE2_CLASS_COLUMNS))
+        st.caption("source: classification_metrics[]")
+        _sub_title("Fitted parameters")
+        columns = ("model", "converged", "param", "estimate")
+        _table(stage2_rows(stage2_parameters(report), columns))
+        st.caption("source: parameters[]")
+        skipped = report.get("skipped_models")
+        names = ", ".join(map(str, skipped)) if isinstance(skipped, list) and skipped else "none"
+        st.caption(f"Skipped models: {names} (source: skipped_models)")
+
+
+def _step_stage2() -> None:
+    """The Stage 2 results page: the recorded report of a dataset's newest reporting run (UI-18).
+
+    It reads `stage2/<id>.json` of the demo folder only, as the custodian copied it, and shows
+    every value with its field. The short-tier flag is shown as a warning above the cards.
+
+    Basis: UI-18; UI-5 (each value with its field); 3.3.5.
+    """
+    _head(_chrome(STAGE2_BANNER, lead=""), STEP_STAGE2, STAGE2_LABEL, None)
+    if st.button(BACK_LABEL, key="back_stage2", type="tertiary"):
+        st.session_state["step"] = 1
+        st.rerun()
+    names = stage2view.copy_names()
+    if not names:
+        _sidebar(None, current=2)
+        st.info(NO_STAGE2)
+        _footer()
+        return
+    dataset_id = st.selectbox("Dataset", names, key="stage2_dataset")
+    try:
+        copy = stage2view.read_copy(dataset_id)
+    except Exception as exc:  # noqa: BLE001
+        _sidebar(None, current=2)
+        st.error(_refusal(exc))
+        return
+    report = copy["report"]
+    _sidebar(report, current=2, run_label="Stage 2 report run")
+    st.caption(
+        f"Stage 2 report of {copy['dataset_id']}, run {copy['run_id']}, SHA-256"
+        f" {str(copy['report_sha256'])[:12]}, copied {copy['created_at']}"
+    )
+    if report.get("selected_and_scored_on_same_twelve_months") is True:
+        st.warning(STAGE2_SAME_DATA)
+    _stage2_panel(report)
+    _footer()
+
+
 def upload_choices() -> tuple[str, ...]:
     """The datasets the upload page offers: on a custodian start the seller ones first, then
     on every start the public ones Stage 1 can run now (UI-11, UI-15; `public.WAITING`)."""
@@ -1549,7 +1819,9 @@ def main() -> None:
         # (UI-11; FX-1 condition 8 as amended).
         st.session_state["step"] = 4 if _is_custodian() else 1
     step = st.session_state["step"]
-    if step == 5:
+    if step == 6:
+        _step_stage2()
+    elif step == 5:
         _step_run()
     elif step == 4:
         _step_upload()

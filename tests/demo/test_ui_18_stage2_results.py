@@ -1,0 +1,385 @@
+"""UI-18 (proposed): the recorded Stage 2 report, copied by the custodian, on its own page.
+
+One module fixture builds the synthetic export and runs Stage 1 in a temporary data folder, then
+records a made-up Stage 2 reporting run there with a made-up aggregate report of the shape
+`stage2/report.py` writes; no model is fitted. The copy goes to a separate demo data folder.
+
+Basis: UI-18; UI-10; UI-5; SD-113; T2.21; H-23; 3.3.3.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import stat
+from collections.abc import Iterator
+from contextlib import closing
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from streamlit import config as st_config
+from streamlit.testing.v1 import AppTest
+
+from clvpipe.core import config, db, hashing, paths, registry
+from clvpipe.core.errors import CustodianRefused
+from clvpipe.demo import __main__ as demo_main
+from clvpipe.demo import app, source, stage2view
+
+APP = str(Path(source.__file__).with_name("app.py"))
+FAKE = registry.GitState(commit="c" * 40, dirty=False)
+LOCAL_OPTIONS = (("server.address", "127.0.0.1"), ("browser.gatherUsageStats", False))
+TIMEOUT = 300
+
+
+def _made_up_report(run_id: str, *, same_data: bool = False) -> dict[str, object]:
+    """A made-up report with the keys and lists of `build_report`; every number is invented."""
+
+    def error(predictor: str, mae: float) -> dict[str, object]:
+        return {"predictor": predictor, "fit_id": None, "mae": mae, "rmse": mae * 1.5,
+                "spearman": 0.41, "n_scored": 120, "n_new_excluded": 7, "converged": True,
+                "flagged_same_data": same_data}  # fmt: skip
+
+    def classed(predictor: str, fp: int, fn: int) -> dict[str, object]:
+        return {"predictor": predictor, "fit_id": None, "threshold": 0.5, "hiatus_months": 6,
+                "tp": 40, "fp": fp, "tn": 60, "fn": fn, "n_scored": 120, "n_new_excluded": 7,
+                "converged": True, "accuracy": 0.8, "balanced_accuracy": 0.7891,
+                "precision": 0.75, "recall": 0.7, "flagged_same_data": same_data}  # fmt: skip
+
+    return {
+        "dataset": {
+            "dataset_id": "synthetic",
+            "role": "synthetic",
+            "tier": "long",
+            "currency": "PHP",
+        },  # fmt: skip
+        "run": {"run_id": run_id, "git_commit": "c" * 40, "seed": 0, "started_at": "made up"},
+        "gate": {"passed": True, "run_id_prefix": "0123456789ab"},
+        "trigger": {
+            "share_x0": 0.61,
+            "threshold": 0.5,
+            "enabled": True,
+            "flagged_same_data": same_data,
+        },  # fmt: skip
+        "parameters": [
+            {
+                "model": "bg_nbd",
+                "converged": True,
+                "parameters": {"r": 0.25, "alpha": 4.4},
+                "flagged_same_data": same_data,
+            },  # fmt: skip
+        ],
+        "independence_check": {
+            "n_customers": 50,
+            "pearson_r": 0.05,
+            "ci_low": -0.2,
+            "ci_high": 0.3,
+            "passed": True,
+            "reason": None,
+            "flagged_same_data": same_data,
+        },  # fmt: skip
+        "selection_origin_metrics": [],
+        "freeze": {
+            "dataset_id": "synthetic",
+            "tier": "long",
+            "selected_on": "selection",
+            "selected_model": "bg_nbd",
+        },  # fmt: skip
+        "headline_model": "bg_nbd",
+        "reporting_origin_metrics": [error("bg_nbd", 1.234567), error("persistence", 1.5)],
+        "classification_metrics": [classed("bg_nbd", 10, 14), classed("hiatus", 12, 15)],
+        "baseline_comparison": {
+            "persistence_lower_mae": False,
+            "hiatus_fewer_errors": False,
+            "headline_classification_errors": 24,
+            "hiatus_classification_errors": 27,
+            "headline_balanced_accuracy": 0.7891,
+            "hiatus_balanced_accuracy": 0.7512,
+            "hiatus_vs_headline_balanced_accuracy": "lower",
+            "flagged_same_data": same_data,
+        },  # fmt: skip
+        "new_customers_excluded": 7,
+        "skipped_models": [],
+        "selected_and_scored_on_same_twelve_months": same_data,
+    }
+
+
+def _record_report_run(cfg) -> str:
+    """Record a succeeded Stage 2 `report` run whose report_json artifact is the made-up report."""
+    with registry.run_context(
+        cfg, stage=2, step="report", increment="S2.4b", resolved_config={}, seed=0
+    ) as run:
+        folder = paths.reports_dir(cfg)
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"stage2_run_{run.run_id}.json"
+        path.write_text(json.dumps(_made_up_report(run.run_id), sort_keys=True), encoding="utf-8")
+        registry.record_artifact(run.conn, run.run_id, path, "report_json", paths.dataset_dir(cfg))
+        registry.mark_succeeded(run.conn, run.run_id)
+        return run.run_id
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory) -> Iterator[SimpleNamespace]:
+    base = tmp_path_factory.mktemp("ui_18")
+    data = base / "data"
+    demo = base / "demo"
+    data.mkdir()
+    demo.mkdir()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("CLV_DATA_DIR", str(data))
+        patch.setenv("CLV_SECRETS_DIR", str(base / "secrets"))
+        patch.delenv("CLV_CUSTODIAN", raising=False)
+        patch.setattr(registry, "git_state", lambda: FAKE)
+        source.build_and_run(source.DEFAULT_BUILD_SEED)
+        cfg = config.load_dataset_config("synthetic")
+        run_id = _record_report_run(cfg)
+        written = stage2view.write_stage2_extract("synthetic", demo)
+        main = data / "public" / "synthetic" / "synthetic.sqlite"
+        with closing(sqlite3.connect(f"{main.as_uri()}?mode=ro", uri=True)) as conn:
+            keys = [row[0] for row in conn.execute("SELECT customer_key FROM customer_calib")]
+        report = paths.reports_dir(cfg) / f"stage2_run_{run_id}.json"
+        yield SimpleNamespace(base=base, data=data, demo=demo, path=written, run_id=run_id,
+                              keys=keys, report=report)  # fmt: skip
+
+
+def test_ui_18_copy_holds_the_recorded_report_unchanged_with_its_hash(built) -> None:
+    assert built.path == built.demo / "stage2" / "synthetic.json"
+    assert stat.S_IMODE(built.path.stat().st_mode) == 0o600
+    copy = json.loads(built.path.read_text(encoding="utf-8"))
+    assert set(copy) == stage2view.TOP_KEYS
+    assert copy["run_id"] == built.run_id
+    assert copy["report"] == json.loads(built.report.read_text(encoding="utf-8"))
+    assert copy["report_sha256"] == hashing.sha256_file(built.report)
+    assert stage2view.check_copy(copy, "synthetic.json") == copy
+
+
+def test_ui_18_copy_holds_no_full_customer_key(built) -> None:
+    assert built.keys
+    text = built.path.read_text(encoding="utf-8")
+    assert not any(key in text for key in built.keys)
+
+
+def _runs(*rows: tuple[str, int, str, str]) -> sqlite3.Connection:
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE run (run_id TEXT, stage INTEGER, step TEXT, status TEXT)")
+    conn.executemany("INSERT INTO run VALUES (?, ?, ?, ?)", rows)
+    return conn
+
+
+def test_ui_18_only_the_newest_report_run_counts_and_it_must_have_succeeded() -> None:
+    ok = _runs(("a" * 32, 2, "report", "succeeded"), ("b" * 32, 2, "fit", "failed"))
+    assert stage2view.newest_report_run(ok) == "a" * 32
+    newer_failed = _runs(("a" * 32, 2, "report", "succeeded"), ("b" * 32, 2, "report", "failed"))
+    with pytest.raises(source.DemoRefused, match="is failed. Nothing is copied"):
+        stage2view.newest_report_run(newer_failed)  # no fallback to the older run (SD-113)
+    with pytest.raises(source.DemoRefused, match="no Stage 2 report run"):
+        stage2view.newest_report_run(_runs(("a" * 32, 1, "run", "succeeded")))
+
+
+def test_ui_18_a_report_changed_on_disk_is_not_copied(built, tmp_path, monkeypatch) -> None:
+    changed = tmp_path / "reports" / "stage2_run_x.json"
+    changed.parent.mkdir()
+    changed.write_text(built.report.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE artifact (run_id TEXT, kind TEXT, rel_path TEXT, sha256 TEXT)")
+    conn.execute(
+        "INSERT INTO artifact VALUES (?, 'report_json', 'reports/stage2_run_x.json', ?)",
+        (built.run_id, hashing.sha256_file(built.report)),
+    )
+    monkeypatch.setattr(paths, "dataset_dir", lambda cfg: tmp_path)
+    with pytest.raises(source.DemoRefused, match="not the one the newest run wrote"):
+        stage2view.recorded_report(conn, None, built.run_id)
+
+
+def test_ui_18_local_dataset_meets_the_guard_before_any_file(built, monkeypatch) -> None:
+    cfg = config.load_dataset_config("synthetic").model_copy(update={"role": "local"})
+    monkeypatch.setattr(config, "load_dataset_config", lambda *a, **k: cfg)
+
+    def no_open(*args, **kwargs):
+        raise AssertionError("a file was opened before the guard")
+
+    monkeypatch.setattr(db, "connect", no_open)
+    monkeypatch.setenv("CLV_DATA_DIR", str(built.data))
+    monkeypatch.delenv("CLV_CUSTODIAN", raising=False)
+    with pytest.raises(CustodianRefused, match="CLV_CUSTODIAN is not set to 1"):
+        stage2view.write_stage2_extract("ato", built.demo)
+    argv = ["--dataset", "ato", "--to", str(built.demo)]
+    assert demo_main.extract(argv, command="stage2-extract") == 3
+
+
+def test_ui_18_the_public_roles_are_copied_and_the_gate_is_not() -> None:
+    # online_retail_ii is a benchmark and pakistan a comparison (UI-15); the gate has no Stage 2.
+    for dataset_id in ("online_retail_ii", "pakistan", "synthetic", "ato", "joenel"):
+        assert config.load_dataset_config(dataset_id).role in stage2view.STAGE2_ROLES
+    for dataset_id in ("cdnow", "orii_bench"):
+        assert config.load_dataset_config(dataset_id).role not in stage2view.STAGE2_ROLES
+
+
+def test_ui_18_the_gate_dataset_is_not_copied(built, monkeypatch) -> None:
+    monkeypatch.setenv("CLV_DATA_DIR", str(built.data))
+    with pytest.raises(source.DemoRefused, match="not role gate"):
+        stage2view.write_stage2_extract("cdnow", built.demo)
+    argv = ["--dataset", "cdnow", "--to", str(built.demo)]
+    assert demo_main.extract(argv, command="stage2-extract") == 2
+
+
+@pytest.mark.parametrize("where", ["data", "secrets", "repository", "missing"])
+def test_ui_18_copy_goes_to_the_demo_folder_only(built, monkeypatch, where) -> None:
+    monkeypatch.setenv("CLV_DATA_DIR", str(built.data))
+    secrets = built.base / "secrets"
+    target = {
+        "data": built.data,
+        "secrets": secrets,
+        "repository": paths.repo_root() / "src",
+        "missing": built.base / "nowhere",
+    }[where]
+    if where == "secrets":
+        target.mkdir(parents=True, exist_ok=True)
+    with pytest.raises(source.DemoRefused):
+        stage2view.write_stage2_extract("synthetic", target)
+
+
+def _copy(built) -> dict[str, object]:
+    return json.loads(built.path.read_text(encoding="utf-8"))
+
+
+def _broken(copy: dict[str, object], how: str) -> dict[str, object]:
+    if how == "extra field":
+        copy["customers"] = []
+    elif how == "format":
+        copy["format"] = 2
+    elif how == "other dataset":
+        copy["dataset_id"] = "joenel"
+    elif how == "report field":
+        copy["report"]["customers"] = []
+    elif how == "other run":
+        copy["run_id"] = "d" * 32
+    elif how == "no hash":
+        copy["report_sha256"] = "abc"
+    elif how == "gate role":
+        copy["role"] = "gate"
+    return copy
+
+
+@pytest.mark.parametrize(
+    "how",
+    ["extra field", "format", "other dataset", "report field", "other run", "no hash",
+     "gate role"],
+)  # fmt: skip
+def test_ui_18_viewer_refuses_a_copy_of_another_shape(built, monkeypatch, how) -> None:
+    demo = built.base / f"broken_{how.replace(' ', '_')}"
+    (demo / "stage2").mkdir(parents=True)
+    (demo / "stage2" / "synthetic.json").write_text(
+        json.dumps(_broken(_copy(built), how)), encoding="utf-8"
+    )
+    monkeypatch.setenv("CLV_DATA_DIR", str(demo))
+    assert stage2view.copy_names() == ["synthetic"]
+    with pytest.raises(source.DemoRefused):
+        stage2view.read_copy("synthetic")
+
+
+def _page(built, demo: Path) -> AppTest:
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(demo))
+            patch.setenv("CLV_SECRETS_DIR", str(built.base / "demo-secrets"))
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+            at.session_state["step"] = 6
+            return at.run()
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+
+
+def test_ui_18_page_shows_each_value_with_its_field(built) -> None:
+    at = _page(built, built.demo)
+    assert not at.exception
+    assert any("Recorded Stage 2 results (UI-18)" in w.value for w in at.warning)
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["headline model"] == "bg_nbd"
+    assert metrics["headline balanced accuracy"] == "0.7891"
+    assert metrics["run ID"] == built.run_id
+    captions = [c.value for c in at.caption]
+    for _title, _text, fields in app.STAGE2_CARDS:
+        for _label, field in fields:
+            assert f"source: {field}" in captions
+    for field in ("reporting_origin_metrics[]", "classification_metrics[]", "parameters[]"):
+        assert f"source: {field}" in captions
+    errors = next(t.value for t in at.table if "mae" in t.value.columns)
+    assert list(errors["predictor"]) == ["bg_nbd", "persistence"]
+    assert list(errors["mae"]) == ["1.2346", "1.5000"]  # four places, as the report's Markdown
+    params = next(t.value for t in at.table if "param" in t.value.columns)
+    assert list(params["param"]) == ["alpha", "r"]  # the report is written with sorted keys
+    assert not at.dataframe  # static tables only
+    assert not any(app.STAGE2_SAME_DATA in w.value for w in at.warning)
+
+
+def test_ui_18_a_short_tier_report_is_flagged(built) -> None:
+    copy = _copy(built)
+    copy["report"]["selected_and_scored_on_same_twelve_months"] = True
+    demo = built.base / "short-demo"
+    (demo / "stage2").mkdir(parents=True)
+    (demo / "stage2" / "synthetic.json").write_text(json.dumps(copy), encoding="utf-8")
+    at = _page(built, demo)
+    assert not at.exception
+    assert any(app.STAGE2_SAME_DATA in w.value for w in at.warning)
+
+
+def test_ui_18_page_without_a_copy_says_how_to_make_one(built) -> None:
+    empty = built.base / "empty-demo"
+    empty.mkdir()
+    at = _page(built, empty)
+    assert any("No Stage 2 copy in this data folder" in i.value for i in at.info)
+    assert not at.metric
+
+
+def _keys(at: AppTest) -> set[str]:
+    return {b.key for b in at.button}
+
+
+def test_ui_18_page_opens_from_the_results_sidebar_only_with_a_copy(built) -> None:
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_SECRETS_DIR", str(built.base / "demo-secrets"))
+            patch.delenv("CLV_CUSTODIAN", raising=False)
+            empty = built.base / "no-copy-demo"
+            empty.mkdir(exist_ok=True)
+            patch.setenv("CLV_DATA_DIR", str(empty))
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+            at.session_state["step"] = 2
+            at.run()
+            assert "nav_stage2" not in _keys(at)
+            patch.setenv("CLV_DATA_DIR", str(built.demo))
+            # Step 1 has no Stage 2 link: it is in the sidebar of the report pages only.
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+            assert not any("stage2" in str(k) for k in _keys(at))
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+            at.session_state["step"] = 2
+            at.run()
+            assert not any(b.key == "stage2" for b in at.main.button)  # no link at the top right
+            at.sidebar.button(key="nav_stage2").click().run()
+            assert not at.exception
+            assert any(m.label == "headline model" for m in at.metric)
+            side = "\n".join(str(m.value) for m in at.sidebar.markdown)
+            for anchor, _label in app.STAGE2_SIDE_LINKS:
+                assert f'href="#cid-{anchor}"' in side
+            assert f"`{built.run_id}`" in side
+            at.sidebar.button(key="nav_stage1").click().run()
+            assert not at.exception
+            assert "nav_stage2" in _keys(at)
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+
+
+def test_ui_18_each_stage_has_its_header(built) -> None:
+    at = _page(built, built.demo)
+    text = "\n".join(str(m.value) for m in at.markdown)
+    assert '<span class="cid-stage-name">Stage 2</span>' in text
+    assert '<span class="cid-stage-name">Stage 1</span>' not in text
