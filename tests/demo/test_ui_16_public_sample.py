@@ -322,7 +322,7 @@ def test_ui_16_a_public_upload_shows_the_card_read_once(
     assert "Five rows in a row of the published file, picked at random" in text
     assert "sheet Year 2009-2010, rows 1000 to 1004" in text
     assert "89 lines of these invoices in all" in text
-    assert "line_net_value (pence)" in at.table[1].value.columns
+    assert "Line net value (pence)" in at.table[1].value.columns
     assert list(at.table[0].value.columns) == [*COLUMNS.raw, source.AFTER_COLUMN]
     at.run()  # a rerun keeps the sample: the workbook is not read again
     assert len(calls) == 1

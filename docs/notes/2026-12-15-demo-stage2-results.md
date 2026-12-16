@@ -1,0 +1,107 @@
+# 2026-12-15 DEMO-UI Stage 2 results page (UI-18, proposed)
+
+Stage: demo   Driver: Ecie   Reviewer: Andre   Branch: `feature/demo-stage2` (from `feature/demo-ui` at `f73f46f`)   PR: not opened; it waits for UI-18   Tag: none (after the frontend lock `defense-50`; see Timing)
+
+## What changed, in plain words
+
+The panel wants to see the results, and Stage 2 holds them. The viewer cannot run Stage 2: fits take far longer than a demo, and the backend is locked. So it shows the recorded reports that the manuscript and deck cite, copied unchanged.
+
+1. `python -m clvpipe.demo stage2-extract --dataset <id> --to <demo data folder>` runs in the custodian's plain terminal, with the real data folder. It takes the newest Stage 2 reporting run of the dataset, and copies its report only when that run succeeded and the report on disk is the one the run recorded (the SHA-256 of its `report_json` artifact). There is no fallback to an older run. The copy, `stage2/<id>.json`, keeps the report unchanged with its SHA-256, run ID and commit, owner-only. It refuses if any full customer key of the main file appears in it. It copies a seller dataset (role local), `synthetic`, or a public one of UI-15 (roles benchmark and comparison: `online_retail_ii`, `pakistan`); not the CDNOW gate, and not `orii_bench`, which has no split. A local dataset meets the custodian guard before any file is opened. The target folder follows the rule of the seller extract.
+2. A page "Stage 2 results" opens from the sidebar of the Results report, shown only when the folder holds a copy. It shows every value with its field path: the headline model and tier, the comparison with the baselines, the independence check and trigger, the run, then static tables of the errors, the classification scores and the fitted parameters. Floats show four places, as the report's own Markdown writes them. A short-tier report shows its same-data flag in the info mark of the tier tile (a warning above the cards until 15 December evening). Nothing is computed by the viewer: the marks of item 7 pick among the recorded values and add no figure.
+3. The "Later stages" card now says that recorded Stage 2 reports are on that page, and that fitted parameters of a demo run are not shown.
+
+4. Look, asked by Ecie on the first try (15 December 2026):
+   - No Stage 2 link on step 1 or at the top right of the Results report; the sidebar holds it.
+   - The sidebar of both report pages: Ingestion, Pipeline run, then a "Stage 1" group (Results report) and a "Stage 2" group (Stage 2 results). The open page is marked across the full width of the sidebar, with the links to its cards under it; the other stage is one button. The "not built yet" lines left the sidebar (the "Later stages" card still says so).
+   - Hover on a sidebar item is a light grey (#f5f6f8) across the full width.
+   - The run ID at the bottom of the sidebar is plain black text, 12 px, with its field, not a card.
+   - Each report page has a header above its cards: "Stage 1" with one line on what Stage 1 does, or "Stage 2".
+   - The Stage 2 cards are white cards with grey tiles, as on the Stage 1 page.
+   - Second look: the group labels and the run ID overlapped, because Streamlit pulls each markdown block up by 1rem for a paragraph margin these blocks do not have; the pull is turned off in the sidebar. The marked and hovered fills reach both edges of the sidebar through a same-coloured shadow that the sidebar clips (it adds its own side padding, so negative margins fell short). The run ID is fixed to the very bottom of the sidebar.
+
+5. Look, second round, asked by Ecie on the evening of 15 December 2026 (checked on screen after each change):
+   - Sidebar: Ingestion, Pipeline run and Results report form a vertical stepper. A done step is a navy (#0F172A, the top-bar colour) circle with a white tick, and the step you are on is a navy circle with a white centre. A line joins the markers, which sit at the left edge. Below the stepper come "▾ STAGE 1" (the open page: navy with white text, then its card links) and "▸ STAGE 2". The clicked card link is navy too. Links were renamed "Months and splits" and "Run details".
+   - The step bar's done and current marks, and the Pipeline run ticks, are navy.
+   - A "Proceed to Stage 2" button at the right of the STAGE 1 header opens the Stage 2 page. Until it is pressed, STAGE 2 in the sidebar is grey and cannot be clicked, with the tooltip "Proceed to Step 2". A new synthetic build or upload locks it again. The button shows only when the folder holds a Stage 2 copy.
+   - The subtitle under each page title is gone. The dataset tag ("synthetic", "seller upload", "public upload") sits at the far right of the title line, in black.
+   - The page source line under each stage header, the Stage 2 provenance line, each tile's field line and each table's source line are now ⓘ marks that show the same text on hover (UI-5 as amended, proposed in DECISIONS Section 2.2). A tile's ⓘ is at its bottom right.
+   - Sizes: page title 32 px; stage name 26 px, upper case; stage description 15 px; card titles 20 px bold; tile labels 15 px black; tile values 25 px. The space above a card's title is 22 px, the same as inside the card.
+   - The small kicker above each page title is hidden on every page (kept for screen readers). The back link moved above the title as "← Back to step 1", on Results, Pipeline run, Stage 2 and Seller results.
+   - The top-bar text at the right of the Stage 2 page reads "Stage 2 results · recorded report only".
+
+6. Look, third round, asked by Ecie on 15 December 2026 (items 12 to 15 of her list):
+   - The hover fill of a sidebar item and of a card link is #E0E9FB.
+   - The run ID at the bottom of the sidebar is an ⓘ mark after its label; it shows the run ID and its field on hover, opening upward.
+   - The Stage 2 page is laid out as the Stage 1 report: the step bar, "Results report" with the dataset at the far right of its line (a choice of dataset in its place when the folder holds more than one copy), then the STAGE 2 header and its cards.
+   - Every table: title 18px (was 15px); the header row navy with white names, 15px (was 12px), first letter in capitals; values 15px (was 14px) black; every second row grey (#f1f5f9); corners 3px (were 10px).
+
+7. Look, fourth round, asked by Ecie on 15 December 2026 (her lists 1 to 5):
+   - List 1: the dataset tag sits right after the page title, 14px from it, in dark orange (#A83500), 32px semibold, the title's size, written "Synthetic", "Seller upload" or "Public upload" (was 16px medium black lower case at the far right; tried in #FF5F15 at 18px, then #762500).
+   - List 2: the `share_x0` column of the splits table is marked: its heading in the banner's orange (#FF5F15) with white text, its cells light orange (#FFE8DB). Table cells stay on one line, so a wide table scrolls sideways; the splits table is wider than the card and `share_x0` is its eleventh column.
+   - Lists 3 and 4: the tiles "headline model", "Pearson r" and "independence passed" on the Stage 2 page are light orange (#FFE8DB) with a 1px #FF5F15 edge.
+   - List 5: the tiles of every card are laid out in rows, so the tiles of a row line up and are as tall as the tallest (the Run cards, where the commit wraps, were uneven).
+   - List 6: the error tables mark the lowest MAE, bold on light orange. RMSE and Spearman were marked at first and then unmarked (fifth round): the long tier's freeze picks the lowest MAE, RMSE only breaks an exact tie, and Spearman decides nothing (Stage 2 DECISIONS T7), so marking them pointed at other "winners". "mae" and "rmse" are headed MAE and RMSE. The marks only pick among the recorded values (`stage2_best`); on a tie every tied row is marked.
+   - List 7: the classification table marks the highest balanced accuracy the same way. A report recorded before S2.4b (13 December 2026, `871d1c2`) has no balanced accuracy, so nothing is marked; the `online_retail_ii` copy on Ecie's laptop is such a report (commit `d2ff6af`, 11 December).
+   - List 8: the yellow short-tier warning is gone; the flag is in the tier tile's info mark. The Stage 2 page has no dataset choice: it shows `synthetic` after a build and the uploaded dataset after an upload, and says so when the folder holds no copy of it. "Proceed to Stage 2" and the sidebar's Stage 2 item show only when that copy is there.
+   - List 9: the grey footer text ("Demo viewer for the defense. On these two steps ...") is removed from every page.
+   - List 10: the two source lines of the "Before and after Stage 1" card are info marks after the two table titles. "Show 5 other rows" is kept for now (question to Ecie).
+
+8. Look, fifth round, asked by Ecie on the night of 15 to 16 December 2026 (after a safety check: main had moved to `c172101`, S2.2 MAP convergence, which touches no demo file):
+   - Marked tiles have a 2px edge. "gate passed" is green (#E4F8EB, 2px #76DD9D edge) when the gate passed.
+   - Pipeline run: each step's report value (steps 2 to 5) is dark orange (#A83500, semibold), as the data name after the title, and its field is an info mark after it; the source lines under the steps and after R5 are gone, so every row is one line. Steps 1 and 6 are fixed words, not report values, and stay black. The run's outcome ("Stage 1 run ... succeeded.") is the last line of the steps card, in green, in place of the green box under it; R5 closes the cleaning step with the line between steps.
+   - "Show 5 other rows" is a small button at the right of the sample card.
+   - Customers card: the count of each split is a marked tile at the right of the title; a page is 10 rows (was 50), with "Rows 1 to 10 of N" and "Previous" and "Next" buttons at the right, in place of the page number; the split is a choice only when the extract holds more than one (a short tier has its reporting split only; a long tier has selection and reporting; the adversarial split has no calibration customers).
+   - The Results report of an upload names its dataset after the title (for example online_retail_ii), not "Public upload" or "Seller upload".
+   - The step you are on is the banner's orange (#FF5F15) in the step bar and in the sidebar's stepper; steps done stay navy.
+   - Each page is drawn in its own container (`page_<step>`), so the cards of the page before go at once when the page changes. Streamlit keeps the elements of the last run, greyed, until the new run writes over them; that showed the Stage 2 cards under the Stage 1 header for a moment.
+   - Upload page: the mark is an upload tray with an arrow; the title is "Drop or Upload your files" for every dataset; a public dataset's line names its one file only (the pinned SHA-256 is still checked; the line about it is gone). A seller dataset keeps its line on the file names (UI-12).
+   - Ingestion page: the build box shows a new mark (a file, an arrow and its dashed copy) over its centred title "Build the synthetic export"; its line of text is gone.
+9. Column names, asked by Ecie on 16 December 2026 ("it depends on the context, like mae, it has to be capital"): every table shows its column names with spaces for underscores and a capital first letter only (`heading`); abbreviations are capitals (MAE, RMSE, TP, FP, TN, FN, ID), so `rows_removed` reads "Rows removed" and `split_id` "Split ID". A part in brackets keeps the report's symbol, as "(t_x)". The table header no longer uses CSS `capitalize`, which made every word a capital. The "Before: as uploaded" table keeps the file's own column names. Only the shown names change; no value does.
+10. Look, sixth round, asked by Ecie on 16 December 2026:
+   - Tables: a value or name stays on one line (Streamlit wraps each cell's text in a block that set its own wrapping, so the earlier rule on the cells did not hold); a table wider than its card scrolls sideways, as the splits table does.
+   - Upload card: the drop zone keeps its empty height (102px) when a file is chosen, so the card does not shrink.
+   - Pipeline run: each step row has 10px above and below (was 8px); R5 has 14px under it before the line, as R1 has space above it. During a run the two slots under the steps are written empty at once: the upload card's "Start", greyed, had stayed there until the run and the read of the sample rows ended.
+   - Customers card: the text reads "One row per customer, named by the first 12 characters of a keyed hash." in black, without "(UI-10)"; the source moved into an info mark after the title; the count tile reads "Reporting customers" (16px bold, was 15px) over its number (27px, was 25px); "Rows 1 to 10 of N" is black and 16px (was 14px grey); "‹ Previous" and "Next ›" are text buttons of 16px (were 13px boxed buttons), in the same columns.
+   - The column the viewer adds to the uploaded rows reads "After Stage 1" (was "after Stage 1", capitalised by the header style that the column names change removed).
+   - The build card's title and button read "Build synthetic dataset" (were "Build the synthetic export"), chosen by Ecie on 16 December 2026 to match "Upload a dataset". The first run step, which builds the export, keeps its name. Only UI-3's button name changes; what the button does is unchanged.
+11. The UI-18 row in `DECISIONS.md` is reworded to match the page, on 16 December 2026, before any initials: the short-tier flag is in the info mark of the tier tile (it said "as a warning"); the page shows the session's dataset with no choice; "Proceed to Stage 2" also opens it. What UI-18 allows is unchanged.
+12. Look, seventh round, asked by Ecie on 16 December 2026, after checking the viewer:
+   - Every mark is the green of a passed gate (#E4F8EB, 2px #76DD9D edge on a tile); the marked column's header is dark green (#15803D). Marks were orange (#FFE8DB, 2px #FF5F15). Orange stays for the step you are on and the banner.
+   - The error tables mark the whole row of the predictor with the lowest MAE, in both the reporting- and selection-origin tables; its MAE stays bold. The classification table marks the whole row of the highest balanced accuracy the same way.
+   - A value read from the data is blue (#1D4ED8, the viewer's own blue): the dataset name after the page title and the result of each run step (was dark orange #A83500). Green stays for Done and the ticks, so a result does not read as a state.
+   - The Pipeline run page's card text names the dataset of the run it shows; it said "synthetic" after a public or seller upload too.
+   - The dataset name after "Results report" is bold (700; was 600).
+   - Every page's banner is "Demo only." and one plain sentence, with no decision IDs: synthetic "Made-up data. A run here is a practice run, not a result of the study."; public upload "Public data. A run here is a practice run, not a result of the study."; seller upload "Seller data, on the custodian laptop only. Type the dataset ID in the terminal when asked, and stop the viewer (Ctrl+C) when done."; seller results "Seller results, shown under the NDA. Each customer is a short hash."; Stage 2 "Recorded Stage 2 results, shown as saved. The viewer does not run Stage 2." "Demo only." used to lead the synthetic banner only, and the banners cited UI-8, UI-15, UI-18, SD-117, SD-118 and S4.6. The top bar still labels the app "Demo viewer" (UI-1), and no rule of what is shown or read changes.
+
+No pipeline code changes. The import contracts are unchanged: the demo package already reads `clvpipe.stage2.gate`, and `stage2view` imports only `clvpipe.core` and the demo package itself.
+
+## Decision
+
+UI-18 is **Proposed** in `docs/stages/demo/DECISIONS.md`, Section 2 (row), Section 2.2 (changes to UI-1, UI-5, UI-6 and UI-8; UI-4 unchanged) and Section 9 (sign-off and the proposed FX-1 wording for conditions 3 and 5). The code waits on this branch, not pushed, until the decision has three sets of initials.
+
+## Timing
+
+Proposed on Tuesday 15 December 2026, before the frontend lock at 22:00 that day but after it in practice, since #36 must merge first. Section 9 asks the group to allow a merge after the lock, by the hard stop on Wednesday 16 December 2026, 18:00, or to drop it. If it is dropped, the defense shows the Stage 2 report files as they are.
+
+## Files
+
+| File | Change |
+|---|---|
+| `src/clvpipe/demo/stage2view.py` | New: `write_stage2_extract`, `newest_report_run`, `recorded_report`, `check_copy`, `copy_names`, `read_copy` |
+| `src/clvpipe/demo/__main__.py` | `stage2-extract` subcommand, through `extract(..., command="stage2-extract")` |
+| `src/clvpipe/demo/app.py` | The Stage 2 results page (`_step_stage2`, `_stage2_panel`, `STAGE2_CARDS`), its link on step 1 and the results page, step 6 in `main`; "Later stages" text |
+| `tests/demo/test_ui_5_viewer.py` | The page text it checks includes each tile's ⓘ text (field names moved there) |
+| `tests/demo/test_ui_18_stage2_results.py` | New: 24 tests on a made-up Stage 2 run and report; no model is fitted |
+| `docs/stages/demo/DECISIONS.md` | UI-18 row, Section 2.2, Section 9 |
+| `docs/stages/demo/HANDOVER.md` | Code-map rows of `stage2view.py`, `__main__.py` and the UI-18 test |
+
+## Checks
+
+On 15 December 2026, in WSL, in a throwaway clone of `~/clv_dev` with the demo package and tests of this branch: `ruff format`, `ruff check`, `lint-imports` (4 kept, 0 broken), `pytest -q -m "not local_data and not public_data" tests/demo`: 189 passed (after the role fix), 190 after the look changes, 191 after the second and third rounds, 193 after the fourth (a test of `stage2_best` and one of the page without a dataset choice) and after the fifth (the customer pager tests now step with Next and expect 10 rows a page), 194 after the column names on 16 December 2026 (a test of `heading`; the tests that read a table by column name use the shown names), 194 after the sixth round (the pager test also finds the customers source in its info mark; the split is read from the "Reporting customers" tile) (second round: a new test of the stepper line; the nav test now checks the Stage 2 lock and the Proceed button; `test_ui_5_viewer.py` reads the tiles' ⓘ text).
+
+First try on Ecie's laptop, 15 December 2026, with the recorded public reports: `synthetic` was copied; `online_retail_ii` and `pakistan` were refused, because the roles were first written as "public" while the configs say benchmark and comparison. Fixed by taking the roles from `public.PUBLIC_ROLES`, with a test that pins each dataset's role. The copy refuses a report whose top-level keys differ from `build_report`'s, so a report recorded by an older version of `stage2/report.py` would be refused, not shown wrongly. The first try should be a public dataset.
+
+## Questions for review
+
+1. Should the seller datasets' Stage 2 figures be shown at all, or the public ones only? SD-117 covers the seller pages; this page shows only aggregate figures.
+2. Is a merge after the frontend lock acceptable, and who reviews it by Wednesday?

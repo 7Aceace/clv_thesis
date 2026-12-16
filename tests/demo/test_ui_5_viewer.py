@@ -23,7 +23,7 @@ from streamlit.testing.v1 import AppTest
 
 from clvpipe.core import hashing, registry
 from clvpipe.core.errors import GateRefused
-from clvpipe.demo import figures, source
+from clvpipe.demo import app, figures, source
 
 APP = str(Path(source.__file__).with_name("app.py"))
 HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -44,7 +44,8 @@ def _set_options(options) -> list[tuple[str, object]]:
 def _page_text(at: AppTest) -> str:
     parts: list[str] = []
     for metric in at.metric:
-        parts += [str(metric.label), str(metric.value)]
+        # A tile's field is its help text, the info mark beside its label (UI-5 as amended).
+        parts += [str(metric.label), str(metric.value), str(metric.help)]
     for kind in (at.caption, at.markdown, at.info, at.warning, at.error, at.success, at.title):
         parts += [str(e.value) for e in kind]
     parts += [e.value.to_string() for e in at.table]
@@ -98,12 +99,12 @@ def viewer(tmp_path_factory) -> Iterator[SimpleNamespace]:
 
 def test_ui_6_empty_folder_shows_step_1_and_no_figure(viewer) -> None:
     assert "Step 1 of 3 · Ingest file" in viewer.empty_text
-    assert "Build the synthetic export" in viewer.empty_text
+    assert "Build synthetic dataset" in viewer.empty_text
     assert "source: counts." not in viewer.empty_text
 
 
 def test_ui_3_step_1_has_one_button_with_or_without_a_run(viewer) -> None:
-    # UI-3: one button, "Build the synthetic export"; the results open after a run only. The
+    # UI-3: one button, "Build synthetic dataset"; the results open after a run only. The
     # "Upload a dataset" text link opens the upload page and builds nothing (UI-15).
     assert viewer.empty_keys == {"build", "upload_page"}
     assert viewer.step_1_keys == {"build", "upload_page"}
@@ -115,7 +116,11 @@ def test_ui_5_the_build_runs_on_the_pipeline_run_page(viewer) -> None:
     assert "Pipeline run" in viewer.built_text
     # After the run each step carries its value from the report and its field (UI-5).
     rows = figures.shown(figures.value_at(viewer.report, "raw_rows"))
-    assert f"**Start the run and read the export** · {rows} rows read" in viewer.built_text
+    # The value is dark orange, its field in the info mark after it (15 Dec 2026).
+    assert (
+        f'**Start the run and read the export** · <span class="cid-val">{rows} rows read</span>'
+        in viewer.built_text
+    )
     assert "source: raw_rows" in viewer.built_text
     assert "source: run.run_id" in viewer.built_text
     assert {"open_results", "back_run"} <= viewer.run_page_keys
@@ -160,7 +165,7 @@ def test_ui_5_results_sidebar_links_the_cards_and_shows_the_run_id(viewer) -> No
     assert "CDNOW gate" in side_text
     assert "Quality gate" not in side_text
     assert "Gate passed" not in side_text
-    assert f"`{viewer.report['run']['run_id']}`" in side_text
+    assert str(viewer.report["run"]["run_id"]) in side_text
     assert "source: run.run_id" in side_text
 
 
@@ -186,8 +191,11 @@ def test_ui_6_step_2_shows_model_placeholders(viewer) -> None:
 @pytest.mark.parametrize("which", ["empty_text", "text"])
 def test_ui_8_banner_on_both_steps(viewer, which) -> None:
     text = getattr(viewer, which)
-    assert "not the Stage 4 dashboard (S4.6), not Figure 3.8 and not the real upload" in text
-    assert "Synthetic data only" in text
+    assert "Demo only." in text
+    assert "Made-up data. A run here is a practice run, not a result of the study." in text
+    lead = "**Demo only.** "
+    assert any(w.value == lead + app.BANNER for w in viewer.at.warning)
+    assert not any("(UI-" in w.value or "(S4.6)" in w.value for w in viewer.at.warning)
 
 
 def test_ui_5_every_figure_equals_its_report_field(viewer) -> None:
@@ -200,10 +208,13 @@ def test_ui_5_every_figure_equals_its_report_field(viewer) -> None:
 
 
 def test_ui_5_ledger_and_splits_equal_the_report(viewer) -> None:
-    ledger = figures.rows(viewer.report["cleaning_ledger"], figures.LEDGER_COLUMNS)
+    def shown(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+        return [{app.heading(k): v for k, v in row.items()} for row in rows]
+
+    ledger = shown(figures.rows(viewer.report["cleaning_ledger"], figures.LEDGER_COLUMNS))
     tables = [t.value for t in viewer.at.table]
     assert any(t.to_dict("records") == ledger for t in tables)
-    splits = figures.rows(viewer.report["splits"], figures.SPLIT_COLUMNS)
+    splits = shown(figures.rows(viewer.report["splits"], figures.SPLIT_COLUMNS))
     assert any(t.to_dict("records") == splits for t in tables)
 
 

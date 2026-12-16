@@ -169,8 +169,8 @@ def test_ui_13_the_run_page_shows_the_card_and_picks_other_rows(built) -> None:
         tables = [e.value for e in at.table]
         raw = next(t for t in tables if "Order ID" in t.columns)
         assert list(raw["Order ID"]) == [r["Order ID"] for r in built.samples[3].raw]
-        clean = next(t for t in tables if "customer_key (first 12 of 64)" in t.columns)
-        assert all(len(k) == source.HASH_PREFIX for k in clean["customer_key (first 12 of 64)"])
+        clean = next(t for t in tables if "Customer key (first 12 of 64)" in t.columns)
+        assert all(len(k) == source.HASH_PREFIX for k in clean["Customer key (first 12 of 64)"])
         at.button(key="sample_again").click().run()
         assert not at.exception
         assert at.session_state["sample_pick"] != 3

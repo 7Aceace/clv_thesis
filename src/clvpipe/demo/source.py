@@ -84,7 +84,7 @@ SAMPLE_CLEAN = (
     "quantity",
     "line_net_value",
 )
-AFTER_COLUMN = "after Stage 1"
+AFTER_COLUMN = "After Stage 1"
 IN_MAIN = "order kept: in the main file"
 REMOVED = "order not in the main file: removed by R1 to R5"
 # Stage 1 applies R1 to R5 to every row before it splits by date, so a row dated after the
