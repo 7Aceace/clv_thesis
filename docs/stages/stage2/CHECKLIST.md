@@ -105,11 +105,11 @@ Stage 2 SPEC Section 8 says "`gate_pass` exists for the code tagged `defense-50`
   - Status: held on 13 December 2026; box unticked until the group ticks it with the rest of the evidence
   - Evidence: gate review meeting on 13 December 2026, attended by all three members (Ayes, Andre, Ecie). The minutes are not shown here because they cover NDA material; the date is confirmed by Ayes in the pull request 62 review of 15 December 2026
 - [ ] Tag `defense-50` on `main`, and `stage2 gate` still passes on it (no gate-hashed file changed since `backend-lock`)
-  - Status: pending. Andre makes the tag at the frontend lock, Tuesday 15 December 2026, 22:00 (SC-1 third amendment)
-  - Evidence:
+  - Status: done on 16 December 2026, after the frontend lock of Tuesday 15 December 2026, 22:00 (SC-1 third amendment); box unticked until the group ticks it
+  - Evidence: `defense-50` is `c172101` on `main` (the same commit as `backend-lock-3`), tagged and pushed by Andre on 16 December 2026, with `backend-lock-2` (`c3f07c3`, pull request 61) and `backend-lock-3` (`c172101`, pull request 65, N5 of 15 December 2026). On a clean checkout of `defense-50` on Andre's laptop (WSL Ubuntu-24.04), `stage2.gate.require_gate` returns the recorded pass: attempt 1, run `e083b5c3ad24443fbddcd72583bae022`, `gate_attempt.git_commit` `3e75d15`. The fingerprint saved with that pass still matches, so no gate-hashed file changed since `backend-lock`; pull requests 61 and 65 change only files outside the hash. Checked with `require_gate`, which only reads, not with a new `stage2 gate` run
 - [ ] Code-freeze notification sent (NOTIFICATIONS, event N8)
-  - Status: pending. Andre sent N8 with `backend-lock`; the `defense-50` notice is due Tuesday 15 December 2026, 22:00.
-  - Evidence: Andre sent the `backend-lock` N8 on 13 December 2026 at 12:45 PM: "`backend-lock` is `3e75d1536023cea820138bd013b229dfb18993e3`. No merges to main without N5. Run laptops: fetch tags and check out `backend-lock`."
+  - Status: both notices sent (`backend-lock` on 13 December 2026, `defense-50` on 16 December 2026); box unticked until the group ticks it.
+  - Evidence: Andre sent the `backend-lock` N8 on 13 December 2026 at 12:45 PM: "`backend-lock` is `3e75d1536023cea820138bd013b229dfb18993e3`. No merges to main without N5. Run laptops: fetch tags and check out `backend-lock`." Andre sent the `defense-50` N8 on 16 December 2026 at 11:12 AM: "`defense-50` is `c1721015b9c0006c49fb91b9458691ee7cfd7889`", with `backend-lock-2` (`c3f07c3`) and `backend-lock-3` (`c172101`), and the `require_gate` result above.
 
 ### SP 8 (G2-D) items, one by one
 
