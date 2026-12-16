@@ -197,13 +197,13 @@ def test_ui_11_a_custodian_start_opens_on_the_upload_page(tmp_path, custodian, e
     assert not at.exception
     page = "\n".join(str(m.value) for m in at.markdown)
     assert expected in page
-    upload_banner = "Seller upload for the 50 percent defense (SD-118)"
+    upload_banner = "Seller data, on the custodian laptop only."
     assert any(upload_banner in w.value for w in at.warning) is (custodian == "1")
     # The top bar labels the app a demo viewer on every start (UI-1); "Demo only." leads the
-    # synthetic banner only, since the upload page runs real seller data (UI-8, UI-11).
+    # banner of every page (asked by Ecie on 16 Dec 2026).
     assert "Demo viewer" in page
     assert '<nav class="cid-steps"' in page
-    assert any(w.value.startswith("**Demo only.**") for w in at.warning) is (custodian is None)
+    assert any(w.value.startswith("**Demo only.**") for w in at.warning)
     assert not (demo / "local").exists()  # opening the page writes nothing
 
 
@@ -277,7 +277,7 @@ def test_ui_11_a_refused_upload_shows_its_reason_under_the_failed_step(tmp_path)
     keys = {b.key for b in at.button}
     assert "back_run" in keys
     assert "open_results" not in keys
-    assert not any(w.value.startswith("**Demo only.**") for w in at.warning)
+    assert any(w.value.startswith("**Demo only.**") for w in at.warning)
     assert not (demo / "local").exists()
     # "Back to step 1" is a live link again once the run has stopped.
     assert at.button(key="back_run").disabled is False
@@ -372,7 +372,7 @@ def test_ui_11_results_after_an_upload_show_the_hashed_customers(uploaded) -> No
         for name, value in saved:
             st_config.set_option(name, value)
     assert not at.exception
-    assert any("Seller upload for the 50 percent defense (SD-118)" in w.value for w in at.warning)
+    assert any("Seller data, on the custodian laptop only." in w.value for w in at.warning)
     assert "No valid gate pass" not in "\n".join(str(i.value) for i in at.info)
     tables = [t.value for t in at.table if CUSTOMER_COLUMN in t.value.columns]
     assert len(tables) == 1

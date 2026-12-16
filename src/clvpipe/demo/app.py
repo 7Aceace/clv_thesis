@@ -86,11 +86,9 @@ STEP_BUILD = "Step 1 of 3 · Ingest file"
 STEP_RUN = "Step 2 of 3 · Run pipeline"
 STEP_RESULTS = "Step 3 of 3 · Results report"
 BANNER_LEAD = "**Demo only.** "
-BANNER = (
-    "Demo viewer for the 50 percent defense: not the Stage 4 dashboard (S4.6), not Figure 3.8"
-    " and not the real upload. Synthetic data only; a run started here is a demo run, not a"
-    " result of this study (UI-8)."
-)
+# Every page's banner is "Demo only." and one plain sentence, with no decision IDs (asked by
+# Ecie on 16 Dec 2026); the top bar still labels the app a demo viewer (UI-1).
+BANNER = "Made-up data. A run here is a practice run, not a result of the study."
 NOT_BUILT = "Not built yet. No results."
 NO_GATE = "No valid gate pass in this data folder: no CDNOW main file. No results."
 NO_RUN = "No Stage 1 run of synthetic in this data folder yet. Press the build button."
@@ -109,7 +107,7 @@ RULE_WORDS = {
     "R4_non_positive": "rows with a quantity or value at or below 0",
     "R5_outside_months": "rows outside the complete months",
 }
-RUN_DONE_TEXT = "The steps of the newest succeeded Stage 1 run of synthetic, read from its report."
+RUN_DONE_TEXT = "The steps of the newest succeeded Stage 1 run of {dataset}, read from its report."
 # (block of figures.BLOCKS, card title, one line on what the card holds)
 SECTIONS = (
     (
@@ -165,17 +163,17 @@ LATER_TILES = (
 STEP_SELLER = "Seller results"
 STAGE2_LABEL = "Stage 2 results"
 STEP_STAGE2 = "Recorded Stage 2 report"
-STAGE2_BANNER = (
-    "Recorded Stage 2 results (UI-18): the report of the newest succeeded Stage 2 reporting run,"
-    " copied unchanged by the custodian. The viewer never runs Stage 2 and computes nothing."
-)
+STAGE2_BANNER = "Recorded Stage 2 results, shown as saved. The viewer does not run Stage 2."
 NO_STAGE2 = (
     "No Stage 2 copy of {dataset} in this data folder. The custodian writes one with python -m"
     " clvpipe.demo stage2-extract --dataset {dataset} --to <this data folder>."
 )
 # The fill of a marked tile or table cell, a light tint of the banner's orange, and the marked
 # column's heading in the banner's orange (asked by Ecie on 15 Dec 2026).
-MARK_FILL = "#ffe8db"
+# Every mark, of a tile, a cell, a row or a column, takes the green of a passed gate; the
+# marked column's header is a darker green (asked by Ecie on 16 Dec 2026; was orange).
+MARK_FILL = "#e4f8eb"
+MARK_HEAD = "#15803d"
 # A passed gate: a light tint of #76DD9D with a #76DD9D edge (asked by Ecie on 15 Dec 2026).
 GATE_OK_FILL = "#e4f8eb"
 GATE_OK_LINE = "#76dd9d"
@@ -284,21 +282,12 @@ SELLER_LABEL = "Seller results"
 BACK_LABEL = "\u2190 Back to step 1"
 # The custodian start of UI-11; the guard refuses every upload without it.
 CUSTODIAN_ENV = "CLV_CUSTODIAN"
-SELLER_BANNER = (
-    "Seller results for the 50 percent defense (SD-117): real seller figures, shown under the"
-    " NDA and with the sellers' agreement. Each customer is a 12-character hash prefix only, and"
-    " the holdout stays sealed."
-)
+SELLER_BANNER = "Seller results, shown under the NDA. Each customer is a short hash."
 UPLOAD_LABEL = "Upload a dataset"
-PUBLIC_BANNER = (
-    "Public upload for the 50 percent defense (UI-15): the published file, byte for byte as its"
-    " config pins it. Each customer ID becomes a keyed hash and the holdout stays sealed. A run"
-    " started here is a demo run, not a result of this study (UI-8)."
-)
+PUBLIC_BANNER = "Public data. A run here is a practice run, not a result of the study."
 UPLOAD_BANNER = (
-    "Seller upload for the 50 percent defense (SD-118), on a custodian laptop only: type the"
-    " dataset ID at the guard in the terminal that started the viewer. No raw row is shown, only"
-    " the report and 12-character hash prefixes. Stop the viewer (Ctrl+C) when the demo ends."
+    "Seller data, on the custodian laptop only. Type the dataset ID in the terminal when asked,"
+    " and stop the viewer (Ctrl+C) when done."
 )
 UPLOAD_TITLE = "Upload a dataset"
 # The title of the drop box, for every dataset (asked by Ecie on 15 Dec 2026).
@@ -571,7 +560,7 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-stage-text {{font-size: 15px; color: {MUTED};}}
 /* The data the page is from sits right after the title, in a dark orange, at the title's size
    (15 Dec 2026). */
-.cid-title-tag {{font-size: 32px; font-weight: 600; color: #a83500; margin-left: 14px;
+.cid-title-tag {{font-size: 32px; font-weight: 700; color: {BLUE}; margin-left: 14px;
   letter-spacing: 0;}}
 /* The info mark's hint is drawn over the cards below it. */
 [data-testid="stElementContainer"]:has(.cid-info),
@@ -643,7 +632,7 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .st-key-run_steps [data-testid="stHorizontalBlock"]:has(.cid-rule-source) {{border-bottom: 1px
   solid #e2e8f0; padding: 4px 0 14px 0;}}
 /* A step's report value, dark orange as the data name after the title (15 Dec 2026). */
-.cid-val {{color: #a83500; font-weight: 600;}}
+.cid-val {{color: {BLUE}; font-weight: 600;}}
 .st-key-run_steps .cid-info {{margin-left: 8px; vertical-align: 1px;}}
 /* The run's outcome, in green, closes the steps card (item 2, 15 Dec 2026). */
 .cid-run-done {{color: #15803d; font-weight: 600; font-size: 15px; padding: 14px 0 0 0;
@@ -696,7 +685,8 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 [class*="st-key-tile_"] {{background: #f1f5f9; border-radius: 8px; padding: 10px 12px;
   gap: 2px; position: relative;}}
 /* The headline model and the independence check are marked in a light orange (15 Dec 2026). */
-[class*="st-key-tile_mark_"] {{background: {MARK_FILL}; box-shadow: inset 0 0 0 2px {BANNER_BG};}}
+[class*="st-key-tile_mark_"] {{background: {MARK_FILL};
+  box-shadow: inset 0 0 0 2px {GATE_OK_LINE};}}
 /* "gate passed" is green when the gate passed (item 9, 15 Dec 2026). */
 [class*="st-key-tile_pass_"] {{background: {GATE_OK_FILL};
   box-shadow: inset 0 0 0 2px {GATE_OK_LINE};}}
@@ -831,11 +821,11 @@ def _chrome(
 ) -> DeltaGenerator:
     """Draw the top bar and the banner, and return an empty slot for the step bar and title.
 
-    The top bar names the app and labels it a demo viewer (UI-1). The banner leads with
-    "Demo only." on the synthetic steps only: the seller pages show real seller data, so their
-    banners carry no such lead (UI-8, UI-10, UI-11). The slot is filled by `_head` once the page
-    knows whether its run succeeded or failed. `right` is the top bar's right text: the Stage
-    2 page names its recorded report there (15 Dec 2026). All HTML here is fixed text.
+    The top bar names the app and labels it a demo viewer (UI-1). Every banner leads with
+    "Demo only." and says one plain sentence (asked by Ecie on 16 Dec 2026). The slot is
+    filled by `_head` once the page knows whether its run succeeded or failed. `right` is the
+    top bar's right text: the Stage 2 page names its recorded report there (15 Dec 2026). All
+    HTML here is fixed text.
 
     Basis: UI-1; UI-8; UI-9 (system fonts, no outside call).
     """
@@ -962,9 +952,9 @@ def _upload_banner(public_dataset: bool) -> str:
 
 
 def _page_banner() -> tuple[str, str]:
-    """The banner and its lead: "Demo only." on the synthetic pages only (UI-8, UI-11, UI-15)."""
+    """The banner and its lead, "Demo only." on every page (asked by Ecie on 16 Dec 2026)."""
     if _mode() == "upload":
-        return _upload_banner(_public_upload()), ""
+        return _upload_banner(_public_upload()), BANNER_LEAD
     return BANNER, BANNER_LEAD
 
 
@@ -1313,7 +1303,10 @@ def _step_run() -> None:
             st.info(NO_RUN)
         else:
             with st.container(key="run_steps"):
-                _card_title(RUN_CARD_TITLE, RUN_DONE_TEXT)
+                shown = (
+                    st.session_state.get("uploaded") if _mode() == "upload" else None
+                ) or source.DATASET_ID
+                _card_title(RUN_CARD_TITLE, RUN_DONE_TEXT.format(dataset=html.escape(str(shown))))
                 _done_steps(report)
             _sample_card()
         _run_actions(can_open=report is not None)
@@ -1524,6 +1517,7 @@ def _table(
     *,
     column: str | None = None,
     best: dict[str, set[int]] | None = None,
+    rows: set[int] | None = None,
     raw: bool = False,
 ) -> None:
     """A static table without the row index and with row lines only; the data is unchanged.
@@ -1533,14 +1527,15 @@ def _table(
 
     `st.table` is static, so nobody can re-sort it (UI-10). `column` is a column marked in the
     banner's orange; `best` holds, per column, the rows whose value is marked as the best
-    (asked by Ecie on 15 Dec 2026). The marks are colours only; no value changes.
+    (asked by Ecie on 15 Dec 2026); `rows` are rows marked whole (16 Dec 2026). The marks are
+    colours only; no value changes.
     """
     if not raw:
         names = {c: heading(str(c)) for c in frame.columns}
         frame = frame.rename(columns=names)
         column = names.get(column, column) if column is not None else None
         best = {names.get(k, k): v for k, v in (best or {}).items()}
-    if column not in frame.columns and not any(best.values() if best else ()):
+    if column not in frame.columns and not any(best.values() if best else ()) and not rows:
         st.table(frame, hide_index=True, border="horizontal")
         return
 
@@ -1548,8 +1543,10 @@ def _table(
         css = pd.DataFrame("", index=data.index, columns=data.columns)
         if column in css.columns:
             css[column] = f"background-color: {MARK_FILL};"
-        for name, rows in (best or {}).items():
-            for row in rows:
+        for row in rows or ():
+            css.loc[row, :] = f"background-color: {MARK_FILL};"
+        for name, best_rows in (best or {}).items():
+            for row in best_rows:
                 css.loc[row, name] = f"background-color: {MARK_FILL}; font-weight: 700;"
         return css
 
@@ -1559,7 +1556,7 @@ def _table(
             [
                 {
                     "selector": f"th.col{frame.columns.get_loc(column)}",
-                    "props": [("background-color", BANNER_BG)],
+                    "props": [("background-color", MARK_HEAD)],
                 }
             ]
         )
@@ -1942,7 +1939,7 @@ def _step_seller() -> None:
             st.session_state["step"] = 1
             st.rerun()
 
-    _head(_chrome(SELLER_BANNER, lead=""), STEP_SELLER, "Seller results", None, back=back)
+    _head(_chrome(SELLER_BANNER), STEP_SELLER, "Seller results", None, back=back)
     names = local.extract_names()
     if not names:
         st.info(NO_EXTRACT)
@@ -2007,11 +2004,19 @@ def stage2_best(items: object, column: str, how: str) -> set[int]:
     return {i for i, v in values.items() if v == best}
 
 
-def _scored_table(items: object, columns: tuple[str, ...], best: dict[str, str]) -> None:
-    """A Stage 2 list as a static table, the best value of each scored column marked."""
+def _scored_table(
+    items: object, columns: tuple[str, ...], best: dict[str, str], *, whole_row: bool = False
+) -> None:
+    """A Stage 2 list as a static table, the best value of each scored column marked.
+
+    With `whole_row`, the rows of the best value are marked whole and the value stays bold:
+    the error tables mark the predictor with the lowest MAE, the classification table the one
+    with the highest balanced accuracy (asked by Ecie on 16 Dec 2026).
+    """
     frame = stage2_rows(items, columns)
     marks = {c: stage2_best(items, c, how) for c, how in best.items()}
-    _table(frame, best=marks)
+    rows = set().union(*marks.values()) if whole_row and marks else None
+    _table(frame, best=marks, rows=rows)
 
 
 def _stage2_help(report: dict[str, object], field: str) -> str:
@@ -2045,15 +2050,26 @@ def _stage2_panel(report: dict[str, object], *, source: str = "") -> None:
         _card_title("Scores", "Each predictor's scores and each model's parameters, as listed.")
         _sub_title("Reporting-origin errors", "source: reporting_origin_metrics[]")
         _scored_table(
-            report.get("reporting_origin_metrics"), STAGE2_ERROR_COLUMNS, STAGE2_ERROR_BEST
+            report.get("reporting_origin_metrics"),
+            STAGE2_ERROR_COLUMNS,
+            STAGE2_ERROR_BEST,
+            whole_row=True,
         )
         if report.get("selection_origin_metrics"):
             _sub_title("Selection-origin errors", "source: selection_origin_metrics[]")
             _scored_table(
-                report.get("selection_origin_metrics"), STAGE2_ERROR_COLUMNS, STAGE2_ERROR_BEST
+                report.get("selection_origin_metrics"),
+                STAGE2_ERROR_COLUMNS,
+                STAGE2_ERROR_BEST,
+                whole_row=True,
             )
         _sub_title("Classification", "source: classification_metrics[]")
-        _scored_table(report.get("classification_metrics"), STAGE2_CLASS_COLUMNS, STAGE2_CLASS_BEST)
+        _scored_table(
+            report.get("classification_metrics"),
+            STAGE2_CLASS_COLUMNS,
+            STAGE2_CLASS_BEST,
+            whole_row=True,
+        )
         _sub_title("Fitted parameters", "source: parameters[]")
         columns = ("model", "converged", "param", "estimate")
         _table(stage2_rows(stage2_parameters(report), columns))
@@ -2083,7 +2099,7 @@ def _step_stage2() -> None:
     dataset_id = _stage2_dataset()
     tag = RESULTS_TAG if dataset_id == "synthetic" else dataset_id
     _head(
-        _chrome(STAGE2_BANNER, lead="", right=STAGE2_RIGHT),
+        _chrome(STAGE2_BANNER, right=STAGE2_RIGHT),
         STEP_STAGE2,
         RESULTS_TITLE,
         ("done", "done", "current"),
@@ -2202,7 +2218,7 @@ def _step_upload() -> None:
             st.rerun()
 
     _head(
-        _chrome(_upload_banner(_chosen_dataset() in public.PUBLIC_DATASETS), lead=""),
+        _chrome(_upload_banner(_chosen_dataset() in public.PUBLIC_DATASETS)),
         STEP_BUILD,
         UPLOAD_TITLE,
         ("current", "todo", "todo"),

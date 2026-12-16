@@ -191,8 +191,11 @@ def test_ui_6_step_2_shows_model_placeholders(viewer) -> None:
 @pytest.mark.parametrize("which", ["empty_text", "text"])
 def test_ui_8_banner_on_both_steps(viewer, which) -> None:
     text = getattr(viewer, which)
-    assert "not the Stage 4 dashboard (S4.6), not Figure 3.8 and not the real upload" in text
-    assert "Synthetic data only" in text
+    assert "Demo only." in text
+    assert "Made-up data. A run here is a practice run, not a result of the study." in text
+    lead = "**Demo only.** "
+    assert any(w.value == lead + app.BANNER for w in viewer.at.warning)
+    assert not any("(UI-" in w.value or "(S4.6)" in w.value for w in viewer.at.warning)
 
 
 def test_ui_5_every_figure_equals_its_report_field(viewer) -> None:

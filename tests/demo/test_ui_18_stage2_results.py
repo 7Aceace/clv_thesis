@@ -297,7 +297,7 @@ def _page(built, demo: Path) -> AppTest:
 def test_ui_18_page_shows_each_value_with_its_field(built) -> None:
     at = _page(built, built.demo)
     assert not at.exception
-    assert any("Recorded Stage 2 results (UI-18)" in w.value for w in at.warning)
+    assert any(w.value == "**Demo only.** " + app.STAGE2_BANNER for w in at.warning)
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["headline model"] == "bg_nbd"
     assert metrics["headline balanced accuracy"] == "0.7891"

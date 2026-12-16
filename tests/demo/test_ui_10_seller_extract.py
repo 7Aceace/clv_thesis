@@ -205,7 +205,7 @@ def _split(at: AppTest) -> str:
 def test_ui_10_seller_page_shows_the_extract_with_prefixes_only(built) -> None:
     at = _page(built, built.demo)
     assert not at.exception
-    assert any("Seller results for the 50 percent defense (SD-117)" in w.value for w in at.warning)
+    assert any(w.value == "**Demo only.** " + app.SELLER_BANNER for w in at.warning)
     frames = _customer_tables(at)
     assert len(frames) == 1
     assert not at.dataframe  # a static table only, so nobody can re-sort it by spend

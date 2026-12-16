@@ -23,7 +23,7 @@ from streamlit import config as st_config
 from streamlit.testing.v1 import AppTest
 
 from clvpipe.core import config, db, paths, registry
-from clvpipe.demo import local, public, source
+from clvpipe.demo import app, local, public, source
 
 APP = str(Path(source.__file__).with_name("app.py"))
 FAKE = registry.GitState(commit="c" * 40, dirty=False)
@@ -117,7 +117,7 @@ def test_ui_15_a_public_dataset_needs_no_custodian_start(demo) -> None:
     at = _app(4, custodian=False)
     assert not at.exception
     assert list(at.selectbox(key="upload_dataset").options) == ["online_retail_ii", "pakistan"]
-    assert any("Public upload for the 50 percent defense (UI-15)" in w.value for w in at.warning)
+    assert any(w.value == "**Demo only.** " + app.PUBLIC_BANNER for w in at.warning)
     assert not any("not offered yet" in str(c.value) for c in at.caption)
 
 
@@ -131,7 +131,7 @@ def test_ui_15_a_custodian_start_offers_the_seller_datasets_first(demo) -> None:
         "pakistan",
     ]
     # The page opens on ato, so it carries the seller banner (UI-11).
-    assert any("Seller upload for the 50 percent defense" in w.value for w in at.warning)
+    assert any("Seller data, on the custodian laptop only." in w.value for w in at.warning)
 
 
 def test_ui_15_a_refused_public_upload_shows_its_reason_without_the_guard_note(demo) -> None:
