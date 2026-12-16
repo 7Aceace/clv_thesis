@@ -64,6 +64,7 @@ The panel wants to see the results, and Stage 2 holds them. The viewer cannot ru
    - Customers card: the text reads "One row per customer, named by the first 12 characters of a keyed hash." in black, without "(UI-10)"; the source moved into an info mark after the title; the count tile reads "Reporting customers" (16px bold, was 15px) over its number (27px, was 25px); "Rows 1 to 10 of N" is black and 16px (was 14px grey); "‹ Previous" and "Next ›" are text buttons of 16px (were 13px boxed buttons), in the same columns.
    - The column the viewer adds to the uploaded rows reads "After Stage 1" (was "after Stage 1", capitalised by the header style that the column names change removed).
    - The build card's title and button read "Build synthetic dataset" (were "Build the synthetic export"), chosen by Ecie on 16 December 2026 to match "Upload a dataset". The first run step, which builds the export, keeps its name. Only UI-3's button name changes; what the button does is unchanged.
+11. The UI-18 row in `DECISIONS.md` is reworded to match the page, on 16 December 2026, before any initials: the short-tier flag is in the info mark of the tier tile (it said "as a warning"); the page shows the session's dataset with no choice; "Proceed to Stage 2" also opens it. What UI-18 allows is unchanged.
 
 No pipeline code changes. The import contracts are unchanged: the demo package already reads `clvpipe.stage2.gate`, and `stage2view` imports only `clvpipe.core` and the demo package itself.
 
