@@ -490,7 +490,10 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   run IDs, report sha256 prefixes, the `backend-lock` N8 and the fresh-clone test runs. Every box
   is still unticked; the remaining fields are filled as the evidence is confirmed, and the pack
   cites only runs on `backend-lock` or a numbered tag. The order of the `ato` Stage 2 run and G1
-  is decision 4 of the `DECISIONS.md` section "G2-D evidence pack", awaiting initials.
+  is decision 4 of the `DECISIONS.md` section "G2-D evidence pack" (Ecie and Andre initialled;
+  Ayes after the run-order check). `defense-50` is `c172101` (16 December 2026), with
+  `backend-lock-2` (`c3f07c3`, pull request 61) and `backend-lock-3` (`c172101`, pull request 65);
+  neither merge touches a gate-hashed file, so the `backend-lock` gate pass holds.
 
 ## 7. Explain-it-back check
 

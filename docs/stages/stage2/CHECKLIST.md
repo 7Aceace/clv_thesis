@@ -75,7 +75,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 - [ ] Ato freeze record read on the laptop; reporting-origin table transcribed by hand where the NDA allows
 - [ ] ato seasonality gap run after S2.5 merges
 
-## D. Gate G2-D (kit date Friday 4 December, 18:00; Sunday 13 December 2026, 19:00, Andre leads, on `backend-lock`, by the SC-1 third amendment of 12 December 2026, pull request 57)
+## D. Gate G2-D (kit date Friday 4 December, 18:00; signed Wednesday 16 December 2026, Andre leads, on `backend-lock`; planned for Sunday 13 December 2026, 19:00, by the SC-1 third amendment of 12 December 2026, pull request 57, and moved because the evidence was completed on 15 and 16 December 2026)
 
 G2-D is the defense subset of Gate G2 (Stage 2 SPEC Section 8). It covers Stage 2 only: the Stage 1 records it builds on are G1's (`docs/stages/stage1/CHECKLIST.md` Section D). G2-D does not pass while an item of this section is open. An exception the group chooses is recorded under "Gate exceptions" below, and never as the evidence of the item it excepts. If Stage 2 runs slowly on Sunday, G2-D moves to Monday 14 December after 10:00 (Timeline v3, pull request 40), through N5.
 
@@ -96,7 +96,7 @@ Write the evidence on the line under its box, then tick the box in the same pull
 
 G2-D cites only runs and test runs made on the commit tagged `backend-lock` (`3e75d15`), or on a later numbered tag (`backend-lock-2`, `backend-lock-3`) that a merge under the one exception or under "Late S2.5 or S2.6" adds (SC-1 third amendment). `backend-lock` itself never moves. Each evidence line names the tag and the commit its run used. A run on any other commit is a dry run, and a check run (SD-124) is never cited.
 
-Stage 2 SPEC Section 8 says "`gate_pass` exists for the code tagged `defense-50`". The SC-1 third amendment moves the signing of G2-D onto `backend-lock`, before `defense-50` exists (Tuesday 15 December, 22:00). Between the two tags only `src/clvpipe/demo/`, `tests/demo/`, the UI-7 lines of `pyproject.toml` and documents may change, and none of them is in the gate pass's hash (`stage2.gate.relevant_files`), so a pass on `backend-lock` holds for `defense-50`. The `defense-50` box below checks that.
+Stage 2 SPEC Section 8 says "`gate_pass` exists for the code tagged `defense-50`". The SC-1 third amendment moves the signing of G2-D onto `backend-lock`, before `defense-50` exists (Tuesday 15 December, 22:00). Between the two tags the SC-1 third amendment lets only `src/clvpipe/demo/`, `tests/demo/`, the UI-7 lines of `pyproject.toml` and documents change. Two merges under the N5 of 15 December 2026 were added on numbered tags: pull request 61 (S2.6 deploy report, `backend-lock-2`, `c3f07c3`) and pull request 65 (S2.2 MAP convergence, `backend-lock-3`, `c172101`). They change `src/clvpipe/stage2/commands.py`, `stage2/deploy_report.py`, `stage2/research.py` and three test files. None of these files, and none of the files the amendment allows, is in the gate pass's hash (`stage2.gate.relevant_files`: the Python and SQL files of `core` and `stage1`, `clvpipe/__init__.py`, `stage2/__init__.py`, `fit.py`, `gate.py`, `likelihoods.py` and `config/datasets/cdnow.yaml`), so a pass on `backend-lock` holds for `defense-50` (`c172101`). The `defense-50` box below checks that.
 
 - [ ] All items in SP 8 (G2-D) met on a fresh clone
   - Status: pending
@@ -122,7 +122,7 @@ The first box of this section holds when all four hold.
   - Individual results: `tests/stage2 -m "not local_data" -v -k test_t2_`: 216/216 on Andre's laptop (WSL Ubuntu-24.04, new clone, clean tree) at backend-lock `3e75d15`, 15 Dec 2026, with the CDNOW file present; 0 failed, 0 skipped, 42 library warnings, 2 min 46 s. Every T2 number from T2.01 to T2.21 has at least one test in it, and all 136 of them passed (T2.01 1, T2.02 16, T2.03 11, T2.04 2, T2.05 33, T2.06 5, T2.07 2, T2.08 2, T2.09 3, T2.10 4, T2.11 8, T2.12 2, T2.13 1, T2.14 1, T2.15 4, T2.16 15, T2.17 5, T2.18 5, T2.19 9, T2.20 1, T2.21 6). Run by Andre. The log stays on that laptop because it shows a home path
 - [ ] 2. `gate_pass` exists for the tagged code
   - Status: pending. The recorded `cdnow` gate runs on `backend-lock`, Sunday 13 December 2026, from 12:15: Ayes's run and Andre's; the two gate tables must agree. Cited for `backend-lock` (see the note above on `defense-50`)
-  - Evidence: the table "Recorded gate runs (item 2)" below. Andre: cdnow gate run `e083b5c3ad24443fbddcd72583bae022`, attempt 1, gate_pass written 2026-12-13T06:02:13Z; gate_attempt.git_commit `3e75d15` (backend-lock); Andre (WSL Ubuntu-24.04). Ayes: cdnow gate run `dfc9754ebbd34e67b9da576a3920608b`, 30 of 30 passed; attempt, gate_pass time and commit pending
+  - Evidence: the table "Recorded gate runs (item 2)" below. Andre: cdnow gate run `e083b5c3ad24443fbddcd72583bae022`, attempt 1, gate_pass written 2026-12-13T06:02:13Z; gate_attempt.git_commit `3e75d15` (backend-lock); Andre (WSL Ubuntu-24.04). Ayes: cdnow gate run `dfc9754ebbd34e67b9da576a3920608b`, attempt 2, gate_pass written 2026-12-13T05:34:04Z; gate_attempt.git_commit `3e75d15` (backend-lock); Ayes, 30 of 30 passed
 - [ ] 3. Selection, freeze and reporting metrics exist for `online_retail_ii` and, run by the custodian, for `ato`
   - Status: pending. Stage 2 on Sunday 13 December 2026, 14:15 to 19:00: Andre runs `online_retail_ii` (with `synthetic` and `pakistan`); Ayes, as custodian, runs `ato` (and `joenel`). The `ato` figures are read on the custodian laptop only
   - Evidence: the table "Recorded Stage 2 runs (items 3 and 4)" below
@@ -134,11 +134,12 @@ The first box of this section holds when all four hold.
 
 | Laptop | Gate run ID | Attempt ID | `gate_pass` created at | `gate_attempt.git_commit` (7) | Tables agree |
 |---|---|---|---|---|---|
-| Ayes | `dfc9754ebbd34e67b9da576a3920608b` | | | | yes (see below) |
-| Ace | `84cf1720378a427ca4cb430c0e1eb545` | | | | |
+| Ayes | `dfc9754ebbd34e67b9da576a3920608b` | 2 | 2026-12-13T05:34:04Z | `3e75d15` | yes (see below) |
 | Andre | `e083b5c3ad24443fbddcd72583bae022` | 1 | 2026-12-13T06:02:13Z | `3e75d15` | yes (see below) |
 
-Both recorded runs passed 30 of 30 numbers. Source for Ayes's run: its `stage2 gate` output, "CDNOW gate passed: 30 of 30 numbers, run `dfc9754ebbd34e67b9da576a3920608b`", shared on 15 December 2026; its attempt ID, `gate_pass` time and commit are still to be read from Ayes's CDNOW file. Source for Andre's run: the `gate_check` table of `public/cdnow/cdnow.sqlite` on Andre's laptop (WSL Ubuntu-24.04) holds 30 rows for run `e083b5c3ad24443fbddcd72583bae022`, all with `passed = 1` (6 fits: `pareto_nbd` and `bg_nbd`, each by `map`, `mle` and `btydplus`; 5 numbers each), read on 15 December 2026.
+Both recorded runs passed 30 of 30 numbers. Source for Ayes's run: its `stage2 gate` output, "CDNOW gate passed: 30 of 30 numbers, run `dfc9754ebbd34e67b9da576a3920608b`", shared on 15 December 2026; its attempt ID, `gate_pass` time and commit were read from the `gate_attempt`, `gate_pass` and `run` tables of Ayes's CDNOW file (Ayes, pull request 62 comment of 15 December 2026). Source for Andre's run: the `gate_check` table of `public/cdnow/cdnow.sqlite` on Andre's laptop (WSL Ubuntu-24.04) holds 30 rows for run `e083b5c3ad24443fbddcd72583bae022`, all with `passed = 1` (6 fits: `pareto_nbd` and `bg_nbd`, each by `map`, `mle` and `btydplus`; 5 numbers each), read on 15 December 2026.
+
+Other gate attempts in Ayes's CDNOW file, not cited: attempt 1, run `b50b2aff77844b9e86531296d673c28f` on `7d7287b` (10 December 2026, before the lock), a dry run; attempt 3, run `84cf1720378a427ca4cb430c0e1eb545` on `3e75d15`, `gate_pass` written 2026-12-13T08:56:28Z, a later pass on `backend-lock` (earlier entered as an "Ace" row; Ace and Ayes are the same member). The group cites attempt 2, Ayes's first pass on `backend-lock` and the run Andre's table comparison used (Ecie and Andre, pull request 62, 15 and 16 December 2026).
 
 Tables agree: the two runs give the same pass mark on all 30 numbers. The `map` and `btydplus` estimates are identical to 6 decimals, and so are all 6 log-likelihoods. The other 8 `mle` estimates differ by at most about 0.015% (Pareto/NBD `beta`), against a tolerance of 1%.
 
