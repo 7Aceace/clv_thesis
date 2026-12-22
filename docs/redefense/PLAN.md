@@ -82,6 +82,8 @@ The terminal, the Excel file and the UI all read the same result, so they cannot
 | `trace report` | Reporting-origin scores after the freeze | `validation_metric`, `classification_metric` |
 | `trace seasonality` | Actual and expected occasions per month, ratio and gap | `seasonality_gap` |
 | `trace deploy` | Full-data features, then the 30-day, 90-day and 12-month forecast, spend and CLV | `customer_full_features`, `forecast` |
+| `trace calls-stage1` | Every data function in the order it really ran, nested, with its input, its output, and the function that made the input (Section 3.5) | recorded from a live run |
+| `trace calls-stage2` | The same for Stage 2, recorded while the demo folder is prepared | recorded from a live run |
 | `trace stage1`, `trace stage2` | Every step of the stage in order | |
 
 A new command needs no change to `core/cli.py`. Each stage fills a `COMMANDS` table and `src/clvpipe/__main__.py` joins them; that file is outside the gate fingerprint.
@@ -103,6 +105,7 @@ RD-1 merges this first, so the other packages can work at the same time. Each tr
   "functions": ["clvpipe.stage1.clean.r1_unattributed"],
   "basis": "Section 3.2.3; Table 3.1",
   "command": "python -m clvpipe trace r1 --dataset synthetic",
+  "previous_step": "canonical", "next_step": "r2",
   "source_run_id": "<stage 1 run id>",
   "git_commit": "<commit>",
   "counts": [{"name": "rows", "before": 1834, "removed": 1, "after": 1833,
@@ -115,6 +118,33 @@ RD-1 merges this first, so the other packages can work at the same time. Each tr
 ```
 
 Every row table carries the source file number and the Excel row number (`_src_file`, `_src_row`), so a panel member can open the raw export and find the same row.
+
+### 3.5 From one output to the next input
+
+The panel sees the movement of data at two levels.
+
+**Between steps.** Every step names the step before it and the step after it. The rows it receives must equal the rows the step before gave out, compared by content and not only by count. A difference stops with exit code 4. The first line on screen reads, for example, "Input: 1,796 rows, the output of R1. Match."
+
+**Inside a step.** `trace calls-stage1` runs Stage 1 and records the pipeline's real function calls with Python's own `sys.setprofile`, so no pipeline file changes. A prototype on synthetic data (seed 11) gave this, shortened here:
+
+```text
+clean.apply_rules          in  1797 rows  [from canonical.to_canonical]    out 1617 rows
+  clean.r1_unattributed    in  1797 rows                                   out 1 marked
+  clean.r2_status          in  1796 rows                                   out 117 marked
+  clean.r3_duplicate       in  1679 rows                                   out 61 marked
+  clean.r4_non_positive    in  1618 rows                                   out 1 marked
+occasions.build_order_header  in 1617 rows [from clean.apply_rules]        out 1036 orders
+clean.apply_r5             in  1617 rows  [from clean.apply_rules]         out 1598 rows
+occasions.build_occasions  in  1023 orders                                 out 1004 occasions
+splits.build_splits        in  1598 lines, 1023 orders, 1004 occasions
+  features.rfm_t           in  1004 occasions [from occasions.build_occasions]  out 195 customers
+```
+
+- One Stage 1 run makes 167,436 calls, most of them on single cells. The view shows the 19 public calls that take or return a data table. It also prints the full number, so nothing is hidden.
+- The ledger of a recorded run equals the ledger of a normal run, so recording does not change the result.
+- Not every input can be linked. In the prototype 1,023 orders had no "from", because the pipeline filters the table between two functions. Such an input reads "filtered in the pipeline", never a guess.
+- It runs on synthetic data only, in a temporary data folder that is deleted at the end, because it makes a new Stage 1 run. It prints names and row counts, never cell values.
+- Stage 2 was not tried. Its fit makes many more calls and may run much slower under recording. RD-9 tests that first. If it is too slow, the Stage 2 view records `validate`, `freeze` and `report` only, and `trace fit` shows the fit's input table and output tables.
 
 ## 4. Decisions the group makes first
 
@@ -146,6 +176,7 @@ One branch and one pull request each. Tests come first. The author never reviews
 | RD-5 | `trace report`, `seasonality`, `deploy` | Andre | Ayes | `trace/results.py` | Same, and a missing spend model shows as "not available" with its reason |
 | RD-6 | "Data trace" page: step list, counts, three tables, Excel button, exact command | Ecie | Andre | `src/clvpipe/demo/`, `tests/demo/` | Any trace file renders with no step-specific code |
 | RD-7 | Demo seed, page order for the panel, wording | Ecie | Ayes | `src/clvpipe/demo/` | The page order follows `RUNBOOK.md` |
+| RD-9 | `trace calls-stage1`, `trace calls-stage2` (Section 3.5) | Ayes | Andre | `trace/calls.py` | The recorded run's ledger equals a normal run's; every shown input is linked or marked as filtered |
 | RD-8 | Dry runs, timings per laptop, final runbook, deck, drills | Andre | Ecie | `docs/redefense/` | All three laptops finish the runbook from a clean clone |
 
 RD-2 to RD-5 touch different files, so they can run in parallel after RD-1. Each only adds its own lines to `trace/commands.py`.
@@ -163,10 +194,10 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | **Sat 26** | RD-3 | RD-2 | RD-4 | Drafts open |
 | **Sun 27** | Review RD-2; RD-3 | RD-2 merged; start RD-6 | RD-4 | R1 to R5 on `main` |
 | **Mon 28** | RD-3 merged | Review RD-4; RD-6 | Review RD-3; RD-4 merged; start RD-5 | All of Stage 1 on `main` |
-| **Tue 29** | Review RD-5 | RD-6 ready for review | RD-5 merged; review RD-6 | All `trace` commands on `main` |
-| **Wed 30, light** | First dry run, terminal | RD-6 merged; first dry run, UI | First dry run, timings | One list of defects, each with an owner |
+| **Tue 29** | Review RD-5; RD-9 | RD-6 ready for review | RD-5 merged; review RD-6 | All `trace` commands except RD-9 on `main` |
+| **Wed 30, light** | RD-9 ready for review; first dry run, terminal | RD-6 merged; first dry run, UI | First dry run, timings | One list of defects, each with an owner |
 | Thu 31, Fri 1 Jan | Off | Off | Off | |
-| **Sat 2 Jan** | Fix defects; run Online Retail II | RD-7 | Fix defects; Stage 2 run for the demo folder | Defects from the first dry run closed |
+| **Sat 2 Jan** | RD-9 merged; fix defects; run Online Retail II | RD-7 | Review RD-9; fix defects; Stage 2 run for the demo folder | Defects from the first dry run closed |
 | **Sun 3** | Review RD-7; second dry run | RD-7 merged; second dry run | Second dry run; draft RD-8 | Runbook passes on all three laptops |
 | **Mon 4** | Last fixes | Last fixes | Last fixes; review | **18:00: last feature merged. What is unfinished is cut** |
 | **Tue 5** | Third dry run from a clean clone; bug fixes only | Same; deck screenshots | Same; final timings | RD-8 merged; `main` is green |
@@ -197,6 +228,7 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | 13 | **RD-4** gate, fit, validate, freeze | 10 | Mon 28 |
 | 14 | **RD-5** report, seasonality, deploy | 13 | Tue 29 |
 | 15 | **RD-6** Data trace page | 8, 10 | Wed 30 |
+| 15a | **RD-9** function calls | 14 | Sat 2 Jan |
 | 16 | **RD-7** demo seed and page order | 15 | Sun 3 Jan |
 | 17 | Defect fixes, one pull request each | A dry run that found them | Mon 4, 18:00 |
 | 18 | **RD-8** final runbook | 17 | Tue 5 |
@@ -223,10 +255,11 @@ Cut from the top. Never cut R1 to R5.
 
 1. RD-7 wording and page order.
 2. `trace journey`.
+   `trace calls-stage2` goes with it. `trace calls-stage1` stays.
 3. UI pages for Stage 2 steps other than the results page of pull request 67. The terminal and Excel still show them.
 4. `trace seasonality` in the UI.
 
-**Must exist on 8 January:** `trace r1` to `r5`, `occasions`, `splits`, `rfmt`, `gate`, `fit`, `validate`, `freeze`, `report` and `deploy` in the terminal and in Excel, and the "Data trace" page for all Stage 1 steps.
+**Must exist on 8 January:** `trace calls-stage1`, `trace r1` to `r5`, `occasions`, `splits`, `rfmt`, `gate`, `fit`, `validate`, `freeze`, `report` and `deploy` in the terminal and in Excel, and the "Data trace" page for all Stage 1 steps.
 
 | Risk | Answer |
 |---|---|

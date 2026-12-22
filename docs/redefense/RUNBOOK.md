@@ -157,10 +157,11 @@ With seed 7, Gamma-Gamma converges on neither split and BG/NBD on neither split,
 
 ## 6. Order of the demo
 
-Each step takes the same four moves: say the function, run the command, open the Excel file, show the same numbers in the UI.
+Each step takes the same five moves: say the function, point at its input and the step that made it, run the command, open the Excel file, show the same numbers in the UI. Then say "this output is the input of the next step".
 
 | Part | Shows | Presenter | Folder |
 |---|---|---|---|
+| 0 | `trace calls-stage1`: the whole path on one screen, before any detail | Ayes | live |
 | 1 | Raw Excel, then `trace read` and `trace canonical` | Ecie | live |
 | 2 | `stage1 run`, then `trace r1` to `trace r5` | Ecie | live |
 | 3 | `trace occasions`, `trace splits`, `trace rfmt` | Ayes | live |

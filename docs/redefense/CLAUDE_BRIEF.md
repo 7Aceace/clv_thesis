@@ -63,14 +63,15 @@ The last command must print nothing.
 ```text
 Work package RD-1 of docs/redefense/PLAN.md. Create src/clvpipe/trace/ with:
 - model.py: frozen dataclasses for the file format of PLAN Section 3.4, with to_json and
-  from_json, and a version check.
+  from_json, and a version check. previous_step and next_step are part of it.
 - policy.py: decides what may be shown. synthetic: all rows. Public datasets: rows dated
   after the reporting cutoff are withheld and counted until the dataset has a freeze row.
   role "local": counts only, no row table at all. customer_key is always cut to 12 characters.
 - writers.py: the terminal table, the JSON file and the Excel file (sheets summary, before,
   removed, after; removed rows marked in "before"; at most 50,000 rows a sheet, with the full
   count in the summary). Text cells are never written as formulas.
-- checks.py: compares counts with the recorded values and raises the project's integrity
+- checks.py: compares each step's input with the output of the step before, by content, and
+  compares counts with the recorded values and raises the project's integrity
   error, exit code 4, on a mismatch.
 - commands.py: the COMMANDS table and "trace r1" as the first complete step.
 Join COMMANDS in src/clvpipe/__main__.py and add the import contracts in pyproject.toml.
@@ -139,13 +140,32 @@ When the spend model did not converge, show "not available" with the recorded re
 Tests: figures equal their table rows; the null-spend case; the label is always present.
 ```
 
+### RD-9 function calls (Ayes)
+
+```text
+Work package RD-9, PLAN Section 3.5. RD-3 and RD-4 are on main. Add src/clvpipe/trace/calls.py.
+Record the pipeline's real calls with sys.setprofile while cli runs "stage1 run" on synthetic
+data in a temporary data folder and secrets folder, deleted at the end. Change no pipeline file.
+Keep public functions of clvpipe.stage1 that take or return a pandas table, also inside a
+tuple, list or dataclass. For each: depth, name, inputs, outputs, time. Link an input to the
+function that returned the same object, and hold a reference so that an id is not reused.
+Mark an unlinked input "filtered in the pipeline". Print the total number of calls as well.
+Show names and row counts only, never a cell value. Refuse every dataset but synthetic.
+Always remove the profiler in a finally block. Before calls-stage2, measure how much slower
+"stage2 fit" becomes and show me the figure; do not build it until I answer.
+Tests: the ledger equals that of a normal run; r1 to r4 appear in order inside apply_rules;
+each rule's input equals the input before it minus the rows removed; no cell value in the
+output; the profiler is off after an error; the temporary folders are gone.
+```
+
 ### RD-6 "Data trace" page (Ecie)
 
 ```text
 Work package RD-6. RD-1 and pull request 67 are on main. Add one "Data trace" page to
 src/clvpipe/demo/ that lists the trace files of the newest run and renders any of them from
 the file alone, with no code for a specific step: title, function name, exact command, counts
-(before, removed, after, recorded, match), the tables with paging, the withheld note, and a
+(before, removed, after, recorded, match), "input from" and "output to" as links to the step
+before and after, the tables with paging, the withheld note, and a
 button to download the Excel file. "Run this step" is offered for Stage 1 steps of synthetic
 and public datasets only, and calls the same function as the command line. For Stage 2 the
 page shows the command to run in the terminal and the recorded result (UI-18).
