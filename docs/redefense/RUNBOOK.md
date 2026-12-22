@@ -1,6 +1,6 @@
 # Demo runbook: every step, in the terminal and in the UI
 
-Status: **Draft**, 22 December 2026. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
+Status: **Draft**, 22 December 2026. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace r1` works on the branch `claude/admiring-davinci-0duezi`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
 
 Three rules for the day:
 
@@ -61,7 +61,8 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 12 | `python -m clvpipe stage2 seasonality --dataset synthetic` | **about 12 min** (seed 7) | **Before** | exists |
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
-| 15 | `python -m clvpipe trace <step> --dataset synthetic` | prototype: 3.3 s for R1 to R5 together | Live, all steps | **to build** |
+| 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
+| 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **After step 10 the dataset is frozen,** and `stage1 run` on it refuses by design. To run Stage 1 live and still show finished Stage 2 results, prepare two folders:
 
@@ -81,6 +82,20 @@ python -m clvpipe.demo                # then open http://127.0.0.1:8501
 ```
 
 Use the same two `export` lines first. Stop it with Ctrl+C.
+
+On the day two viewers run, one per folder of Section 2, each in its own terminal:
+
+```bash
+# terminal 1: live Stage 1
+export CLV_DATA_DIR=~/clv-redefense-live CLV_SECRETS_DIR=~/clv-redefense-live-secrets
+python -m clvpipe.demo --server.port=8501
+
+# terminal 2: finished Stage 2
+export CLV_DATA_DIR=~/clv-redefense-data CLV_SECRETS_DIR=~/clv-redefense-secrets
+python -m clvpipe.demo --server.port=8502
+```
+
+Both were started together on 22 December with the code of pull request 67, and each opened its first page on its own folder. The first dry run checks both through a whole demo, because the buttons were not tried.
 
 ## 4. Stage 1: what changes at each step
 
@@ -118,7 +133,31 @@ The numbers are the expected output. "Seed 7" is the viewer's present default. B
 | Reporting | 1 Jul 2021 to 31 Dec 2023 | 1 Jan to 31 Dec 2024, sealed until the freeze | 195 |
 | Adversarial (peak season) | 1 Jul 2021 to 31 Oct 2024 | 1 Nov to 31 Dec 2024 | sealed |
 
-### Until `trace` exists
+### What `trace r1` prints
+
+Seed 11, shortened. The row is there before R1 and gone after it:
+
+```text
+                  before     removed       after  recorded by the run
+rows               1,797           1       1,796  match
+
+before: 5 of 1,797 rows, from row 436
+removed  _src_file  _src_sheet  _src_row  order_id        customer_key
+         0          orders      440       SYN22070600131  6b32dbe07d76
+yes      0          orders      441       SYN22070701109
+         0          orders      442       SYN22070700230  e92887cf45c6
+
+after: 5 of 1,796 rows, from row 436
+_src_file  _src_sheet  _src_row  order_id        customer_key
+0          orders      440       SYN22070600131  6b32dbe07d76
+0          orders      442       SYN22070700230  e92887cf45c6
+```
+
+It also names the Excel file, with the sheets `summary`, `before`, `removed` and `after`. The codes in `customer_key` depend on the key of the folder, so they differ on each laptop. The counts do not.
+
+If it stops with exit code 4, the export, the config or the key changed after the run, or a count differs. Run `stage1 run` again, then the trace. After a freeze, restore the changed file instead, because `stage1 run` refuses.
+
+### Until the other `trace` steps exist
 
 These show the same facts today, with counts and no removed rows:
 

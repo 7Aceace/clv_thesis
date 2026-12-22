@@ -58,33 +58,24 @@ The last command must print nothing.
 
 ## 3. One prompt per work package
 
-### RD-1 trace core (Ayes)
+### RD-1 trace core (Ayes): built
+
+`src/clvpipe/trace/` exists on the branch `claude/admiring-davinci-0duezi`. Read `RD-1_PLAN.md` before any package that builds on it. To review it, use the review prompt at the end of this section.
+
+A later step reuses these and never replaces them:
+
+| Use | For |
+|---|---|
+| `trace.source.load(cfg, config_dir)` | The canonical frame, after the run, config, files and key are checked |
+| `trace.cleaning.replay(source)` | The rows each of R1 to R4 read and removed |
+| `trace.policy.make_table(rule, name, frame, day=..., removed=...)` | Every table that is shown. It hides holdout rows and cuts keys |
+| `trace.checks.require_same_rows`, `require_recorded` | The two checks, both exit code 4 |
+| `STEPS` in `trace/commands.py` | One new line for each new step |
+
+### RD-2 cleaning steps (Ayes)
 
 ```text
-Work package RD-1 of docs/redefense/PLAN.md. Create src/clvpipe/trace/ with:
-- model.py: frozen dataclasses for the file format of PLAN Section 3.4, with to_json and
-  from_json, and a version check. previous_step and next_step are part of it.
-- policy.py: decides what may be shown. synthetic: all rows. Public datasets: rows dated
-  after the reporting cutoff are withheld and counted until the dataset has a freeze row.
-  role "local": counts only, no row table at all. customer_key is always cut to 12 characters.
-- writers.py: the terminal table, the JSON file and the Excel file (sheets summary, before,
-  removed, after; removed rows marked in "before"; at most 50,000 rows a sheet, with the full
-  count in the summary). Text cells are never written as formulas.
-- checks.py: compares each step's input with the output of the step before, by content, and
-  compares counts with the recorded values and raises the project's integrity
-  error, exit code 4, on a mismatch.
-- commands.py: the COMMANDS table and "trace r1" as the first complete step.
-Join COMMANDS in src/clvpipe/__main__.py and add the import contracts in pyproject.toml.
-Tests in tests/trace/: r1 counts equal the ledger; a changed ledger count exits 4; the main
-file's SHA-256 is the same before and after a trace; a local role never yields a row table;
-no 64-character key appears in any output; a public dataset without a freeze withholds the
-holdout rows; the terminal, JSON and Excel show the same counts; a text cell "=1+1" stays text.
-```
-
-### RD-2 cleaning steps (Ecie)
-
-```text
-Work package RD-2. RD-1 is on main. Add src/clvpipe/trace/cleaning.py with the steps read,
+Work package RD-2. RD-1 is on main. Extend src/clvpipe/trace/cleaning.py with the steps read,
 canonical, r2, r3, r4 and r5, using clean.RULES, occasions.apply_r4_orders and clean.apply_r5.
 read: the raw rows per file and sheet. canonical: for the same rows, the raw column and value
 beside the canonical field and value, with money in minor units and the username replaced by
@@ -140,10 +131,10 @@ When the spend model did not converge, show "not available" with the recorded re
 Tests: figures equal their table rows; the null-spend case; the label is always present.
 ```
 
-### RD-9 function calls (Ayes)
+### RD-9 function calls (Andre)
 
 ```text
-Work package RD-9, PLAN Section 3.5. RD-3 and RD-4 are on main. Add src/clvpipe/trace/calls.py.
+Work package RD-9, PLAN Section 3.5. RD-3 and RD-5 are on main. Add src/clvpipe/trace/calls.py.
 Record the pipeline's real calls with sys.setprofile while cli runs "stage1 run" on synthetic
 data in a temporary data folder and secrets folder, deleted at the end. Change no pipeline file.
 Keep public functions of clvpipe.stage1 that take or return a pandas table, also inside a
@@ -158,20 +149,46 @@ each rule's input equals the input before it minus the rows removed; no cell val
 output; the profiler is off after an error; the temporary folders are gone.
 ```
 
-### RD-6 "Data trace" page (Ecie)
+### RD-6a "Data trace" page, Stage 1 (Ecie)
 
 ```text
-Work package RD-6. RD-1 and pull request 67 are on main. Add one "Data trace" page to
-src/clvpipe/demo/ that lists the trace files of the newest run and renders any of them from
-the file alone, with no code for a specific step: title, function name, exact command, counts
-(before, removed, after, recorded, match), "input from" and "output to" as links to the step
-before and after, the tables with paging, the withheld note, and a
-button to download the Excel file. "Run this step" is offered for Stage 1 steps of synthetic
-and public datasets only, and calls the same function as the command line. For Stage 2 the
-page shows the command to run in the terminal and the recorded result (UI-18).
-Refuse a trace file whose run ID is not the newest succeeded run. Seller datasets show counts.
+Work package RD-6a, PLAN Section 3.6. RD-1 and pull request 67 are on main. Add
+src/clvpipe/demo/tracepage.py; app.py gains only the link to it. The page lists the trace files
+of the newest succeeded run and renders any of them from the file alone, read with
+clvpipe.trace.model.Trace.from_json, with no code for a specific step: title, functions, exact
+command, counts (before, removed, after, recorded, match), the step before and after as links,
+the tables with paging and the rows marked "yes" in the "removed" column coloured, the withheld
+note, the notes, and a button to download the Excel file. Build it on the r1.json that
+"python -m clvpipe trace r1 --dataset synthetic" writes.
+"Run this step" is offered for Stage 1 steps of synthetic and public datasets only, and calls
+clvpipe.trace.commands.run_step. Refuse a trace file whose run ID is not the newest succeeded
+run. Seller datasets show counts only.
 Tests with streamlit.testing.v1.AppTest: each figure on screen equals the JSON; an unknown
-future step still renders; a stale file is refused; no 64-character key on screen.
+future step still renders; a stale or changed file is refused with its reason; no 64-character
+key on screen.
+```
+
+### RD-6b path view (Ecie)
+
+```text
+Work package RD-6b. RD-6a is on main. On the Data trace page add one row with every step in
+order, each with its rows in and out, linked by previous_step and next_step of the files. A step
+with no file reads "not run yet". Under a chosen step show the function calls of
+calls_stage1.json, nested by depth, with the input, the function it came from and the output.
+RD-9 writes that file; until it is on main, build on a small file of the same trace format, made
+in the test. Show "filtered in the pipeline" as it is written; never fill in a link.
+Tests: the order follows previous_step and next_step; a missing step; each "from" on screen
+equals the file; the page renders with no calls file.
+```
+
+### RD-6c "Data trace" page, Stage 2 (Ecie)
+
+```text
+Work package RD-6c. RD-6a and RD-5 are on main. Show the Stage 2 trace files on the same page.
+Stage 2 is run in the terminal, so the page shows the command and the recorded result (UI-18)
+and no run button. "Not available" shows with its recorded reason, never as 0. The label
+"unvalidated deployment forecast" stays on screen while a deploy table is open.
+Tests: every Stage 2 step renders on seeds 7 and 11; the null-spend case; the label.
 ```
 
 ### RD-7 demo seed and page order (Ecie)
