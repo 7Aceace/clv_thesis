@@ -1,0 +1,196 @@
+# Demo runbook: every step, in the terminal and in the UI
+
+Status: **Draft**, 22 December 2026. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
+
+Three rules for the day:
+
+1. Synthetic data is made up. Say so each time it is on screen. No synthetic number is a result of the study.
+2. The study's results come from the recorded runs of the real datasets, never from a live run.
+3. Slow commands run before the day. The panel sees the recorded output.
+
+## 1. Set up the demo folder
+
+Use Ubuntu (WSL 2) and keep both folders on the Linux side, not under `/mnt/c`.
+
+```bash
+conda activate clv-thesis
+cd ~/clv-thesis                       # your clean checkout
+git fetch --tags && git switch --detach redefense-lock
+pip install -e . --no-deps
+git status --short                    # must print nothing
+
+export CLV_DATA_DIR=~/clv-redefense-data
+export CLV_SECRETS_DIR=~/clv-redefense-secrets
+export PYTHONWARNINGS=ignore          # hides library warnings on screen
+mkdir -p "$CLV_DATA_DIR/public/cdnow/raw" "$CLV_SECRETS_DIR"
+cp ~/thesis-data/public/cdnow/raw/CDNOW_sample.txt "$CLV_DATA_DIR/public/cdnow/raw/"
+```
+
+Never use `~/thesis-data` or `~/thesis-secrets` for the demo. Until the tag exists, use `main`.
+
+Build the synthetic Shopee export, two Excel files (seed 11, decision D6):
+
+```bash
+python -c "
+import os, pathlib, sys
+sys.path.insert(0, 'tests/synthetic')
+import shopee_like
+raw = pathlib.Path(os.environ['CLV_DATA_DIR']) / 'public/synthetic/raw'
+print(shopee_like.build(11, raw)['n_rows'])"
+```
+
+It prints `{'a': 887, 'b': 910, 'csv': 1731}`. The two workbooks hold 887 + 910 = 1,797 rows. The `.csv` copy is a test fixture and is not loaded.
+
+## 2. Run order and time
+
+Times are from a cloud machine. Each member writes down the times of their own laptop in the first dry run.
+
+| # | Command | Time | On the day | State |
+|---|---|---|---|---|
+| 1 | `python -m clvpipe stage1 run --dataset cdnow` | under 25 s with 2 | Before | exists |
+| 2 | `python -m clvpipe stage2 gate --dataset cdnow` | (with 1) | Live | exists |
+| 3 | `python -m clvpipe stage1 intake --dataset synthetic` | 1 s | Live | exists |
+| 4 | `python -m clvpipe stage1 run --dataset synthetic` | 4 to 7 s | Live | exists |
+| 5 | `python -m clvpipe stage1 check --dataset synthetic` | seconds | Live | exists |
+| 6 | `python -m clvpipe stage1 crosscheck --dataset synthetic` | seconds | Live | exists |
+| 7 | `python -m clvpipe stage1 report --dataset synthetic` | seconds | Live | exists |
+| 8 | `python -m clvpipe stage2 fit --dataset synthetic` | **about 5 min** | **Before** | exists |
+| 9 | `python -m clvpipe stage2 validate --dataset synthetic` | 3 s | Before | exists |
+| 10 | `python -m clvpipe stage2 freeze --dataset synthetic` | 3 s | Before | exists |
+| 11 | `python -m clvpipe stage2 report --dataset synthetic` | 3 s | Before | exists |
+| 12 | `python -m clvpipe stage2 seasonality --dataset synthetic` | **about 12 min** (seed 7) | **Before** | exists |
+| 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
+| 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
+| 15 | `python -m clvpipe trace <step> --dataset synthetic` | prototype: 3.3 s for R1 to R5 together | Live, all steps | **to build** |
+
+**After step 10 the dataset is frozen,** and `stage1 run` on it refuses by design. To run Stage 1 live and still show finished Stage 2 results, prepare two folders:
+
+| Folder | Holds | Used for |
+|---|---|---|
+| `~/clv-redefense-live` | Steps 1 and 2 done, synthetic files built, nothing else | Live Stage 1 in front of the panel |
+| `~/clv-redefense-data` | Steps 1 to 14 done | Every trace, all of Stage 2 |
+
+Each folder has its own secrets folder, so a customer key differs between the two. The counts are the same. To reset the live folder, delete it and run Section 1 again. Steps 10 to 14 must run on the same commit, so build both folders after the tag.
+
+## 3. Start the UI
+
+The viewer is on branch `feature/demo-ui` until pull request 36 merges.
+
+```bash
+python -m clvpipe.demo                # then open http://127.0.0.1:8501
+```
+
+Use the same two `export` lines first. Stop it with Ctrl+C.
+
+## 4. Stage 1: what changes at each step
+
+The numbers are the expected output. "Seed 7" is the viewer's present default. Both columns were checked: every count matched `cleaning_ledger`.
+
+| Step | Function | What the panel sees | Seed 11 | Seed 7 | Command |
+|---|---|---|---|---|---|
+| Read | `formats.read_export` | Raw rows of the two Excel files | 1,797 | 1,834 | `trace read` |
+| Canonical | `canonical.to_canonical` | Same rows; Shopee columns become standard fields, pesos become centavos, status becomes `completed` or `removed` | 1,797 | 1,834 | `trace canonical` |
+| Hash | `pseudonymize.hash_usernames` | The username becomes a keyed hash; the name does not go further | no row lost | no row lost | `trace canonical` |
+| **R1** no buyer | `clean.r1_unattributed` | before, **removed**, after | 1,797, **1**, 1,796 | 1,834, **1**, 1,833 | `trace r1` |
+| **R2** status | `clean.r2_status` | before, **removed**, after | 1,796, **117**, 1,679 | 1,833, **116**, 1,717 | `trace r2` |
+| **R3** duplicates | `clean.r3_duplicate` | before, **removed**, after | 1,679, **61**, 1,618 | 1,717, **72**, 1,645 | `trace r3` |
+| **R4** zero or negative | `clean.r4_non_positive`, `occasions.apply_r4_orders` | before, **removed**, after | 1,618, **1**, 1,617 | 1,645, **1**, 1,644 | `trace r4` |
+| **R5** incomplete months | `clean.apply_r5` | before, **removed**, after | 1,617, **19**, 1,598 | 1,644, **24**, 1,620 | `trace r5` |
+| Orders | `occasions.build_order_header` | Lines grouped into orders | 1,598 to 1,023 | 1,620 to 1,010 | `trace occasions` |
+| Occasions | `occasions.build_occasions` | Orders of one customer on one day merged | 1,023 to 1,004 | 1,010 to 987 | `trace occasions` |
+| Split | `splits.build_splits` | Occasions kept for fitting, and occasions sealed for the test | 699 and 305 | 713 and 274 | `trace splits` |
+| Features | `features.rfm_t` | One row per customer: `x`, `t_x`, `t_cal`, `m_x_amt` | 195 customers | 192 customers | `trace rfmt` |
+
+### Details for questions (seed 11)
+
+- **R1:** the removed row is order `SYN22070701109`, row 441 of the first workbook. Its buyer cell is empty.
+- **R2, by raw label:** 71 Cancelled, 18 Refunded, 13 Returned, 11 Unpaid, 4 Shipping. Total 117.
+- **R3:** 1 duplicate inside one file and 60 across the two files, because the two exports overlap in dates. The first copy stays.
+- **R4:** order `SYN22090901108`, row 493 of the first workbook, line value 0.
+- **R5:** the data runs from 15 June 2021 to 9 January 2025. June 2021 and January 2025 are not complete months.
+- **Two sums that close:** 195 customers in the calibration period plus 63 who first buy in the holdout period make 258, the number of customers after R5. And 1,004 occasions minus 258 first purchases make 746 repeat purchases, the total of `x` in `customer_full_features` after deploy.
+
+### The windows (seed 11)
+
+| Split | Fit on | Tested on | Customers |
+|---|---|---|---|
+| Selection | 1 Jul 2021 to 31 Dec 2022 | 1 Jan to 31 Dec 2023 | 118 |
+| Reporting | 1 Jul 2021 to 31 Dec 2023 | 1 Jan to 31 Dec 2024, sealed until the freeze | 195 |
+| Adversarial (peak season) | 1 Jul 2021 to 31 Oct 2024 | 1 Nov to 31 Dec 2024 | sealed |
+
+### Until `trace` exists
+
+These show the same facts today, with counts and no removed rows:
+
+```bash
+python -m clvpipe stage1 intake --dataset synthetic   # columns, statuses, months
+python -m clvpipe stage1 run --dataset synthetic      # one line per rule with its count
+python -m clvpipe stage1 report --dataset synthetic   # ledger, counts, splits
+```
+
+## 5. Stage 2: what each step makes
+
+Expected output with seed 11, run on `c172101`.
+
+| Step | Makes | Expected | Command |
+|---|---|---|---|
+| Gate (CDNOW) | 30 checks of the group's code against published values | 30 of 30 passed | `trace gate` |
+| Fit | Parameters per model and split | Table below. MBG/NBD is off: 25.4% of customers have no repeat purchase, under the 40% trigger | `trace fit` |
+| Independence | Correlation of frequency and spend | Reporting r = -0.0683, passed | `trace fit` |
+| Validate | Forecast against actual, 2023 | MAE: Pareto/NBD 1.9563, BG/NBD 2.0302, persistence 1.2797 | `trace validate` |
+| Freeze | One model, written once | `pareto_nbd`, the lowest MAE of 2 converged models | `trace freeze` |
+| Report | Forecast against the sealed 2024 data | MAE: Pareto/NBD 1.2331, persistence 1.0000 | `trace report` |
+| Seasonality | Actual and expected per month of the peak season | With seed 7: November 2024 has 46 actual and 16.43 expected (ratio 2.800), December 52 and 15.94 (ratio 3.262). The run with seed 11 was not finished when this was written; the first dry run fills it in | `trace seasonality` |
+| Deploy | Forecast for 30 days, 90 days, 12 months, spend and CLV | 258 customers. Expected purchases: 28.1 in 30 days, 82.4 in 90 days, 302.1 in 12 months. Spend and CLV for 203 customers; 12-month CLV total PHP 275,466.19 at 7.0549% a year | `trace deploy` |
+
+| Model | Selection fit | Reporting fit |
+|---|---|---|
+| Pareto/NBD | converged | converged |
+| BG/NBD | converged | **did not converge**, shown and marked |
+| Gamma-Gamma (spend) | converged | converged |
+
+**55 customers have no CLV** in the deploy report. They have no repeat purchase, so the spend model has nothing to learn from (258 minus 203).
+
+With seed 7, Gamma-Gamma converges on neither split and BG/NBD on neither split, so spend and CLV are not available. That is why the plan proposes seed 11.
+
+**Prepare this answer.** On the synthetic data the simple baseline has the lower error: persistence has MAE 1.0000 and the chosen model 1.2331. The report says so itself. The panel will ask. The answer has two parts: synthetic data tests the software and not the model, and the real comparison is in the recorded runs, which the group must know by heart.
+
+## 6. Order of the demo
+
+Each step takes the same four moves: say the function, run the command, open the Excel file, show the same numbers in the UI.
+
+| Part | Shows | Presenter | Folder |
+|---|---|---|---|
+| 1 | Raw Excel, then `trace read` and `trace canonical` | Ecie | live |
+| 2 | `stage1 run`, then `trace r1` to `trace r5` | Ecie | live |
+| 3 | `trace occasions`, `trace splits`, `trace rfmt` | Ayes | live |
+| 4 | `trace journey`: one order from the Excel row to a customer | Ayes | live |
+| 5 | `stage2 gate` live, then `trace gate` | Ayes | live |
+| 6 | `trace fit`, `trace validate`, `trace freeze` | Andre | data |
+| 7 | `trace report`, `trace seasonality`, `trace deploy` | Andre | data |
+| 8 | Recorded results of the real datasets, seller data by hash prefix only (SD-117) | Ecie | recorded |
+
+If the UI stops, continue in the terminal. If the terminal stops, open the Excel files of the last run in `reports/trace/`.
+
+## 7. Online Retail II and Pakistan
+
+The same commands work with `--dataset online_retail_ii` and `--dataset pakistan`. They were not run while writing this file, because the public files were not available on that machine. The first dry run adds their counts here. Two known differences:
+
+- Online Retail II is in the short tier. It has no selection origin and no seasonality step, and the model is chosen and scored on the same months. The report marks this.
+- Its raw file has 1,067,371 rows, more than one Excel sheet can hold, so the trace writes at most 50,000 rows a sheet and gives the full count.
+
+## 8. Seller data
+
+By hand, by the custodian, in a plain terminal, with the network off. Never in a Claude session. The rules are SD-116 to SD-119 and SD-124. `trace` shows counts per rule only (D3). The commands for the results pages are in `docs/stages/demo/HANDOVER.md`, Section 3.
+
+## 9. Dry-run record
+
+| Check | Ayes | Ecie | Andre |
+|---|---|---|---|
+| Clean clone on the tag, `git status --short` prints nothing | | | |
+| Steps 1 to 14 finish with exit code 0 | | | |
+| Every count in Section 4 matches | | | |
+| Every `trace` step shows the same numbers in terminal, Excel and UI | | | |
+| Fit time on this laptop | | | |
+| Seasonality time on this laptop | | | |
+| Works with the network off | | | |
