@@ -17,6 +17,7 @@ No pipeline code changes. Nothing under `src/clvpipe/core`, `stage1`, `stage2` o
 | The full-key check in `local.write_extract` (UI-10) | Andre, item 2; Ayes, option B | `test_ui_10_an_extract_that_would_hold_a_full_key_is_not_written`: one customer's full key is slipped into the extract; the write refuses and no `extracts/` folder is made |
 | The role message in `source.dataset_config` named the role the config has, not the one it needs | Andre, item 4; Ayes, option B | It now reads "The config of synthetic has role local, not synthetic."; `test_ui_3_wrong_role_names_the_role_it_has_and_the_role_it_needs` |
 | Type hints, docstrings and `Basis:` lines on `local.newest_run`, `recorded_report`, `calib_customers` | Andre, item 3 | Added; no behaviour changes |
+| The functions in `test_ui_17_run_page.py` did not carry `ui_17` (WORKFLOW review question 3: tests named with their IDs) | Andre, reported | The 11 tests are renamed `test_ui_17_…`; nothing else refers to them, and no test body changes |
 | The builder seed is not recorded | Andre, item 4 ("record it, or state this in UI-3 or UI-8") | Stated, not recorded: recording it would change `core.registry`. The `source.build_and_run` docstring says so, and `DECISIONS.md`, Section 10, proposes the wording for UI-3 and UI-8, for initials |
 
 ## Documents
@@ -41,6 +42,7 @@ None made here. Proposed for initials: UI-13 to UI-17 (Sections 5 to 8, as befor
 - `PYTHONPATH=src pytest -q tests/demo -m "not slow and not local_data"`: 175 passed (167 before, 8 new).
 - Each check removed in turn, with the new tests run: the status check in `source.newest_report`, 2 fail; the status check in `local.newest_run`, 2 fail; the full-key check in `local.write_extract`, 1 fails; the old role message, 2 fail.
 - `ruff format --check .` and `ruff check .` pass; `PYTHONPATH=src lint-imports`: 4 kept, 0 broken.
+- After the UI-17 tests were renamed: `pytest -q tests/demo/test_ui_17_run_page.py`, 11 passed, all collected as `test_ui_17_…`; `tests/demo -m "not slow and not local_data"`, 175 passed; `ruff format --check .` and `ruff check .` pass.
 - Not run: the slow test and the full suite. Only `src/clvpipe/demo`, `tests/demo` and documents changed. The CI run of the pushed head is the record.
 
 ## Questions for review
