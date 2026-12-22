@@ -29,6 +29,22 @@ def test_ui_3_synthetic_and_cdnow_have_their_roles() -> None:
     assert source.dataset_config("cdnow").role == "gate"
 
 
+@pytest.mark.parametrize(("dataset_id", "wrong"), [("synthetic", "local"), ("cdnow", "benchmark")])
+def test_ui_3_wrong_role_names_the_role_it_has_and_the_role_it_needs(
+    dataset_id, wrong, monkeypatch
+) -> None:
+    load = config.load_dataset_config
+    monkeypatch.setattr(
+        config,
+        "load_dataset_config",
+        lambda *a, **k: load(*a, **k).model_copy(update={"role": wrong}),
+    )
+    with pytest.raises(source.DemoRefused) as caught:
+        source.dataset_config(dataset_id)
+    expected = source.ALLOWED_ROLES[dataset_id]
+    assert caught.value.message == (f"The config of {dataset_id} has role {wrong}, not {expected}.")
+
+
 def test_ui_3_foreign_file_in_export_folder_refuses_before_any_write(data_dirs) -> None:
     raw = data_dirs.data / "public" / "synthetic" / "raw"
     raw.mkdir(parents=True)

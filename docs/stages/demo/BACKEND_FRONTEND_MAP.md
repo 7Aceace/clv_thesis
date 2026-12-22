@@ -2,6 +2,8 @@
 
 As of Monday 14 December 2026, branch `feature/demo-ui` (pull request 36) at the commit that adds this file, with `main` at `528d649` merged in. Written for the three members and for any assistant given this file as context. Read it with `CONTRIBUTING.md`; where they disagree, `CONTRIBUTING.md` and the DECISIONS files win.
 
+Update of 22 December 2026: pull request 61 (`stage2 deploy-report`, `c3f07c3`) and pull request 65 (`c172101`) merged on 15 December 2026, so `main` is at `c172101`, tagged `backend-lock-3` and `defense-50`. The merge order and tasks of Section 5 were for 15 December 2026 and are kept as written.
+
 How to use it with an assistant: give it this file first, then the files named in the row you are working on. Section 2 says which backend function a screen calls, Section 3 which screen a backend output reaches, Section 5 what is left, in which order the pull requests merge, who builds and reviews each part, and (5.8) each member's tasks.
 
 ## 1. The shape in one paragraph
@@ -43,7 +45,7 @@ Folders and switches: `CLV_DATA_DIR` and `CLV_SECRETS_DIR` choose the folders; t
 | `stage2 report` | `reports/stage2_run_<run>.{json,md}` | No | |
 | `stage2 seasonality` (S2.5) | `seasonality_gap`, `reports/stage2_seasonality_run_<run>.{json,md}` | No | |
 | `stage2 deploy` (S2.6) | `forecast` (deployment), `customer_full_features`, fit files and a settings file | No | "Forecast · not built yet" |
-| `stage2 deploy-report` (S2.6, pull request 61, not on `main`) | `reports/stage2_deploy_run_<run>.{json,md}` | No | |
+| `stage2 deploy-report` (S2.6, pull request 61, on `main` since 15 December 2026, `c3f07c3`) | `reports/stage2_deploy_run_<run>.{json,md}` | No | |
 
 Count: 2 of 12 commands on `main` covered fully (`stage1 run`, `stage1 report`), 2 partly (`stage1 check`, `stage2 gate`), 8 not at all. Six of the eight are the Stage 2 model steps, the material of defense parts 5 and 6, which the plan shows from the report files in the terminal (tracker, "Demo UI track").
 

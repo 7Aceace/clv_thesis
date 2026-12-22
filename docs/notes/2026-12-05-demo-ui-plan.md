@@ -2,7 +2,7 @@
 
 Stage: 1 and 2 (demo only)   Driver: Ecie (proposed, pending initials)   Reviewer: Andre (proposed, pending initials)   Branch: `docs/demo-ui-plan` (this plan); code on `feature/demo-ui`   PR: 33 (plan), 36 (code, `feature/demo-ui`)   Tag: none
 
-Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 initialled by all three on 7 December 2026 (pull request 38, not yet merged). The viewer is frontend work: it is merged by Sat 12 Dec 2026 22:00 (SC-1, as amended on 9 December 2026, pull request 46), or dropped (FX-1, condition 3). Answers recorded for FX-1 option b: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes (7 December 2026, asked Ecie to enter the initials). FX-1 and UI-1 to UI-9 are initialled by all three (Ayes and Andre filled in by Ecie at their request).
+Status: **Proposed.** The defense is on Wed 16 or Thu 17 December 2026 (day to be confirmed), with a backend lock on Wednesday 9 December, 18:00, and a frontend lock on Friday 11 December, 18:00: confirmed in the meeting (reported by Ecie); SC-1 initialled by all three on 7 December 2026 (pull request 38, not yet merged). The viewer is frontend work: it is merged by Sat 12 Dec 2026 22:00 (SC-1, as amended on 9 December 2026, pull request 46), or dropped (FX-1, condition 3). Correction of 22 December 2026: the second SC-1 amendment (pull request 49) moved the frontend lock to Tuesday 15 December 2026, 22:00, and the defense was on Thursday 17 December. That lock passed with the viewer unmerged (`FREEZE_EXCEPTION.md`, "Dates and outcome (22 December 2026)"). Answers recorded for FX-1 option b: Ecie yes; Ayes yes (7 December 2026, comment on pull request 33); Andre yes (7 December 2026, asked Ecie to enter the initials). FX-1 and UI-1 to UI-9 are initialled by all three (Ayes and Andre filled in by Ecie at their request).
 
 ## What changes, in plain words
 
@@ -45,7 +45,7 @@ In: the results page, the build button, the gate panel with its placeholder, the
 
 Out: any upload; Online Retail II, Pakistan and local datasets; a dataset picker; charts; quantiles and recency, frequency or monetary values; fits, forecasts and segments; seller-facing text; styling of the Chapter 3 mockup; any change to `core`, `stage1`, `stage2`, `stage4/app/`, the schema or the configs.
 
-"Any upload" and "local datasets" above are the scope initialled on 7 December 2026, kept as history. Since the amendment of 8 December 2026, the seller pages take an upload of `ato` or `joenel` on a custodian laptop (UI-10 to UI-12; FX-1 conditions 5, 6 and 8 as amended). The rest of "Out" stands.
+"Any upload" and "local datasets" above are the scope initialled on 7 December 2026, kept as history. Since the amendment of 8 December 2026, the seller pages take an upload of `ato` or `joenel` on a custodian laptop (UI-10 to UI-12; FX-1 conditions 5, 6 and 8 as amended). Since UI-15 (10 December 2026, Accepted, initials pending), the published files of Online Retail II and Pakistan can be uploaded on any laptop too; Pakistan is offered since 14 December 2026 (`docs/notes/2026-12-14-demo-pakistan-offered.md`). The rest of "Out" stands. (Second sentence on UI-15 added on 22 December 2026, after Andre's and Ayes's reviews.)
 
 ## Tasks
 
@@ -99,7 +99,7 @@ Same environment as above.
 | `lint-imports` | 4 kept, 0 broken |
 | `pytest -q tests/demo -m "not slow"` | 130 passed (16 new in `test_ui_15_public_upload.py`) |
 | The downloaded Online Retail II workbook uploaded to a temporary demo folder (`public_data`, `slow`) | Stage 1 succeeded; every customer shown by a 12-character prefix; 109 s (upload and Stage 1 run) with the step wait set to 0 in the test |
-| Stage 1 of the downloaded Pakistan CSV, run directly | Refused: `ParseFailure` on `order_status` in 15 rows (SD-86, Proposed); so Pakistan is not offered on the page |
+| Stage 1 of the downloaded Pakistan CSV, run directly | Refused: `ParseFailure` on `order_status` in 15 rows (SD-86, Proposed); so Pakistan is not offered on the page. That was on 10 December 2026: SD-86 closed on 12 December, and Pakistan is offered since 14 December 2026 |
 
 ### Checks of UI-16 (10 December 2026)
 
@@ -173,7 +173,7 @@ Answered since the first version: the deadline (the frontend lock, SC-1); whethe
 
 ## Next
 
-Also on 10 December 2026 Ecie asked that Online Retail II and the Pakistan file be uploadable too, since no custodian guard applies to them, on any laptop. This is UI-15 (`DECISIONS.md`, Section 2 and Section 6). It changes UI-3 and FX-1 condition 5 as amended, so `FREEZE_EXCEPTION.md` changes only after all three initial Section 6. Pakistan is supported but not offered: Stage 1 refuses the published file until SD-86 is implemented, which is backend work for Ayes by the backend lock, Friday 11 December 2026, 22:00, if the group agrees SD-86.
+Also on 10 December 2026 Ecie asked that Online Retail II and the Pakistan file be uploadable too, since no custodian guard applies to them, on any laptop. This is UI-15 (`DECISIONS.md`, Section 2 and Section 6). It changes UI-3 and FX-1 condition 5 as amended, so `FREEZE_EXCEPTION.md` changes only after all three initial Section 6. Pakistan is supported but not offered: Stage 1 refuses the published file until SD-86 is implemented, which is backend work for Ayes by the backend lock, Friday 11 December 2026, 22:00, if the group agrees SD-86. (Correction of 22 December 2026: SD-86 closed on 12 December 2026 and is implemented in pull request 55, on `main`; Pakistan is offered since 14 December 2026.)
 
 Ecie then asked for the before-and-after rows of UI-13 after an Online Retail II upload. Checking it in the viewer, Ecie found the after side empty in most picks and a row without Customer ID labelled as sealed; the fixes (one sheet, a second pick, the label, the reason on the page) are in the UI-16 row. This is UI-16 (`DECISIONS.md`, Section 2 and Section 7). Ecie also asked whether the same could be shown for `ato` and `joenel` with the username masked to its first letter. It is not made: FX-1 condition 5 as amended rules out any raw row and the order ID on a seller page, so it would need an amendment of the freeze exception, UI-5, UI-11 and UI-13, with Ayes agreeing as custodian.
 

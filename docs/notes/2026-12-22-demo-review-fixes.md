@@ -1,0 +1,49 @@
+# 2026-12-22 DEMO-UI Answers to Andre's and Ayes's reviews of pull request 36
+
+Stage: demo   Driver: Ecie   Reviewer: Andre (Ayes on the seller pages)   Branch: `feature/demo-ui`   PR: 36   Tag: none (`defense-50` holds no viewer; FX-1, "Dates and outcome (22 December 2026)")
+
+## What changed, in plain words
+
+Andre (request changes) and Ayes (do not merge as it is) reviewed `f73f46f` on 22 December 2026. Both found that the code passes its checks but three of its checks were not tested: removing any one of them left every test passing. This change adds those tests, fixes the error message and the missing docstrings they named, states what the builder seed is, and brings the documents up to date.
+
+No pipeline code changes. Nothing under `src/clvpipe/core`, `stage1`, `stage2` or `config` is touched, so the gate pass and the recorded runs stand.
+
+## Code and tests
+
+| Item | Asked by | Change |
+|---|---|---|
+| A failed newest run must hide its report (UI-5, SD-113) | Andre, item 2; Ayes, option B | `test_ui_5_a_newest_run_that_did_not_succeed_hides_its_report` (failed, running): a made-up main file where an older run succeeded and the newest one did not, and the newest run's report file is on disk with the hash and run ID it recorded. Only the status check can refuse it. `test_ui_5_a_succeeded_newest_run_shows_its_report` shows that the same file is shown when the run succeeded |
+| The same check in `local.newest_run` | Ayes, option B | `test_ui_10_newest_run_refuses_when_the_newest_run_did_not_succeed` (failed, running), with no fallback to the older run |
+| The full-key check in `local.write_extract` (UI-10) | Andre, item 2; Ayes, option B | `test_ui_10_an_extract_that_would_hold_a_full_key_is_not_written`: one customer's full key is slipped into the extract; the write refuses and no `extracts/` folder is made |
+| The role message in `source.dataset_config` named the role the config has, not the one it needs | Andre, item 4; Ayes, option B | It now reads "The config of synthetic has role local, not synthetic."; `test_ui_3_wrong_role_names_the_role_it_has_and_the_role_it_needs` |
+| Type hints, docstrings and `Basis:` lines on `local.newest_run`, `recorded_report`, `calib_customers` | Andre, item 3 | Added; no behaviour changes |
+| The builder seed is not recorded | Andre, item 4 ("record it, or state this in UI-3 or UI-8") | Stated, not recorded: recording it would change `core.registry`. The `source.build_and_run` docstring says so, and `DECISIONS.md`, Section 10, proposes the wording for UI-3 and UI-8, for initials |
+
+## Documents
+
+| File | Change | Asked by |
+|---|---|---|
+| `FREEZE_EXCEPTION.md` | Header and status give the frontend lock of the second SC-1 amendment, Tuesday 15 December 2026, 22:00. New section "Dates and outcome (22 December 2026)": the dates that apply; the lock passed with the viewer unmerged; condition 8 names `defense-50`, which holds no viewer; the viewer was shown at the defense from `feature/demo-stage2` (pull request 67), on Ecie's laptop from the checkout `~/clv-demo-stage2` at `9875409` (Git log and shell history), with four commits after the lock, UI-18 not initialled and `stage2-extract` run for `ato`; a departure from conditions 3 and 8 and SC-1. The initialled conditions are not edited | Andre, item 1; Ayes, blockers 1 and 2 |
+| `DECISIONS.md` | The opening paragraph names UI-17, says UI-13 to UI-17 have no initials, gives the 15 December lock and points to the outcome. UI-15 says Pakistan is offered since 14 December 2026. UI-16 names Pakistan, its columns, and how its Customer ID was checked to be a running number. New Section 10: proposed wording on the builder seed for UI-3 and UI-8 (Section 9 is left to UI-18 on pull request 67). UI-15 and UI-16 were reworded before any initials | Andre, items 4 and 5 and the UI-16 request; Ayes, document fixes |
+| `HANDOVER.md` | Status: pull request 37 merged, UI-13 to UI-17 and Section 10 pending, the lock passed, the outcome. Section 1: three kinds of page, what the viewer writes, one uploader for both uploads. Section 3: `defense-50` holds no viewer | Ayes, document fixes |
+| `docs/notes/2026-12-05-demo-ui-plan.md` | Dated corrections beside the lock date, the "Out" list, the Pakistan check of 10 December and the Pakistan paragraph | Andre, item 5; Ayes, document fixes |
+| `BACKEND_FRONTEND_MAP.md` | Pull request 61 is on `main`; an update line on what `main` holds now | Ayes, document fixes |
+| `src/clvpipe/demo/__init__.py` | The docstring covers the public upload and UI-1 to UI-17 | Ayes, document fixes |
+
+The Pakistan Customer ID was checked on the published file (SHA-256 `aa1344e8dde4…`) on 22 December 2026: 584,524 rows hold a value; 11 hold the text `#N/A`; the rest are integers from 1 to 115,326, every number in that range occurs, and the first appearance of each follows file order 1, 2, 3, …. So it is a running number given in order of first purchase, not a name.
+
+## Decisions
+
+None made here. Proposed for initials: UI-13 to UI-17 (Sections 5 to 8, as before) and the builder-seed wording (Section 10). Open for the group: whether the viewer is kept after the passed lock, and when merging reopens (D1 of the redefense plan of 22 December 2026); whether pull request 33 closes as superseded or merges first.
+
+## Checks (22 December 2026, WSL, on a copy of the working tree)
+
+- `PYTHONPATH=src pytest -q tests/demo -m "not slow and not local_data"`: 175 passed (167 before, 8 new).
+- Each check removed in turn, with the new tests run: the status check in `source.newest_report`, 2 fail; the status check in `local.newest_run`, 2 fail; the full-key check in `local.write_extract`, 1 fails; the old role message, 2 fail.
+- `ruff format --check .` and `ruff check .` pass; `PYTHONPATH=src lint-imports`: 4 kept, 0 broken.
+- Not run: the slow test and the full suite. Only `src/clvpipe/demo`, `tests/demo` and documents changed. The CI run of the pushed head is the record.
+
+## Questions for review
+
+1. Andre: the builder seed is stated, not recorded, because recording it would change `core.registry`. Is the wording in Section 10 enough?
+2. Ayes and Andre: FX-1 records what Ecie's laptop ran at the defense. Please confirm the commit your own laptops ran on 17 December, and whether `stage2-extract` was run there for a seller dataset.

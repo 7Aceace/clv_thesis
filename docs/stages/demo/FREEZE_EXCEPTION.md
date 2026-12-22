@@ -1,8 +1,8 @@
 # Decision record: FX-1 May a minimal demo viewer be built after the backend lock?
 
-Raised by: Ecie   Date: 2026-12-05, revised 2026-12-07 (twice)   Needed by: DEMO-UI, before any code merges; the frontend lock on Saturday 12 December 2026, 22:00 (SC-1, as amended on 9 December 2026)
+Raised by: Ecie   Date: 2026-12-05, revised 2026-12-07 (twice)   Needed by: DEMO-UI, before any code merges; the frontend lock on Tuesday 15 December 2026, 22:00 (SC-1, second amendment of 11 December 2026; it was Saturday 12 December 2026 under the amendment of 9 December). Passed with the viewer unmerged: Section "Dates and outcome (22 December 2026)"
 
-Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and merged. Conditions 5, 6 and 8 are amended on 8 December 2026 for seller data (below): **initialled by all three** by 9 December 2026 (`DECISIONS.md`, Section 4). The question, the options and conditions 1 to 8 below are kept as initialled on 7 December 2026; where they say "synthetic-only" or "never runs on the custodian laptop", the amendment replaces them.
+Status: **Initialled by all three on 7 December 2026.** SC-1 (pull request 38), on which option b depends, is initialled by all three too and merged. Conditions 5, 6 and 8 are amended on 8 December 2026 for seller data (below): **initialled by all three** by 9 December 2026 (`DECISIONS.md`, Section 4). The question, the options and conditions 1 to 8 below are kept as initialled on 7 December 2026; where they say "synthetic-only" or "never runs on the custodian laptop", the amendment replaces them. The frontend lock of condition 3 passed on 15 December 2026 with the viewer unmerged, and the viewer was shown at the defense from an unmerged branch: Section "Dates and outcome (22 December 2026)".
 
 ## Question
 
@@ -72,6 +72,18 @@ In SD-116 (`docs/stages/stage1/DECISIONS.md`, Section 18, branch `docs/c1-ato-at
 The amendment needs the initials of all three members in Section 18.3, with SD-116 itself. FX-1 and SD-116 are initialled together, or the viewer is dropped.
 
 This is the SD-116 text initialled on 7 December 2026, kept as history. For the seller pages, SD-117 to SD-119 (Sections 18.4 to 18.9, pull request 37) change it: the viewer may show `ato` and `joenel`, hashed, and may run on a custodian laptop, as the amendment of 8 December 2026 above says.
+
+## Dates and outcome (22 December 2026)
+
+Written by Ecie after the reviews of pull request 36 by Andre and Ayes (22 December 2026). It changes no condition; it says which dates apply and what happened.
+
+**Dates.** Conditions 2, 3 and 7 give the dates of the SC-1 amendment of 9 December 2026. The second SC-1 amendment (pull request 49, initialled by all three on 11 December 2026) replaced them: frontend lock Tuesday 15 December 2026, 22:00, tag `defense-50`; hard stop Wednesday 16 December, 18:00; defense Thursday 17 December. The third amendment (pull request 57, initialled by all three on 12 December 2026) moved the backend lock to Sunday 13 December, 12:00, and kept the frontend lock and the hard stop. Condition 3 therefore reads "Merged by Tue 15 Dec 2026 22:00, or dropped". Where this record or `DECISIONS.md` says Saturday 12 December, read Tuesday 15 December.
+
+**Outcome.**
+
+- Pull request 36 did not merge by the frontend lock. Its last commit, `f73f46f`, is dated 15 December 2026, 00:18, before the lock. `defense-50` is on `c172101`, which holds no `src/clvpipe/demo/`. Under condition 3 the viewer is dropped unless the group records a new decision with three sets of initials. That decision is open. It is proposed as D1 of the redefense plan of 22 December 2026, which also says when merging reopens after the hard stop of SC-1.
+- Condition 8 names a checkout of `defense-50`, which holds no viewer. At the defense on 17 December 2026 the viewer was shown from branch `feature/demo-stage2` (pull request 67). On Ecie's laptop it ran from the WSL checkout `~/clv-demo-stage2`, started with `PYTHONPATH=~/clv-demo-stage2/src python -m clvpipe.demo` (the shell history, last saved on 17 December 2026). The Git log of that checkout shows it at `9875409`, with no uncommitted change, from 16 December 2026, 12:58, with no later change. Ayes and Andre confirm what their own laptops ran. That branch holds UI-18 (Proposed, no initials) and four commits made after the frontend lock: `b9548f2`, `3bd5c4c`, `64aa7d8` and `9875409`, 16 December 2026, 01:05 to 11:13. Before the defense, `python -m clvpipe.demo stage2-extract --dataset ato` was run from the same checkout, so the Stage 2 page could show the recorded Stage 2 report of `ato`. That command and page are UI-18's. The report is aggregate-only (UI-18), so no customer row was copied, but the command had not been initialled and its Real Data Protocol review is open. Showing the viewer departs from conditions 3 and 8 and from SC-1, which allows no code change between the frontend lock and the hard stop. This entry records the departure; it merges nothing.
+- If the group keeps the viewer, condition 8 names the tag of the new lock in place of `defense-50`, and condition 5 takes the wording of UI-15 and UI-16 once all three initial them (`DECISIONS.md`, Sections 6 and 7).
 
 ## Manuscript basis
 

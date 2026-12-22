@@ -269,6 +269,48 @@ def test_ui_5_a_refused_build_shows_its_reason_under_the_failed_step(tmp_path) -
     assert "back_run" in keys
 
 
+def _fake_synthetic_main(data_dirs, newest_status: str) -> None:
+    """A synthetic main file whose newest Stage 1 run recorded a report that is still on disk.
+
+    An older run succeeded. The newest run has `newest_status`, and its report file is the one
+    its `report_json` artifact recorded, hash and run ID included, so only the run's status can
+    keep the report off the page.
+    """
+    folder = data_dirs.data / "public" / "synthetic"
+    (folder / "reports").mkdir(parents=True)
+    report = folder / "reports" / "stage1_run.json"
+    report.write_text(json.dumps({"run": {"run_id": "new"}}), encoding="utf-8")
+    with closing(sqlite3.connect(folder / "synthetic.sqlite")) as conn:
+        conn.executescript(
+            "CREATE TABLE run (run_id TEXT, stage INTEGER, step TEXT, status TEXT);"
+            "CREATE TABLE artifact (run_id TEXT, kind TEXT, rel_path TEXT, sha256 TEXT);"
+            "INSERT INTO run VALUES ('old', 1, 'run', 'succeeded');"
+        )
+        conn.execute("INSERT INTO run VALUES ('new', 1, 'run', ?)", (newest_status,))
+        conn.execute(
+            "INSERT INTO artifact VALUES ('new', 'report_json', 'reports/stage1_run.json', ?)",
+            (hashing.sha256_file(report),),
+        )
+        conn.commit()
+
+
+def test_ui_5_a_succeeded_newest_run_shows_its_report(data_dirs) -> None:
+    _fake_synthetic_main(data_dirs, "succeeded")
+    assert source.newest_report() == {"run": {"run_id": "new"}}
+
+
+@pytest.mark.parametrize("status", ["failed", "running"])
+def test_ui_5_a_newest_run_that_did_not_succeed_hides_its_report(data_dirs, status) -> None:
+    # The report file matches its recorded hash and run, and an older run succeeded:
+    # the status alone refuses, with no fallback to the older run (SD-113).
+    _fake_synthetic_main(data_dirs, status)
+    with pytest.raises(source.DemoRefused) as caught:
+        source.newest_report()
+    assert caught.value.message == (
+        f"The newest Stage 1 run of synthetic is {status}. Its report is not shown."
+    )
+
+
 def _fake_cdnow_main(data_dirs) -> None:
     folder = data_dirs.data / "public" / "cdnow"
     folder.mkdir(parents=True)

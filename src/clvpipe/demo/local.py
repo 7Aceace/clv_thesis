@@ -33,6 +33,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from datetime import date, datetime, timedelta
@@ -87,7 +88,15 @@ def _target_folder(out_dir: Path) -> Path:
     return target
 
 
-def newest_run(conn) -> str:
+def newest_run(conn: sqlite3.Connection) -> str:
+    """Return the run ID of the newest Stage 1 run in the main file, or refuse.
+
+    The newest run decides, with no fallback to an older one: when it did not succeed, nothing
+    is extracted or shown, so a failed run's numbers never reach a page. `write_extract`,
+    `seller_view` and the public upload view (`public.py`) call it.
+
+    Basis: SD-113; UI-5; UI-10; UI-11; UI-15; 3.3.5.
+    """
     newest = conn.execute(
         "SELECT run_id, status FROM run WHERE stage = 1 AND step = 'run'"
         " ORDER BY rowid DESC LIMIT 1"
@@ -99,7 +108,14 @@ def newest_run(conn) -> str:
     return newest[0]
 
 
-def recorded_report(conn, cfg, run_id: str) -> dict[str, object]:
+def recorded_report(conn: sqlite3.Connection, cfg: DatasetConfig, run_id: str) -> dict[str, object]:
+    """Return the Stage 1 report that run `run_id` recorded, or refuse.
+
+    The report file must be the `report_json` artifact of that run, with the SHA-256 the run
+    recorded, and must name the same run, as `stage1 report` requires.
+
+    Basis: SD-113; UI-5; UI-10; T1.26.
+    """
     recorded = conn.execute(
         "SELECT rel_path, sha256 FROM artifact WHERE run_id = ? AND kind = 'report_json'",
         (run_id,),
@@ -113,7 +129,16 @@ def recorded_report(conn, cfg, run_id: str) -> dict[str, object]:
     return report
 
 
-def calib_customers(conn) -> tuple[list[dict[str, object]], set[str]]:
+def calib_customers(conn: sqlite3.Connection) -> tuple[list[dict[str, object]], set[str]]:
+    """Return one row per calibration customer by 12-character key prefix, and the full keys.
+
+    Reads `customer_calib` of the main file only, so no order ID, province or holdout row is
+    read. Each row holds `CUSTOMER_COLUMNS`. The full keys are returned only so the caller can
+    check that none of them reaches what it writes or shows. Refuses a split other than
+    selection and reporting, and two customers of one split that share a prefix.
+
+    Basis: SD-117; UI-10; SD-89; Rule S.
+    """
     rows = conn.execute(
         "SELECT split_id, customer_key, x, t_x, t_cal, m_x_amt FROM customer_calib"
         " ORDER BY split_id, customer_key"
