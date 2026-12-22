@@ -1,6 +1,6 @@
 # Kit version 3: defense on Thursday 17 December 2026
 
-The defense moves from Tuesday 8 December to Thursday 17 December 2026 (SC-1, amended on 9, 11 and 12 December 2026). This folder holds the documents that change because of it. Every other kit document stays as it is. The Markdown files here are the source; the `pdf/` and `docx/` copies are generated from them.
+The defense moves from Tuesday 8 December to Thursday 17 December 2026 (SC-1, amended on 9, 11 and 12 December 2026). This folder holds the documents that change because of it. The kit is the plan as of 13 December 2026: the defense of 17 December has passed, and the dates, rows and drills below are kept as planned, not as they ran. Every other kit document stays as it is. The Markdown files here are the source; the `pdf/` and `docx/` copies are generated from them.
 
 ## Start here, in this order
 

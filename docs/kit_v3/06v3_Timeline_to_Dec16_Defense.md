@@ -161,7 +161,7 @@ S2.5 (seasonality gap) and S2.6 (deployment refit and CLV) are in for the defens
 | By | What | Driver |
 |---|---|---|
 | The day after the defense | Every panel comment logged in the conflict register | All |
-| After the defense | Supervised: each member deletes the raw seller exports, their demo data folder and its key, `~/clv-local-run`, `~/clv-local-run-secrets`, every `set_aside/` folder of a seller, and the Seller results extract; the USB copy is wiped; each records the date in the Stage 1 CHECKLIST, as SD-119, SD-124 and the demo HANDOVER (Section 3) say (SD-117 to SD-119, SD-124; Real Data Protocol Section 6) | Each |
+| After the defense | Supervised: each member deletes the raw seller exports, their demo data folder and its key, `~/clv-rehearsal-data`, `~/clv-rehearsal-secrets`, `~/clv-local-run`, `~/clv-local-run-secrets`, every `set_aside/` folder of a seller, and the Seller results extract; the USB copy is wiped; each records the date in the Stage 1 CHECKLIST, as SD-119, SD-124 and the demo HANDOVER (Section 3) say (SD-117 to SD-119, SD-124; Real Data Protocol Section 6) | Each |
 | Sat 19 Dec | Panel feedback sorted; a new date for gate G2, since 20 Dec is three days after the defense | All |
 | G2 (date set on 19 Dec) | S2.7 (S2.5 and S2.6 are in before the defense, Section 5) | Andre |
 | Sun 3 Jan 2027 | Manuscript fixes, including the Pakistan row of Table 3.7 and C-01 | All |

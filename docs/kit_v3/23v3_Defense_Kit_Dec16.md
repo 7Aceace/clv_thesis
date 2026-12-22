@@ -85,7 +85,7 @@ Ayes writes the Seller results extract of the recorded run once, on the morning 
 
 **Fallback.** If anything fails live, open the saved reports from the USB copy (HANDOVER_PROTOCOL Section 6) and continue. Do not debug in front of the panel. Do not open any file under `~/thesis-data/local/` on the projector; the raw export is chosen in the Seller upload page's file dialog, from a copy outside `~/thesis-data`, and never opened on screen (SD-118). If the upload fails, switch to another member's custodian laptop, or show the Seller results page of the recorded run's extract on Ayes's laptop.
 
-**Before the day.** Each member sets up their custodian laptop before the USB hand-over on Sunday 13 December, as the Real Data Protocol, Section 2 and SD-124 say, and adds the demo folders to their editor and tool deny list (Master Specification 4.4, layer 2). On Wednesday 16 December, by 18:00, each member rehearses part 7 on synthetic data only, and every command is timed at dress rehearsals 1 and 2. The Seller upload page takes only the real `ato` export (UI-11, UI-12), so it is first used on the day; if it refuses there, part 7 falls back to the recorded report. The raw `ato` export reaches Andre's and Ecie's laptops on Sunday 13 December, on an encrypted USB drive handed over in person after Ayes's recorded `ato` Stage 1 run succeeds (SD-119, SD-124). All of this happens only if the seller pages (UI-10 to UI-12) merged.
+**Before the day.** Each member sets up their custodian laptop before the USB hand-over on Sunday 13 December, as the Real Data Protocol, Section 2 and SD-124 say, and adds the demo folders to their editor and tool deny list (Master Specification 4.4, layer 2). On Wednesday 16 December, by 18:00, each member rehearses part 7 on synthetic data only, and every command is timed at dress rehearsals 1 and 2. The Seller upload page takes only the real `ato` export (UI-11, UI-12), so it is first used on the day; if it refuses there, follow the Fallback paragraph above. The raw `ato` export reaches Andre's and Ecie's laptops on Sunday 13 December, on an encrypted USB drive handed over in person after Ayes's recorded `ato` Stage 1 run succeeds (SD-119, SD-124). All of this happens only if the seller pages (UI-10 to UI-12) merged.
 
 **Rehearsal on synthetic data (Wednesday 16 December; synthetic only, network off).** The viewer runs on a custodian laptop, so the network stays off while it runs (FX-1 condition 6). The extract cannot go inside the data folder it reads, so the synthetic run is built in a rehearsal folder of its own, never `~/thesis-data` and never the demo folder:
 
@@ -107,6 +107,18 @@ python -m clvpipe.demo                                      # press "Build the s
 python -m clvpipe.demo extract --dataset synthetic --to "$HOME\clv-demo-data"
 $env:CLV_CUSTODIAN = "1"; $env:CLV_DATA_DIR = "$HOME\clv-demo-data"; $env:CLV_SECRETS_DIR = "$HOME\clv-demo-secrets"
 python -m clvpipe.demo                                      # open "Seller results", then Ctrl+C
+```
+
+After the rehearsal, delete the synthetic leftovers, so that the Seller results page lists only `ato` on the day:
+
+```text
+rm -rf ~/clv-rehearsal-data ~/clv-rehearsal-secrets ~/clv-demo-data/extracts/synthetic.json
+```
+
+In PowerShell:
+
+```text
+Remove-Item -Recurse -Force "$HOME\clv-rehearsal-data", "$HOME\clv-rehearsal-secrets", "$HOME\clv-demo-data\extracts\synthetic.json"
 ```
 
 The guard asks for a dataset ID only for a local dataset, so it first prompts on the day. If Online Retail II Stage 1 takes more than two minutes, show the saved report and run only the gate live.
