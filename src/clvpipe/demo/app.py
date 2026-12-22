@@ -165,18 +165,19 @@ CUSTODIAN_ENV = "CLV_CUSTODIAN"
 SELLER_BANNER = (
     "Seller results for the 50 percent defense (SD-117): real seller figures, shown under the"
     " NDA and with the sellers' agreement. Each customer is a 12-character hash prefix only, and"
-    " the holdout stays sealed."
+    " the holdout stays sealed. Not S4.6, not Figure 3.8."
 )
 UPLOAD_LABEL = "Upload a dataset"
 PUBLIC_BANNER = (
     "Public upload for the 50 percent defense (UI-15): the published file, byte for byte as its"
     " config pins it. Each customer ID becomes a keyed hash and the holdout stays sealed. A run"
-    " started here is a demo run, not a result of this study (UI-8)."
+    " started here is a demo run, not a result of this study (UI-8). Not S4.6, not Figure 3.8."
 )
 UPLOAD_BANNER = (
     "Seller upload for the 50 percent defense (SD-118), on a custodian laptop only: type the"
     " dataset ID at the guard in the terminal that started the viewer. No raw row is shown, only"
     " the report and 12-character hash prefixes. Stop the viewer (Ctrl+C) when the demo ends."
+    " Not S4.6, not Figure 3.8."
 )
 UPLOAD_TITLE = "Upload a dataset"
 UPLOAD_WAIT = (
