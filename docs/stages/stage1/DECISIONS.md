@@ -723,7 +723,7 @@ Andre and Ecie agreed in the group call and group chat of 12 December 2026, and 
 
 ## 22. Custodian runs on three laptops, and repeated runs (12 December 2026)
 
-Ayes proposes the decision below on 12 December 2026 (decision B of the group plan), on branch `docs/c1-custodian-runs`. It amends SD-119, which is in Section 18. Section 20 (SD-121), Section 21 (SD-122) and Section 23 (SD-123, the declared range of `joenel`) stand beside it. The three members agree in the group chat and group call of 12 December 2026 (Section 22.4). The hand-over waits for the items of Section 22.3; the table there shows which are done.
+Ayes proposes the decision below on 12 December 2026 (decision B of the group plan), on branch `docs/c1-custodian-runs`. It amends SD-119, which is in Section 18. Section 20 (SD-121), Section 21 (SD-122) and Section 23 (SD-123, the declared range of `joenel`) stand beside it. The three members agree in the group chat and group call of 12 December 2026 (Section 22.4). The recorded runs are redone on `backend-lock-3` by the N5 of 16 December 2026 (Section 22.5). The hand-over waits for the items of Section 22.3; the table there shows which are done.
 
 ### 22.1 New decision
 
@@ -733,7 +733,7 @@ Ayes proposes the decision below on 12 December 2026 (decision B of the group pl
 
 | Part | Choice | Why |
 |---|---|---|
-| 1. Recorded runs | Recorded runs are made on two laptops, and the deck and the documentation cite these runs only. Ayes: `cdnow`, `ato` and `joenel`. Andre: `synthetic`, `online_retail_ii`, `orii_bench` and `pakistan`. Both laptops run on the same backend lock tag and both run the CDNOW gate; the two printed gate tables must agree row by row, in the 30 numbers and their marks to the printed digits, before any other recorded run counts. The table holds no customer key; keys and customer hashes differ between laptops and are never compared (part 2) | One laptop cannot finish every run between the lock and the documentation deadline. One source for each dataset keeps every quoted figure traceable to one run row |
+| 1. Recorded runs | Recorded runs are made on two laptops, and the deck and the documentation cite these runs only. Ayes: `cdnow`, `ato` and `joenel`. Andre: `synthetic`, `online_retail_ii`, `orii_bench` and `pakistan`. Both laptops run on `backend-lock-3` (commit `c172101`) and both run the CDNOW gate; the two printed gate tables must agree row by row, in the 30 numbers and their marks to the printed digits, before any other recorded run counts. The table holds no customer key; keys and customer hashes differ between laptops and are never compared (part 2) | One laptop cannot finish every run between the lock and the documentation deadline. One source for each dataset keeps every quoted figure traceable to one run row |
 | 2. Check runs | Andre and Ecie run `ato` and `joenel` as check runs, Stage 1 and Stage 2, in `~/clv-local-run` with their own keys in `~/clv-local-run-secrets`. A check run is never cited. Its counts must equal those of Ayes's recorded run. The members compare them in person; no figure goes into the repository, a chat or an issue. If a count differs, the figure is not quoted until the cause is known, and the cause is looked for on synthetic data | A second and third machine show that the pipeline gives the same counts from the same export. The keys differ, so customer hashes differ between laptops and are never compared |
 | 3. Hand-over | The raw exports go from Ayes to Andre and Ecie on an encrypted USB drive, in person, with another member present (SD-119), and only after Ayes's recorded Stage 1 run of `ato` succeeds. `joenel` follows the same rule, and runs on no laptop before its declared range is recorded (SD-58). The laptop record (Section 18.2) holds the date. The keys are never copied | The export is known to be complete and readable before it is copied. A copied key would let two laptops produce the same hashes |
 | 4. Laptop conditions | The conditions of SD-119 hold. On Windows, every run is made in Ubuntu under WSL 2, with the repository, the data and the keys on its Linux file system, and BitLocker or device encryption is on for drive C | Key files need owner-only rights (SD-29), and the Linux file system of WSL 2 is a file on drive C, so it is encrypted only if that drive is |
@@ -746,7 +746,7 @@ Ayes proposes the decision below on 12 December 2026 (decision B of the group pl
 
 | SD-119 text | Now reads |
 |---|---|
-| "a clean checkout of `defense-50`" | Recorded and check runs use the backend lock tag; the viewer upload uses `defense-50` |
+| "a clean checkout of `defense-50`" | Recorded and check runs use `backend-lock-3`; the viewer upload uses `defense-50` |
 | "Each member uploads it in the viewer's "Seller upload" page into their own demo data folder" | This stays (SD-118, `~/clv-demo-data`). Each member may also make the check runs of part 2 in `~/clv-local-run` |
 | "The recorded runs, `~/thesis-data/local/` and `~/thesis-secrets/` stay on Ayes's laptop" | This stays for `ato` and `joenel`. The recorded runs of the synthetic and public datasets of part 1 are on Andre's laptop |
 | "The raw export is kept until the defense ... after the defense each member deletes the raw export, their demo folder and its key" | This stays, and the deletion also covers `~/clv-local-run`, `~/clv-local-run-secrets` and every `set_aside/` folder of a seller. It is supervised and dated as SD-119 says |
@@ -770,6 +770,18 @@ Initials mean the member accepts parts 1 to 8 and Section 22.2. Andre and Ecie g
 | Ayes | Ayes | 12 Dec 2026 | none |
 | Andre | Andre, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
 | Ecie | Ecie, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
+
+### 22.5 The recorded runs redone on `backend-lock-3` (16 December 2026)
+
+Ayes proposed on 16 December 2026 (N5, pull request 59): redo the recorded runs on `backend-lock-3`, because the earlier fits name a gate pass that is no longer current, `deploy-report` was not available, and pull request 65 changes the convergence rule. The new runs replace the old ones whatever they show, and the old runs stay in `set_aside/` (SD-124, parts 6 and 7). Andre agreed in his comment of 16 December 2026, after checking that `backend-lock-3` is `c172101`, the main of that day, with pull requests 61 and 65. Ecie was asked in the same comment; her answer is entered here when it is posted.
+
+This is the group decision that part 7 asks for. It changes no rule of SD-124. Andre's three conditions hold:
+
+- Pull request 59 merges first, so the redo follows SD-124 as it stands on main. Part 1 and Section 22.2 name `backend-lock-3`.
+- The CDNOW gate comes first. Ayes and Andre both run it on `backend-lock-3` and compare the printed tables row by row. No other recorded run counts until they agree (part 1).
+- Before each new recorded freeze except `synthetic`, Ayes and Ecie confirm in the group chat, with the dataset, the tag and "H-29 confirmed" (Stage 2 `DECISIONS.md`, "The check before each recorded freeze, H-29").
+
+Once the gate tables agree, Andre redoes `synthetic`, `online_retail_ii`, `orii_bench` and `pakistan` on his laptop and logs each run (part 8). If a run fails or the gate tables differ, he posts the step and the exit code on pull request 59, and the runs after it wait.
 
 ## 23. The declared range of Joenel (12 December 2026)
 
