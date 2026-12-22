@@ -152,6 +152,25 @@ def _deploy(args: argparse.Namespace) -> int:
     return 0
 
 
+def _deploy_report(args: argparse.Namespace) -> int:
+    """Write the aggregate report of the newest deploy run; it fits nothing.
+
+    Prints the run ID and the report file name only, never a figure. The run needs a clean
+    tree, so `--allow-dirty` does not change its rules, as for `stage2 report` (SD-122).
+
+    Basis: Stage 2 SPEC 4.8; SD-122; rule 7 of the deploy-report decision of S2.6.
+    """
+    from clvpipe.stage2 import deploy_report
+
+    cfg = config.load_dataset_config(args.dataset, args.config_dir)
+    result = deploy_report.write_deploy_report(cfg, seed=args.seed or 0)
+    print(
+        f"Deploy report run {result.run_id} for deploy run {result.deploy_run_id}:"
+        f" {result.report_markdown.name} (unvalidated deployment forecast)."
+    )
+    return 0
+
+
 COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("stage2", "gate"): CommandSpec(
         help="compare the CDNOW fits with the published values (S2.1c)", run=_gate
@@ -176,5 +195,8 @@ COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ),
     ("stage2", "deploy"): CommandSpec(
         help="refit for deployment with the D2.8 rate (S2.6)", run=_deploy
+    ),
+    ("stage2", "deploy-report"): CommandSpec(
+        help="write the aggregate report of the newest deploy run (S2.6)", run=_deploy_report
     ),
 }
