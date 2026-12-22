@@ -37,7 +37,7 @@ The Pakistan Customer ID was checked on the published file (SHA-256 `aa1344e8dde
 
 ## Decisions
 
-None made here. Proposed for initials: UI-13 to UI-17 (Sections 5 to 8, as before) and the builder-seed wording (Section 10). Open for the group: whether the viewer is kept after the passed lock, and when merging reopens (D1 of the redefense plan of 22 December 2026); whether pull request 33 closes as superseded or merges first.
+None made here. Ecie initialled Sections 5 to 8 and 10 of `DECISIONS.md` on 22 December 2026, after checking the five parts of UI-17 against this branch's code; Ayes's and Andre's initials are pending. The look of pull request 67 at `9875409`, shown at the defense, differs from UI-1, UI-14 and UI-17 as written, and its Section 2.2 does not yet say so for all of them (comment on pull request 36, 22 December 2026). Those rows belong on pull request 67, after D1. Proposed for initials: UI-13 to UI-17 (Sections 5 to 8, as before) and the builder-seed wording (Section 10). Open for the group: whether the viewer is kept after the passed lock, and when merging reopens (D1 of the redefense plan of 22 December 2026); whether pull request 33 closes as superseded or merges first.
 
 ## Checks (22 December 2026, WSL, on a copy of the working tree)
 

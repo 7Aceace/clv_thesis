@@ -2,7 +2,7 @@
 
 This file records the decisions of the minimal demo viewer for Stages 1 and 2 that the group may show at the defense. The viewer is not the Stage 4 dashboard (S4.6, `16_Stage4_Specification.pdf`, Sections 3 and 4.7) and not Figure 3.8. The IDs use the prefix UI so they never take a number from the Stage 1 SD series.
 
-Every decision below is part of FX-1 option b. UI-1 to UI-9 are **Closed**: Ayes, Andre and Ecie initialled Section 3 on 7 December 2026. UI-10 and UI-11, and the changes they make to UI-1, UI-3, UI-4, UI-5 and UI-8, implement SD-117 to SD-119 (pull request 37); UI-12 makes the upload of UI-11 cover the declared range. UI-10 to UI-12 are **Closed**: Ayes, Andre and Ecie initialled Section 4 by 9 December 2026. UI-13 (10 December 2026) adds the before-and-after sample to the synthetic Pipeline run page and changes UI-5 for it; UI-14 (10 December 2026) holds each step of that page on screen for at least 5 seconds. Their initials are in Section 5. UI-15 (10 December 2026) lets a public dataset be uploaded on any laptop and changes UI-3 and FX-1 condition 5; its initials are in Section 6. UI-16 (10 December 2026) shows the before-and-after rows after a public upload; its initials are in Section 7. UI-17 (11 December 2026) sets how the Pipeline run page and the banners look; its initials are in Section 8. UI-13 to UI-17 are **Accepted**, with no initials yet. Section 10 proposes wording for UI-3 and UI-8 on the builder seed. SC-1 is on `main` (pull request 38). The code was to merge by the frontend lock, Tuesday 15 December 2026, 22:00 (SC-1, second amendment of 11 December 2026), or be dropped (SC-1). Where Sections 5 to 8 say Saturday 12 December, the date of the amendment of 9 December, read Tuesday 15 December. That lock passed with the viewer unmerged: `FREEZE_EXCEPTION.md`, "Dates and outcome (22 December 2026)".
+Every decision below is part of FX-1 option b. UI-1 to UI-9 are **Closed**: Ayes, Andre and Ecie initialled Section 3 on 7 December 2026. UI-10 and UI-11, and the changes they make to UI-1, UI-3, UI-4, UI-5 and UI-8, implement SD-117 to SD-119 (pull request 37); UI-12 makes the upload of UI-11 cover the declared range. UI-10 to UI-12 are **Closed**: Ayes, Andre and Ecie initialled Section 4 by 9 December 2026. UI-13 (10 December 2026) adds the before-and-after sample to the synthetic Pipeline run page and changes UI-5 for it; UI-14 (10 December 2026) holds each step of that page on screen for at least 5 seconds. Their initials are in Section 5. UI-15 (10 December 2026) lets a public dataset be uploaded on any laptop and changes UI-3 and FX-1 condition 5; its initials are in Section 6. UI-16 (10 December 2026) shows the before-and-after rows after a public upload; its initials are in Section 7. UI-17 (11 December 2026) sets how the Pipeline run page and the banners look; its initials are in Section 8. UI-13 to UI-17 are **Accepted**: Ecie initialled Sections 5 to 8 on 22 December 2026, and Ayes's and Andre's initials are pending. Section 10 proposes wording for UI-3 and UI-8 on the builder seed; Ecie initialled it on 22 December 2026, and Ayes's and Andre's initials are pending. SC-1 is on `main` (pull request 38). The code was to merge by the frontend lock, Tuesday 15 December 2026, 22:00 (SC-1, second amendment of 11 December 2026), or be dropped (SC-1). Where Sections 5 to 8 say Saturday 12 December, the date of the amendment of 9 December, read Tuesday 15 December. That lock passed with the viewer unmerged: `FREEZE_EXCEPTION.md`, "Dates and outcome (22 December 2026)".
 
 | Status | Meaning |
 |---|---|
@@ -86,7 +86,7 @@ Initials mean the member accepts UI-13 and its change to UI-5 in Section 2.1, an
 |---|---|---|---|
 | Ayes | pending initials | | |
 | Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Ecie | Ecie | 22 Dec 2026 | none |
 
 ## 6. Sign-off of UI-15 and its change to UI-3 and FX-1 (10 December 2026)
 
@@ -103,7 +103,7 @@ UI-15 changes text the group has initialled, so it has its own sign-off:
 |---|---|---|---|
 | Ayes | pending initials | | |
 | Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Ecie | Ecie | 22 Dec 2026 | none |
 
 Pakistan offered, 14 December 2026. UI-15 kept Pakistan off the upload list "until a Stage 1 run of the published file succeeds (`public.WAITING`)", because SD-86 was open. SD-86 closed on 12 December 2026 and is implemented in pull request 55 (on `main`, part of `backend-lock`). Pull request 36 took `main` on 14 December 2026 (`bf0be26`), so `public.WAITING` is now empty and the page offers `online_retail_ii` and `pakistan`. This carries out UI-15 as initialled and is not a new decision: the text of UI-15 and of FX-1 condition 5 already names `pakistan`. The before-and-after card of UI-16 is extended to Pakistan the same day: `public.PUBLIC_SAMPLES` has a Pakistan entry and `public.streamed_window` reads a CSV as well as a workbook (`_csv_window`), so UI-16, which covers "a public upload", now holds for both public datasets. It shows Pakistan's `Customer ID`, a running number the published file holds, as UI-16 shows the UCI Customer ID; the reviewer confirms this. The sample now matches order IDs and stock codes trimmed, as Stage 1 stores them (SD-12). On 14 December 2026 a Stage 1 run of the published file in a scratch demo folder succeeded (1 min 26 s, WSL), and three picks showed kept, removed and cancelled lines as the main file holds them. If a later run is refused, the entry goes back into `public.WAITING` with the refusal it showed. Proposed by Ecie (note `docs/notes/2026-12-14-demo-pakistan-offered.md`).
 
@@ -117,7 +117,7 @@ UI-16 extends the before-and-after card of UI-13 to a public upload and changes 
 |---|---|---|---|
 | Ayes | pending initials | | |
 | Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Ecie | Ecie | 22 Dec 2026 | none |
 
 ## 8. Sign-off of UI-17 (11 December 2026)
 
@@ -127,7 +127,7 @@ UI-17 changes how the Pipeline run page and the banners look, and replaces the c
 |---|---|---|---|
 | Ayes | pending initials | | |
 | Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Ecie | Ecie | 22 Dec 2026 | none |
 
 Failure text and dropdown border, 14 December 2026. Three look changes to the Pipeline run and upload pages, asked by Ecie after trying the viewer; like UI-17 they change no rule of what is shown or read. (1) A refused build or upload no longer shows the red error card. Under the failed step (under the five rules when cleaning failed) the page shows the title, "Error: The build did not run" or "Error: The upload did not run", in red (#b91c1c), and under it the refusal as the pipeline words it, in near-black (`INK`, #0f172a), both at 16 px in one block right under the step name, in place of the step's blank line; the refusal is HTML-escaped, so it is shown as plain text; still no error code (`app._step_error`). The card's fixed hint lines are dropped; the "Back to step 1" link and the buttons stay. (2) A focused or open dropdown (the dataset choice, the split of the customer table) is drawn in the blue of the step bar (`BLUE`, #1d4ed8) in place of Streamlit's red: `python -m clvpipe.demo` sets the theme's primary colour to it (`__main__.FLAGS`), so every focused field takes the same blue. (3) "Failed" is plain bold text like "Done", in red (#b91c1c), for a step and for a rule (`app.STEP_BADGES`, `app.RULE_MARKS`); this changes UI-17 (2) and (4), where "Failed" kept its red pill; "Running" keeps its pill. Note `docs/notes/2026-12-14-demo-failure-text-and-dropdown.md`.
 
@@ -148,4 +148,4 @@ The docstring of `source.build_and_run` says the same since 22 December 2026. Th
 |---|---|---|---|
 | Ayes | pending initials | | |
 | Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Ecie | Ecie | 22 Dec 2026 | none |
