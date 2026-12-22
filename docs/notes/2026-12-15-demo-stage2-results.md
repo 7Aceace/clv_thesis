@@ -101,6 +101,17 @@ On 15 December 2026, in WSL, in a throwaway clone of `~/clv_dev` with the demo p
 
 First try on Ecie's laptop, 15 December 2026, with the recorded public reports: `synthetic` was copied; `online_retail_ii` and `pakistan` were refused, because the roles were first written as "public" while the configs say benchmark and comparison. Fixed by taking the roles from `public.PUBLIC_ROLES`, with a test that pins each dataset's role. The copy refuses a report whose top-level keys differ from `build_report`'s, so a report recorded by an older version of `stage2/report.py` would be refused, not shown wrongly. The first try should be a public dataset.
 
+## Fix of 22 December 2026, after the defense
+
+Andre found (pull request 67, comment of 22 December 2026) that at `9875409`, `stage2view._customer_keys` caught every error and returned an empty set. On a locked main file, an I/O error or a schema mismatch, the full-key check then passed without checking, and the copy was written with nothing logged. Every `stage2-extract` run at the defense used `9875409`; `FREEZE_EXCEPTION.md`, "Dates and outcome (22 December 2026)" (pull request 36), records which.
+
+- `_customer_keys` now returns an empty set only when the main file has no `customer_calib` table (`sqlite3.OperationalError`, "no such table"), and raises every other error, so nothing is written. It has a type hint, a docstring and a `Basis:` line.
+- `test_ui_18_customer_keys_raises_every_error_but_a_missing_table`: no table gives an empty set; a `customer_calib` without `customer_key` raises; a closed connection raises.
+- `test_ui_18_a_copy_that_would_hold_a_full_key_is_not_written`: a made-up key equal to the run ID, which every copy holds, makes the copy refuse, and no `stage2/` folder is made. Before this, no test removed the full-key check and failed.
+- Made now, before D1 of the redefense plan, at Ayes's request (pull request 36, comment of 22 December 2026). The commit comes after `9875409`, so the record of what ran at the defense stays exact. UI-18 is not reworded: it already says the copy refuses when a full key appears.
+
+Checks, 22 December 2026, WSL, on a copy of this branch: `ruff format --check .` and `ruff check .` pass; `lint-imports`, 4 kept, 0 broken; `test_ui_18_stage2_results.py`, 29 passed; `pytest -q -m "not slow and not local_data and not public_data" tests/demo`, 196 passed. With `except Exception: return set()` put back, the first new test fails; with the full-key check removed, the second fails.
+
 ## Questions for review
 
 1. Should the seller datasets' Stage 2 figures be shown at all, or the public ones only? SD-117 covers the seller pages; this page shows only aggregate figures.

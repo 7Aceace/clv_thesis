@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 
@@ -97,12 +98,22 @@ def recorded_report(conn, cfg, run_id: str) -> tuple[dict[str, object], str]:
     return report, recorded[1]
 
 
-def _customer_keys(conn) -> set[str]:
-    """The full customer keys of the main file, only to check the copy holds none."""
+def _customer_keys(conn: sqlite3.Connection) -> set[str]:
+    """The full customer keys of the main file, only to check the copy holds none.
+
+    A main file with no `customer_calib` table has no key to leak, so the set is empty. Any
+    other error is raised, so the copy is not written: an empty set would let the check pass
+    without checking (Andre, pull request 67, 22 December 2026).
+
+    Basis: UI-18; UI-10; 3.3.3.
+    """
     try:
-        return {row[0] for row in conn.execute("SELECT customer_key FROM customer_calib")}
-    except Exception:  # noqa: BLE001  (no customer table: nothing to leak)
-        return set()
+        rows = conn.execute("SELECT customer_key FROM customer_calib").fetchall()
+    except sqlite3.OperationalError as exc:
+        if "no such table" in str(exc):
+            return set()
+        raise
+    return {row[0] for row in rows}
 
 
 def write_stage2_extract(dataset_id: str, out_dir: Path, *, config_dir: Path | None = None) -> Path:

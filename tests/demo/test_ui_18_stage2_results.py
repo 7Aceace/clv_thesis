@@ -159,6 +159,33 @@ def test_ui_18_copy_holds_no_full_customer_key(built) -> None:
     assert not any(key in text for key in built.keys)
 
 
+def test_ui_18_a_copy_that_would_hold_a_full_key_is_not_written(
+    built, tmp_path, monkeypatch
+) -> None:
+    # The run ID is in every copy, so a made-up key equal to it must stop the write.
+    monkeypatch.setenv("CLV_DATA_DIR", str(built.data))
+    monkeypatch.setattr(stage2view, "_customer_keys", lambda conn: {built.run_id})
+    demo = tmp_path / "demo"
+    demo.mkdir()
+    with pytest.raises(source.DemoRefused, match="would hold a full customer key"):
+        stage2view.write_stage2_extract("synthetic", demo)
+    assert not (demo / "stage2").exists()
+
+
+def test_ui_18_customer_keys_raises_every_error_but_a_missing_table() -> None:
+    # No customer table: no key to leak, so the set is empty.
+    assert stage2view._customer_keys(sqlite3.connect(":memory:")) == set()
+    # Any other error stops the copy; an empty set would make the full-key check pass unchecked.
+    wrong_schema = sqlite3.connect(":memory:")
+    wrong_schema.execute("CREATE TABLE customer_calib (split_id TEXT)")
+    with pytest.raises(sqlite3.OperationalError, match="no such column"):
+        stage2view._customer_keys(wrong_schema)
+    closed = sqlite3.connect(":memory:")
+    closed.close()
+    with pytest.raises(sqlite3.ProgrammingError):
+        stage2view._customer_keys(closed)
+
+
 def _runs(*rows: tuple[str, int, str, str]) -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:")
     conn.execute("CREATE TABLE run (run_id TEXT, stage INTEGER, step TEXT, status TEXT)")
