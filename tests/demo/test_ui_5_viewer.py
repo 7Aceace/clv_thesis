@@ -1,10 +1,10 @@
-"""UI-5 to UI-8 through the page itself, with `streamlit.testing.v1.AppTest`.
+"""UI-5 to UI-9 through the page itself, with `streamlit.testing.v1.AppTest`.
 
 One module fixture presses the build button in an empty temporary data folder, which builds the
 synthetic export and runs Stage 1. The tests then read what the page shows and compare it with
 the report JSON that run wrote.
 
-Basis: UI-5; UI-6; UI-7; UI-8; T1.26; SD-88; SD-89.
+Basis: UI-5; UI-6; UI-7; UI-8; UI-9; T1.26; SD-88; SD-89.
 """
 
 from __future__ import annotations
@@ -220,7 +220,7 @@ def test_ui_7_viewing_leaves_the_main_file_unchanged(viewer) -> None:
     assert viewer.main_before == viewer.main_after
 
 
-def test_ui_5_page_refuses_without_local_server_options() -> None:
+def test_ui_9_page_refuses_without_local_server_options() -> None:
     saved = _set_options((("server.address", "192.0.2.1"), ("browser.gatherUsageStats", False)))
     try:
         at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
@@ -267,6 +267,34 @@ def test_ui_5_a_refused_build_shows_its_reason_under_the_failed_step(tmp_path) -
     keys = {b.key for b in at.button}
     assert "open_results" not in keys
     assert "back_run" in keys
+
+
+def test_ui_5_an_unexpected_error_shows_its_type_and_not_its_message(tmp_path) -> None:
+    data = tmp_path / "demo-data"
+    data.mkdir()
+
+    def crash(_seed: int, **_kwargs: object) -> None:
+        raise KeyError("made-up-value-for-the-test")
+
+    saved = _set_options(LOCAL_OPTIONS)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(data))
+            patch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+            patch.delenv("CLV_CUSTODIAN", raising=False)
+            patch.setattr(source, "build_and_run", crash)
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+            at.button(key="build").click().run()
+    finally:
+        _set_options(saved)
+    assert not at.exception
+    text = _page_text(at)
+    assert (
+        "The step stopped with KeyError. Only the type of the error is shown, not its message."
+        in text
+    )
+    assert "made-up-value-for-the-test" not in text
+    assert "See the terminal" not in text
 
 
 def _fake_synthetic_main(data_dirs, newest_status: str) -> None:

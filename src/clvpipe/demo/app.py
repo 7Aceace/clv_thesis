@@ -512,9 +512,20 @@ def _server_is_local() -> bool:
 
 
 def _refusal(exc: Exception) -> str:
+    """The text shown when a step stops.
+
+    A refusal of the viewer or the pipeline shows its own message. Any other error shows
+    its type only: its message could hold a data value, and nothing is written to the
+    terminal either.
+
+    Basis: UI-5; UI-10; 3.3.3.
+    """
     if isinstance(exc, source.DemoRefused | ClvError):
         return exc.message
-    return f"The step stopped with {type(exc).__name__}. See the terminal."
+    return (
+        f"The step stopped with {type(exc).__name__}."
+        " Only the type of the error is shown, not its message."
+    )
 
 
 def _chrome(banner: str = BANNER, lead: str = BANNER_LEAD) -> DeltaGenerator:
