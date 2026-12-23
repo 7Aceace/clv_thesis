@@ -869,20 +869,20 @@ Point 5 has Andre's wording of 23 December 2026. The earlier text only stopped t
 
 1. The exports, the demo folders and their keys are kept until the 100 percent defense, which the group plans for January 2027.
 2. They are then deleted on one day: the first Saturday after that defense. For a defense on Friday 29 January that is Saturday 30 January 2027. If the NDAs do not cover that day and no extension is signed, the exports are deleted on the last day that the NDAs cover. The deletion is supervised and recorded in the Stage 1 `CHECKLIST.md`, as SD-119 says.
-3. The deletion covers every folder that holds a seller's data on each laptop, including: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-practice` (Ayes), `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
+3. The deletion covers every folder that holds a seller's data on each laptop, including: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-practice`, `~/clv-local-demo` and `~/clv_local_demo` (Ayes), `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
 4. Where SD-119 names a checkout of `defense-50`, read `redefense-lock`. Its other conditions stay.
 5. SD-119 deletes the exports after the defense, which took place on 17 December 2026. The members kept them from 17 to 23 December without a decision that allowed it. That is a departure from SD-119, recorded here. From 23 December this decision covers the exports.
 
-Point 5, and `~/clv-practice` in point 3, are Andre's additions of 23 December 2026.
+Point 5, and `~/clv-practice` in point 3, are Andre's additions of 23 December 2026. `~/clv-local-demo` and `~/clv_local_demo` were found on Ayes's laptop the same day. They fall under "every folder", and are named so that nobody misses them.
 
 | Check | Owner | State on 23 December 2026 |
 |---|---|---|
 | Nothing is deleted yet: Andre | Andre | Done. `joenel`: 36 files in `~/clv-demo-data` and 36 in `~/thesis-data`. `ato`: 77 and 83. The loader ignores the 83 `Zone.Identifier` files |
 | Nothing is deleted yet: Ecie | Ecie | Done (pull request 70, comment of 23 December). `ato`: 77 files, `joenel`: 36, counted without opening one |
-| Nothing is deleted yet: Ayes | Ayes | Open |
+| Nothing is deleted yet: Ayes | Ayes | `ato`: done, counted by file only. 83 files in `~/clv-practice`, 83 in `~/clv-local-demo`, 77 in `~/clv_local_demo` and 77 in `~/clv-demo-data`. `joenel`: open |
 | Why Andre's two `ato` folders differ by 6 files | Andre, by file name only | Done on 23 December. The 6 files are the months January to June 2020, one file a month, before the declared start of 1 July 2020. None overlaps another file. R5 removes their rows, so the customer results should be the same, but the counts of R1 to R5 and the list of source files differ |
 | Every laptop loads the same 77 `ato` files, July 2020 to November 2026, in the runs of SD-124 (proposed by Andre). The 6 files are moved out of the `raw/` folder first and not deleted | Each member, own laptop | Open, before the runs of 26 December |
-| Which `ato` folder the earlier recorded run loaded, 77 or 83 files | Ayes, by the count of source files that the run recorded | Open |
+| Which `ato` folder the earlier recorded run loaded, 77 or 83 files | Ayes, by the count of source files that the run recorded | Done: **83 files.** It is the run of 13 December 2026, 13:40, in `~/clv-local-demo`, where Ayes's recorded runs are, and not in `~/thesis-data`. The viewer runs of 16 and 17 December in `~/clv-demo-data` loaded 77. So the R1 to R5 counts of the two differ, and the new recorded run replaces the old one with 77 files |
 | The NDAs allow the results to be shown | Ayes | Done: yes, reported on 23 December 2026 |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text, without quoting it here | Done: yes, confirmed by Ayes on 23 December 2026. Point 2 still limits the deletion day to the last day that the NDAs cover |
 | The adviser is told of the new dates, of the results per customer and of the later deletion | Ayes | Open, due Thursday 24 December |

@@ -14,8 +14,9 @@ Decided on 23 December 2026 with all three sets of initials. It takes effect on 
 
 ## Follow-ups
 
-- Pull request 71 (CI-1) merges first. This branch then merges `main`, so that its CI can pass.
-- Pull request 59 was merged on 23 December before this amendment, as pull request 40 was. All three members accept both merges.
+- Pull request 71 (CI-1) is merged, and `main` is merged into this branch. Andre tags the merge `backend-lock-4` before this pull request merges.
+- Pull requests 40 and 59 were merged on 23 December before this amendment. All three members accept both merges.
+- Changed after the reviews of Ecie and Andre (23 December): the check names `backend-lock-4` and covers `stage3` and `stage4`, and the period from the lock to the hard stop names the one exception.
 - The redefense plan puts the amendment ahead of the other pull requests in its Section 7.
 - The FX-1 deadline (pull request 36) takes its own three initials.
 - Ayes tells the adviser the new date and records the day in the record.
