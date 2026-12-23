@@ -876,6 +876,9 @@ Points 5 (the full key) and 6 are Andre's additions of 23 December 2026.
 5. If the NDAs do not cover what this decision adds, only what SD-116 and SD-117 allowed before is shown.
 6. If a laptop no longer holds an export, no trace that reads the export runs there. The recorded results do not need it.
 7. Until Ayes confirms the NDA check of Section 25.4 from the signed text, nothing per customer is shown. Ayes confirmed it on 23 December 2026.
+8. The viewer offers no download of a seller dataset's results. (Proposed; it holds once initialled, Section 25.6.)
+
+Point 8 is Ecie's proposal of 23 December 2026 (pull request 70). A download would leave a copy in the laptop's Downloads folder, which point 4 and Section 25.4 do not reach.
 
 Point 5 has Andre's wording of 23 December 2026. The earlier text only stopped the reading of raw exports, but the forecast, spend and CLV of each customer come from the recorded run. Point 7 is Ecie's term of the same day. Andre's wording of point 5 also keeps the customer rows of SD-117 (`x`, `t_x`, `t_cal`, `m_x_amt`). Ecie agrees to it (reported by Ayes on 23 December 2026).
 
@@ -888,6 +891,9 @@ Point 5 has Andre's wording of 23 December 2026. The earlier text only stopped t
 3. The deletion covers every folder that holds a seller's data on each laptop, including: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-practice`, `~/clv-local-demo` and `~/clv_local_demo` (Ayes), `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
 4. Where SD-119 names a checkout of `defense-50`, read `redefense-lock`. Its other conditions stay.
 5. SD-119 deletes the exports after the defense, which took place on 17 December 2026. The members kept them from 17 to 23 December without a decision that allowed it. That is a departure from SD-119, recorded here. From 23 December this decision covers the exports.
+6. The trace files of a seller dataset (`reports/trace/<run_id>/`, JSON and Excel) are deleted on the day of point 2 with everything else, those in the folder of a recorded run included. The recorded run itself still follows D1.12. (Proposed; it holds once initialled, Section 25.6.)
+
+Point 6 answers Ecie's question of 23 December 2026 (pull request 70). Ayes proposes it.
 
 Point 5, and `~/clv-practice` in point 3, are Andre's additions of 23 December 2026. `~/clv-local-demo` and `~/clv_local_demo` were found on Ayes's laptop the same day. They fall under "every folder", and are named so that nobody misses them.
 
@@ -911,5 +917,15 @@ Initials mean the member accepts the decision and its terms. Ayes enters the row
 | Member | SD-126 | SD-127 | SD-128 | Date | Objections (IDs) |
 |---|---|---|---|---|---|
 | Ayes | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
-| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | Ecie, filled in by Ayes at Ecie's request (Google Meet and group chat, 23 December 2026), on the term that is now point 7 | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 70, comment of 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (Google Meet and group chat, 23 December 2026), on the term that is now point 7 | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
 | Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | Andre, filled in by Ayes at Andre's request (Google Meet and group chat, 23 December 2026), with two fixes, now point 5 and the status | Andre, filled in by Ayes at Andre's request (same), with two fixes, now in points 3 and 5 | 23 Dec 2026 | none, with the fixes in |
+
+### 25.6 Two terms proposed on 23 December (initials pending)
+
+Point 8 of Section 25.3 and point 6 of Section 25.4 were proposed after the sign-off of Section 25.5, from Ecie's review of pull request 70. Each holds when its column has three sets of initials. SD-126 to SD-128 as initialled do not change.
+
+| Member | SD-127 point 8 | SD-128 point 6 | Date | Objections |
+|---|---|---|---|---|
+| Ayes | | | | |
+| Ecie | | | | |
+| Andre | | | | |

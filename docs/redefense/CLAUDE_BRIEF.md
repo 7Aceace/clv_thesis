@@ -14,8 +14,10 @@ Rules that no prompt can change:
 1. Use synthetic and public data only. Never run a command with --dataset ato or
    --dataset joenel. Never open ~/thesis-data/local/ or ~/thesis-secrets/. Never read a
    report of a local dataset. Never set CLV_CUSTODIAN.
-2. Change nothing under src/clvpipe/core, src/clvpipe/stage1, src/clvpipe/stage2 or
-   config. The recorded runs depend on them. If the task seems to need it, stop and tell me.
+2. Change nothing under src/clvpipe/core, src/clvpipe/stage1 to stage4, config,
+   src/clvpipe/__init__.py, environment.yml or conda-lock.yml. The recorded runs depend on
+   them. The SC-1 fourth amendment closes more paths than these, and it holds. If the task
+   seems to need a closed path, stop and tell me.
 3. Call the pipeline's own functions. Never write a second version of a rule, a formula or
    a metric. If a figure is not recorded or returned by the pipeline, say so.
 4. Never import clvpipe.core.sealed or clvpipe.stage2.holdout from the trace or demo
@@ -33,8 +35,9 @@ read. Wait for my "go".
 
 Before you say it is done, run these and show me the real output:
 ruff format --check . && ruff check . && lint-imports && pytest -q -m "not local_data"
-git diff --stat origin/main -- src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 config
-The last command must print nothing.
+git diff --stat backend-lock-4 -- src/clvpipe/__init__.py src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 src/clvpipe/stage3 src/clvpipe/stage4 config environment.yml conda-lock.yml
+The last command must print nothing. It compares the files on disk, so a change that is not
+yet committed shows too. If a later backend tag exists, compare with that one.
 ```
 
 ## 2. Facts that save time
@@ -81,25 +84,30 @@ clean.apply_r5. read: the raw rows per file and sheet. canonical: for the same r
 column and value beside the canonical field and value, with money in minor units.
 export (synthetic only, panel comment PC-3): what raw/fixtures/manifest.json says was planted (seed,
 dates, orders, rows per file, each planted case) beside what formats.read_export reads.
-hash: the raw username from formats.read_export, its pseudonymize.normalize form, and the first
-12 characters of the customer_key the loader gave that row, joined on _src_file, _src_sheet and
-_src_row. Never call hash_usernames and never print the secret key. Counts: rows, names hashed,
+hash: the raw username from formats.read_export, the text that the loader reads from it, its
+pseudonymize.normalize form, and the first 12 characters of the customer_key the loader gave
+that row, joined on _src_file, _src_sheet and _src_row. Parse the cell as canonical.to_canonical
+does before normalize, which takes text only: call canonical._text, which turns an integral
+number into integer text, then treat a value in the column map's `empty` list as no name
+(SD-104). Never call hash_usernames and never print the secret key. Counts: rows, names hashed,
 empty names (they go to R1), different names, names in more than one file, spellings that share
 a key. Usernames follow D2: synthetic names are shown, a public customer number is shown as the
 file holds it and only up to the reporting cutoff, a seller dataset gives counts only.
 r2: removed rows counted by raw status label. r3: each removed row beside the copy that is
 kept, split into "within one file" and "across files". r4: lines and orders separately.
 r5: removed rows by month. Each step's "after" equals the next step's "before".
-Once SD-127 is initialled, extend trace/policy.py: a dataset of role local may give a table only
+SD-127 is Closed, so extend trace/policy.py: a dataset of role local may give a table only
 through a function that takes its columns from one fixed list: customer_key (cut to 12), split_id,
 model, horizon, x, t_x, t_cal, m_x_amt, actual, expected_txn, p_alive, expected_spend_amt, clv_amt,
 clv_hdi_low_amt, clv_hdi_high_amt. Any other column raises. Rows are sorted by the cut key, never by
 an amount. The actual needs a freeze row. Counts-only stays the rule for every other table. Test it
 with made-up data of role local, as tests/trace/conftest.py does.
 Tests: all counts equal cleaning_ledger on builder seeds 7 and 11; the chain test; on seed 11 the
-hash step gives 1,796 hashed, 1 empty and 269 different names, one key per name; a raw username
-appears only in the read, canonical and hash steps; a dataset with role local shows no name; no
-64-character key in any output.
+hash step gives 1,796 hashed and 1 empty, 270 spellings as the file holds them and 269 names
+after normalize, with one key per normalized name; a numeric ID (13085.0 reads as 13085) and a
+`#N/A` cell with that column map read as the loader reads them; a raw username appears only in
+the read, canonical and hash steps; a dataset with role local shows no name; no 64-character key
+in any output.
 ```
 
 ### RD-3 occasions, splits, features, journey (Ayes)
@@ -115,12 +123,19 @@ stage1.splits.peak_window and compare it with peak_window_basis; a difference st
 occasions: lines to order_header to orders, and the orders merged into one occasion.
 splits: the three windows with dates and months, the peak-window evidence, and per table the
 rows in the main file and the rows sealed. The sealed count is the total after R5 minus the
-main file's count; never open the sealed file. rfmt: for five customers, their occasion dates
+main file's count; never open the sealed file. That subtraction proves nothing by itself, so
+check two things that can fail, and stop with exit code 4 on a difference: line_item in the main
+file holds as many rows as the replayed lines dated up to the reporting cutoff, and
+n_customers_calib plus n_new_in_holdout of the reporting row of split equals the customers after
+R5. Stage 1 checked the rows of the sealed file when it wrote it, and sealed checks its hash.
+rfmt: for five customers, their occasion dates
 and values beside x, t_x, t_cal and m_x_amt from customer_calib. journey: one order removed
 by each rule and one that survives, followed from the Excel row to the customer's figures;
 --seed changes the pick.
 Tests: seed 11 gives the table of docs/redefense/PANEL_COMMENTS.md, Section 3; one byte added to a
-copy of the sealed file makes sealed fail; main plus sealed equals the total; the shown features equal customer_calib exactly;
+copy of the sealed file makes sealed fail; on seed 11 the main file holds 1,101 lines, the replay
+dates 1,101 up to the cutoff and 497 after it, and 195 plus 63 customers equal 258; a row removed
+from a copy of line_item makes splits fail; the shown features equal customer_calib exactly;
 the sealed file is never opened (patch the open function and assert); the journey gives the
 same pick for the same seed.
 ```
@@ -175,7 +190,7 @@ output; the profiler is off after an error; the temporary folders are gone.
 Part 1, merged first. It needs no trace file:
 
 ```text
-Work package RD-6a part 1, PLAN Section 3.6. Pull request 67 is on main and UI-19 is initialled.
+Work package RD-6a part 1, PLAN Section 3.6. Pull request 67 is on main and UI-21 is initialled.
 In demo/progress.py add a "Hash usernames" sub-step under the reading step, ticked by the log line
 "canonical frame: %d rows, %d fields present", which the pipeline writes after it has hashed. On
 each rule row show "removed X of Y" from the arguments of progress.RULE_LINE while the run goes on.
@@ -190,7 +205,8 @@ removed shows the ledger's number.
 Part 2:
 
 ```text
-Work package RD-6a part 2, PLAN Section 3.6. RD-1, RD-2 and part 1 are on main. Add
+Work package RD-6a part 2, PLAN Section 3.6. RD-1, RD-2 and part 1 are on main, and UI-19 and
+UI-21 are initialled. Add
 src/clvpipe/demo/tracepage.py with one function that renders any trace file from the file alone,
 read with clvpipe.trace.model.Trace.from_json, with no code for a specific step: title, functions,
 exact command, counts (before, removed, after, recorded, match), the step before and after, the
@@ -199,8 +215,9 @@ the notes, and a button for the Excel file.
 Run page: after a succeeded synthetic run, and after the progress.listening block has closed, write
 the trace of every Stage 1 step in clvpipe.trace.commands.STEPS with the function the command uses.
 Load the source once for all steps; if that needs a change in clvpipe.trace, show it to me first.
-Each step then opens to its trace. If a trace fails, the run stays succeeded and the page shows the
-reason and the terminal command. The before-and-after card names the rule that removed a row, from
+Each step then opens to its trace. A dataset of role local gets no Excel button and no other
+download (UI-19; SD-127 point 8, proposed). If a trace fails, the run stays succeeded and the
+page shows the reason and the terminal command. The before-and-after card names the rule that removed a row, from
 the trace files. Public runs show the files the terminal wrote; seller runs show counts only.
 "Data trace" page: the list of the newest run's files, each opened with the same function, with no
 "Run this step" button. Refuse a file whose run ID is not the newest succeeded run.
@@ -238,16 +255,19 @@ Tests: every Stage 2 step renders on seeds 7 and 11; the null-spend case; the la
 ### RD-6d seller results (Ecie)
 
 ```text
-Work package RD-6d, PLAN Section 4.1 (D3). RD-6c is on main and SD-127 is initialled. On the "Seller
+Work package RD-6d, PLAN Section 4.1 (D3). RD-6c is on main and SD-127 is Closed. On the "Seller
 results" page, for the seller chosen there, show under the Stage 1 report: the recorded Stage 2
 report from stage2/<id>.json, with the function the "Stage 2 results" page uses; then the trace files
 of validate and deploy with the function of RD-6a. Today the Stage 2 results page opens only the
 dataset built or uploaded in the session, so a recorded seller report cannot be reached.
 Add "python -m clvpipe.demo trace-extract --dataset <id> --to <demo data folder>", built like
 stage2-extract: the custodian guard first, only the files of the newest succeeded run, refused if a
-full customer key appears or a column is not on the list of SD-127, written owner-only.
+full customer key appears or a column is not on the list of SD-127, written owner-only. It needs
+the Real Data Protocol review (SD-118) before a member runs it on a seller dataset; say so in the
+pull request.
 The label "unvalidated deployment forecast" stays on screen while deploy figures are open. Customers
-are listed by hash prefix, with no sorting or ranking by an amount.
+are listed by hash prefix, with no sorting or ranking by an amount. The page offers no download
+of a seller dataset's results (SD-127 point 8, proposed).
 Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
 Tests: every figure on screen equals the file; an extra column is refused; no full key, username,
 order ID or province on screen; a folder with only the Stage 1 extract still opens; the label.
@@ -261,7 +281,8 @@ table of the viewer: a filter per column and a sort by one column, up or down, b
 cut into pages. Columns include m_x_amt, spend and CLV. The table itself stays static (st.table).
 Synthetic and public data: every column. A dataset of role local: until D8 is initialled, no control
 and hash order as today; after it, what D8 says. Decide this in one function, not on each page.
-The page says how many of how many customers are shown and by what they are sorted.
+The page says how many of how many customers are shown and by what they are sorted. A dataset
+of role local gets no download control (SD-127 point 8, proposed).
 Tests: the filtered rows equal a pandas filter of the file; a missing spend or CLV sorts last and is
 never shown as 0; a role local table refuses a sort by an amount; paging keeps the order.
 ```
@@ -280,7 +301,7 @@ says and that spend and CLV exist for 203 of 258 customers; if they do not, stop
 
 ```text
 Review this pull request against docs/redefense/PLAN.md Section 3.1 and CONTRIBUTING.md.
-Check, with file and line: (1) nothing under core, stage1, stage2 or config changed; (2) no
+Check, with file and line: (1) no path that rule 2 of Section 1 lists has changed; (2) no
 rule, formula or metric is written a second time; (3) no path can show a full key, a username,
 an order ID of a local dataset, or a holdout row before a freeze; (4) each test fails when its
 rule is broken: break it and show me the failure; (5) the pull request text matches the diff.
