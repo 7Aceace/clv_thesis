@@ -35,7 +35,7 @@ These are documents, so they may merge before the lock. The first three hold up 
 | # | Decision | Proposal | By |
 |---|---|---|---|
 | F1 | The date to request | 29 January; 22 January is the internal finish | Wed 23 Dec |
-| F2 | **The seller exports stay longer.** SD-128 proposes to delete them on 9 January. Gate G4 needs one production run for each seller, and that run starts from a raw export | Delete on the first Saturday after the 100 percent defense | Wed 23 Dec, before SD-128 is initialled |
+| F2 | **The seller exports stay longer.** Gate G4 needs one production run for each seller, and that run starts from a raw export. SD-128 in pull request 70 says so since 23 December | Delete on the first Saturday after the 100 percent defense | Wed 23 Dec, with SD-128; Ecie and Andre initial |
 | F3 | **The sellers' permission** covers the new defense date, and the new results: segments, suggested actions and budget ceilings | Ayes reads the signed NDAs. If they stop at the redefense, each seller signs an extension | Sat 26 Dec |
 | F4 | When Stage 3 and 4 may merge | A new SC record opens `stage3/`, `stage4/` and their tests after `redefense-lock`. Before that the branches exist and nothing merges | Sat 9 Jan |
 | F5 | D3.1 to D3.11 and D4.1 to D4.12 | Accept the recommended defaults of the specifications; discuss only the ones a member marks | D3: Wed 30 Dec. D4.1 and D4.2: Sun 10 Jan. The rest: Tue 12 Jan |
@@ -182,9 +182,9 @@ A number is a pull request, in merge order. Its row is the day it is done, and "
 | The bootstrap of Ward is slow | On made-up points, one core, 23 December: one Ward fit of 20,000 customers takes 25 seconds and 3.3 GB, so 100 resamples take about 41 minutes for each feature space. K-Means, the Gaussian mixture and DBSCAN take 1 to 3 minutes for 100 resamples of 40,000 | Only Pakistan is that large. It runs overnight on 14 January. At 5,000 customers Ward takes about 2 minutes |
 | A spend model does not converge on a dataset | `forecast.clv_amt` is then empty | F6 |
 | A seller run fails | Not testable here, because no session reads seller data | Seller runs start on 15 January, five days before G4 |
-| The exports are deleted too early | SD-128 proposes 9 January | F2 |
+| The exports are deleted too early | The first text of SD-128 said 9 January | F2, now in SD-128 |
 | MCMC does not converge | Not run yet | D2.2 already sets the fallback, with a sensitivity note |
-| `environment.yml` pulls a new release that breaks a build | It happened on 21 December: ArviZ 1.4.0 removed a function that `pymc-marketing` 1.5.0 imports, and CI fails on `main` | Pin `arviz-stats=1.3.3`, as `conda-lock.yml` already has it |
+| `environment.yml` pulls a new release that breaks a build | It happened on 21 December: ArviZ 1.4.0 removed a function that `pymc-marketing` 1.5.0 imports, and CI fails on `main` | Pull request 71 (Ecie) holds the four `arviz` packages below 1.4. Its CI is green |
 
 ## 8. Sign-off
 

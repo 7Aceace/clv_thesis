@@ -758,7 +758,7 @@ These are D2 to D4 of the redefense plan (`docs/redefense/PLAN.md`). D1, the dat
 |---|---|---|---|---|
 | SD-126 | The command group `trace` may show what each step of Stage 1 and Stage 2 receives, removes and gives, on the terms of Section 25.2 | The panel asked to see the changes at each step, including the hashing. No step prints its rows today | `src/clvpipe/trace/`; UI-19 | Closed |
 | SD-127 | At the redefense the panel sees the results of `ato` and `joenel`, Stage 1 and Stage 2, on the terms of Section 25.3 | The sellers agreed to it in their NDAs (reported by Ayes on 23 December 2026). The synthetic data tests the software; the sellers' results are what the study is about | SD-116 and SD-117, which it widens; UI-6; UI-10; UI-18; UI-19 | Proposed: Andre's initials are open |
-| SD-128 | The raw seller exports are kept until the redefense and then deleted, on the terms of Section 25.4 | SD-119 deletes them after the defense. The redefense needs the same data | SD-119; SD-124 (Section 22.2) | Proposed: Andre's initials and the checks are open |
+| SD-128 | The raw seller exports are kept until the 100 percent defense and then deleted, on the terms of Section 25.4 | SD-119 deletes them after the defense. The redefense needs the same data, and Gate G4 of Stage 4 needs one production run for each seller, which starts from a raw export (Stage 4 SPEC Sections 4.6 and 8) | SD-119; SD-124 (Section 22.2) | Proposed: the initials of Ecie and Andre and the checks are open |
 
 ### 25.2 Terms of SD-126, what the trace may show
 
@@ -794,8 +794,8 @@ Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first d
 
 ### 25.4 Terms of SD-128, the exports
 
-1. The exports, the demo folders and their keys are kept until the redefense on Friday 8 January 2027.
-2. They are then deleted on one named day. Proposed: Saturday 9 January 2027. The deletion is supervised and recorded in the Stage 1 `CHECKLIST.md`, as SD-119 says.
+1. The exports, the demo folders and their keys are kept until the 100 percent defense, which the group plans for January 2027.
+2. They are then deleted on one day: the first Saturday after that defense. For a defense on Friday 29 January that is Saturday 30 January 2027. If the NDAs do not cover that day and no extension is signed, the exports are deleted on the last day that the NDAs cover. The deletion is supervised and recorded in the Stage 1 `CHECKLIST.md`, as SD-119 says.
 3. The deletion covers every folder that holds a seller's data on each laptop: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
 4. Where SD-119 names a checkout of `defense-50`, read `redefense-lock`. Its other conditions stay.
 
@@ -805,9 +805,9 @@ Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first d
 | Nothing is deleted yet: Ayes, Ecie | Each, own laptop | Open |
 | Why Andre's two `ato` folders differ by 6 files. The declared range has 77 months, one file a month. Stage 1 loads every file of the folder, so the two folders can give different counts, and exports that overlap can count an order twice (`docs/notes/2026-12-12-c1-joenel-range.md`) | Andre, by file name only; Ayes compares with the folder of the recorded run | Open |
 | The NDAs allow the results to be shown | Ayes | Reported by Ayes |
-| The NDAs cover 8 January 2027, both sellers, and the forecast, spend and CLV per customer | Ayes, from the signed text, without quoting it here | Open |
-| The adviser is told of the new date and of the results per customer | Ayes | Open, due Thursday 24 December |
-| The deletion day | All three | Open |
+| The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text, without quoting it here | Open |
+| The adviser is told of the new dates, of the results per customer and of the later deletion | Ayes | Open, due Thursday 24 December |
+| The date of the 100 percent defense, which sets the deletion day | All three | Open |
 
 ### 25.5 Sign-off for SD-126 to SD-128
 
@@ -816,5 +816,5 @@ Initials mean the member accepts the decision and its terms. Ayes enters the row
 | Member | SD-126 | SD-127 | SD-128 | Date | Objections (IDs) |
 |---|---|---|---|---|---|
 | Ayes | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
-| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | Ecie, entered by Ayes (same) | Ecie, entered by Ayes (same) | 23 Dec 2026 | none |
-| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | pending: agreed to the counts-only draft | pending: reported the check of the files | 23 Dec 2026 | |
+| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | Ecie, entered by Ayes (same) | pending: agreed to deletion on 9 January, before the change of point 2 | 23 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | pending: agreed to the counts-only draft | pending: reported the check of the files, before the change of point 2 | 23 Dec 2026 | |
