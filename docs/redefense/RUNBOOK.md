@@ -41,6 +41,21 @@ print(shopee_like.build(11, raw)['n_rows'])"
 
 It prints `{'a': 887, 'b': 910, 'csv': 1731}`. The two workbooks hold 887 + 910 = 1,797 rows. The `.csv` copy is a test fixture and is not loaded.
 
+Then set up the live folder of Section 2. The brackets keep the two `export` lines of the data folder in force for what follows:
+
+```bash
+(
+  export CLV_DATA_DIR=~/clv-redefense-live
+  export CLV_SECRETS_DIR=~/clv-redefense-live-secrets
+  mkdir -p "$CLV_DATA_DIR/public/cdnow/raw" "$CLV_SECRETS_DIR"
+  cp ~/thesis-data/public/cdnow/raw/CDNOW_sample.txt "$CLV_DATA_DIR/public/cdnow/raw/"
+  python -m clvpipe stage1 run --dataset cdnow     # step 1
+  python -m clvpipe stage2 gate --dataset cdnow    # step 2, prints 30 of 30
+)
+```
+
+If a `cp` of the CDNOW file finds nothing under `~/thesis-data`, copy the same public file from the `public/cdnow/raw` folder of the data folder that holds it.
+
 ## 2. Run order and time
 
 Times are from a cloud machine. Each member writes down the times of their own laptop in the first dry run.
@@ -71,10 +86,10 @@ Times are from a cloud machine. Each member writes down the times of their own l
 
 | Folder | Holds | Used for |
 |---|---|---|
-| `~/clv-redefense-live` | Steps 1 and 2 done, and the copy of step 11b | Live Stage 1 in front of the panel, and the "Stage 2 results" page |
+| `~/clv-redefense-live` | Steps 1 and 2 done (Section 1), and the copy of step 11b | Live Stage 1 in front of the panel, and the "Stage 2 results" page |
 | `~/clv-redefense-data` | Steps 1 to 14 done | Every Stage 2 trace, and Stage 1 if the live run fails |
 
-Each folder has its own secrets folder, so a customer key differs between the two. The counts are the same. To reset the live folder, delete it and run Section 1 again. Steps 10 to 14 must run on the same commit, so build both folders after the tag.
+Each folder has its own secrets folder, so a customer key differs between the two. The counts are the same. To reset the live folder, delete it, run its block of Section 1 again and then step 11b. Do not build the synthetic export again in the data folder. Steps 10 to 14 must run on the same commit, so build both folders after the tag.
 
 ## 3. Start the UI
 
@@ -254,7 +269,9 @@ python -m clvpipe.demo extract --dataset ato --to ~/clv-redefense-seller
 python -m clvpipe.demo stage2-extract --dataset ato --to ~/clv-redefense-seller
 ```
 
-Repeat the last two lines with `--dataset joenel`. When RD-5 and RD-6d are on `main`, also run `trace r1` to `r5`, `trace validate` and `trace deploy` for each seller, then the copy command of RD-6d.
+Repeat the last two lines with `--dataset joenel`. When RD-5 and RD-6d are on `main`, also run `trace r1` to `r5`, `trace validate` and `trace deploy` for each seller, then the copy command of RD-6d, `demo trace-extract`.
+
+`demo trace-extract` is a new command on real data, so it needs the Real Data Protocol review (SD-118; Andre reviews under FX-1 condition 7, unless the group names another member) before its first run on `ato` or `joenel`. The review of `stage2-extract` is still open too (`FREEZE_EXCEPTION.md`, "Dates and outcome", pull request 36), so it is done before the block above runs.
 
 **On the day.** The viewer needs neither the raw export nor the key:
 
@@ -278,6 +295,8 @@ Press "Seller results" on the first page and choose the seller. Show in this ord
 - Only the panel and the three members are in the room. No photos and no recording.
 - If the page fails, run `python -m clvpipe stage1 report --dataset ato` and `stage1 check --dataset ato` in the custodian terminal, as SD-116 allows, and show the Stage 2 totals in the deck. Do not run a Stage 2 command on the day: it records a new run.
 - Delete `~/clv-redefense-seller` and `~/clv-redefense-seller-secrets` with the export, on the day that SD-128 sets, and record it.
+- On the same day delete the `reports/trace/` folder of each seller dataset, in the folder of the recorded run too (SD-128 point 6).
+- Download nothing from the viewer for a seller (SD-127 point 8).
 
 The two copy commands and the first page were tried on 23 December with synthetic data in place of a seller. The first real try is on 4 January, by the custodian.
 

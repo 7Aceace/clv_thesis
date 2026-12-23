@@ -72,7 +72,7 @@ The peak window is the pair of neighbouring months with the highest average over
 
 | # | Question | Recommendation | Changes |
 |---|---|---|---|
-| D8 | May the sellers' customers be filtered and sorted (PC-10)? SD-127 point 2 and UI-10 list them by hash prefix and never rank them by an amount | Synthetic and public data: every column. Sellers: filter on every column, and sort on every column except the amounts (`m_x_amt`, spend, CLV). The largest buyers then do not stand out, and the panel still gets its button | SD-127 point 2; UI-10 |
+| D8 | May the sellers' customers be filtered and sorted (PC-10)? SD-127 point 2 and UI-10 list them by hash prefix and never rank them by an amount | Synthetic and public data: every column. Sellers: filter on every column, and sort on every column except the amounts (`m_x_amt`, spend, CLV). The largest buyers then do not stand out, and the panel still gets its button. No download for a seller (SD-127 point 8) | SD-127 point 2; UI-10 |
 | D9 | What about the sellers may stand in the documentation and the appendix (PC-1, PC-4, PC-6, PC-8, PC-9, PC-11)? The NDA check of SD-127 covers what is shown at the redefense. A document is kept and copied | Monthly order totals and the peak chart of a seller only if the NDAs or a written yes cover the document. Screenshots only with the seller's written yes, and with names, numbers, addresses, photos, account names and buyers' details covered. Neither goes into the repository | A new record beside SD-127 |
 | D10 | What does the panel receive (PC-15)? | `git archive` of `redefense-lock`, with the synthetic export and the synthetic and public reports, by a channel the adviser accepts. The seller results are shown in the room only (SD-116) | A new record |
 

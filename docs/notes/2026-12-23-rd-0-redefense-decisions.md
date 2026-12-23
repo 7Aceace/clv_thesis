@@ -29,6 +29,8 @@ Documents only. No code, test or config changes, and no seller figure is in this
 - SD-126 to SD-128 hold three sets of initials, with Andre's fixes to SD-127 and SD-128 and Ecie's term on SD-127.
 - SD-126 to SD-128 are Closed. Ayes confirmed the NDA check of SD-127 on 23 December, and Ecie agrees to the wording of point 5.
 - The checks of Section 25.4 are open.
+- SD-127 point 8 (no download of seller results) and SD-128 point 6 (the seller trace files are deleted with the exports) were added on 23 December with three sets of initials (Section 25.6).
+- D11 (Stage 1 `DECISIONS.md`, Section 22.6): all three said yes on 23 December, so the recorded runs use `backend-lock-4`.
 - UI-19, UI-6 and UI-10 change to match SD-127, in pull request 36.
 
 ## Order of merging
@@ -41,5 +43,5 @@ Documents only. No code, test or config changes, and no seller figure is in this
 
 - Andre and Ecie confirm that no comment of the panel changes Stage 1 or Stage 2. The recorded freezes wait for that (pull request 59).
 - D8 to D10 (`PANEL_COMMENTS.md`, Section 4) are open.
-- UI-19 has three open points (plan, Section 4.2).
+- The three points of plan Section 4.2 are settled by SD-127 and UI-19; UI-19 is not yet initialled (pull request 36).
 - RD-1, the trace core, is a separate pull request after D1, D2 and D3.

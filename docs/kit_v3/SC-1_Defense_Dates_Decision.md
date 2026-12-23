@@ -346,7 +346,7 @@ If it prints a file, the tag waits until the gate and every recorded run that th
 
 ### `src/clvpipe/trace/`
 
-- No `trace` code merges before this amendment (D1), D2 (SD-126) and D3 (SD-127) are initialled. Section 4 of the redefense plan names D1 and D2 only. Its Section 4.1 also names D3, and this record follows Section 4.1.
+- No `trace` code merges before this amendment (D1), D2 (SD-126) and D3 (SD-127) are initialled. Section 4 of the redefense plan names D1 and D2 only. This record asks for D3 as well.
 - The "Data trace" page and every other view of the trace in the viewer merge only after UI-19 is also initialled.
 - The pull request that adds the package adds it to the sealed-file contract as a source module, and adds a contract that no pipeline package imports it. It never imports `clvpipe.stage2.holdout`.
 - Pull request 36 and the trace core change the same lines of `pyproject.toml`. The one that merges second merges `main` and keeps both sides.
@@ -372,7 +372,7 @@ A fix under the one exception after the lock gets the next numbered tag, `redefe
 - The backend lock and the frontend lock of the third amendment stay in force for every closed path. Their tags, `backend-lock`, `backend-lock-2`, `backend-lock-3`, `backend-lock-4`, any later numbered backend tag and `defense-50`, are not moved.
 - Each recorded run stays on its tag until its last Stage 2 step is done, because `stage2 report` and `stage2 seasonality` refuse a commit other than that of the freeze.
 - Records that name the lock name these dates: the FX-1 deadline and `docs/stages/demo/DECISIONS.md` (pull request 36) and the redefense plan.
-- The redefense plan puts pull requests 36, 40, 59, 63 and 62 ahead of the records D1 to D7 (RD-0) in its merge sequence. Under this amendment its own pull request goes first, and the plan's Section 7 changes to match.
+- The redefense plan of 22 December put pull requests 36, 40, 59, 63 and 62 ahead of the records D1 to D7 (RD-0) in its merge sequence. Under this amendment its own pull request goes first, and Section 7 of the plan, on pull request 70, now says so.
 - D4 (keeping the seller exports), D5 (the trace in the viewer), D6 (the demo seed) and D7 (pull request 68) are separate records. This amendment decides none of them.
 - Adviser: Ayes tells the adviser the new date and records the day here.
 - Manuscript: none.
