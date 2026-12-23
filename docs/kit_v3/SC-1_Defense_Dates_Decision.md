@@ -291,7 +291,7 @@ Pull requests 36 and 67 follow the FX-1 deadline: they may merge until the lock 
 
 Pull request 40 (documents only) was merged on 23 December 2026, 10:56, after the hard stop and before this amendment. It departs from SC-1. The initials below accept that merge; Andre and Ecie each accepted it by name in the group chat on 23 December.
 
-Pull request 59 (documents only) was merged on 23 December 2026, 12:52, also before this amendment. It is a second departure from SC-1. Ayes merged it and accepts it. The messages of Andre and Ecie name pull request 40 only, so each of them answers for 59 in pull request 69 before it merges.
+Pull request 59 (documents only) was merged on 23 December 2026, 12:52, also before this amendment. It is a second departure from SC-1. All three members accept that merge. Ayes merged it, and reports the acceptance of Andre and Ecie on 23 December.
 
 ### What changes
 

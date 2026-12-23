@@ -15,7 +15,7 @@ Decided on 23 December 2026 with all three sets of initials. It takes effect on 
 ## Follow-ups
 
 - Pull request 71 (CI-1) merges first. This branch then merges `main`, so that its CI can pass.
-- Pull request 59 was merged on 23 December before this amendment, as pull request 40 was. Andre and Ecie answer for 59 in pull request 69.
+- Pull request 59 was merged on 23 December before this amendment, as pull request 40 was. All three members accept both merges.
 - The redefense plan puts the amendment ahead of the other pull requests in its Section 7.
 - The FX-1 deadline (pull request 36) takes its own three initials.
 - Ayes tells the adviser the new date and records the day in the record.
