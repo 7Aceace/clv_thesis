@@ -25,8 +25,9 @@ Documents only. No code, test or config changes, and no seller figure is in this
 
 ## State
 
-- SD-126 holds three sets of initials.
-- SD-127 waits for Andre, and Ecie's row is held until then. SD-128 waits for Andre. Both wait for the checks of Section 25.4.
+- SD-126 to SD-128 hold three sets of initials.
+- The checks of Section 25.4 are open.
+- UI-19, UI-6 and UI-10 change to match SD-127, in pull request 36.
 
 ## Order of merging
 
