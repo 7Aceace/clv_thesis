@@ -1,6 +1,6 @@
 # Demo runbook: every step, in the terminal and in the UI
 
-Status: **Draft**, 22 December 2026, changed on 23 December 2026 after Ecie's UI review: Sections 2, 3, 4 and 6. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace r1` works on the branch `claude/admiring-davinci-0duezi`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
+Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace r1` works on the branch `claude/admiring-davinci-0duezi`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
 
 Three rules for the day:
 
@@ -218,7 +218,7 @@ Stage 1 runs live in the UI (seed 11, port 8501), because the panel asked to see
 | 5 | `stage2 gate` live, then `trace gate` | Ayes | live |
 | 6 | `trace fit`, `trace validate`, `trace freeze` | Andre | data |
 | 7 | `trace report`, `trace seasonality`, `trace deploy` | Andre | data |
-| 8 | Recorded results of the real datasets, seller data by hash prefix only (SD-117) | Ecie | recorded |
+| 8 | Results of the real datasets from the recorded runs: Online Retail II and Pakistan, then `ato` and `joenel` (Section 8) | Ecie, on the custodian laptop | seller |
 
 If the UI stops, continue in the terminal. If the terminal stops, open the Excel files of the last run in `reports/trace/`.
 
@@ -229,9 +229,48 @@ The same commands work with `--dataset online_retail_ii` and `--dataset pakistan
 - Online Retail II is in the short tier. It has no selection origin and no seasonality step, and the model is chosen and scored on the same months. The report marks this.
 - Its raw file has 1,067,371 rows, more than one Excel sheet can hold, so the trace writes at most 50,000 rows a sheet and gives the full count.
 
-## 8. Seller data
+## 8. Seller results
 
-By hand, by the custodian, in a plain terminal, with the network off. Never in a Claude session. The rules are SD-116 to SD-119 and SD-124. `trace` shows counts per rule only (D3). The commands for the results pages are in `docs/stages/demo/HANDOVER.md`, Section 3.
+> Changed 23 December: the panel sees the sellers' results, Stage 1 and Stage 2. It waits for D3 (SD-127).
+
+By hand, by the custodian, in a plain terminal, with the network off. Never in a Claude session. The rules are SD-116 to SD-119, SD-124 and, once initialled, SD-127.
+
+**Before the day, on the custodian laptop.** Copy the results of the recorded runs into a folder of their own. The guard asks for the dataset ID each time.
+
+```bash
+unset CLV_DATA_DIR CLV_SECRETS_DIR    # the recorded runs are in the default folders
+export CLV_CUSTODIAN=1                # this terminal only
+mkdir -p ~/clv-redefense-seller ~/clv-redefense-seller-secrets
+python -m clvpipe.demo extract --dataset ato --to ~/clv-redefense-seller
+python -m clvpipe.demo stage2-extract --dataset ato --to ~/clv-redefense-seller
+```
+
+Repeat the last two lines with `--dataset joenel`. When RD-5 and RD-6d are on `main`, also run `trace r1` to `r5`, `trace validate` and `trace deploy` for each seller, then the copy command of RD-6d.
+
+**On the day.** The viewer needs neither the raw export nor the key:
+
+```bash
+export CLV_DATA_DIR=~/clv-redefense-seller CLV_SECRETS_DIR=~/clv-redefense-seller-secrets
+python -m clvpipe.demo --server.port=8503
+```
+
+Press "Seller results" on the first page and choose the seller. Show in this order:
+
+| # | What the panel sees | Works today |
+|---|---|---|
+| 1 | The Stage 1 report: rows removed by each rule, orders, occasions, splits | Yes, pull request 36 |
+| 2 | Each customer by hash prefix: `x`, `t_x`, `t_cal`, `m_x_amt` | Yes, pull request 36 |
+| 3 | The Stage 2 report: the chosen model, the parameters, the errors beside the baselines | Copied today, shown after RD-6d |
+| 4 | Forecast beside actual, per customer | After RD-6d |
+| 5 | Expected purchases, spend and CLV, per customer and in total, labelled "unvalidated deployment forecast" | After RD-6d |
+
+- Say what a hash prefix is: the username is replaced while the file is read, and it is stored nowhere after that.
+- Never on screen: a row of the export, a username, name, phone, address, order ID or province. To show rows before and after a rule, use the synthetic data.
+- Only the panel and the three members are in the room. No photos and no recording.
+- If the page fails, run `python -m clvpipe stage1 report --dataset ato` and `stage1 check --dataset ato` in the custodian terminal, as SD-116 allows, and show the Stage 2 totals in the deck. Do not run a Stage 2 command on the day: it records a new run.
+- After the defense, delete `~/clv-redefense-seller` and `~/clv-redefense-seller-secrets` with the export, and record the day.
+
+The two copy commands and the first page were tried on 23 December with synthetic data in place of a seller. The first real try is on 4 January, by the custodian.
 
 ## 9. Dry-run record
 

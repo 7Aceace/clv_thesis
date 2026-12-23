@@ -88,6 +88,12 @@ file holds it and only up to the reporting cutoff, a seller dataset gives counts
 r2: removed rows counted by raw status label. r3: each removed row beside the copy that is
 kept, split into "within one file" and "across files". r4: lines and orders separately.
 r5: removed rows by month. Each step's "after" equals the next step's "before".
+Once SD-127 is initialled, extend trace/policy.py: a dataset of role local may give a table only
+through a function that takes its columns from one fixed list: customer_key (cut to 12), split_id,
+model, horizon, x, t_x, t_cal, m_x_amt, actual, expected_txn, p_alive, expected_spend_amt, clv_amt,
+clv_hdi_low_amt, clv_hdi_high_amt. Any other column raises. Rows are sorted by the cut key, never by
+an amount. The actual needs a freeze row. Counts-only stays the rule for every other table. Test it
+with made-up data of role local, as tests/trace/conftest.py does.
 Tests: all counts equal cleaning_ledger on builder seeds 7 and 11; the chain test; on seed 11 the
 hash step gives 1,796 hashed, 1 empty and 269 different names, one key per name; a raw username
 appears only in the read, canonical and hash steps; a dataset with role local shows no name; no
@@ -219,6 +225,24 @@ and no run button. What is shown per customer for validate and deploy follows UI
 recorded reason, never as 0. The label "unvalidated deployment forecast" stays on screen while a
 deploy table is open.
 Tests: every Stage 2 step renders on seeds 7 and 11; the null-spend case; the label.
+```
+
+### RD-6d seller results (Ecie)
+
+```text
+Work package RD-6d, PLAN Section 4.1 (D3). RD-6c is on main and SD-127 is initialled. On the "Seller
+results" page, for the seller chosen there, show under the Stage 1 report: the recorded Stage 2
+report from stage2/<id>.json, with the function the "Stage 2 results" page uses; then the trace files
+of validate and deploy with the function of RD-6a. Today the Stage 2 results page opens only the
+dataset built or uploaded in the session, so a recorded seller report cannot be reached.
+Add "python -m clvpipe.demo trace-extract --dataset <id> --to <demo data folder>", built like
+stage2-extract: the custodian guard first, only the files of the newest succeeded run, refused if a
+full customer key appears or a column is not on the list of SD-127, written owner-only.
+The label "unvalidated deployment forecast" stays on screen while deploy figures are open. Customers
+are listed by hash prefix, with no sorting or ranking by an amount.
+Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
+Tests: every figure on screen equals the file; an extra column is refused; no full key, username,
+order ID or province on screen; a folder with only the Stage 1 extract still opens; the label.
 ```
 
 ### RD-7 demo seed and page order (Ecie)

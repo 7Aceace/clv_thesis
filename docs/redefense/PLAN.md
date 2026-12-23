@@ -1,6 +1,6 @@
 # Redefense plan: 8 January 2027
 
-Status: **Proposed**, 22 December 2026, changed on 23 December 2026 after Ecie's UI review. It becomes the plan once Ayes, Ecie and Andre initial Section 8. Each changed section carries a note, and Section 9 lists every finding with its answer.
+Status: **Proposed**, 22 December 2026, changed on 23 December 2026 after Ecie's UI review. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened the same day, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of the review with its answer.
 
 | Read this | For |
 |---|---|
@@ -59,7 +59,7 @@ The terminal, the Excel file and the UI all read the same result, so they cannot
 | It never opens the sealed file | Rule S; import contract SD-40 |
 | For a non-synthetic dataset without a freeze row, rows after the reporting cutoff are left out and only counted | R1 to R5 run before the split, so their rows include the holdout period |
 | `orii_bench` gives counts only | It reads the file of `online_retail_ii`, so its rows can lie in that dataset's holdout |
-| For `ato` and `joenel` it shows counts per rule and no rows | SD-117 allows a hash prefix with `x`, `t_x`, `t_cal` and `m_x_amt` only |
+| For `ato` and `joenel` it shows the counts of every step, and the results: scores, and one row per customer by hash prefix (D3). It never shows a row of the export | The sellers agreed to customer-level rows; SD-117 and SD-118 keep usernames, order IDs and provinces off the screen |
 | At most 50,000 rows go on one Excel sheet, and the summary gives the full count | One Excel sheet holds 1,048,576 rows, and Online Retail II has 1,067,371 |
 
 ### 3.2 The steps
@@ -167,7 +167,7 @@ The viewer of pull requests 36 and 67 has six pages. The redefense puts the trac
 4. Each step then opens to show its counts, the tables before, removed and after, and the Excel button.
 5. The before-and-after card names the rule that removed a row, in place of "removed by R1 to R5".
 
-The viewer writes the files for synthetic data only. Online Retail II needs about 30 seconds and 1.6 GB for one step, so its files are written in the terminal before the day. Seller runs show counts only.
+The viewer writes the files for synthetic data only. Online Retail II needs about 30 seconds and 1.6 GB for one step, so its files are written in the terminal before the day. Seller runs show counts on this page; their results have a page of their own (RD-6d).
 
 | Page | State | Shows | Backend it stands for |
 |---|---|---|---|
@@ -176,7 +176,8 @@ The viewer writes the files for synthetic data only. Online Retail II needs abou
 | Pipeline run | PR 36 | Stage 1 running, with R1 to R5 as sub-steps | `stage1 run` |
 | **Pipeline run**, with the trace | **RD-6a** | The five points above | `stage1 run`, then `trace read` to `trace rfmt` |
 | Results report | PR 36 | Ledger, months, splits, CDNOW gate | `stage1 report`, `stage2 gate` |
-| Seller results | PR 36 | Recorded seller figures, by hash prefix | `demo extract` |
+| Seller results | PR 36 | The recorded Stage 1 report and each customer's `x`, `t_x`, `t_cal`, `m_x_amt`, by hash prefix | `demo extract` |
+| **Seller results**, Stage 2 | **RD-6d** | For `ato` and `joenel`: the counts of each rule, the recorded Stage 2 report, the forecast beside the actual per customer, then the deployment forecast, spend and CLV per customer and in total | `demo stage2-extract`, `trace validate`, `trace deploy` |
 | Stage 2 results | PR 67 | Recorded fit, validation and freeze figures. It holds no deploy figure | `stage2 report`, copied by `demo stage2-extract` |
 | **Data trace**, Stage 1 | **RD-6a** | The index of the newest run's files, and any step: function, command, counts with the match, the tables before, removed and after with the removed rows coloured, the withheld note, the Excel button, links to the step before and after | `trace read` to `trace rfmt`, `trace journey` |
 | **Data trace**, path view | **RD-6b** | All steps in one row, each with its rows in and out, and the function calls nested under their step | `trace calls-stage1` |
@@ -185,6 +186,7 @@ The viewer writes the files for synthetic data only. Online Retail II needs abou
 - **The page needs no other package to start.** It is built on the real `r1.json` of RD-1. Each later step appears on its own when its file exists.
 - **Two viewers on the day.** A frozen dataset refuses `stage1 run`, so the live folder and the finished folder each get their own viewer, on ports 8501 and 8502. Section 3 of `RUNBOOK.md` has the commands.
 - **One new file.** The page and the step view go into `src/clvpipe/demo/tracepage.py`, because `app.py` already has more than 2,200 lines. `app.py` gains the link to it and the calls on the run page.
+- **Why RD-6d is needed.** Tried on 23 December with made-up figures under the name `ato`: with a copy of both recorded reports in the folder, the Seller results page shows Stage 1 and nothing of Stage 2. The Stage 2 results page opens a seller's report only after a live upload of that seller in the same session.
 - **One map to update.** RD-6a updates `docs/stages/demo/BACKEND_FRONTEND_MAP.md` in the same pull request, as Section 7 of that file asks.
 
 ## 4. Decisions the group makes first
@@ -197,7 +199,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 |---|---|---|---|
 | D1 | New dates and what may still merge | Two records. The FX-1 deadline is drafted in pull request 36 and waits for three initials. Ayes writes the rest, Section 4.1 | FX-1 deadline (Ecie); SC-1 fourth amendment (Ayes) |
 | D2 | What `trace` may show, and where it writes | Sections 3.1 and 4.1 | SD-126 |
-| D3 | Seller data in `trace` | Counts, no rows. Rows are shown for synthetic, Online Retail II and Pakistan | SD-127 |
+| D3 | Seller data in `trace` and in the UI | **Show the sellers' results,** Stage 1 and Stage 2, for `ato` and `joenel`: counts, scores, and each customer by hash prefix with forecast, spend and CLV. No row of the export. Section 4.1 | SD-127, which widens SD-116 and SD-117 |
 | D4 | SD-119 deletes the raw seller exports after the defense. Do they stay until 8 January? | Keep until the redefense, then delete, after four checks (Section 4.1) | SD-128 |
 | D5 | The trace in the UI | Drafted by Ecie as UI-19 in pull request 36. Three points are open, Section 4.2 | UI-19 |
 | D6 | Which synthetic data the demo uses | Builder seed 11 in place of 7, on Andre's two conditions, which are in the text of UI-20: RD-7 confirms the seed 11 figures on the code of the lock before the default changes, and the build page says plainly why seed 11 is used | UI-20 |
@@ -221,15 +223,33 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 - `trace hash` sets each raw name beside the key the loader gave that row, matched on `_src_file`, `_src_sheet` and `_src_row`. It calls no hash function itself and never prints the secret key.
 - Two writes go beyond the trace files of a command: `trace calls-stage1` runs in a temporary folder that is deleted, and the viewer writes the trace files of a synthetic run it has just made.
 
-**D3, SD-127.** For `ato` and `joenel`: counts only, for the hash step too (names hashed, empty names, spellings that share a key). Every trace of a seller dataset passes the custodian guard first; RD-1 does this and a test holds it. Pakistan is treated like Online Retail II. If a check of D4 fails, only the recorded ledger is shown.
+**D3, SD-127.** Changed 23 December, at Ayes's request. Ayes reports that the sellers' NDAs allow their results to be shown. The records already say that the NDAs of 8 December 2026 cover customer-level rows (Stage 1 `DECISIONS.md`, Section 18.2), for the defense and for the columns of SD-117. SD-127 widens both.
+
+| For `ato` and `joenel` | Shown | Recorded today |
+|---|---|---|
+| Counts of each Stage 1 step: names hashed, rows removed by R1 to R5, orders, occasions, months, splits | Yes | SD-116 |
+| One row per customer: hash prefix, split, `x`, `t_x`, `t_cal`, `m_x_amt` | Yes | SD-117 |
+| Stage 2 scores: parameters, convergence, the chosen model, MAE, RMSE, Spearman, the baselines, the classification table | Yes | UI-18, proposed |
+| One row per customer: hash prefix, forecast beside the actual, after the freeze | **Yes, new** | Not yet |
+| One row per customer: hash prefix, expected purchases for 30 days, 90 days and 12 months, `p_alive`, spend and CLV, with the label "unvalidated deployment forecast"; and the totals | **Yes, new** | Not yet |
+| A row of the raw export, a username, name, phone, address, order ID or province | **Never** | SD-117, SD-118 |
+
+- **Why the last row stays.** A seller can agree to show the shop's results. The usernames belong to the buyers, who signed nothing. The rows before and after R1 to R5 are shown on synthetic and public data, which pass through the same functions.
+- Customers are listed by hash prefix, never ranked by spend or CLV, so the largest buyers do not stand out (UI-10).
+- The conditions of SD-116 stay: a custodian laptop, the network off, only the panel under its NDA and the three members in the room, no photos or recording, and each seller named as that seller prefers. `joenel` now has a declared range (SD-123), so it may be shown too.
+- Results come from the recorded run, never from a live run. The copies in the viewer's folder are deleted with the export (D4).
+- Every trace of a seller dataset passes the custodian guard first; RD-1 does this and a test holds it. RD-1 allows counts only until SD-127 is initialled; RD-2 then adds the list of columns above to `trace/policy.py`, and any other column is refused.
+- Pakistan is treated like Online Retail II.
+- If a check of D4 fails, only what SD-116 and SD-117 allow is shown.
 
 **D4, SD-128.** The checkout named in SD-119 becomes `redefense-lock`; its other conditions stay. The export is deleted on a named day after 8 January, and each member records the day in the Stage 1 checklist. Before anyone initials:
 
 | Check | Owner | Due |
 |---|---|---|
 | No laptop has deleted the export yet. Andre keeps the raw `joenel` export until this is decided | Each member, own laptop | Wed 23 Dec |
-| The signed NDAs cover 8 January 2027 | Ayes | Wed 23 Dec |
-| The adviser is told of the new date | Ayes | Thu 24 Dec |
+| The signed NDAs allow the results to be shown | Ayes | Reported by Ayes on 23 December |
+| The same NDAs name or cover the date 8 January 2027, both sellers, and the forecast, spend and CLV per customer | Ayes, from the signed text | Wed 23 Dec |
+| The adviser is told of the new date and of the seller results per customer | Ayes | Thu 24 Dec |
 | The deletion day is chosen | All three | Wed 23 Dec |
 
 ### 4.2 Open points of UI-19
@@ -237,14 +257,14 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | Point | Now in the UI-19 draft | Proposal | Why |
 |---|---|---|---|
 | Who writes the trace files | "Never by the viewer", and also a "Run this step" button that calls the command's function. That function writes files, so the two lines disagree | Drop the button. After a synthetic run the viewer calls `run_step` for each Stage 1 step. In the terminal the command does the same | It is what Ecie's review asks for, and the panel then sees the run it just watched |
-| `trace validate`, forecast beside actual per customer | Open. Not shown until settled | Show it for synthetic, and for a public dataset after its freeze. Never for a seller | The group wants every output in the terminal and in the UI |
-| `trace deploy` | Counts and the command only (Andre) | Ayes and Andre settle this. With the draft as it is, no page shows a forecast, spend or CLV. Showing the synthetic table, labelled "unvalidated deployment forecast", closes that gap and needs UI-6 changed | Same goal |
+| `trace validate`, forecast beside actual per customer | Open. Not shown until settled | Show it for synthetic, for a public dataset after its freeze, and for the sellers by hash prefix after theirs (D3) | The group wants every output in the terminal and in the UI, and the sellers' results on screen |
+| `trace deploy` | Counts and the command only (Andre, who gave UI-6 and the counts-only D3 as the reasons) | Show the table for synthetic and for the sellers by hash prefix, labelled "unvalidated deployment forecast". Andre has to agree, and UI-6 changes | With the draft as it is, no page shows a forecast, spend or CLV, for any dataset |
 
 UI-19 also amends UI-5, UI-13, UI-16 and UI-17: the run page reads the rule counts from the log lines, names the rule on the card, and gains the hash sub-step. The same wording goes into the note at the top of `progress.py`, which now says that no number is read from a line.
 
 ## 5. Work packages
 
-> Changed 23 December: RD-2 gains `trace hash`, and RD-6a merges in two parts.
+> Changed 23 December: RD-2 gains `trace hash` and the seller columns, RD-6a merges in two parts, and RD-6d is new.
 
 One branch and one pull request each. Tests come first. The author never reviews their own pull request.
 
@@ -252,7 +272,7 @@ One branch and one pull request each. Tests come first. The author never reviews
 |---|---|---|---|---|---|
 | RD-0 | Panel comments list; records D1 to D7 | Ayes | Ecie, Andre | `docs/` | Every comment has an owner and the step that answers it |
 | RD-1 | Trace core: file format, terminal table, Excel writer, masking and holdout rules, ledger check, command table, import contract, `trace r1` as the first step | Ayes | Andre | `src/clvpipe/trace/`, `__main__.py`, `pyproject.toml`, `tests/trace/` | `trace r1` prints, writes both files, matches the ledger, and refuses on a changed count |
-| RD-2 | `trace read`, `canonical`, `hash`, `r2` to `r5` | Ayes | Ecie, who owns the cleaning code | `trace/cleaning.py` | R1 to R5 match the ledger on seeds 7 and 11 |
+| RD-2 | `trace read`, `canonical`, `hash`, `r2` to `r5`; the seller columns of D3 in `trace/policy.py` | Ayes | Ecie, who owns the cleaning code | `trace/cleaning.py` | R1 to R5 match the ledger on seeds 7 and 11 |
 | RD-3 | `trace occasions`, `splits`, `rfmt`, `journey` | Ayes | Andre | `trace/features.py` | Main plus sealed counts equal the total after R5, and the sealed file is never opened |
 | RD-4 | `trace gate`, `fit`, `validate`, `freeze` | Andre | Ecie | `trace/models.py` | Every figure equals its table row |
 | RD-5 | `trace report`, `seasonality`, `deploy` | Andre | Ayes | `trace/results.py` | Same, and a missing spend model shows as "not available" with its reason |
@@ -260,6 +280,7 @@ One branch and one pull request each. Tests come first. The author never reviews
 | **RD-6a**, part 2 | Run page: each step opens to its trace, and the card names the rule. "Data trace" page, Stage 1: index, counts, tables, Excel button, exact command | Ecie | Ayes | `demo/tracepage.py`, `demo/app.py`, `tests/demo/`, the map | Any trace file renders with no step-specific code; the files belong to the run just made |
 | **RD-6b** | Path view: every step in one row, and the function calls under it | Ecie | Andre | `demo/tracepage.py` | Each "from" on screen equals the file; a missing step reads "not run yet" |
 | **RD-6c** | "Data trace" page, Stage 2 | Ecie | Andre | `demo/tracepage.py` | Every Stage 2 step renders on seeds 7 and 11 |
+| **RD-6d** | "Seller results" page: rule counts, the recorded Stage 2 report, forecast beside actual, deployment forecast, spend and CLV; the command that copies the seller's trace files | Ecie | Ayes | `demo/tracepage.py`, `demo/local.py`, `demo/app.py`, `demo/__main__.py` | On made-up data of role local, every column is on the list of D3 and every figure equals the recorded one |
 | **RD-7** | Demo seed, page order for the panel, wording | Ecie | Ayes | `src/clvpipe/demo/` | The page order follows `RUNBOOK.md` |
 | RD-9 | `trace calls-stage1`, `trace calls-stage2` (Section 3.5) | Andre | Ayes | `trace/calls.py` | The recorded run's ledger equals a normal run's; every shown input is linked or marked as filtered |
 | RD-8 | Dry runs, timings per laptop, final runbook, deck, drills | Andre | Ecie | `docs/redefense/` | All three laptops finish the runbook from a clean clone |
@@ -270,7 +291,7 @@ RD-2 to RD-5 touch different files, so they can run in parallel after RD-1. Each
 
 ## 6. Schedule
 
-> Changed 23 December: Wednesday to Monday, after the state of the pull requests this morning. No milestone moved.
+> Changed 23 December: Wednesday to Monday, after the state of the pull requests this morning. RD-6d takes Sunday 3 January, and RD-7 moves to Monday 4 January.
 
 No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 December and Friday 1 January. Wednesday 30 December is Rizal Day, a public holiday that is not on the group's list of days off, so it is planned as a light day.
 
@@ -287,10 +308,10 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | **Wed 30, light** | First dry run, terminal | RD-6b merged; first dry run, UI | Review RD-6b; first dry run, timings; RD-9 | One list of defects, each with an owner |
 | Thu 31, Fri 1 Jan | Off | Off | Off | |
 | **Sat 2 Jan** | Review RD-9; fix defects; run Online Retail II | RD-6c merged | RD-9 merged; review RD-6c; Stage 2 run for the demo folder | Defects from the first dry run closed |
-| **Sun 3** | Review RD-7; second dry run | RD-7 merged; second dry run | Second dry run; draft RD-8 | **UI complete.** Runbook passes on all three laptops |
-| **Mon 4** | Last fixes | Last UI fixes; no new page | Last fixes; review | **18:00: last feature merged. What is unfinished is cut** |
+| **Sun 3** | Review RD-6d; second dry run | RD-6d merged; second dry run | Second dry run; draft RD-8 | **Every page exists.** Runbook passes on all three laptops |
+| **Mon 4** | Review RD-7; seller pages tried by hand on the custodian laptop, on the recorded runs | RD-7 merged; last UI fixes; no new page | Last fixes; review | **18:00: last feature merged. What is unfinished is cut** |
 | **Tue 5** | Third dry run from a clean clone; bug fixes only | Same; deck screenshots | Same; final timings | RD-8 merged; `main` is green |
-| **Wed 6: LOCK** | 09:00 final check; seller counts on the custodian laptop, by hand | Prepare the live folder and both viewers | **12:00 tag `redefense-lock`**; prepare the Stage 2 demo folder | Three laptops on the tag; demo folders built and copied |
+| **Wed 6: LOCK** | 09:00 final check; copy the seller results into the seller folder on the custodian laptop, by hand | Prepare the live folder and both viewers | **12:00 tag `redefense-lock`**; prepare the Stage 2 demo folder | Three laptops on the tag; demo folders built and copied |
 | **Thu 7** | Rehearse twice; drills on each other's code | Same | Same | No code. The deck closes at 18:00 |
 | **Fri 8** | **Redefense** | **Redefense** | **Redefense** | |
 
@@ -304,7 +325,8 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Mon 28 Dec | RD-6a, part 2 | Under each step of the run: before, removed and after, with the Excel button | RD-1, RD-2, UI-19 |
 | Wed 30 Dec | RD-6b | The whole path on one screen. The calls fill in when RD-9 merges | RD-6a |
 | Sat 2 Jan | RD-6c | Every Stage 2 step | RD-4, RD-5 |
-| Sun 3 Jan | RD-7 | Pages in the order of the demo, seed 11 | RD-6c |
+| Sun 3 Jan | RD-6d | The sellers' results, Stage 1 and Stage 2 | RD-6c, SD-127, UI-19 |
+| Mon 4 Jan | RD-7 | Pages in the order of the demo, seed 11 | RD-6d |
 | Mon 4 Jan, 18:00 | Fixes | No new page after Sunday | Dry runs |
 
 There are 13 working days to the lock and the buffer is small: 2 to 4 January.
@@ -336,7 +358,8 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | 16 | **RD-6b** path view | 12b | Wed 30 |
 | 17 | **RD-9** function calls | 14, 15 | Sat 2 Jan |
 | 18 | **RD-6c** Data trace page, Stage 2 | 12b, 15 | Sat 2 Jan |
-| 19 | **RD-7** demo seed and page order | 18 | Sun 3 Jan |
+| 18b | **RD-6d** seller results | 18; SD-127 | Sun 3 Jan |
+| 19 | **RD-7** demo seed and page order | 18b | Mon 4 Jan |
 | 20 | Defect fixes, one pull request each | A dry run that found them | Mon 4, 18:00 |
 | 21 | **RD-8** final runbook | 20 | Tue 5 |
 | 22 | Tag `redefense-lock` | CI green; the check below | **Wed 6, 12:00** |
@@ -366,7 +389,7 @@ Cut from the top. Never cut the hash step or R1 to R5.
 3. RD-6c. The results page of pull request 67 already shows Stage 2; the terminal and Excel show each step.
 4. RD-6b. The step list of RD-6a already links each step to the next.
 
-**Must exist on 8 January:** the Pipeline run page with the hash sub-step and the count of each rule; `trace calls-stage1`, `trace hash`, `trace r1` to `r5`, `occasions`, `splits`, `rfmt`, `gate`, `fit`, `validate`, `freeze`, `report` and `deploy` in the terminal and in Excel, and the "Data trace" page for all Stage 1 steps.
+**Must exist on 8 January:** the Pipeline run page with the hash sub-step and the count of each rule; `trace calls-stage1`, `trace hash`, `trace r1` to `r5`, `occasions`, `splits`, `rfmt`, `gate`, `fit`, `validate`, `freeze`, `report` and `deploy` in the terminal and in Excel, the "Data trace" page for all Stage 1 steps, and the seller results of RD-6d.
 
 | Risk | Answer |
 |---|---|
@@ -375,7 +398,7 @@ Cut from the top. Never cut the hash step or R1 to R5.
 | Trace files cannot be written after a live run | The run itself stays valid. The page shows the reason, and the terminal command writes the files |
 | A laptop fails | All three laptops hold the tag and the same demo folder |
 | A late change breaks a recorded run | The `git diff` check above, and no pipeline change after 29 December |
-| Seller data appears on screen or in a Claude session | `trace` gives counts only for `ato` and `joenel`, and only the custodian runs it, by hand |
+| A buyer can be recognised on screen, or seller data reaches a Claude session | Only the columns of D3, by hash prefix. The custodian runs every seller command by hand; Claude builds and tests on made-up data |
 
 ### Sign-off
 
@@ -408,4 +431,4 @@ Ecie reviewed the version of 22 December, before RD-6 was split into RD-6a, 6b a
 
 **Different from the review:** the schedule does change a little. RD-6a now carries run-page work, so it merges in two parts, and the first needs no trace file. The hash sub-step then does not wait for RD-2.
 
-**For the group to settle:** the three points of Section 4.2.
+**For the group to settle:** the three points of Section 4.2, and D3, which now shows the sellers' results.
