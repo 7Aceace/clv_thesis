@@ -10,7 +10,7 @@ The redefense comes first. Until the lock of Wednesday 6 January 2027, 12:00, th
 |---|---|---|
 | **Tuesday 12 January** | No. It is two working days after the redefense. Stage 3 is half merged, and Stage 4 is not | A checkpoint: show the adviser the eight configurations on Online Retail II |
 | **Friday 22 January** | Only if nothing slips. Every increment merges on its day, no seller run fails, and the panel asks for no change to Stage 1 or 2 | The internal finish: everything works, full rehearsal |
-| **Friday 29 January** | Yes, with five working days for defects | **The date to ask for** |
+| **Friday 29 January** | Yes, with five days for defects, 23 to 27 January | **The date to ask for** |
 
 The kit gave this work until 14 March: Gate G3 on 24 January and Gate G4 on 14 March. The plan below does it in two weeks after the redefense. The code is not the slow part. The slow parts are 15 reviews by three people, 24 decisions, and the seller runs that a custodian starts by hand.
 
@@ -24,7 +24,7 @@ If the school needs one date now, ask for 29 January. If the calendar offers onl
 | 3, segmentation | S3.1 to S3.6 | T3.01 to T3.18 | D3.1 to D3.11 | G3 |
 | 4, interpretation and dashboard | S4.1 to S4.7 | T4.01 to T4.20 | D4.1 to D4.12 | G4 |
 
-`src/clvpipe/stage3/` and `stage4/` hold an empty package today. The tables `stage3.sql` and `stage4.sql` do not exist. Stage 3 starts from the Stage 2 deployment forecast, which is on `main`.
+`src/clvpipe/stage3/` and `stage4/` hold an empty package today. The schema files `stage3.sql` and `stage4.sql` do not exist yet. Stage 3 starts from the Stage 2 deployment forecast, which is on `main`.
 
 **What the seller sees at the end:** a dashboard on the seller's own laptop with four tabs, "Store Health", "Future Value and Risk", "Customer Groups" and "What to Do and When".
 
