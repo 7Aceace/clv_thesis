@@ -200,7 +200,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | D1 | New dates and what may still merge | Two records: the viewer's deadline in pull request 36, and the dates and paths in pull request 69 | FX-1 deadline; SC-1 fourth amendment |
 | D2 | What `trace` may show, and where it writes | Section 3.1, and Section 25 of the Stage 1 decisions | SD-126 |
 | D3 | Seller data in `trace` and in the UI | **Show the sellers' results,** Stage 1 and Stage 2, for `ato` and `joenel`: counts, scores, and each customer by hash prefix with forecast, spend and CLV. No row of the export. Section 4.1 | SD-127, which widens SD-116 and SD-117 |
-| D4 | SD-119 deletes the raw seller exports after the defense. Do they stay until 8 January? | Keep until the redefense, then delete, after the checks in Section 4.1 | SD-128 |
+| D4 | SD-119 deletes the raw seller exports after the defense. How long do they stay? | Keep until the 100 percent defense, then delete, after the checks in Section 4.1 | SD-128 |
 | D5 | The trace in the UI | Drafted by Ecie as UI-19 in pull request 36. Three points are open, Section 4.2 | UI-19 |
 | D6 | Which synthetic data the demo uses | Builder seed 11 in place of 7, on Andre's two conditions, which are in the text of UI-20: RD-7 confirms the seed 11 figures on the code of the lock before the default changes, and the build page says plainly why seed 11 is used | UI-20 |
 | D7 | Pull request 68 (issue 66) | Leave it out until after 8 January. The recorded `ato` and `joenel` fits all converged, so no shown result changes | Known limit |
@@ -214,10 +214,10 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | # | Record | Pull request | Ayes | Ecie | Andre |
 |---|---|---|---|---|---|
 | D1, viewer deadline | `docs/stages/demo/FREEZE_EXCEPTION.md`, "New deadline after the passed lock (D1)" | 36 | Yes | Yes | After two points on item 5 |
-| D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges first | Yes | Yes | Yes, with a sentence that is now in |
+| D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges after 71 | Yes | Yes | Yes, with a sentence that is now in |
 | D2 | `docs/stages/stage1/DECISIONS.md`, Section 25, SD-126 | **70** (RD-0) | Yes | Yes | Yes, both additions are in |
 | D3 | Same file, SD-127 | 70 | Yes | Yes | **Open.** Andre agreed to the counts-only draft |
-| D4 | Same file, SD-128 | 70 | Yes | Yes | Open. Andre reported the check of the files |
+| D4 | Same file, SD-128 | 70 | Yes | **Open.** The deletion day moved after Ecie agreed | Open. Andre reported the check of the files |
 
 "Yes" is what each member told Ayes on 23 December. A decision closes when the initials stand in its record.
 
@@ -244,15 +244,15 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 - Pakistan is treated like Online Retail II.
 - If the NDAs do not cover what D3 adds, no raw export is read, and only the counts in `cleaning_ledger` are shown.
 
-**D4, SD-128,** in short: the exports stay until 8 January and are then deleted on one named day, proposed Saturday 9 January.
+**D4, SD-128,** in short: the exports stay until the 100 percent defense and are deleted on the first Saturday after it. Saturday 9 January was too early: Gate G4 of Stage 4 needs one production run for each seller, from a raw export.
 
 | Check | Owner | State |
 |---|---|---|
 | Nothing is deleted yet | Each member, own laptop | Andre: done. Ayes, Ecie: open |
 | Andre's two `ato` folders hold 77 and 83 files. The declared range has 77 months, one file a month. Find the 6 others by file name, and compare with the folder of the recorded run | Andre, Ayes | Open, before the runs of 26 December |
-| The NDAs cover 8 January 2027, both sellers, and the forecast, spend and CLV per customer | Ayes, from the signed text | Open, due Wed 23 Dec |
+| The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text | Open, due Wed 23 Dec |
 | The adviser is told of the new date and of the results per customer | Ayes | Open, due Thu 24 Dec |
-| The deletion day is chosen | All three | Open |
+| The date of the 100 percent defense is set; it fixes the deletion day | All three | Open |
 
 ### 4.2 Open points of UI-19
 
@@ -337,12 +337,13 @@ There are 13 working days to the lock and the buffer is small: 2 to 4 January.
 
 ## 7. Merge sequence
 
-> Changed 23 December: the state of 36, 40, 59, 62, 63 and 67, two conflicts, and pull request 69, which goes first.
+> Changed 23 December: the state of 36, 40, 59, 62, 63 and 67, two conflicts, and pull requests 71 and 69, which go first.
 
 Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never rebase; one approval; green CI; the reviewer squash-merges. After each merge, the next branch in the table merges `main` before its review ends.
 
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
+| 00 | **#71** CI-1, `arviz` below 1.4 | Three initials on Ecie's N5, and an approval. Its CI is green. CI on `main`, 62, 69 and 70 stays red until it merges and each merges `main` | **Wed 23, before 69** |
 | 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence is in. Left: three initials. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
 | 1 | **#36** demo viewer | Done: Andre's points, UI-13 to UI-16, `main` merged in. Left: Ayes's initial on UI-17, three initials on the FX-1 deadline, an approval | Wed 23 Dec |
 | 2 | Close **#33** | Superseded by 36 | with 1 |

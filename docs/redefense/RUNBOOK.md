@@ -268,7 +268,7 @@ Press "Seller results" on the first page and choose the seller. Show in this ord
 - Never on screen: a row of the export, a username, name, phone, address, order ID or province. To show rows before and after a rule, use the synthetic data.
 - Only the panel and the three members are in the room. No photos and no recording.
 - If the page fails, run `python -m clvpipe stage1 report --dataset ato` and `stage1 check --dataset ato` in the custodian terminal, as SD-116 allows, and show the Stage 2 totals in the deck. Do not run a Stage 2 command on the day: it records a new run.
-- After the defense, delete `~/clv-redefense-seller` and `~/clv-redefense-seller-secrets` with the export, and record the day.
+- Delete `~/clv-redefense-seller` and `~/clv-redefense-seller-secrets` with the export, on the day that SD-128 sets, and record it.
 
 The two copy commands and the first page were tried on 23 December with synthetic data in place of a seller. The first real try is on 4 January, by the custodian.
 

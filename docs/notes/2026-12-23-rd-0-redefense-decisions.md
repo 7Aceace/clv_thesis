@@ -12,7 +12,7 @@ The redefense is on Friday 8 January 2027. The panel follows the data through ev
 
 - SD-126: what the `trace` commands may show.
 - SD-127: the panel sees the results of `ato` and `joenel`, by hash prefix.
-- SD-128: the seller exports stay until the redefense, then they are deleted.
+- SD-128: the seller exports stay until the 100 percent defense, because Gate G4 needs a run from each raw export. They are deleted on the first Saturday after it.
 
 Documents only. No code, test or config changes, and no seller figure is in this pull request.
 
@@ -26,11 +26,12 @@ Documents only. No code, test or config changes, and no seller figure is in this
 ## State
 
 - SD-126 holds three sets of initials.
-- SD-127 and SD-128 wait for Andre, and for the checks of Section 25.4.
+- SD-127 waits for Andre. SD-128 waits for Andre and Ecie, because the deletion day moved after they answered. Both wait for the checks of Section 25.4.
 
 ## Order of merging
 
-- Pull request 69 (D1, the SC-1 fourth amendment) merges first. SC-1 lets nothing merge before it.
+- Pull request 71 (CI-1, the arviz pins) merges before every other one, because CI fails without it. This branch then merges `main`.
+- Pull request 69 (D1, the SC-1 fourth amendment) merges next. SC-1 lets nothing else merge before it.
 - Section 25 stands at the end of the Stage 1 `DECISIONS.md`, after Section 22 of pull request 59 and Section 24 of pull request 63. The branch that merges later takes main and keeps every section, in number order.
 
 ## Follow-ups
