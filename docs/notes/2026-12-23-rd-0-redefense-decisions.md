@@ -29,6 +29,7 @@ Documents only. No code, test or config changes, and no seller figure is in this
 - SD-126 to SD-128 hold three sets of initials, with Andre's fixes to SD-127 and SD-128 and Ecie's term on SD-127.
 - SD-126 to SD-128 are Closed. Ayes confirmed the NDA check of SD-127 on 23 December, and Ecie agrees to the wording of point 5.
 - The checks of Section 25.4 are open.
+- D11 (Stage 1 `DECISIONS.md`, Section 22.6): all three said yes on 23 December, so the recorded runs use `backend-lock-4`.
 - UI-19, UI-6 and UI-10 change to match SD-127, in pull request 36.
 
 ## Order of merging

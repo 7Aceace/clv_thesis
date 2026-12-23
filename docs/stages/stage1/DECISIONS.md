@@ -799,13 +799,13 @@ Ayes proposes on 23 December 2026: the recorded and check runs of SD-124, not ye
 - **The gate.** Both laptops build the environment from `conda-lock.yml` and run the CDNOW gate on `backend-lock-4` first. The gate hashes the library versions, so an earlier pass is not reused.
 - **One checkout.** Each recorded run stays on the tag until its last Stage 2 step, because `stage2 report` and `stage2 seasonality` refuse another commit.
 
-It takes effect when all three have answered. Until then `backend-lock-3` holds, and no recorded run starts.
+It takes effect when all three have answered. Until then `backend-lock-3` holds, and no recorded run starts. All three answered on 23 December 2026, so `backend-lock-4` applies.
 
 | Member | Answer | Date |
 |---|---|---|
 | Ayes | Yes | 23 Dec 2026 |
-| Andre | | |
-| Ecie | | |
+| Andre | Yes, with the three conditions unchanged (comment on pull request 69), entered by Ayes | 23 Dec 2026 |
+| Ecie | Yes (comment on pull request 69), entered by Ayes at Ecie's request | 23 Dec 2026 |
 
 ## 23. The declared range of Joenel (12 December 2026)
 
