@@ -246,7 +246,8 @@ By hand, by the custodian, in a plain terminal, with the network off. Never in a
 **Before the day, on the custodian laptop.** Copy the results of the recorded runs into a folder of their own. The guard asks for the dataset ID each time.
 
 ```bash
-unset CLV_DATA_DIR CLV_SECRETS_DIR    # the recorded runs are in the default folders
+# Ayes's recorded runs are in ~/clv-local-demo: set CLV_DATA_DIR to it, and CLV_SECRETS_DIR to
+# the secrets folder that was used with it. On another laptop, unset both for the default folders.
 export CLV_CUSTODIAN=1                # this terminal only
 mkdir -p ~/clv-redefense-seller ~/clv-redefense-seller-secrets
 python -m clvpipe.demo extract --dataset ato --to ~/clv-redefense-seller

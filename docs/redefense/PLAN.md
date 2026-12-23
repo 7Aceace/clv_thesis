@@ -29,7 +29,7 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 - `stage2 validate`, `report`, `deploy` and `deploy-report` print a run ID or a status, not the figures. The figures sit in the database and in the report files.
 - By the group's own audit (`docs/stages/demo/BACKEND_FRONTEND_MAP.md`, pull request 36), the viewer covers 2 of 12 commands fully, 2 partly and 8 not at all.
 - **The panel's 15 comments of 17 December are listed** in `PANEL_COMMENTS.md`, each with an owner, a date and the package that answers it. None asks for a change to a rule, formula or model. They add three `trace` commands, filter and sort controls (RD-10), the documentation (RD-11), a package for the panel (RD-12) and three decisions (D8 to D10).
-- The recorded runs are not yet repeated on `backend-lock-3`. Pull request 59, which sets their terms, is on `main`. The panel comments change nothing in them. Andre and Ecie confirm that, and the runs start on 26 December (Section 7).
+- The recorded runs are not yet repeated. Pull request 59, which sets their terms, is on `main`. The panel comments change nothing in them. Andre and Ecie confirm that, and the runs start on 26 December (Section 7).
 
 So the pipeline is built. What is missing is the evidence layer, which shows each step.
 
@@ -209,8 +209,9 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | D8 | Filtering and sorting the sellers' customers (PC-10) | Filter on every column; sort on every column except the amounts. Synthetic and public data: every column | SD-127 point 2 and UI-10, open |
 | D9 | Seller figures and conversations in the documentation and the appendix | Only with the seller's written yes, with personal details covered, and never in the repository | New record, open |
 | D10 | What the panel receives of Stage 1 and Stage 2 | The locked code, the runbook, and the synthetic and public reports. No seller data | New record, open |
+| D11 | The tag of the recorded runs of 26 December. SD-124 names `backend-lock-3`; pull request 69 now compares with `backend-lock-4` | Run on `backend-lock-4`. The pipeline is the same on both, and one tag then serves the runs and the check. SD-124 parts 1 and 2 and Section 22.5 change to match | SD-124, open, needed before 26 December |
 
-D8 to D10 come from the panel's comments (`PANEL_COMMENTS.md`, Section 4) and are needed by Mon 28 December.
+D8 to D10 come from the panel's comments (`PANEL_COMMENTS.md`, Section 4) and are needed by Mon 28 December. D11 is needed before the runs of 26 December.
 
 **If the panel asked for a change to a formula, rule or model,** and its list of 17 December does not, that is different work: it opens `stage1` or `stage2`, voids the gate pass or the recorded runs, and needs all three initials. It goes through the one exception of SC-1 (N5) and must merge by Tuesday 29 December, so that the gate and every recorded run can be repeated on 2 to 4 January.
 
@@ -255,8 +256,8 @@ D8 to D10 come from the panel's comments (`PANEL_COMMENTS.md`, Section 4) and ar
 
 | Check | Owner | State |
 |---|---|---|
-| Nothing is deleted yet | Each member, own laptop | Andre and Ecie: done. Ayes: open |
-| All three laptops load the same 77 `ato` files. Andre's 6 others are January to June 2020, before the declared start, and move out of `raw/` without being deleted. Ayes checks how many files the earlier recorded run loaded | Each member; Ayes | Open, before the runs of 26 December |
+| Nothing is deleted yet | Each member, own laptop | Andre and Ecie: done. Ayes: `ato` done, `joenel` open |
+| All three laptops load the same 77 `ato` files. Ayes's earlier recorded run (13 December, `~/clv-local-demo`) loaded 83, the viewer runs 77. The 6 others are January to June 2020, before the declared start, and move out of `raw/` without being deleted | Each member | Open, before the runs of 26 December |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text | Done: yes, 23 Dec |
 | The adviser is told of the new date and of the results per customer | Ayes | Open, due Thu 24 Dec |
 | The date of the 100 percent defense is set; it fixes the deletion day | All three | Open |
@@ -355,7 +356,7 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
 | 00 | **#71** CI-1, `arviz` below 1.4. Opened by Ecie | **Merged** on 23 December, `c27d35c`. Left: Andre tags it `backend-lock-4` | Done |
-| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in, all three accept the early merges of 40 and 59, and `main` with 71 is merged in. Left: an approval | **Wed 23, next** |
+| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in, and all three accept the early merges of 40 and 59. The points of Ecie's and Andre's reviews are in. Left: Andre pushes `backend-lock-4`, and an approval | **Wed 23, next** |
 | 1 | **#36** demo viewer | Done: UI-13 to UI-17 and UI-20 are closed (`43abe31`). Left: Ayes's yes on the FX-1 deadline, after which Ecie enters the three rows; 69 on `main`; `main` merged into it; Andre's approval | Wed 23, after 69 |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
@@ -391,15 +392,15 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 - **67 conflicts with 36.** On 23 December 67 is 12 commits behind `feature/demo-ui`, and Git reports conflicts in `src/clvpipe/demo/app.py` and `docs/stages/demo/DECISIONS.md`. Its `_customer_keys` defect is fixed in `0ea016c`, with two tests.
 - **RD-1 conflicts with 36** in `pyproject.toml`. Keep both sides: `clvpipe.demo` and `clvpipe.trace` in the sealed-file contract, and all three new contracts. That combination was tried, and all 6 contracts hold.
 
-**The check before the tag.** This prints nothing when the pipeline is untouched, and then the runs recorded on `backend-lock-3` stay valid:
+**The check before the tag.** This prints nothing when the pipeline is untouched, and then the recorded runs stay valid. It is the command of the SC-1 fourth amendment, and it needs the tag that Andre pushes on `c27d35c`:
 
 ```bash
-git diff --stat backend-lock-3 HEAD -- src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 config
+git diff --stat backend-lock-4 HEAD -- src/clvpipe/__init__.py src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 src/clvpipe/stage3 src/clvpipe/stage4 config environment.yml conda-lock.yml
 ```
 
 If it prints a file, repeat the gate and every recorded run on the new tag.
 
-**The recorded runs stay on `backend-lock-3`, not on `backend-lock-4`.** SD-124 names that tag (Stage 1 `DECISIONS.md`, Section 22, on `main`), and the pipeline is the same on both. Build the environment from `conda-lock.yml`: `environment.yml` at `backend-lock-3` still installs the broken ArviZ. The runs are repeated on 26 and 27 December. The CDNOW gate runs first on the laptops of Ayes and Andre, and the two tables must agree. Before each recorded freeze other than `synthetic`, whoever runs it posts the dataset and the tag in the group chat and waits for both "H-29 confirmed" lines. Ecie confirms only after the panel comments are listed. They are, in `PANEL_COMMENTS.md`, and none changes Stage 1.
+**The tag of the recorded runs is D11.** SD-124 names `backend-lock-3` (Stage 1 `DECISIONS.md`, Section 22, on `main`), and that holds until the three initial D11. The pipeline is the same on both tags. Build the environment from `conda-lock.yml` on every laptop: the gate hashes the library versions, and `environment.yml` at `backend-lock-3` still installs the broken ArviZ. The runs are repeated on 26 and 27 December. The CDNOW gate runs first on the laptops of Ayes and Andre, and the two tables must agree. Before each recorded freeze other than `synthetic`, whoever runs it posts the dataset and the tag in the group chat and waits for both "H-29 confirmed" lines. Ecie confirms only after the panel comments are listed. They are, in `PANEL_COMMENTS.md`, and none changes Stage 1.
 
 ## 8. If time runs short
 
@@ -418,6 +419,7 @@ Cut from the top. Never cut the hash step, R1 to R5, or anything that answers a 
 | The UI fails on the day | The same step runs in the terminal, and the Excel files are already on the laptop |
 | Trace files cannot be written after a live run | The run itself stays valid. The page shows the reason, and the terminal command writes the files |
 | A laptop fails | All three laptops hold the tag and the same demo folder |
+| A Stage 1 run stops with "the report on disk belongs to another run" | Run it again. The report hides whatever looks like a Philippine mobile number, and about 1 run ID in 4,300 holds such digits. The run stops with exit code 4 and no wrong figure is shown; a new run gets a new ID. It made CI fail once on 23 December. The cause is in `core/logs.py` and `stage1/report.py`, which are closed, and a fix there voids the gate, so it waits until after 8 January |
 | A late change breaks a recorded run | The `git diff` check above, and no pipeline change after 29 December |
 | A buyer can be recognised on screen, or seller data reaches a Claude session | Only the columns of D3, by hash prefix. The custodian runs every seller command by hand; Claude builds and tests on made-up data |
 
