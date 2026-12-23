@@ -20,6 +20,7 @@ Documents only. No code, test or config changes, and no seller figure is in this
 
 - `docs/stages/stage1/DECISIONS.md`: Section 25.
 - `docs/redefense/PLAN.md`: work packages, schedule, merge order, and the answers to Ecie's UI review.
+- `docs/redefense/PANEL_COMMENTS.md`: the 15 comments of 17 December, with the answer, owner and date of each.
 - `docs/redefense/RUNBOOK.md`: every command of the demo with its expected output on synthetic data.
 - `docs/redefense/CLAUDE_BRIEF.md`: one prompt per work package.
 
@@ -38,6 +39,7 @@ Documents only. No code, test or config changes, and no seller figure is in this
 
 ## Follow-ups
 
-- The list of the panel's comments of 17 December is not in the repository yet. Ayes adds it. The recorded freezes wait for it (Ecie and Andre, pull request 59).
+- Andre and Ecie confirm that no comment of the panel changes Stage 1 or Stage 2. The recorded freezes wait for that (pull request 59).
+- D8 to D10 (`PANEL_COMMENTS.md`, Section 4) are open.
 - UI-19 has three open points (plan, Section 4.2).
 - RD-1, the trace core, is a separate pull request after D1, D2 and D3.

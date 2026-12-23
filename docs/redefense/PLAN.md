@@ -5,6 +5,7 @@ Status: **Proposed**, 22 December 2026, changed on 23 December 2026 after Ecie's
 | Read this | For |
 |---|---|
 | This file | What is built, who does it, on which day, and in which order it merges |
+| `PANEL_COMMENTS.md` | The 15 comments of 17 December, each with its answer, owner and date |
 | `RUNBOOK.md` | Every command of the demo, what changes at each step, and the expected numbers |
 | `CLAUDE_BRIEF.md` | The rules and one ready prompt per work package, to paste into a Claude session |
 
@@ -27,8 +28,8 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 - The rules R1 to R5 already run and record their counts in `cleaning_ledger`. The rows themselves are not shown per rule. The viewer shows five sample rows for the whole of Stage 1 (UI-13).
 - `stage2 validate`, `report`, `deploy` and `deploy-report` print a run ID or a status, not the figures. The figures sit in the database and in the report files.
 - By the group's own audit (`docs/stages/demo/BACKEND_FRONTEND_MAP.md`, pull request 36), the viewer covers 2 of 12 commands fully, 2 partly and 8 not at all.
-- The repository holds no record of the panel's comments of 17 December. **Writing them down is the first task**, because they can change this plan. Ecie reports the first one: "Show the changes per step once the program starts, including the hashing." The run page (Section 3.6) and `trace hash` (Section 3.2) answer it.
-- The recorded runs are not yet repeated on `backend-lock-3`. Pull request 59, which sets their terms, is on `main`. They wait for the panel comments (Section 7).
+- **The panel's 15 comments of 17 December are listed** in `PANEL_COMMENTS.md`, each with an owner, a date and the package that answers it. None asks for a change to a rule, formula or model. They add three `trace` commands, filter and sort controls (RD-10), the documentation (RD-11), a package for the panel (RD-12) and three decisions (D8 to D10).
+- The recorded runs are not yet repeated on `backend-lock-3`. Pull request 59, which sets their terms, is on `main`. The panel comments change nothing in them. Andre and Ecie confirm that, and the runs start on 26 December (Section 7).
 
 So the pipeline is built. What is missing is the evidence layer, which shows each step.
 
@@ -205,8 +206,13 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | D5 | The trace in the UI | Drafted by Ecie as UI-19 in pull request 36. Three points are open, Section 4.2 | UI-19 |
 | D6 | Which synthetic data the demo uses | Builder seed 11 in place of 7, on Andre's two conditions, which are in the text of UI-20: RD-7 confirms the seed 11 figures on the code of the lock before the default changes, and the build page says plainly why seed 11 is used | UI-20 |
 | D7 | Pull request 68 (issue 66) | Leave it out until after 8 January. The recorded `ato` and `joenel` fits all converged, so no shown result changes | Known limit |
+| D8 | Filtering and sorting the sellers' customers (PC-10) | Filter on every column; sort on every column except the amounts. Synthetic and public data: every column | SD-127 point 2 and UI-10, open |
+| D9 | Seller figures and conversations in the documentation and the appendix | Only with the seller's written yes, with personal details covered, and never in the repository | New record, open |
+| D10 | What the panel receives of Stage 1 and Stage 2 | The locked code, the runbook, and the synthetic and public reports. No seller data | New record, open |
 
-**If the panel asked for a change to a formula, rule or model,** that is different work: it opens `stage1` or `stage2`, voids the gate pass or the recorded runs, and needs all three initials. It goes through the one exception of SC-1 (N5) and must merge by Tuesday 29 December, so that the gate and every recorded run can be repeated on 2 to 4 January.
+D8 to D10 come from the panel's comments (`PANEL_COMMENTS.md`, Section 4) and are needed by Mon 28 December.
+
+**If the panel asked for a change to a formula, rule or model,** and its list of 17 December does not, that is different work: it opens `stage1` or `stage2`, voids the gate pass or the recorded runs, and needs all three initials. It goes through the one exception of SC-1 (N5) and must merge by Tuesday 29 December, so that the gate and every recorded run can be repeated on 2 to 4 January.
 
 ### 4.1 D1 to D4: where they are recorded, and who has agreed
 
@@ -269,16 +275,16 @@ UI-19 also amends UI-5, UI-13, UI-16 and UI-17: the run page reads the rule coun
 
 ## 5. Work packages
 
-> Changed 23 December: RD-2 gains `trace hash` and the seller columns, RD-6a merges in two parts, and RD-6d is new.
+> Changed 23 December: RD-2 gains `trace hash` and the seller columns, RD-6a merges in two parts, and RD-6d is new. Changed again for the panel's comments: RD-2 gains `trace export`, RD-3 gains `trace sealed` and `trace peak`, and RD-10 to RD-12 are new.
 
 One branch and one pull request each. Tests come first. The author never reviews their own pull request.
 
 | ID | What | Owner | Reviewer | Files | Done when |
 |---|---|---|---|---|---|
-| RD-0 | Panel comments list; records D1 to D7 | Ayes | Ecie, Andre | `docs/` | Every comment has an owner and the step that answers it |
+| RD-0 | Panel comments list; records D1 to D10 | Ayes | Ecie, Andre | `docs/` | Every comment has an owner and the step that answers it |
 | RD-1 | Trace core: file format, terminal table, Excel writer, masking and holdout rules, ledger check, command table, import contract, `trace r1` as the first step | Ayes | Andre | `src/clvpipe/trace/`, `__main__.py`, `pyproject.toml`, `tests/trace/` | `trace r1` prints, writes both files, matches the ledger, and refuses on a changed count |
-| RD-2 | `trace read`, `canonical`, `hash`, `r2` to `r5`; the seller columns of D3 in `trace/policy.py` | Ayes | Ecie, who owns the cleaning code | `trace/cleaning.py` | R1 to R5 match the ledger on seeds 7 and 11 |
-| RD-3 | `trace occasions`, `splits`, `rfmt`, `journey` | Ayes | Andre | `trace/features.py` | Main plus sealed counts equal the total after R5, and the sealed file is never opened |
+| RD-2 | `trace export` (PC-3), `read`, `canonical`, `hash`, `r2` to `r5`; the seller columns of D3 in `trace/policy.py` | Ayes | Ecie, who owns the cleaning code | `trace/cleaning.py` | R1 to R5 match the ledger on seeds 7 and 11 |
+| RD-3 | `trace occasions`, `splits`, `sealed` (PC-2), `peak` (PC-4, PC-11), `rfmt`, `journey` | Ayes | Andre | `trace/features.py` | Main plus sealed counts equal the total after R5; the sealed file is hashed and never opened as a database (SD-112); the pair averages equal `peak_window_basis` |
 | RD-4 | `trace gate`, `fit`, `validate`, `freeze` | Andre | Ecie | `trace/models.py` | Every figure equals its table row |
 | RD-5 | `trace report`, `seasonality`, `deploy` | Andre | Ayes | `trace/results.py` | Same, and a missing spend model shows as "not available" with its reason |
 | **RD-6a**, part 1 | Run page: the hash sub-step and the count on each rule row. It needs no trace file | Ecie | Ayes | `demo/progress.py`, `demo/app.py`, `tests/demo/` | The hash ticks before R1; after the run every count equals `cleaning_ledger` |
@@ -288,6 +294,9 @@ One branch and one pull request each. Tests come first. The author never reviews
 | **RD-6d** | "Seller results" page: rule counts, the recorded Stage 2 report, forecast beside actual, deployment forecast, spend and CLV; the command that copies the seller's trace files | Ecie | Ayes | `demo/tracepage.py`, `demo/local.py`, `demo/app.py`, `demo/__main__.py` | On made-up data of role local, every column is on the list of D3 and every figure equals the recorded one |
 | **RD-7** | Demo seed, page order for the panel, wording | Ecie | Ayes | `src/clvpipe/demo/` | The page order follows `RUNBOOK.md` |
 | RD-9 | `trace calls-stage1`, `trace calls-stage2` (Section 3.5) | Andre | Ayes | `trace/calls.py` | The recorded run's ledger equals a normal run's; every shown input is linked or marked as filtered |
+| **RD-10** | Filter and sort controls on the customer tables, the spend and CLV columns included (PC-10). One control, used by every table | Ecie | Ayes | `demo/tracepage.py`, `demo/app.py`, `tests/demo/` | Synthetic tables filter and sort on every column; a seller table offers only what D8 allows |
+| **RD-11** | Documentation: peak chart and monthly table, slides, code snippets, UREC, letters and conversations; the email of the snippets (PC-1, 4 to 6, 8, 9, 11, 13, 14) | Ayes: UREC, sellers, email. Andre: the rest | Ecie | The manuscript, outside the repository | Each comment points to a page of the document |
+| **RD-12** | The package for the panel (PC-7, PC-15) | Andre | Ayes | `git archive` of the lock, reports | It installs and runs on a clean machine, and a search finds no seller data |
 | RD-8 | Dry runs, timings per laptop, final runbook, deck, drills | Andre | Ecie | `docs/redefense/` | All three laptops finish the runbook from a clean clone |
 
 Ecie works on the UI only, from 23 December to the lock, apart from two reviews. That is why RD-2 goes to Ayes and RD-9 to Andre.
@@ -296,27 +305,27 @@ RD-2 to RD-5 touch different files, so they can run in parallel after RD-1. Each
 
 ## 6. Schedule
 
-> Changed 23 December: Wednesday to Monday, after the state of the pull requests this morning. RD-6d takes Sunday 3 January, and RD-7 moves to Monday 4 January.
+> Changed 23 December: Wednesday to Monday, after the state of the pull requests this morning. RD-6d takes Sunday 3 January, and RD-7 moves to Monday 4 January. RD-10 to RD-12 are added for the panel's comments.
 
 No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 December and Friday 1 January. Wednesday 30 December is Rizal Day, a public holiday that is not on the group's list of days off, so it is planned as a light day.
 
 | Day | Ayes: backend, Stage 1 | Ecie: UI | Andre: backend, Stage 2 | End of day |
 |---|---|---|---|---|
 | **Tue 22 Dec** | List the panel comments; draft D1 to D4; fix pull requests 40 and 59 | Collect the three initials on UI-13 to UI-17; bring 36 up to date with `main`; make the changes Ayes asked for in 63; draft D5, D6 | Review 36; approve 62 | Group call: agree on this plan. RD-1 is on its branch |
-| **Wed 23** | Merge 69, then 70, once each has its answers and an approval; say yes on the FX-1 deadline; list the panel comments; review 62; read RD-1 | Enter the FX-1 rows; merge `main` into 62, 63, 67 and 36; make Ayes's three changes in 63; change UI-19, UI-6 and UI-10 to SD-127 (Section 4.2) | Tag 71 as `backend-lock-4`; approve 69 and 70; once 69 is on `main`, approve and merge 36; start test cases for RD-4 | 71, 69, 70, 36, 63 and 62 merged, in the order of Section 7; 59 is in; 33 and 41 closed |
-| **Thu 24, until 17:00** | Open and merge RD-1; start RD-2 | Solve the conflicts of 67, retarget it to `main`, merge it; start RD-6a part 1 | Review RD-1 and 67 | RD-1 and 67 merged, or first on Saturday |
+| **Wed 23** | Merge 69, then 70, once each has its answers and an approval; the panel comments are listed; review 62; read RD-1 | Enter the FX-1 rows; merge `main` into 62, 63, 67 and 36; make Ayes's three changes in 63; change UI-19, UI-6 and UI-10 to SD-127 (Section 4.2) | Tag 71 as `backend-lock-4`; approve 69 and 70; once 69 is on `main`, approve and merge 36; start test cases for RD-4 | 71, 69, 70, 36, 63 and 62 merged, in the order of Section 7; 59 is in; 33 and 41 closed |
+| **Thu 24, until 17:00** | Tell the adviser, and ask what is wrong with the UREC part (PC-5); open and merge RD-1; start RD-2 | Solve the conflicts of 67, retarget it to `main`, merge it; start RD-6a part 1 | Review RD-1 and 67 | RD-1 and 67 merged, or first on Saturday |
 | Fri 25 | Off | Off | Off | |
-| **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run. The recorded runs start only if the listed panel comments change nothing in Stage 1 |
+| **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run. The recorded runs start once Andre and Ecie confirm that the panel comments change nothing in Stage 1 |
 | **Sun 27** | Recorded runs end; RD-2 merged; start RD-3 | Review RD-2; RD-6a part 2 ready for review | Recorded runs end; RD-4 | Hash and R1 to R5 on `main` |
-| **Mon 28** | Review RD-6a; RD-3 | RD-6a part 2 merged; review RD-4; start RD-6b | RD-4 merged; start RD-5 | R1 to R5 visible in the UI |
-| **Tue 29** | RD-3 merged; review RD-5 | RD-6b ready for review | Review RD-3; RD-5 merged; start RD-9 | All `trace` commands except RD-9 on `main` |
+| **Mon 28** | Review RD-6a; RD-3; email the snippets (PC-14); ask both sellers about D9 | RD-6a part 2 merged; review RD-4; start RD-6b | RD-4 merged; start RD-5 | R1 to R5 visible in the UI; D8 to D10 initialled |
+| **Tue 29** | RD-3 merged; review RD-5 | RD-6b ready for review; start RD-10 | Review RD-3; RD-5 merged; start RD-9 | All `trace` commands except RD-9 on `main`; the peak chart exists |
 | **Wed 30, light** | First dry run, terminal | RD-6b merged; first dry run, UI | Review RD-6b; first dry run, timings; RD-9 | One list of defects, each with an owner |
 | Thu 31, Fri 1 Jan | Off | Off | Off | |
-| **Sat 2 Jan** | Review RD-9; fix defects; run Online Retail II | RD-6c merged | RD-9 merged; review RD-6c; Stage 2 run for the demo folder | Defects from the first dry run closed |
+| **Sat 2 Jan** | Review RD-9 and RD-10; fix defects; run Online Retail II; UREC papers, letters and conversations in the appendix | RD-6c and RD-10 merged | RD-9 merged; review RD-6c; Stage 2 run for the demo folder; peak chart, monthly table, slides and snippets in the document | Defects from the first dry run closed; the document holds every PC item but PC-5 |
 | **Sun 3** | Review RD-6d; second dry run | RD-6d merged; second dry run | Second dry run; draft RD-8 | **Every page exists.** Runbook passes on all three laptops |
 | **Mon 4** | Review RD-7; seller pages tried by hand on the custodian laptop, on the recorded runs | RD-7 merged; last UI fixes; no new page | Last fixes; review | **18:00: last feature merged. What is unfinished is cut** |
-| **Tue 5** | Third dry run from a clean clone; bug fixes only | Same; deck screenshots | Same; final timings | RD-8 merged; `main` is green |
-| **Wed 6: LOCK** | 09:00 final check; copy the seller results into the seller folder on the custodian laptop, by hand | Prepare the live folder and both viewers | **12:00 tag `redefense-lock`**; prepare the Stage 2 demo folder | Three laptops on the tag; demo folders built and copied |
+| **Tue 5** | Third dry run from a clean clone; bug fixes only; PC-5 fixed | Same; deck screenshots | Same; final timings | RD-8 merged; `main` is green |
+| **Wed 6: LOCK** | 09:00 final check; copy the seller results into the seller folder on the custodian laptop, by hand | Prepare the live folder and both viewers | **12:00 tag `redefense-lock`**; build and send the package of RD-12; prepare the Stage 2 demo folder | Three laptops on the tag; demo folders built and copied |
 | **Thu 7** | Rehearse twice; drills on each other's code | Same | Same | No code. The deck closes at 18:00 |
 | **Fri 8** | **Redefense** | **Redefense** | **Redefense** | |
 
@@ -330,11 +339,12 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Mon 28 Dec | RD-6a, part 2 | Under each step of the run: before, removed and after, with the Excel button | RD-1, RD-2, UI-19 |
 | Wed 30 Dec | RD-6b | The whole path on one screen. The calls fill in when RD-9 merges | RD-6a |
 | Sat 2 Jan | RD-6c | Every Stage 2 step | RD-4, RD-5 |
+| Sat 2 Jan | RD-10 | Filter and sort on the customer tables, spend and CLV included | RD-6c; D8 for the sellers |
 | Sun 3 Jan | RD-6d | The sellers' results, Stage 1 and Stage 2 | RD-6c, SD-127, UI-19 |
 | Mon 4 Jan | RD-7 | Pages in the order of the demo, seed 11 | RD-6d |
 | Mon 4 Jan, 18:00 | Fixes | No new page after Sunday | Dry runs |
 
-There are 13 working days to the lock and the buffer is small: 2 to 4 January.
+There are 13 working days to the lock and the buffer is small: 2 to 4 January. RD-10 and RD-11 now use a part of it. If it runs out, Section 8 says what goes first.
 
 ## 7. Merge sequence
 
@@ -365,6 +375,7 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | 16 | **RD-6b** path view | 12b | Wed 30 |
 | 17 | **RD-9** function calls | 14, 15 | Sat 2 Jan |
 | 18 | **RD-6c** Data trace page, Stage 2 | 12b, 15 | Sat 2 Jan |
+| 18a | **RD-10** filter and sort (PC-10) | 18; D8 for the sellers' tables | Sat 2 Jan |
 | 18b | **RD-6d** seller results | 18; SD-127 | Sun 3 Jan |
 | 19 | **RD-7** demo seed and page order | 18b | Mon 4 Jan |
 | 20 | Defect fixes, one pull request each | A dry run that found them | Mon 4, 18:00 |
@@ -388,18 +399,18 @@ git diff --stat backend-lock-3 HEAD -- src/clvpipe/core src/clvpipe/stage1 src/c
 
 If it prints a file, repeat the gate and every recorded run on the new tag.
 
-**The recorded runs stay on `backend-lock-3`, not on `backend-lock-4`.** SD-124 names that tag (Stage 1 `DECISIONS.md`, Section 22, on `main`), and the pipeline is the same on both. Build the environment from `conda-lock.yml`: `environment.yml` at `backend-lock-3` still installs the broken ArviZ. The runs are repeated on 26 and 27 December. The CDNOW gate runs first on the laptops of Ayes and Andre, and the two tables must agree. Before each recorded freeze other than `synthetic`, whoever runs it posts the dataset and the tag in the group chat and waits for both "H-29 confirmed" lines. Ecie confirms only after the panel comments are listed (RD-0). If a comment changes Stage 1, the recorded runs wait for that change.
+**The recorded runs stay on `backend-lock-3`, not on `backend-lock-4`.** SD-124 names that tag (Stage 1 `DECISIONS.md`, Section 22, on `main`), and the pipeline is the same on both. Build the environment from `conda-lock.yml`: `environment.yml` at `backend-lock-3` still installs the broken ArviZ. The runs are repeated on 26 and 27 December. The CDNOW gate runs first on the laptops of Ayes and Andre, and the two tables must agree. Before each recorded freeze other than `synthetic`, whoever runs it posts the dataset and the tag in the group chat and waits for both "H-29 confirmed" lines. Ecie confirms only after the panel comments are listed. They are, in `PANEL_COMMENTS.md`, and none changes Stage 1.
 
 ## 8. If time runs short
 
-Cut from the top. Never cut the hash step or R1 to R5.
+Cut from the top. Never cut the hash step, R1 to R5, or anything that answers a comment of the panel: `trace export`, `sealed`, `peak`, and RD-10.
 
 1. RD-7 wording and page order.
 2. `trace journey` and `trace calls-stage2`. `trace calls-stage1` stays.
 3. RD-6c. The results page of pull request 67 already shows Stage 2; the terminal and Excel show each step.
 4. RD-6b. The step list of RD-6a already links each step to the next.
 
-**Must exist on 8 January:** the Pipeline run page with the hash sub-step and the count of each rule; `trace calls-stage1`, `trace hash`, `trace r1` to `r5`, `occasions`, `splits`, `rfmt`, `gate`, `fit`, `validate`, `freeze`, `report` and `deploy` in the terminal and in Excel, the "Data trace" page for all Stage 1 steps, and the seller results of RD-6d.
+**Must exist on 8 January:** the Pipeline run page with the hash sub-step and the count of each rule; `trace calls-stage1`, `trace hash`, `trace r1` to `r5`, `occasions`, `splits`, `rfmt`, `gate`, `fit`, `validate`, `freeze`, `report` and `deploy` in the terminal and in Excel, the "Data trace" page for all Stage 1 steps, the seller results of RD-6d, and the filter and sort controls of RD-10 on synthetic data.
 
 | Risk | Answer |
 |---|---|
