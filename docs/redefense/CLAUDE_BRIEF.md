@@ -76,15 +76,22 @@ A later step reuses these and never replaces them:
 
 ```text
 Work package RD-2. RD-1 is on main. Extend src/clvpipe/trace/cleaning.py with the steps read,
-canonical, r2, r3, r4 and r5, using clean.RULES, occasions.apply_r4_orders and clean.apply_r5.
-read: the raw rows per file and sheet. canonical: for the same rows, the raw column and value
-beside the canonical field and value, with money in minor units and the username replaced by
-the 12-character key prefix; the username itself is never written, only the word "hidden".
+canonical, hash, r2, r3, r4 and r5, using clean.RULES, occasions.apply_r4_orders and
+clean.apply_r5. read: the raw rows per file and sheet. canonical: for the same rows, the raw
+column and value beside the canonical field and value, with money in minor units.
+hash: the raw username from formats.read_export, its pseudonymize.normalize form, and the first
+12 characters of the customer_key the loader gave that row, joined on _src_file, _src_sheet and
+_src_row. Never call hash_usernames and never print the secret key. Counts: rows, names hashed,
+empty names (they go to R1), different names, names in more than one file, spellings that share
+a key. Usernames follow D2: synthetic names are shown, a public customer number is shown as the
+file holds it and only up to the reporting cutoff, a seller dataset gives counts only.
 r2: removed rows counted by raw status label. r3: each removed row beside the copy that is
 kept, split into "within one file" and "across files". r4: lines and orders separately.
 r5: removed rows by month. Each step's "after" equals the next step's "before".
-Tests: all counts equal cleaning_ledger on builder seeds 7 and 11; the chain test; the raw
-username appears in no output.
+Tests: all counts equal cleaning_ledger on builder seeds 7 and 11; the chain test; on seed 11 the
+hash step gives 1,796 hashed, 1 empty and 269 different names, one key per name; a raw username
+appears only in the read, canonical and hash steps; a dataset with role local shows no name; no
+64-character key in any output.
 ```
 
 ### RD-3 occasions, splits, features, journey (Ayes)
@@ -149,23 +156,44 @@ each rule's input equals the input before it minus the rows removed; no cell val
 output; the profiler is off after an error; the temporary folders are gone.
 ```
 
-### RD-6a "Data trace" page, Stage 1 (Ecie)
+### RD-6a run page and "Data trace" page, Stage 1 (Ecie)
+
+Part 1, merged first. It needs no trace file:
 
 ```text
-Work package RD-6a, PLAN Section 3.6. RD-1 and pull request 67 are on main. Add
-src/clvpipe/demo/tracepage.py; app.py gains only the link to it. The page lists the trace files
-of the newest succeeded run and renders any of them from the file alone, read with
-clvpipe.trace.model.Trace.from_json, with no code for a specific step: title, functions, exact
-command, counts (before, removed, after, recorded, match), the step before and after as links,
-the tables with paging and the rows marked "yes" in the "removed" column coloured, the withheld
-note, the notes, and a button to download the Excel file. Build it on the r1.json that
-"python -m clvpipe trace r1 --dataset synthetic" writes.
-"Run this step" is offered for Stage 1 steps of synthetic and public datasets only, and calls
-clvpipe.trace.commands.run_step. Refuse a trace file whose run ID is not the newest succeeded
-run. Seller datasets show counts only.
-Tests with streamlit.testing.v1.AppTest: each figure on screen equals the JSON; an unknown
-future step still renders; a stale or changed file is refused with its reason; no 64-character
-key on screen.
+Work package RD-6a part 1, PLAN Section 3.6. Pull request 67 is on main and UI-19 is initialled.
+In demo/progress.py add a "Hash usernames" sub-step under the reading step, ticked by the log line
+"canonical frame: %d rows, %d fields present", which the pipeline writes after it has hashed. On
+each rule row show "removed X of Y" from the arguments of progress.RULE_LINE while the run goes on.
+When the run ends, take the counts from cleaning_ledger in place of the log: R4 also removes whole
+orders and logs them on another line. Correct the note at the top of progress.py, which says no
+number is read. Change no pipeline file.
+Tests with streamlit.testing.v1.AppTest: the hash ticks before R1; a run that fails while reading
+never ticks it; the counts equal cleaning_ledger on seeds 7 and 11; an R4 case with a whole order
+removed shows the ledger's number.
+```
+
+Part 2:
+
+```text
+Work package RD-6a part 2, PLAN Section 3.6. RD-1, RD-2 and part 1 are on main. Add
+src/clvpipe/demo/tracepage.py with one function that renders any trace file from the file alone,
+read with clvpipe.trace.model.Trace.from_json, with no code for a specific step: title, functions,
+exact command, counts (before, removed, after, recorded, match), the step before and after, the
+tables with paging and the rows marked "yes" in the "removed" column coloured, the withheld note,
+the notes, and a button for the Excel file.
+Run page: after a succeeded synthetic run, and after the progress.listening block has closed, write
+the trace of every Stage 1 step in clvpipe.trace.commands.STEPS with the function the command uses.
+Load the source once for all steps; if that needs a change in clvpipe.trace, show it to me first.
+Each step then opens to its trace. If a trace fails, the run stays succeeded and the page shows the
+reason and the terminal command. The before-and-after card names the rule that removed a row, from
+the trace files. Public runs show the files the terminal wrote; seller runs show counts only.
+"Data trace" page: the list of the newest run's files, each opened with the same function, with no
+"Run this step" button. Refuse a file whose run ID is not the newest succeeded run.
+Update docs/stages/demo/BACKEND_FRONTEND_MAP.md, Sections 2, 3.1 and 5.
+Tests with AppTest: each figure on screen equals the JSON; after two runs in a row the files belong
+to the second; an unknown future step renders; a stale or changed file is refused with its reason;
+a failed trace leaves the run succeeded; no 64-character key on screen; no row table for a seller.
 ```
 
 ### RD-6b path view (Ecie)
@@ -186,8 +214,10 @@ equals the file; the page renders with no calls file.
 ```text
 Work package RD-6c. RD-6a and RD-5 are on main. Show the Stage 2 trace files on the same page.
 Stage 2 is run in the terminal, so the page shows the command and the recorded result (UI-18)
-and no run button. "Not available" shows with its recorded reason, never as 0. The label
-"unvalidated deployment forecast" stays on screen while a deploy table is open.
+and no run button. What is shown per customer for validate and deploy follows UI-19 as initialled
+(PLAN Section 4.2); until then show counts and the command only. "Not available" shows with its
+recorded reason, never as 0. The label "unvalidated deployment forecast" stays on screen while a
+deploy table is open.
 Tests: every Stage 2 step renders on seeds 7 and 11; the null-spend case; the label.
 ```
 
@@ -197,6 +227,8 @@ Tests: every Stage 2 step renders on seeds 7 and 11; the null-spend case; the la
 Work package RD-7. Make the viewer's build seed 11 (DEFAULT_BUILD_SEED in demo/source.py)
 after UI-20 is initialled, and state on the build page that the data is made up, which seed
 is used and why. Order the pages as docs/redefense/RUNBOOK.md does. No new figure.
+UI-20 has two conditions: first show me that with seed 11 the fits converge as RUNBOOK Section 5
+says and that spend and CLV exist for 203 of 258 customers; if they do not, stop.
 ```
 
 ### Review prompt, for any pull request

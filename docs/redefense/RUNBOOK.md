@@ -1,6 +1,6 @@
 # Demo runbook: every step, in the terminal and in the UI
 
-Status: **Draft**, 22 December 2026. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace r1` works on the branch `claude/admiring-davinci-0duezi`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
+Status: **Draft**, 22 December 2026, changed on 23 December 2026 after Ecie's UI review: Sections 2, 3, 4 and 6. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace r1` works on the branch `claude/admiring-davinci-0duezi`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
 
 Three rules for the day:
 
@@ -58,18 +58,21 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 9 | `python -m clvpipe stage2 validate --dataset synthetic` | 3 s | Before | exists |
 | 10 | `python -m clvpipe stage2 freeze --dataset synthetic` | 3 s | Before | exists |
 | 11 | `python -m clvpipe stage2 report --dataset synthetic` | 3 s | Before | exists |
+| 11b | `python -m clvpipe.demo stage2-extract --dataset synthetic --to ~/clv-redefense-live` | seconds | Before | exists, on pull request 67 |
 | 12 | `python -m clvpipe stage2 seasonality --dataset synthetic` | **about 12 min** (seed 7) | **Before** | exists |
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
 | 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
 | 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
+**Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
+
 **After step 10 the dataset is frozen,** and `stage1 run` on it refuses by design. To run Stage 1 live and still show finished Stage 2 results, prepare two folders:
 
 | Folder | Holds | Used for |
 |---|---|---|
-| `~/clv-redefense-live` | Steps 1 and 2 done, synthetic files built, nothing else | Live Stage 1 in front of the panel |
-| `~/clv-redefense-data` | Steps 1 to 14 done | Every trace, all of Stage 2 |
+| `~/clv-redefense-live` | Steps 1 and 2 done, and the copy of step 11b | Live Stage 1 in front of the panel, and the "Stage 2 results" page |
+| `~/clv-redefense-data` | Steps 1 to 14 done | Every Stage 2 trace, and Stage 1 if the live run fails |
 
 Each folder has its own secrets folder, so a customer key differs between the two. The counts are the same. To reset the live folder, delete it and run Section 1 again. Steps 10 to 14 must run on the same commit, so build both folders after the tag.
 
@@ -97,6 +100,10 @@ python -m clvpipe.demo --server.port=8502
 
 Both were started together on 22 December with the code of pull request 67, and each opened its first page on its own folder. The first dry run checks both through a whole demo, because the buttons were not tried.
 
+**Type 11 in the "Builder seed" box** before each build, until RD-7 changes the default. The box starts at 7, and the numbers below are for 11.
+
+**Each build in the UI is a new Stage 1 run with a new run ID.** Run the terminal `trace` commands after it, in a terminal with the same two `export` lines as that viewer. They then show the run the panel has just watched. An earlier trace file no longer counts.
+
 ## 4. Stage 1: what changes at each step
 
 The numbers are the expected output. "Seed 7" is the viewer's present default. Both columns were checked: every count matched `cleaning_ledger`.
@@ -105,7 +112,7 @@ The numbers are the expected output. "Seed 7" is the viewer's present default. B
 |---|---|---|---|---|---|
 | Read | `formats.read_export` | Raw rows of the two Excel files | 1,797 | 1,834 | `trace read` |
 | Canonical | `canonical.to_canonical` | Same rows; Shopee columns become standard fields, pesos become centavos, status becomes `completed` or `removed` | 1,797 | 1,834 | `trace canonical` |
-| Hash | `pseudonymize.hash_usernames` | The username becomes a keyed hash; the name does not go further | no row lost | no row lost | `trace canonical` |
+| Hash | `pseudonymize.hash_usernames` | The username becomes a keyed hash, and the name does not go further. An empty name gets no key | 1,797 rows: 1,796 hashed, **1** empty | 1,834 rows: 1,833 hashed, **1** empty | `trace hash` |
 | **R1** no buyer | `clean.r1_unattributed` | before, **removed**, after | 1,797, **1**, 1,796 | 1,834, **1**, 1,833 | `trace r1` |
 | **R2** status | `clean.r2_status` | before, **removed**, after | 1,796, **117**, 1,679 | 1,833, **116**, 1,717 | `trace r2` |
 | **R3** duplicates | `clean.r3_duplicate` | before, **removed**, after | 1,679, **61**, 1,618 | 1,717, **72**, 1,645 | `trace r3` |
@@ -118,7 +125,8 @@ The numbers are the expected output. "Seed 7" is the viewer's present default. B
 
 ### Details for questions (seed 11)
 
-- **R1:** the removed row is order `SYN22070701109`, row 441 of the first workbook. Its buyer cell is empty.
+- **Hash:** the 1,796 names are 269 different buyers. 109 of them are in both workbooks and get the same key in each. One buyer is spelled in two ways and still gets one key, because the name is normalized first.
+- **R1:** it removes the one row with no key. That is order `SYN22070701109`, row 441 of the first workbook. Its buyer cell is empty.
 - **R2, by raw label:** 71 Cancelled, 18 Refunded, 13 Returned, 11 Unpaid, 4 Shipping. Total 117.
 - **R3:** 1 duplicate inside one file and 60 across the two files, because the two exports overlap in dates. The first copy stays.
 - **R4:** order `SYN22090901108`, row 493 of the first workbook, line value 0.
@@ -198,11 +206,13 @@ With seed 7, Gamma-Gamma converges on neither split and BG/NBD on neither split,
 
 Each step takes the same five moves: say the function, point at its input and the step that made it, run the command, open the Excel file, show the same numbers in the UI. Then say "this output is the input of the next step".
 
+Stage 1 runs live in the UI (seed 11, port 8501), because the panel asked to see the changes from the moment the program starts. The terminal then shows the same run with `trace`. If the UI fails, `stage1 run` in the terminal takes its place.
+
 | Part | Shows | Presenter | Folder |
 |---|---|---|---|
 | 0 | `trace calls-stage1`: the whole path on one screen, before any detail | Ayes | live |
-| 1 | Raw Excel, then `trace read` and `trace canonical` | Ecie | live |
-| 2 | `stage1 run`, then `trace r1` to `trace r5` | Ecie | live |
+| 1 | Raw Excel, then build and run in the UI: the hash and each rule tick with their counts | Ecie | live |
+| 2 | Open each step in the UI beside its command: `trace read`, `canonical`, `hash`, `r1` to `r5` | Ecie | live |
 | 3 | `trace occasions`, `trace splits`, `trace rfmt` | Ayes | live |
 | 4 | `trace journey`: one order from the Excel row to a customer | Ayes | live |
 | 5 | `stage2 gate` live, then `trace gate` | Ayes | live |
