@@ -193,37 +193,43 @@ The viewer writes the files for synthetic data only. Online Retail II needs abou
 
 Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initialled. RD-1 is built and waits for them. On 23 December the highest recorded IDs are SD-125 (pull request 63) and UI-20 (pull request 36), so SD-126 to SD-128 are free.
 
-> Changed 23 December: D1 is split as pull request 36 records it, D2 to D5 are more exact, and Section 4.1 has text ready to initial.
+> Changed 23 December: D1 is split as pull request 36 records it, D2 to D5 are more exact, and Section 4.1 says where each is recorded and who has agreed.
 
 | # | Question | Recommendation | Record |
 |---|---|---|---|
-| D1 | New dates and what may still merge | Two records. The FX-1 deadline is drafted in pull request 36 and waits for three initials. Ayes writes the rest, Section 4.1 | FX-1 deadline (Ecie); SC-1 fourth amendment (Ayes) |
-| D2 | What `trace` may show, and where it writes | Sections 3.1 and 4.1 | SD-126 |
+| D1 | New dates and what may still merge | Two records: the viewer's deadline in pull request 36, and the dates and paths in pull request 69 | FX-1 deadline; SC-1 fourth amendment |
+| D2 | What `trace` may show, and where it writes | Section 3.1, and Section 25 of the Stage 1 decisions | SD-126 |
 | D3 | Seller data in `trace` and in the UI | **Show the sellers' results,** Stage 1 and Stage 2, for `ato` and `joenel`: counts, scores, and each customer by hash prefix with forecast, spend and CLV. No row of the export. Section 4.1 | SD-127, which widens SD-116 and SD-117 |
-| D4 | SD-119 deletes the raw seller exports after the defense. Do they stay until 8 January? | Keep until the redefense, then delete, after four checks (Section 4.1) | SD-128 |
+| D4 | SD-119 deletes the raw seller exports after the defense. Do they stay until 8 January? | Keep until the redefense, then delete, after the checks in Section 4.1 | SD-128 |
 | D5 | The trace in the UI | Drafted by Ecie as UI-19 in pull request 36. Three points are open, Section 4.2 | UI-19 |
 | D6 | Which synthetic data the demo uses | Builder seed 11 in place of 7, on Andre's two conditions, which are in the text of UI-20: RD-7 confirms the seed 11 figures on the code of the lock before the default changes, and the build page says plainly why seed 11 is used | UI-20 |
 | D7 | Pull request 68 (issue 66) | Leave it out until after 8 January. The recorded `ato` and `joenel` fits all converged, so no shown result changes | Known limit |
 
-**If the panel asked for a change to a formula, rule or model,** that is different work: it opens `stage1` or `stage2`, voids the gate pass or the recorded runs, and needs all three initials. It must merge by Tuesday 29 December, so that the gate and every recorded run can be repeated on 2 to 4 January.
+**If the panel asked for a change to a formula, rule or model,** that is different work: it opens `stage1` or `stage2`, voids the gate pass or the recorded runs, and needs all three initials. It goes through the one exception of SC-1 (N5) and must merge by Tuesday 29 December, so that the gate and every recorded run can be repeated on 2 to 4 January.
 
-### 4.1 Text for D1 to D4, proposed
+### 4.1 D1 to D4: where they are recorded, and who has agreed
 
-**D1, SC-1 fourth amendment.** It answers Andre's points 1 to 4 and 6 of 22 December (pull request 36).
+> Changed 23 December: the records exist now. If this plan and a record differ, the record holds.
 
-1. Dates: the last formula, rule or model change merges on Tuesday 29 December 2026; the last feature on Monday 4 January 2027, 18:00; the lock is Wednesday 6 January 2027, 12:00, tag `redefense-lock`; no code changes on Thursday 7 January.
-2. Open until the lock: `src/clvpipe/trace/`, `src/clvpipe/demo/`, `tests/trace/`, `tests/demo/`, `docs/`. In `src/clvpipe/__main__.py`, only the lines that join the `trace` commands. In `pyproject.toml`, only `[tool.importlinter]`: a contract may be added or tightened, none is loosened or removed. No dependency changes.
-3. Everything else is closed, including `core`, `stage1`, `stage2`, `stage3`, `stage4`, `config`, `tests/stage1`, `tests/stage2`, `tests/synthetic/`, `environment.yml` and `conda-lock.yml`.
-4. `clvpipe.trace` joins the sealed-file contract, no pipeline package imports it, and it merges after D2 and D3 are initialled. The viewer shows it after UI-19 is initialled.
-5. The 6 January lock holds whatever happens to this amendment. If it is not on `main` by Monday 28 December, 18:00, `trace` does not merge and the trace parts of UI-19 are cut. The demo then uses the commands that exist, and the run page with the hash sub-step and the rule counts, which need no trace file.
+| # | Record | Pull request | Ayes | Ecie | Andre |
+|---|---|---|---|---|---|
+| D1, viewer deadline | `docs/stages/demo/FREEZE_EXCEPTION.md`, "New deadline after the passed lock (D1)" | 36 | Yes | Yes | After two points on item 5 |
+| D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges first | Yes | Yes | Yes, with the sentence below |
+| D2 | `docs/stages/stage1/DECISIONS.md`, Section 25, SD-126 | RD-0, not open yet | Yes | Yes | Yes, both additions are in |
+| D3 | Same file, SD-127 | RD-0 | Yes | Yes | **Open.** Andre agreed to the counts-only draft |
+| D4 | Same file, SD-128 | RD-0 | Yes | Yes | Open. Andre reported the check of the files |
 
-**D2, SD-126.** Section 3.1, and these points:
+"Yes" is what each member told Ayes on 23 December. A decision closes when the initials stand in its record.
 
-- Usernames: a synthetic username is shown, because it is made up and UI-13 already shows it. A public customer number is shown as the file holds it, up to the reporting cutoff. A seller username is never shown.
-- `trace hash` sets each raw name beside the key the loader gave that row, matched on `_src_file`, `_src_sheet` and `_src_row`. It calls no hash function itself and never prints the secret key.
-- Two writes go beyond the trace files of a command: `trace calls-stage1` runs in a temporary folder that is deleted, and the viewer writes the trace files of a synthetic run it has just made.
+**D1, Andre's sentence for pull request 69.** Today that text opens a closed path in two ways: the one exception (N5) for a failed test or a bug of a recorded run, and a further amendment for a change that the panel asked for. It does not cover a defect that a dry run finds. Replace the two bullets with one:
 
-**D3, SD-127.** Changed 23 December, at Ayes's request. Ayes reports that the sellers' NDAs allow their results to be shown. The records already say that the NDAs of 8 December 2026 cover customer-level rows (Stage 1 `DECISIONS.md`, Section 18.2), for the defense and for the columns of SD-117. SD-127 widens both.
+> **The one exception of SC-1:** an N5 message that all three members initial, with its own branch and review, and every recorded run that it touches repeated. It covers a test that fails, a bug that a recorded run or a dry run of 30 December to 5 January exposes, and a change to a formula, rule or model that the panel asked for. A change that the panel asked for merges by Tuesday 29 December. The merge gets the next backend tag, `backend-lock-4`.
+
+In the table of dates of that text, "which needs a further amendment (below)" becomes "under the one exception (below)". A fix under `core` or `stage1` voids the gate pass, so from Monday 4 January the group fixes a defect there only if a shown result is wrong. Any other defect is listed as a known limit.
+
+**D2, SD-126,** in short: the trace shows synthetic rows in full, public rows up to the cutoff, and seller data as D3 says. No secret key and no full customer key is ever printed. Every output of `trace deploy` carries the label "unvalidated deployment forecast".
+
+**D3, SD-127,** in short: not counts only. The panel sees the sellers' results, Stage 1 and Stage 2. Ayes reports that the sellers' NDAs allow it.
 
 | For `ato` and `joenel` | Shown | Recorded today |
 |---|---|---|
@@ -240,25 +246,27 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 - Results come from the recorded run, never from a live run. The copies in the viewer's folder are deleted with the export (D4).
 - Every trace of a seller dataset passes the custodian guard first; RD-1 does this and a test holds it. RD-1 allows counts only until SD-127 is initialled; RD-2 then adds the list of columns above to `trace/policy.py`, and any other column is refused.
 - Pakistan is treated like Online Retail II.
-- If a check of D4 fails, only what SD-116 and SD-117 allow is shown.
+- If the NDAs do not cover what D3 adds, no raw export is read, and only the counts in `cleaning_ledger` are shown.
 
-**D4, SD-128.** The checkout named in SD-119 becomes `redefense-lock`; its other conditions stay. The export is deleted on a named day after 8 January, and each member records the day in the Stage 1 checklist. Before anyone initials:
+**D4, SD-128,** in short: the exports stay until 8 January and are then deleted on one named day, proposed Saturday 9 January.
 
-| Check | Owner | Due |
+| Check | Owner | State |
 |---|---|---|
-| No laptop has deleted the export yet. Andre keeps the raw `joenel` export until this is decided | Each member, own laptop | Wed 23 Dec |
-| The signed NDAs allow the results to be shown | Ayes | Reported by Ayes on 23 December |
-| The same NDAs name or cover the date 8 January 2027, both sellers, and the forecast, spend and CLV per customer | Ayes, from the signed text | Wed 23 Dec |
-| The adviser is told of the new date and of the seller results per customer | Ayes | Thu 24 Dec |
-| The deletion day is chosen | All three | Wed 23 Dec |
+| Nothing is deleted yet | Each member, own laptop | Andre: done. Ayes, Ecie: open |
+| Andre's two `ato` folders hold 77 and 83 files. The declared range has 77 months, one file a month. Find the 6 others by file name, and compare with the folder of the recorded run | Andre, Ayes | Open, before the runs of 26 December |
+| The NDAs cover 8 January 2027, both sellers, and the forecast, spend and CLV per customer | Ayes, from the signed text | Open, due Wed 23 Dec |
+| The adviser is told of the new date and of the results per customer | Ayes | Open, due Thu 24 Dec |
+| The deletion day is chosen | All three | Open |
 
 ### 4.2 Open points of UI-19
 
 | Point | Now in the UI-19 draft | Proposal | Why |
 |---|---|---|---|
 | Who writes the trace files | "Never by the viewer", and also a "Run this step" button that calls the command's function. That function writes files, so the two lines disagree | Drop the button. After a synthetic run the viewer calls `run_step` for each Stage 1 step. In the terminal the command does the same | It is what Ecie's review asks for, and the panel then sees the run it just watched |
-| `trace validate`, forecast beside actual per customer | Open. Not shown until settled | Show it for synthetic, for a public dataset after its freeze, and for the sellers by hash prefix after theirs (D3) | The group wants every output in the terminal and in the UI, and the sellers' results on screen |
+| `trace validate`, forecast beside actual per customer | Open. Andre prefers to keep it off the page (23 December) | Show it for synthetic, for a public dataset after its freeze, and for the sellers by hash prefix after theirs (D3) | The group wants every output in the terminal and in the UI, and the sellers' results on screen |
 | `trace deploy` | Counts and the command only (Andre, who gave UI-6 and the counts-only D3 as the reasons) | Show the table for synthetic and for the sellers by hash prefix, labelled "unvalidated deployment forecast". Andre has to agree, and UI-6 changes | With the draft as it is, no page shows a forecast, spend or CLV, for any dataset |
+
+Andre also asks that the Excel button hands out only what the page may show, and that the text says what "Run this step" writes. The proposal answers both: the button is gone, SD-126 names the viewer's writes, and an Excel file holds the same tables as the page.
 
 UI-19 also amends UI-5, UI-13, UI-16 and UI-17: the run page reads the rule counts from the log lines, names the rule on the card, and gains the hash sub-step. The same wording goes into the note at the top of `progress.py`, which now says that no number is read from a line.
 
@@ -298,7 +306,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Day | Ayes: backend, Stage 1 | Ecie: UI | Andre: backend, Stage 2 | End of day |
 |---|---|---|---|---|
 | **Tue 22 Dec** | List the panel comments; draft D1 to D4; fix pull requests 40 and 59 | Collect the three initials on UI-13 to UI-17; bring 36 up to date with `main`; make the changes Ayes asked for in 63; draft D5, D6 | Review 36; approve 62 | Group call: agree on this plan. RD-1 is on its branch |
-| **Wed 23** | Initial UI-17 and the FX-1 deadline; write D1 to D4 from Section 4.1; make Ecie's three fixes in 59; review 62; read RD-1 | Merge 40; make Ayes's three changes in 63; settle UI-19 with Section 4.2 | Merge 36; merge 59; initial FX-1, UI-19 and UI-20; start test cases for RD-4 | D1 to D7 initialled; 36, 40, 59, 63, 62 merged; 33 and 41 closed |
+| **Wed 23** | Initial UI-17 and the FX-1 deadline; open RD-0 with D2 to D4; put Andre's sentence into 69 and merge it first; review 62; read RD-1 | Approve 59; make Ayes's three changes in 63; settle UI-19 with Section 4.2 | Merge 36; merge 59; initial FX-1, UI-19 and UI-20; start test cases for RD-4 | D1 to D7 initialled; 69, 36, 59, 63, 62 and RD-0 merged; 33 and 41 closed |
 | **Thu 24, until 17:00** | Open and merge RD-1; start RD-2 | Solve the conflicts of 67, retarget it to `main`, merge it; start RD-6a part 1 | Review RD-1 and 67 | RD-1 and 67 merged, or first on Saturday |
 | Fri 25 | Off | Off | Off | |
 | **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run |
@@ -333,19 +341,20 @@ There are 13 working days to the lock and the buffer is small: 2 to 4 January.
 
 ## 7. Merge sequence
 
-> Changed 23 December: the state of 36, 40, 59, 62, 63 and 67, and two conflicts.
+> Changed 23 December: the state of 36, 40, 59, 62, 63 and 67, two conflicts, and pull request 69, which goes first.
 
 Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never rebase; one approval; green CI; the reviewer squash-merges. After each merge, the next branch in the table merges `main` before its review ends.
 
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
+| 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence (Section 4.1); three initials. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
 | 1 | **#36** demo viewer | Done: Andre's points, UI-13 to UI-16, `main` merged in. Left: Ayes's initial on UI-17, three initials on the FX-1 deadline, an approval | Wed 23 Dec |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
-| 3 | **#40** kit v3 | Ready: approved by Ecie on 22 December | Wed 23 |
-| 4 | **#59** SD-124 | Andre approves; Ecie approves with three fixes by Ayes: name Ayes's redo and its order (`cdnow`, then `ato`, `joenel`) and enter Ecie's agreement in Section 22.5; note status; "are to be redone" in Section 22 | Wed 23 |
+| 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
+| 4 | **#59** SD-124 | Ecie's three points are in (`29180e9`) and Andre approves. Left: Ecie's approval | Wed 23 |
 | 5 | **#63** G1 evidence | Ayes's three changes of 16 December, still open; Ecie makes them | Wed 23 |
 | 6 | **#62** G2-D pack | Andre's change is made. Left: Ayes's review, with Andre's six commits, and the initials on decisions 1 to 4 | Wed 23 |
-| 7 | **RD-0** decisions D1 to D7 | Three sets of initials | Wed 23 |
+| 7 | **RD-0** decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | Andre's initials on D3 and D4 | Wed 23 |
 | 8 | **#67** Stage 2 results page | 1; initials on UI-18 and the UI-5 look row; solve the conflicts below; retarget from `feature/demo-ui` to `main` | Thu 24 |
 | 9 | Close **#41** | Reference only | with 8 |
 | 10 | **RD-1** trace core | 7 | Thu 24 |
