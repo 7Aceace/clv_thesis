@@ -7,6 +7,7 @@ Status: **Proposed**, 22 December 2026, changed on 23 December 2026 after Ecie's
 | This file | What is built, who does it, on which day, and in which order it merges |
 | `RUNBOOK.md` | Every command of the demo, what changes at each step, and the expected numbers |
 | `CLAUDE_BRIEF.md` | The rules and one ready prompt per work package, to paste into a Claude session |
+| `docs/full_defense/PLAN.md` | Stage 3 and Stage 4, for the 100 percent defense in January. It takes no time from this plan before the lock |
 
 ## 1. The goal
 
@@ -21,8 +22,8 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 
 ## 2. Where the project stands
 
-- `main` is at `a865ae8` (23 December, 12:52). Its pipeline is still that of `backend-lock-3` (`c172101`): pull requests 40 and 59, merged since, change documents only. Stage 1 and Stage 2 (S2.1 to S2.6) are complete on it.
-- **CI on `main` is red** until Ecie's pull request 71 merges. ArviZ 1.4.0 broke the CI environment, not the group's code (Section 7).
+- `main` is at `c27d35c` (23 December). Its pipeline is still that of `backend-lock-3` (`c172101`): pull requests 40 and 59 change documents only, and 71 changes `environment.yml` and documents. Stage 1 and Stage 2 (S2.1 to S2.6) are complete on it.
+- **The ArviZ fix is on `main`** (Ecie's pull request 71). Each open branch merges `main` to get it (Section 7).
 - **No UI is on `main`.** The viewer waits in pull request 36, and the Stage 2 results page in pull request 67.
 - The rules R1 to R5 already run and record their counts in `cleaning_ledger`. The rows themselves are not shown per rule. The viewer shows five sample rows for the whole of Stage 1 (UI-13).
 - `stage2 validate`, `report`, `deploy` and `deploy-report` print a run ID or a status, not the figures. The figures sit in the database and in the report files.
@@ -303,7 +304,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Day | Ayes: backend, Stage 1 | Ecie: UI | Andre: backend, Stage 2 | End of day |
 |---|---|---|---|---|
 | **Tue 22 Dec** | List the panel comments; draft D1 to D4; fix pull requests 40 and 59 | Collect the three initials on UI-13 to UI-17; bring 36 up to date with `main`; make the changes Ayes asked for in 63; draft D5, D6 | Review 36; approve 62 | Group call: agree on this plan. RD-1 is on its branch |
-| **Wed 23** | Approve and merge 71 (Ayes or Andre); accept the merge of 59 in 69, then merge 69 and 70; say yes on the FX-1 deadline; list the panel comments; review 62; read RD-1 | Enter the FX-1 rows; merge `main` into 62, 63, 67 and 36; make Ayes's three changes in 63; change UI-19, UI-6 and UI-10 to SD-127 (Section 4.2) | Tag 71 as `backend-lock-4`; approve 69 and 70; once 69 is on `main`, approve and merge 36; start test cases for RD-4 | 71, 69, 70, 36, 63 and 62 merged, in the order of Section 7; 59 is in; 33 and 41 closed |
+| **Wed 23** | Merge 69, then 70, once each has its answers and an approval; say yes on the FX-1 deadline; list the panel comments; review 62; read RD-1 | Enter the FX-1 rows; merge `main` into 62, 63, 67 and 36; make Ayes's three changes in 63; change UI-19, UI-6 and UI-10 to SD-127 (Section 4.2) | Tag 71 as `backend-lock-4`; approve 69 and 70; once 69 is on `main`, approve and merge 36; start test cases for RD-4 | 71, 69, 70, 36, 63 and 62 merged, in the order of Section 7; 59 is in; 33 and 41 closed |
 | **Thu 24, until 17:00** | Open and merge RD-1; start RD-2 | Solve the conflicts of 67, retarget it to `main`, merge it; start RD-6a part 1 | Review RD-1 and 67 | RD-1 and 67 merged, or first on Saturday |
 | Fri 25 | Off | Off | Off | |
 | **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run. The recorded runs start only if the listed panel comments change nothing in Stage 1 |
@@ -324,7 +325,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 
 | Merged by | Package | What the panel can see from then on | Waits for |
 |---|---|---|---|
-| Wed 23 Dec | PR 36 | Stage 1 running, its report, the CDNOW gate | PR 71 and 69; the FX-1 rows; Andre's approval |
+| Wed 23 Dec | PR 36 | Stage 1 running, its report, the CDNOW gate | PR 69; the FX-1 rows; Andre's approval |
 | Thu 24 Dec | PR 67 | Stage 2 results | PR 36 |
 | Sat 26 Dec | RD-6a, part 1 | Hashing as a step, and the count of each rule, while Stage 1 runs | PR 67, UI-19 |
 | Mon 28 Dec | RD-6a, part 2 | Under each step of the run: before, removed and after, with the Excel button | RD-1, RD-2, UI-19 |
@@ -344,15 +345,15 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
-| 00 | **#71** CI-1, `arviz` below 1.4. Opened by Ecie | Ayes approves it, the three initials are in, both answers (a), and CI is green with `main` merged in (`57b3a54`). Left: the merge. Then Andre tags it `backend-lock-4` | **Wed 23, first** |
-| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in, and all three accept the early merge of 40. Left: Andre and Ecie answer for the early merge of 59, `main` with 71 merged into it, green CI and an approval | **Wed 23, second** |
-| 1 | **#36** demo viewer | Done: UI-13 to UI-17 and UI-20 are closed (`43abe31`). Left: Ayes's yes on the FX-1 deadline, after which Ecie enters the three rows; 71 and 69 on `main` and merged into it; Andre's approval | Wed 23, after 69 |
+| 00 | **#71** CI-1, `arviz` below 1.4. Opened by Ecie | **Merged** on 23 December, `c27d35c`. Left: Andre tags it `backend-lock-4` | Done |
+| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in, all three accept the early merge of 40, and `main` with 71 is merged in. Left: Andre and Ecie answer for the early merge of 59, green CI and an approval | **Wed 23, next** |
+| 1 | **#36** demo viewer | Done: UI-13 to UI-17 and UI-20 are closed (`43abe31`). Left: Ayes's yes on the FX-1 deadline, after which Ecie enters the three rows; 69 on `main`; `main` merged into it; Andre's approval | Wed 23, after 69 |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
 | 4 | **#59** SD-124 | **Merged** on 23 December, 12:52, `a865ae8`, before 69 | Done |
 | 5 | **#63** G1 evidence | Ayes's three changes of 16 December, still open; Ecie makes them. 4 commits behind `main` | Wed 23 |
-| 6 | **#62** G2-D pack | Andre approves `a250c93`. Its CI is red until 71. Left: Ayes's review, with Andre's six commits, the initials on decisions 1 to 4, and the conflict with 71 | Wed 23 |
-| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | The three initials are in, with Andre's four fixes. Left: Ecie confirms point 5 of SD-127, `main` with 71 merged into it, green CI and an approval. SD-127 stays Accepted until the NDA check | Wed 23, after 69 |
+| 6 | **#62** G2-D pack | Andre approves `a250c93`. Its CI is red until it merges `main`. Left: Ayes's review, with Andre's six commits, the initials on decisions 1 to 4, and the conflict with 71 | Wed 23 |
+| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | The three initials are in, with Andre's four fixes, and `main` with 71 is merged in. Left: Ecie confirms point 5 of SD-127, green CI and an approval. SD-127 stays Accepted until the NDA check | Wed 23, after 69 |
 | 8 | **#67** Stage 2 results page | 1; initials on UI-18 and the UI-5 look row; solve the conflicts below; retarget from `feature/demo-ui` to `main` | Thu 24 |
 | 9 | Close **#41** | Reference only | with 8 |
 | 10 | **RD-1** trace core | 7 | Thu 24 |
