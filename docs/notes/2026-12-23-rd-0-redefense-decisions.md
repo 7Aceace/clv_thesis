@@ -25,7 +25,9 @@ Documents only. No code, test or config changes, and no seller figure is in this
 
 ## State
 
-- SD-126 to SD-128 hold three sets of initials.
+- SD-126 to SD-128 hold three sets of initials, with Andre's fixes to SD-127 and SD-128 and Ecie's term on SD-127.
+- SD-127 is Accepted. It closes when Ayes confirms the NDA check from the signed text.
+- Ecie confirms the new wording of point 5 of SD-127.
 - The checks of Section 25.4 are open.
 - UI-19, UI-6 and UI-10 change to match SD-127, in pull request 36.
 
