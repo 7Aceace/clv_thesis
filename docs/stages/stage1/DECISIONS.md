@@ -723,7 +723,7 @@ Andre and Ecie agreed in the group call and group chat of 12 December 2026, and 
 
 ## 22. Custodian runs on three laptops, and repeated runs (12 December 2026)
 
-Ayes proposes the decision below on 12 December 2026 (decision B of the group plan), on branch `docs/c1-custodian-runs`. It amends SD-119, which is in Section 18. Section 20 (SD-121), Section 21 (SD-122) and Section 23 (SD-123, the declared range of `joenel`) stand beside it. The three members agree in the group chat and group call of 12 December 2026 (Section 22.4). The recorded runs are redone on `backend-lock-3` by the N5 of 16 December 2026 (Section 22.5). The hand-over waits for the items of Section 22.3; the table there shows which are done.
+Ayes proposes the decision below on 12 December 2026 (decision B of the group plan), on branch `docs/c1-custodian-runs`. It amends SD-119, which is in Section 18. Section 20 (SD-121), Section 21 (SD-122) and Section 23 (SD-123, the declared range of `joenel`) stand beside it. The three members agree in the group chat and group call of 12 December 2026 (Section 22.4). The recorded runs are to be redone on `backend-lock-3` by the N5 of 16 December 2026 (Section 22.5). The hand-over waits for the items of Section 22.3; the table there shows which are done.
 
 ### 22.1 New decision
 
@@ -773,7 +773,7 @@ Initials mean the member accepts parts 1 to 8 and Section 22.2. Andre and Ecie g
 
 ### 22.5 The recorded runs redone on `backend-lock-3` (16 December 2026)
 
-Ayes proposed on 16 December 2026 (N5, pull request 59): redo the recorded runs on `backend-lock-3`, because the earlier fits name a gate pass that is no longer current, `deploy-report` was not available, and pull request 65 changes the convergence rule. The new runs replace the old ones whatever they show, and the old runs stay in `set_aside/` (SD-124, parts 6 and 7). Andre agreed in his comment of 16 December 2026, after checking that `backend-lock-3` is `c172101`, the main of that day, with pull requests 61 and 65. Ecie was asked in the same comment; her answer is entered here when it is posted.
+Ayes proposed on 16 December 2026 (N5, pull request 59): redo the recorded runs on `backend-lock-3`, because the earlier fits name a gate pass that is no longer current, `deploy-report` was not available, and pull request 65 changes the convergence rule. The new runs replace the old ones whatever they show, and the old runs stay in `set_aside/` (SD-124, parts 6 and 7). Andre agreed in his comment of 16 December 2026, after checking that `backend-lock-3` is `c172101`, the main of that day, with pull requests 61 and 65. Ecie agreed in her comment of 23 December 2026, accepting Andre's three conditions as recorded here, and asked for her agreement to be entered; Ayes enters it below.
 
 This is the group decision that part 7 asks for. It changes no rule of SD-124. Andre's three conditions hold:
 
@@ -781,7 +781,15 @@ This is the group decision that part 7 asks for. It changes no rule of SD-124. A
 - The CDNOW gate comes first. Ayes and Andre both run it on `backend-lock-3` and compare the printed tables row by row. No other recorded run counts until they agree (part 1).
 - Before each new recorded freeze except `synthetic`, Ayes and Ecie confirm in the group chat, with the dataset, the tag and "H-29 confirmed" (Stage 2 `DECISIONS.md`, "The check before each recorded freeze, H-29").
 
-Once the gate tables agree, Andre redoes `synthetic`, `online_retail_ii`, `orii_bench` and `pakistan` on his laptop and logs each run (part 8). If a run fails or the gate tables differ, he posts the step and the exit code on pull request 59, and the runs after it wait.
+Ayes redoes the runs of part 1 on his laptop in this order: `cdnow` first, as the gate run that is compared with Andre's; then, once the gate tables agree, `ato`, then `joenel`. Once the gate tables agree, Andre redoes `synthetic`, `online_retail_ii`, `orii_bench` and `pakistan` on his laptop. Each member logs each run (part 8). If a run fails or the gate tables differ, the member posts the step and the exit code on pull request 59, and the runs after it wait.
+
+For each recorded freeze other than `synthetic`, whoever runs it first pings Ayes and Ecie in the group chat with the dataset and the tag, and waits for both "H-29 confirmed" lines before running it.
+
+| Member | Answer to the N5 | Date |
+|---|---|---|
+| Ayes | Proposed it | 16 Dec 2026 |
+| Andre | Agree, with the three conditions above (comment on pull request 59) | 16 Dec 2026 |
+| Ecie | Agree, accepting the three conditions (comment on pull request 59), entered by Ayes | 23 Dec 2026 |
 
 ## 23. The declared range of Joenel (12 December 2026)
 
