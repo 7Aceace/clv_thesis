@@ -26,7 +26,7 @@ Documents only. No code, test or config changes, and no seller figure is in this
 ## State
 
 - SD-126 holds three sets of initials.
-- SD-127 waits for Andre. SD-128 waits for Andre and Ecie, because the deletion day moved after they answered. Both wait for the checks of Section 25.4.
+- SD-127 waits for Andre, and Ecie's row is held until then. SD-128 waits for Andre. Both wait for the checks of Section 25.4.
 
 ## Order of merging
 

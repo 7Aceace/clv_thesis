@@ -216,8 +216,8 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | D1, viewer deadline | `docs/stages/demo/FREEZE_EXCEPTION.md`, "New deadline after the passed lock (D1)" | 36 | Yes | Yes | Yes, both points are in `43abe31` |
 | D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges after 71 | Yes | Yes | Yes, with a sentence that is now in |
 | D2 | `docs/stages/stage1/DECISIONS.md`, Section 25, SD-126 | **70** (RD-0) | Yes | Yes | Yes, both additions are in |
-| D3 | Same file, SD-127 | 70 | Yes | Yes | **Open.** Andre agreed to the counts-only draft |
-| D4 | Same file, SD-128 | 70 | Yes | **Open.** The deletion day moved after Ecie agreed | Open. Andre reported the check of the files |
+| D3 | Same file, SD-127 | 70 | Yes, the full results | Yes (reported by Ayes). The row is held until Andre answers | **Open.** Andre agreed to the counts-only draft |
+| D4 | Same file, SD-128 | 70 | Yes | Yes | Open. Andre reported the check of the files |
 
 "Yes" is what each member told Ayes on 23 December. A decision closes when the initials stand in its record.
 
@@ -248,7 +248,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 
 | Check | Owner | State |
 |---|---|---|
-| Nothing is deleted yet | Each member, own laptop | Andre: done. Ayes, Ecie: open |
+| Nothing is deleted yet | Each member, own laptop | Andre and Ecie: done. Ayes: open |
 | Andre's two `ato` folders hold 77 and 83 files. The declared range has 77 months, one file a month. Find the 6 others by file name, and compare with the folder of the recorded run | Andre, Ayes | Open, before the runs of 26 December |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text | Open, due Wed 23 Dec |
 | The adviser is told of the new date and of the results per customer | Ayes | Open, due Thu 24 Dec |
@@ -343,15 +343,15 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
-| 00 | **#71** CI-1, `arviz` below 1.4 | Three initials on Ecie's N5, and an approval. Its CI is green. CI on `main`, 62, 69 and 70 stays red until it merges and each merges `main` | **Wed 23, before 69** |
-| 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence is in. Left: three initials. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
+| 00 | **#71** CI-1, `arviz` below 1.4 | The three initials are in, both answers (a), so the merge gets `backend-lock-4`. Left: an approval. Its CI is green. CI on `main`, 62, 69 and 70 stays red until it merges and each merges `main` | **Wed 23, before 69** |
+| 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence and Ayes's initials are in. Left: the initials of Andre and Ecie. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
 | 1 | **#36** demo viewer | Done: UI-13 to UI-17 are closed, `main` is merged in and CI is green (`43abe31`). Left: the initials on the FX-1 deadline (Andre has said yes), 69 on `main` and merged into it, and Andre's approval | Wed 23, after 69 |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
 | 4 | **#59** SD-124 | Andre and Ecie approve `29180e9` and its CI is green. Left: four points in the description, then merge, after 69 | Wed 23, after 69 |
 | 5 | **#63** G1 evidence | Ayes's three changes of 16 December, still open; Ecie makes them | Wed 23 |
 | 6 | **#62** G2-D pack | Andre approves `a250c93`. Left: Ayes's review, with Andre's six commits, and the initials on decisions 1 to 4 | Wed 23 |
-| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | Andre's initials on D3 and D4, and Ecie's on D4 | Wed 23 |
+| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | Andre's initials on D3 and D4; Ecie's held row on D3 | Wed 23 |
 | 8 | **#67** Stage 2 results page | 1; initials on UI-18 and the UI-5 look row; solve the conflicts below; retarget from `feature/demo-ui` to `main` | Thu 24 |
 | 9 | Close **#41** | Reference only | with 8 |
 | 10 | **RD-1** trace core | 7 | Thu 24 |
