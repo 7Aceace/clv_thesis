@@ -37,7 +37,7 @@
 <text x="102" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">Stage 2</text>
 <text x="219" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">Stage 3</text>
 <text x="375" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">Stage 4</text>
-<polyline points="102,78 102,318" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="166,126 166,134 102,134 102,318" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
 <polyline points="297,78 297,90" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
 <polyline points="219,126 219,138" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
 <polyline points="375,126 375,258" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
