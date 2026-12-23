@@ -7,6 +7,7 @@ Status: **Proposed**, 22 December 2026, changed on 23 December 2026 after Ecie's
 | This file | What is built, who does it, on which day, and in which order it merges |
 | `RUNBOOK.md` | Every command of the demo, what changes at each step, and the expected numbers |
 | `CLAUDE_BRIEF.md` | The rules and one ready prompt per work package, to paste into a Claude session |
+| `docs/full_defense/PLAN.md` | Stage 3 and Stage 4, for the 100 percent defense in January. It takes no time from this plan before the lock |
 
 ## 1. The goal
 
@@ -244,7 +245,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 - Pakistan is treated like Online Retail II.
 - If the NDAs do not cover what D3 adds, no raw export is read, and only the counts in `cleaning_ledger` are shown.
 
-**D4, SD-128,** in short: the exports stay until 8 January and are then deleted on one named day, proposed Saturday 9 January.
+**D4, SD-128,** in short: the exports stay until 8 January and are then deleted on one named day. The text of SD-128 proposes Saturday 9 January. **That is too early:** Gate G4 of Stage 4 needs one production run for each seller, from a raw export (`docs/full_defense/PLAN.md`, F2). Change it before Andre initials.
 
 | Check | Owner | State |
 |---|---|---|
@@ -343,6 +344,7 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
+| 00 | **CI pin**, `arviz-stats=1.3.3` in `environment.yml`; no pull request yet | Three initials on an N5 message, under the exception of SC-1 for a failed test. CI on `main` is red since 23 December: ArviZ 1.4.0 of 21 December removed a function that `pymc-marketing` 1.5.0 imports. `conda-lock.yml` already holds 1.3.3, so laptops built from it and the recorded runs do not change | **Wed 23, before 69** |
 | 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence is in. Left: three initials. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
 | 1 | **#36** demo viewer | Done: Andre's points, UI-13 to UI-16, `main` merged in. Left: Ayes's initial on UI-17, three initials on the FX-1 deadline, an approval | Wed 23 Dec |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
