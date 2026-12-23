@@ -231,7 +231,7 @@ The same commands work with `--dataset online_retail_ii` and `--dataset pakistan
 
 ## 8. Seller results
 
-> Changed 23 December: the panel sees the sellers' results, Stage 1 and Stage 2. Nothing per customer is shown until Ayes confirms the NDA check from the signed text (SD-127, point 7). If the check fails, only what SD-116 and SD-117 allow is shown.
+> Changed 23 December: the panel sees the sellers' results, Stage 1 and Stage 2. Ayes confirmed on 23 December that the NDAs cover it (SD-127).
 
 By hand, by the custodian, in a plain terminal, with the network off. Never in a Claude session. The rules are SD-116 to SD-119, SD-124 and SD-127.
 
