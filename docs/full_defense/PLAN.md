@@ -38,9 +38,9 @@ These are documents, so they may merge before the lock. The first three hold up 
 | F2 | **The seller exports stay longer.** SD-128 proposes to delete them on 9 January. Gate G4 needs one production run for each seller, and that run starts from a raw export | Delete on the first Saturday after the 100 percent defense | Wed 23 Dec, before SD-128 is initialled |
 | F3 | **The sellers' permission** covers the new defense date, and the new results: segments, suggested actions and budget ceilings | Ayes reads the signed NDAs. If they stop at the redefense, each seller signs an extension | Sat 26 Dec |
 | F4 | When Stage 3 and 4 may merge | A new SC record opens `stage3/`, `stage4/` and their tests after `redefense-lock`. Before that the branches exist and nothing merges | Sat 9 Jan |
-| F5 | D3.1 to D3.11 and D4.1 to D4.12 | Accept the recommended defaults of the specifications; discuss only the ones a member marks | D3: Wed 30 Dec. D4: Tue 12 Jan |
+| F5 | D3.1 to D3.11 and D4.1 to D4.12 | Accept the recommended defaults of the specifications; discuss only the ones a member marks | D3: Wed 30 Dec. D4.1 and D4.2: Sun 10 Jan. The rest: Tue 12 Jan |
 | F6 | A dataset without a spend model has no CLV, so configurations E to H cannot run on it. The specification does not cover this case | Run A to D, report E to H as "not available" with the reason, and let the vote use A to D | With D3 |
-| F7 | A second driver, and an earlier start for Stage 4 | S4.1 to S4.4 start before G3, on the file of F-0. Andre takes S3.3, S3.5 and S4.7; Ayes takes S4.5 | Wed 30 Dec |
+| F7 | A second driver, and two earlier starts | S3.1 starts before G2. S4.1 to S4.4 start before G3, on the file of F-0. Andre takes S3.3, S3.5 and S4.7; Ayes takes S4.5 | Wed 30 Dec |
 
 **Three questions for the sellers.** Ask now, because answers take days: does the shop have Chat Broadcast, how many days back do its Shopee filters reach, and what profit margin may the dashboard use? Owner: Ayes.
 
@@ -68,19 +68,70 @@ One branch and one pull request each, tests first. The author never reviews thei
 
 **The panel can follow every step here too.** Each increment adds its own `trace` steps, in the same pull request and in the file format of RD-1. The "Data trace" page of RD-6a shows any trace file without new code, so the terminal, Excel and the UI are covered from the first merge.
 
-### Order of work
+### Merge map
 
-```
-S2.7 ----------------------------------------------> G2 --+
-F-0 -> S3.1 -> S3.2 --+                                    |
-          \--> S3.3 --+-> S3.4 -> S3.5 -> S3.6 ----------> G3 --+
-F-0 -> S4.1 -> S4.2 -> S4.3 --+                                 |
-          \--> S4.4 ----------+-> S4.5 -> S4.6 -> S4.7 -------> G4
-```
+![Merge map of Stage 3 and Stage 4, 9 to 29 January 2027](merge_map.svg)
 
-The kit starts S4.1 after G3. Here S4.1 to S4.4 start on the made-up clusters of F-0, and S4.5 waits for the real ones. Part of F7.
+A number is a pull request, in merge order. Its row is the day it is done, and "from" is the day it starts. An arrow means "needs this first". A yellow box is a gate, and a dashed box is work by hand with no merge. Stage 3 and Stage 4 run side by side and meet at 14, S4.5, which waits for Gate G3.
+
+| # | Merges | Waits for | Driver, reviewer | Day |
+|---|---|---|---|---|
+| 1 | SC record (F4) | The redefense, tag `redefense-lock` | Ayes, both | Sat 9 Jan |
+| 2 | F-0 schemas and made-up clusters | 1 | Ayes, Ecie | Sat 9 |
+| 3 | S3.1 feature spaces | 2, D3 decisions | Ayes, Andre | Sat 9 |
+| 4 | S3.2 K-Means, Ward | 3 | Ayes, Andre | Sun 10 |
+| 5 | S3.3 Gaussian mixture, DBSCAN | 3 | Andre, Ayes | Sun 10 |
+| 6 | S3.4 indices and vote | 4, 5 | Ayes, Andre | Mon 11 |
+| 7 | S4.1 profiles and names | 2, D4.1, D4.2 | Ecie, Ayes | Mon 11 |
+| 8 | S2.7 MCMC intervals | 1 | Andre, Ayes | Tue 12 |
+| 9 | S3.5 bootstrap stability | 6 | Andre, Ayes | Wed 13 |
+| 10 | S4.2 calendar and lift | 7, the other D4 decisions | Ecie, Ayes | Wed 13 |
+| | **Gate G2** | 8 | Andre | Wed 13 |
+| 11 | S3.6 benchmarks and report | 9 | Ayes, Andre | Thu 14 |
+| 12 | S4.3 rules | 10 | Ecie, Ayes | Thu 14 |
+| 13 | S4.4 Shopee filters | 7 | Ecie, Andre | Fri 15 |
+| | **Gate G3** | G2, 11, the Stage 3 seller runs | Andre | Sat 16 |
+| 14 | S4.5 locked configuration, production run | **G3**, 12, 13 | Ayes, Ecie | Sat 16 |
+| 15 | S4.6 dashboard | 14 | Ecie, Ayes | Sun 17 |
+| 16 | S4.7 integration and timing | 15 | Andre, Ecie | Mon 18 |
+| | **Gate G4**, tag `full-lock-1` | 16, the seller production runs | Andre | Wed 20 |
+
+- After each merge, the next branch merges `main` before its review ends. Every increment adds lines to `__main__.py` and to the `STEPS` table of the trace, so these two files conflict most. Keep both sides.
+- 4 and 5 can swap, and so can 9 and 10, 11 and 12. Nothing passes 14 before G3.
+- **Two starts are earlier than the kit allows,** and both are part of F7. S3.1 starts before Gate G2: it reads the deployment forecast of S2.6, which is on `main`, and S2.7 adds only the intervals. S4.1 to S4.4 start before Gate G3, on the made-up clusters of F-0.
 
 ## 5. Schedule
+
+### Dates by ID
+
+"Done" means merged into `main`: tests pass, the checklist is ticked, the increment note exists and the `trace` steps of that ID run. A pull request opens and is reviewed on its "Done" day.
+
+| ID | Features | Start | Done | Latest | Done when |
+|---|---|---|---|---|---|
+| F-0 | Schemas of Stage 3 and 4; the made-up clusters | Sat 26 Dec | **Sat 9 Jan** | Thu 14 Jan | Both schemas apply to a synthetic main file |
+| S2.7 | Credible intervals of the frozen model | Sat 9 Jan | **Tue 12 Jan** | Sun 17 Jan | T2.27 passes; R-hat and ESS recorded for each fit |
+| **G2** | Stage 2 complete | Wed 13 Jan | **Wed 13 Jan** | Mon 18 Jan | Andre signs; tag `s2-g2` |
+| S3.1 | RFM space, RFM and CLV space, Yeo-Johnson, single-purchase cohort | Sun 27 Dec | **Sat 9 Jan** | Thu 14 Jan | T3.01 to T3.03 pass |
+| S3.2 | K-Means with its count search; Ward with its memory cap | Mon 28 Dec | **Sun 10 Jan** | Fri 15 Jan | T3.04 to T3.06 pass |
+| S3.3 | Gaussian mixture; DBSCAN; HDBSCAN fallback | Tue 29 Dec | **Sun 10 Jan** | Fri 15 Jan | T3.07 and T3.08 pass |
+| S3.4 | Three indices; Table 3.9; the vote | Sun 10 Jan | **Mon 11 Jan** | Sat 16 Jan | T3.09 to T3.11 pass; one configuration is selected |
+| S3.5 | Bootstrap Jaccard and its bands | Tue 12 Jan | **Wed 13 Jan** | Mon 18 Jan | T3.12 to T3.14 pass |
+| S3.6 | Benchmarks; the Stage 3 report | Wed 13 Jan | **Thu 14 Jan** | Tue 19 Jan | T3.15 to T3.18 pass |
+| Runs | Stage 3 on the public datasets and on both sellers | Thu 14 Jan | **Fri 15 Jan** | Wed 20 Jan | Calibration and deployment runs recorded for each dataset |
+| **G3** | Stage 3 complete | Sat 16 Jan | **Sat 16 Jan** | Thu 21 Jan | Andre signs; tag `s3-g3` |
+| S4.1 | Segment profiles, names, provisional flags | Sat 9 Jan | **Mon 11 Jan** | Sat 16 Jan | T4.01 to T4.04 pass |
+| S4.2 | Calendar windows; seasonality-lift table; dating | Mon 11 Jan | **Wed 13 Jan** | Mon 18 Jan | T4.05 to T4.08 pass |
+| S4.3 | Intent, budget ceiling, time window, channel | Wed 13 Jan | **Thu 14 Jan** | Tue 19 Jan | T4.09 to T4.12 pass |
+| S4.4 | Shopee filter rules and their overlap | Thu 14 Jan | **Fri 15 Jan** | Wed 20 Jan | T4.13 and T4.14 pass |
+| S4.5 | Locked configuration; production run on an upload | Fri 15 Jan | **Sat 16 Jan** | Thu 21 Jan | T4.15 to T4.17 pass; no model is refitted |
+| S4.6 | Upload screen, header figures, four tabs | Fri 15 Jan | **Sun 17 Jan** | Fri 22 Jan | T4.18 passes; every tab opens on synthetic data |
+| S4.7 | Every figure equals SQL; the timing test | Sun 17 Jan | **Mon 18 Jan** | Sat 23 Jan | T4.19 and T4.20 pass |
+| Runs | Lock and production run for each seller | Mon 18 Jan | **Tue 19 Jan** | Sun 24 Jan | One locked configuration and one run for each seller |
+| **G4** | Stage 4 complete | Wed 20 Jan | **Wed 20 Jan** | Mon 25 Jan | Andre signs; tags `s4-g4` and `full-lock-1` |
+
+- **Latest** is five days after "Done". If the whole plan slips that far, G4 is on Monday 25 January, two days are left for defects, and 29 January still holds. 22 January does not.
+- A start in December is a draft by Claude on synthetic data. The driver starts reading it on 9 January.
+- **S4.6 by screen:** the upload screen and the header on Friday 15 January, "Store Health" and "Future Value and Risk" on Saturday 16, "Customer Groups" and "What to Do and When" on Sunday 17.
 
 ### Before the lock: decisions only, 30 minutes a day at most
 
@@ -88,17 +139,17 @@ The kit starts S4.1 after G3. Here S4.1 to S4.4 start on the made-up clusters of
 |---|---|---|
 | Wed 23 and Thu 24 Dec | F1 and F2; tell the adviser both dates; send the sellers the three questions | Ayes; all initial |
 | Sat 26 Dec | F3 | Ayes |
-| Sat 26 to Wed 30 Dec | F5 for D3, F6 and F7, in one documents pull request. Claude drafts F-0, S3.1, S3.2 and S3.3 on branches, on synthetic data only | All; nobody reviews code yet |
+| Sat 26 to Wed 30 Dec | F5 for D3, F6 and F7, in one documents pull request. Claude drafts F-0 (26), S3.1 (27), S3.2 (28) and S3.3 (29) on branches, on synthetic data only | All; nobody reviews code yet |
 | Thu 31 Dec to Fri 8 Jan | Nothing. The redefense has every hour | |
 
 ### After the redefense
 
 | Day | Ayes | Andre | Ecie | On `main` at the end of the day |
 |---|---|---|---|---|
-| **Sat 9 Jan** | List the panel's comments and the verdict; F4; open F-0 and S3.1 | Review S3.1; start S2.7 | Review F-0; start S4.1 | The SC record, F-0, S3.1 |
-| **Sun 10** | Open S3.2; review S3.3 | Open S3.3; review S3.2 | S4.1 | S3.2, S3.3 |
+| **Sat 9 Jan** | List the panel's comments and the verdict; F4; open F-0 and S3.1 | Review S3.1; start S2.7 | Review F-0; D4.1, D4.2; start S4.1 | The SC record, F-0, S3.1 |
+| **Sun 10** | Open S3.2; review S3.3; start S3.4 | Open S3.3; review S3.2 | S4.1 | S3.2, S3.3 |
 | **Mon 11** | Open S3.4; review S4.1 | Review S3.4; S2.7 runs | Open S4.1; start S4.2 | S3.4, S4.1 |
-| **Tue 12, first date** | Show Table 3.9 to the adviser; review S2.7 | Open S2.7; start S3.5 | D4.1 to D4.12 initialled; S4.2 | S2.7. **Checkpoint 1** |
+| **Tue 12, first date** | Show Table 3.9 to the adviser; review S2.7 | Open S2.7; start S3.5 | D4.3 to D4.12 initialled; S4.2 | S2.7. **Checkpoint 1** |
 | **Wed 13** | Review S3.5 and S4.2; start S3.6 | Open S3.5; **G2** | Open S4.2; start S4.3 | S3.5, S4.2 |
 | **Thu 14** | Open S3.6; review S4.3 | Review S3.6; public data runs overnight | Open S4.3; start S4.4 | S3.6, S4.3 |
 | **Fri 15** | Seller runs of Stage 3, by hand; start S4.5 | Review S4.4 | Open S4.4; start S4.6 | S4.4 |
