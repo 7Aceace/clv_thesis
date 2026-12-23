@@ -10,11 +10,10 @@ Record: [`docs/kit_v3/SC-1_Defense_Dates_Decision.md`](../kit_v3/SC-1_Defense_Da
 
 ## State
 
-Proposed. Ayes has initialled; Andre and Ecie have not. Documents only: no code, test or config changes.
+Decided on 23 December 2026 with all three sets of initials. It takes effect on `main`. Documents only: no code, test or config changes.
 
 ## Follow-ups
 
-- Andre and Ecie initial the record.
 - Pull request 71 (CI-1) merges first. This branch then merges `main`, so that its CI can pass.
 - The redefense plan puts the amendment ahead of the other pull requests in its Section 7.
 - The FX-1 deadline (pull request 36) takes its own three initials.

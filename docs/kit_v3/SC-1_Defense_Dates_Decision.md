@@ -10,7 +10,7 @@ Second amendment: on 11 December 2026 Ecie proposed, with the defense fixed on T
 
 Third amendment: on 12 December 2026 Ecie proposed the backend lock on Sunday 13 December 2026, 12:00, with the recorded runs, G1 and G2-D on the same day, and two named, time-limited ways for S2.5 and S2.6 to merge after that lock (Section "Third amendment of 12 December 2026", below). All three members initialled it on 12 December 2026 (pull request 57), and it is **Decided**: its dates replace those of the second amendment.
 
-Fourth amendment: on 23 December 2026 Ayes proposed, with a redefense planned for Friday 8 January 2027, one lock on Wednesday 6 January 2027, 12:00, and the paths that may change and merge again until then (Section "Fourth amendment of 23 December 2026", below). It is **Proposed**: it changes nothing until it holds all three initials and is on `main`.
+Fourth amendment: on 23 December 2026 Ayes proposed, with a redefense planned for Friday 8 January 2027, one lock on Wednesday 6 January 2027, 12:00, and the paths that may change and merge again until then (Section "Fourth amendment of 23 December 2026", below). All three members initialled it on 23 December. It changes nothing until it is on `main`.
 
 ## Question
 
@@ -262,7 +262,7 @@ A pull request not merged by its latest time is cut for the defense, and the dec
 
 Raised by: Ayes   Date: 2026-12-23   Needed by: Wednesday 23 December 2026 (D1 of the redefense plan)
 
-Status: **Proposed.** The table below holds the initials of Ayes. Until it holds all three and this section is on `main`, the third amendment of 12 December stands, and nothing merges. All times are Philippine time.
+Status: **Decided** on 23 December 2026: the table below holds the initials of all three members. Until this section is on `main`, the third amendment of 12 December stands, and nothing merges. All times are Philippine time.
 
 ### Question
 
@@ -378,5 +378,5 @@ A fix under the one exception after the lock gets the next numbered tag, `redefe
 | Member | Initials | Date | Objections |
 |---|---|---|---|
 | Ayes | Ayes | 23 Dec 2026 | none |
-| Andre | pending initials | | |
-| Ecie | pending initials | | |
+| Andre | Andre, filled in by Ayes at Andre's request (Google Meet and group chat, 23 December 2026) | 23 Dec 2026 | none |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (Google Meet and group chat, 23 December 2026) | 23 Dec 2026 | none |
