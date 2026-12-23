@@ -34,7 +34,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 
 ## 3. What gets built: the `trace` commands
 
-One new read-only package, `src/clvpipe/trace/`, and one new viewer page that shows its output. RD-1, the core and `trace r1`, is built on the branch `claude/admiring-davinci-0duezi`; `RD-1_PLAN.md` on that branch states what it checks and shows.
+One new read-only package, `src/clvpipe/trace/`, and one new viewer page that shows its output. RD-1, the core and `trace r1`, is built on the branch `feature/rd-1-trace-core`; `RD-1_PLAN.md` on that branch states what it checks and shows.
 
 ```
 pipeline functions (unchanged)
