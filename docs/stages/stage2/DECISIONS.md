@@ -74,6 +74,46 @@ the pull request review or the checklist evidence required on `main`.
 | Ecie | Both decisions | 10 Dec 2026 | Approval confirmed by the PR author |
 | Andre | Both decisions | 10 Dec 2026 | Approval confirmed by the PR author |
 
+## S2.5 and S2.6 at the defense (12 December 2026)
+
+Ayes proposes this on 12 December 2026 (decision E of the group plan), on branch `docs/c1-custodian-runs`. Status: Closed 12 December 2026; the three members agree in the group chat and group call. Before this, S2.5 was a Should and S2.6 a Could for the defense.
+
+| Question | Decision | Why |
+|---|---|---|
+| What priority do S2.5 (seasonality gap, pull request 50) and S2.6 (deployment refit and CLV, pull request 52) have for the defense? | Both are Musts for the defense. They leave the cut order (Pakistan, then S2.5, then S2.6) | The freeze row records its commit, and the seasonality run of S2.5 refuses any other commit, so S2.5 merged after the recorded freezes needs new freezes and new reports. S2.6 gives the CLV and the deployment forecasts, and merged before the recorded runs it uses the same locked code as the figures beside it |
+| When do they merge? | Before the backend lock. The only later times are those SC-1 allows; pull request 57 sets them and is merged (12 December 2026). This decision moves no lock | The lock dates belong to SC-1 and change only there |
+| Who builds and who reviews? | Andre owns both, since both are in `stage2/`. Ayes and Ecie review | One owner for the Stage 2 package |
+| What if one misses its last time? | The three members decide under SC-1. A figure of an increment that is not merged is not quoted | A Must does not lower the review or the checklist |
+
+What stays the same: the checklist items of S2.5 and S2.6, the items of G2-D and G2 (SPEC Section 8), the label "unvalidated deployment forecast" on every deployment figure, and D2.8, which closes before a deployment CLV of a real dataset is quoted.
+
+Initials mean the member accepts these four answers. Andre and Ecie give their agreement in the group chat and group call, and Ayes enters their rows. They do not approve pull request 50 or 52 for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
+
+## The check before each recorded freeze, H-29 (12 December 2026)
+
+Ayes proposes this on 12 December 2026 (decision G of the group plan), on branch `docs/c1-custodian-runs`. Status: Closed 12 December 2026; the three members agree in the group chat. The rule itself already stands in `HANDOVER.md` ("Ecie and Ayes confirm that no Stage 1 change is pending for that dataset"); this decision fixes when and how it is confirmed.
+
+| Question | Decision | Why |
+|---|---|---|
+| What is confirmed? | No Stage 1 change that affects the dataset is pending: no open pull request, agreed fix or unanswered question that would change its Stage 1 tables | After a freeze, Stage 1 refuses to rerun the dataset in that folder (SD-8), so a later change needs a group decision (N5) and a new recorded run |
+| Who confirms, and when? | Ayes and Ecie, who own the Stage 1 code, before each recorded `stage2 freeze`, on whichever laptop it runs | The freeze is the last step at which a Stage 1 change costs only a rerun |
+| How is it recorded? | One line from each in the group chat, with the dataset, the tag and "H-29 confirmed", and no figures. The member who runs the freeze writes the date and time in the run log | A written line can be checked later, and it holds no seller data |
+| Which freezes does it cover? | The recorded freeze of every dataset except `synthetic`. Practice, dry and check runs need no confirmation (SD-124, part 6) | Those runs can be moved aside and repeated, and no figure of theirs is cited |
+
+Initials mean the member accepts these four answers. Andre and Ecie give their agreement in the group chat, and Ayes enters their rows.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group chat) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group chat) | 12 Dec 2026 | none |
+
 ## D2.12 sign-off
 
 Initials mean the member accepts the S2.1b deviation from the SPEC default in D2.12 (caller-supplied fixed starts for S2.1b, seeded perturbation in S2.2). Changing a SPEC default is a group decision (WORKFLOW Section 5).
@@ -472,3 +512,23 @@ Before initialling, Ayes confirms on the custodian laptop that the `ato` Stage 2
 | Ecie | Ecie | 15 Dec 2026 | none |
 
 Correction of 23 December 2026 (Ecie, after Andre's review of 22 December 2026, pull request 62, issue comment 7956702027): commit `15e2741` gave G2-D a signing date of Wednesday 16 December 2026 in the `CHECKLIST.md` Section D heading, but G2-D has not been signed. The heading now says it is to be signed by Andre; the date is entered when the gate signature is filled. No decision above changes.
+
+## CI-1 arviz below 1.4 (proposed 23 December 2026)
+
+Raised by Ecie on 23 December 2026. Note: `docs/notes/2026-12-23-ci-arviz-pin.md`.
+
+| # | Decision | Why |
+|---|---|---|
+| CI-1 | `environment.yml` holds `arviz`, `arviz-base`, `arviz-plots` and `arviz-stats` below 1.4. `conda-lock.yml` is not changed | `arviz-stats` 1.4.0 is now on conda-forge. `pymc-marketing` 1.5.0 imports `compute_ecdf` from `arviz_stats.ecdf_utils`, which 1.4.0 removes, so `stage2.fit` and every test that imports it fail at collection. CI builds from `environment.yml` when its cache is cold, and on 23 December 2026 it installed 1.4.0 (`main` at `98d19cb`, pull requests 62, 69 and 70). The pins hold the versions `conda-lock.yml` already locks: `arviz` 1.3.0, `arviz-base` 1.3.1, `arviz-plots` 1.3.2, `arviz-stats` 1.3.3 |
+
+Merge after the hard stop: re-pinning a package needs an N5 (`CONTRIBUTING.md` Section 7), and after the hard stop of 16 December 2026 only the one exception of SC-1 lets a fix merge: a test that fails, fixed on its own branch with the initials of all three members. The N5 of 23 December 2026, sent by Ecie in the group chat, names this pull request and asks two questions. Q1: accept CI-1 (a) or object (b). Q2: (a) merge once reviewed and tag the merge commit `backend-lock-4`, the next numbered tag (SC-1 third amendment); or (b) merge without a tag and leave the next tag to the fourth amendment (pull request 69).
+
+No recorded run is repeated: no file under `src/`, `config/` or `tests/` changes, no file the gate pass hashes changes, and a run made with `arviz-stats` 1.4.0 could not have started, because `stage2.fit` cannot be imported with it.
+
+| Member | Q1 | Q2 | Initials | Date |
+|---|---|---|---|---|
+| Ayes | a | a | Ayes, filled in by Ecie at Ayes's request (group chat, 23 December 2026) | 23 Dec 2026 |
+| Andre | a | a | Andre, filled in by Ecie at Andre's request (group chat, 23 December 2026) | 23 Dec 2026 |
+| Ecie | a | a | Ecie | 23 Dec 2026 |
+
+All three answered (a) to both questions, so the N5 decides: CI-1 is accepted, and the merge commit of pull request 71 gets `backend-lock-4` once the pull request is reviewed.
