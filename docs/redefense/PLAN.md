@@ -217,7 +217,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | D1, viewer deadline | `docs/stages/demo/FREEZE_EXCEPTION.md`, "New deadline after the passed lock (D1)" | 36 | Yes | Yes | Yes, both points are in `43abe31` |
 | D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges after 71 | Yes | Yes | Yes, with a sentence that is now in |
 | D2 | `docs/stages/stage1/DECISIONS.md`, Section 25, SD-126 | **70** (RD-0) | Yes | Yes | Yes, both additions are in |
-| D3 | Same file, SD-127 | 70 | Yes, the full results | Yes, once the NDA check is done; confirms the new point 5 | Yes, with two fixes that are in. It closes with the NDA check |
+| D3 | Same file, SD-127 | 70 | Yes, the full results | Yes, the new point 5 included | Yes, with two fixes that are in |
 | D4 | Same file, SD-128 | 70 | Yes | Yes | Yes, with two fixes that are in |
 
 "Yes" is what each member told Ayes on 23 December. A decision closes when the initials stand in its record.
@@ -226,7 +226,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 
 **D2, SD-126,** in short: the trace shows synthetic rows in full, public rows up to the cutoff, and seller data as D3 says. No secret key and no full customer key is ever printed. Every output of `trace deploy` carries the label "unvalidated deployment forecast".
 
-**D3, SD-127,** in short: not counts only. The panel sees the sellers' results, Stage 1 and Stage 2. Ayes reports that the sellers' NDAs allow it.
+**D3, SD-127,** in short: not counts only. The panel sees the sellers' results, Stage 1 and Stage 2. Ayes confirmed on 23 December that the sellers' NDAs cover it, and SD-127 is closed.
 
 | For `ato` and `joenel` | Shown | Recorded today |
 |---|---|---|
@@ -243,7 +243,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 - Results come from the recorded run, never from a live run. The copies in the viewer's folder are deleted with the export (D4).
 - Every trace of a seller dataset passes the custodian guard first; RD-1 does this and a test holds it. RD-1 allows counts only until SD-127 is initialled; RD-2 then adds the list of columns above to `trace/policy.py`, and any other column is refused.
 - Pakistan is treated like Online Retail II.
-- Until Ayes confirms the NDA check from the signed text, nothing per customer is shown (Ecie). If the NDAs do not cover what D3 adds, only what SD-116 and SD-117 allowed before is shown (Andre).
+- Nothing per customer was to be shown before the NDA check (Ecie), and only what SD-116 and SD-117 allow if it failed (Andre). Ayes confirmed the check on 23 December.
 
 **D4, SD-128,** in short: the exports stay until the 100 percent defense and are deleted on the first Saturday after it. Saturday 9 January was too early: Gate G4 of Stage 4 needs one production run for each seller, from a raw export.
 
@@ -251,7 +251,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 |---|---|---|
 | Nothing is deleted yet | Each member, own laptop | Andre and Ecie: done. Ayes: open |
 | All three laptops load the same 77 `ato` files. Andre's 6 others are January to June 2020, before the declared start, and move out of `raw/` without being deleted. Ayes checks how many files the earlier recorded run loaded | Each member; Ayes | Open, before the runs of 26 December |
-| The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text | Open, due Wed 23 Dec |
+| The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text | Done: yes, 23 Dec |
 | The adviser is told of the new date and of the results per customer | Ayes | Open, due Thu 24 Dec |
 | The date of the 100 percent defense is set; it fixes the deletion day | All three | Open |
 
@@ -345,14 +345,14 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
 | 00 | **#71** CI-1, `arviz` below 1.4. Opened by Ecie | **Merged** on 23 December, `c27d35c`. Left: Andre tags it `backend-lock-4` | Done |
-| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in, all three accept the early merge of 40, and `main` with 71 is merged in. Left: Andre and Ecie answer for the early merge of 59, green CI and an approval | **Wed 23, next** |
+| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in, all three accept the early merges of 40 and 59, and `main` with 71 is merged in. Left: an approval | **Wed 23, next** |
 | 1 | **#36** demo viewer | Done: UI-13 to UI-17 and UI-20 are closed (`43abe31`). Left: Ayes's yes on the FX-1 deadline, after which Ecie enters the three rows; 69 on `main`; `main` merged into it; Andre's approval | Wed 23, after 69 |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
 | 4 | **#59** SD-124 | **Merged** on 23 December, 12:52, `a865ae8`, before 69 | Done |
 | 5 | **#63** G1 evidence | Ayes's three changes of 16 December, still open; Ecie makes them. 4 commits behind `main` | Wed 23 |
 | 6 | **#62** G2-D pack | Andre approves `a250c93`. Its CI is red until it merges `main`. Left: Ayes's review, with Andre's six commits, the initials on decisions 1 to 4, and the conflict with 71 | Wed 23 |
-| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | The three initials are in, with Andre's four fixes, and `main` with 71 is merged in. Left: Ecie confirms point 5 of SD-127, green CI and an approval. SD-127 stays Accepted until the NDA check | Wed 23, after 69 |
+| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | The three initials are in, with Andre's four fixes, and `main` with 71 is merged in. SD-126 to SD-128 are Closed. Left: an approval | Wed 23, after 69 |
 | 8 | **#67** Stage 2 results page | 1; initials on UI-18 and the UI-5 look row; solve the conflicts below; retarget from `feature/demo-ui` to `main` | Thu 24 |
 | 9 | Close **#41** | Reference only | with 8 |
 | 10 | **RD-1** trace core | 7 | Thu 24 |
@@ -375,7 +375,7 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 - **Why this order.** #40, #59 and #62 all edit the Stage 2 checklist; #59 and #63 both edit the Stage 1 decisions; #59 and #62 both edit the Stage 2 decisions. One at a time avoids conflicts. All open branches merged cleanly with `main` when checked on 23 December, 12:54.
 - **Two pairs conflict with each other,** so the second of each pair resolves it: 71 with 62 in the Stage 2 `DECISIONS.md`, and 63 with 70 in the Stage 1 `DECISIONS.md`. Both sides add a section at the end. Keep both, in number order.
 - **Who merges `main` into which branch after 71** (Ecie's list): Ecie takes 62, 63, 67 and 36; Ayes takes 69 and 70; Andre takes 68. An older CI cache may show green on a branch without 71, so only a run after that merge counts.
-- **59 merged before 69.** SC-1 lets nothing merge until 69 is on `main`, and Andre and Ecie accepted only the early merge of 40 by name. The text of 69 now names 59 too, and they answer for it there.
+- **59 merged before 69.** SC-1 lets nothing merge until 69 is on `main`, so it was a departure. All three accept it, and the text of 69 records it.
 - **Do not delete `feature/demo-ui` when 36 merges** until 67 is retargeted to `main`. Because 36 is squash-merged, 67 then needs `main` merged into it, and its diff checked for repeated changes.
 - **67 conflicts with 36.** On 23 December 67 is 12 commits behind `feature/demo-ui`, and Git reports conflicts in `src/clvpipe/demo/app.py` and `docs/stages/demo/DECISIONS.md`. Its `_customer_keys` defect is fixed in `0ea016c`, with two tests.
 - **RD-1 conflicts with 36** in `pyproject.toml`. Keep both sides: `clvpipe.demo` and `clvpipe.trace` in the sealed-file contract, and all three new contracts. That combination was tried, and all 6 contracts hold.
