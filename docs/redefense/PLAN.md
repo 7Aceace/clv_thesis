@@ -36,7 +36,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 
 ### 2.1 Progress on Wednesday 23 December, evening
 
-**On schedule.** Eight pull requests merged today: 40, 59, 71, 69, 70, 36, 63 and 62. 33 and 41 are closed. Three are open: 72 (RD-1), 67 and 68, a draft until after 8 January. Andre reviewed 72 at 19:08 and asks for two fixes before the merge. They are the next work.
+**On schedule.** Eight pull requests merged today: 40, 59, 71, 69, 70, 36, 63 and 62. 33 and 41 are closed. Three are open: 72 (RD-1), 67 and 68, a draft until after 8 January. Andre reviewed 72 at 19:08 and asked for two fixes. Both are pushed, and 72 waits for the second review.
 
 | Item | State | Next step | Who |
 |---|---|---|---|
@@ -45,20 +45,20 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 | **62** G2-D pack | **Merged** at 16:53, `ddc32e7`. It does not pass G2-D | Initials on its decisions 1 to 4, after the check of the order of the `ato` runs; the `joenel` deploy run ID | Ayes |
 | **33** and **41** | Closed without merging | None | |
 | **67** Stage 2 results page | Draft. It conflicts with `main` because 36 was squash-merged | The three steps in Section 7, then its initials and a review | Ecie, then Andre |
-| **72** RD-1 trace core | Open, CI green. Andre asks for two fixes, below | Make both fixes, tests first; then Andre reviews again and merges by Thu 24, 17:00 | Ayes, then Andre |
+| **72** RD-1 trace core | Open. Both fixes that Andre asked for are pushed, below | Andre reviews again and merges by Thu 24, 17:00 | Andre |
 | **UI-21** run-page changes | Not proposed yet. RD-6a part 1 waits for it | Propose it on its own branch, because 36 is merged | Ecie, all three initial |
 | D8 to D10 | Open | Write the three records | Ayes, by Mon 28 |
 | Before the runs of 26 December | The 77 `ato` files on each laptop; Ayes's `joenel` count; the adviser | Section 4.1 | Each member; Ayes |
 | Stage 3 and 4 | Each work package now lists its prerequisites (`docs/full_defense/PLAN.md`, Section 4) | The four items of Section 2.2 | All |
 
-**The two fixes for 72,** both in `src/clvpipe/trace/writers.py`. Each was reproduced on 23 December with made-up data, so both are real:
+**The two fixes for 72,** both in `src/clvpipe/trace/writers.py`, done on 23 December. Each fault was reproduced with made-up data first:
 
-| # | What happens now | The fix | The test |
+| # | What happened before | The fix | The test |
 |---|---|---|---|
 | 1 | The Excel file moves into place before the JSON. If the JSON is held open, the new `r1.xlsx` stays beside the old `r1.json`, so Excel and the UI show different runs. A failed save also leaves an empty run folder | Both files change or neither does, and a folder that this run made is removed | Hold the JSON open: both old files stay. Fail the save: no folder is left |
-| 2 | The terminal masks an email or a mobile number, but `r1.json` and `r1.xlsx` keep it | Check the files with the same `redact` patterns and refuse to write on a match, as for a full customer key | A description with an email and a number: no file is written |
+| 2 | The terminal masks an email or a mobile number, but `r1.json` and `r1.xlsx` keep it | The same `redact` patterns search the text, and a match refuses the files, as for a full customer key | A description with an email and a number: no file is written |
 
-Fix 2 matters for the demo, because these are the files the panel receives.
+Fix 2 matters for the demo, because these are the files the panel receives. It can also refuse a real file that holds such a text, so try `trace r1` on `online_retail_ii` and `pakistan` with the recorded runs of 26 December, not first in front of the panel.
 
 ### 2.2 Early items for Stage 3 and 4
 
@@ -355,10 +355,10 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Day | Ayes: backend, Stage 1 | Ecie: UI | Andre: backend, Stage 2 | End of day |
 |---|---|---|---|---|
 | **Tue 22 Dec** | List the panel comments; draft D1 to D4; fix pull requests 40 and 59 | Collect the three initials on UI-13 to UI-17; bring 36 up to date with `main`; make the changes Ayes asked for in 63; draft D5, D6 | Review 36; approve 62 | Group call: agree on this plan. RD-1 is on its branch |
-| **Wed 23** | Done: 69 and 70 merged; the panel comments listed; 36 checked. 63 and 62 merged; 41 closed. RD-1 opened as 72. **Left: the two fixes of Section 2.1** | Done: the FX-1 rows; `main` into 62, 63 and 36; Ayes's three changes in 63; UI-19, UI-6 and UI-10. 33 closed. **Left: propose UI-21** | Done: `backend-lock-4`; D11; 69, 70 and 36 approved and merged. 72 reviewed. **Left: test cases for RD-4** | 40, 59, 71, 69, 70, 36, 63 and 62 merged; 33 and 41 closed. 72 (RD-1) is open and reviewed |
-| **Thu 24, until 17:00** | Tell the adviser, and ask what is wrong with the UREC part (PC-5); send both sellers the three questions (Section 2.2); push the two fixes to 72; initial UI-21; start RD-2 | Bring 67 up to date (Section 7), retarget it to `main`, merge it; collect the initials on UI-21; start RD-6a part 1 | Review 72 again and merge it; review 67; initial UI-21; confirm the panel comments for the runs | RD-1 and 67 merged, or first on Saturday |
+| **Wed 23** | Done: 69 and 70 merged; the panel comments listed; 36 checked. 63 and 62 merged; 41 closed. RD-1 opened as 72, and the two fixes of Section 2.1 pushed | Done: the FX-1 rows; `main` into 62, 63 and 36; Ayes's three changes in 63; UI-19, UI-6 and UI-10. 33 closed. **Left: propose UI-21** | Done: `backend-lock-4`; D11; 69, 70 and 36 approved and merged. 72 reviewed. **Left: test cases for RD-4** | 40, 59, 71, 69, 70, 36, 63 and 62 merged; 33 and 41 closed. 72 (RD-1) is open and reviewed |
+| **Thu 24, until 17:00** | Tell the adviser, and ask what is wrong with the UREC part (PC-5); send both sellers the three questions (Section 2.2); initial UI-21; start RD-2 | Bring 67 up to date (Section 7), retarget it to `main`, merge it; collect the initials on UI-21; start RD-6a part 1 | Review 72 again and merge it; review 67; initial UI-21; confirm the panel comments for the runs | RD-1 and 67 merged, or first on Saturday |
 | Fri 25 | Off | Off | Off | |
-| **Sat 26** | Recorded runs up to `stage2 deploy`, custodian, by hand: `cdnow` first, then `ato` and `joenel`; the NDA check of Section 2.2; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii` and `pakistan` up to `stage2 deploy`; `orii_bench`, Stage 1 only; RD-4 | The panel sees hashing and rule counts during a run. The recorded runs start once Andre, as Ecie has, confirms that the panel comments change nothing in Stage 1 |
+| **Sat 26** | Recorded runs up to `stage2 deploy`, custodian, by hand: `cdnow` first, then `ato` and `joenel`; the NDA check of Section 2.2; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii` and `pakistan` up to `stage2 deploy`; `orii_bench`, Stage 1 only; then `trace r1` on both public datasets; RD-4 | The panel sees hashing and rule counts during a run. The recorded runs start once Andre, as Ecie has, confirms that the panel comments change nothing in Stage 1 |
 | **Sun 27** | Recorded runs end; RD-2 merged; start RD-3 | Review RD-2; RD-6a part 2 ready for review | Recorded runs end; RD-4 | Hash and R1 to R5 on `main` |
 | **Mon 28** | Review RD-6a; RD-3; email the snippets (PC-14); ask both sellers about D9 | RD-6a part 2 merged; review RD-4; start RD-6b | RD-4 merged; start RD-5 | R1 to R5 visible in the UI; D8 to D10 initialled |
 | **Tue 29** | RD-3 merged; review RD-5 | RD-6b ready for review; start RD-10 | Review RD-3; RD-5 merged; start RD-9 | All `trace` commands except RD-9 on `main`; the peak chart exists |
@@ -408,7 +408,7 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | 7 | **#70** RD-0: decisions D2 to D4 and D11, with this folder | **Merged** on 23 December, 15:37, `0b51b71` | Done |
 | 8 | **#67** Stage 2 results page | Initials on UI-18 and the UI-5 look row; the merge steps below; retarget from `feature/demo-ui` to `main` | Thu 24 |
 | 9 | **#41** | **Closed** on 23 December, reference only | Done |
-| 10 | **#72** RD-1 trace core | The two fixes of Section 2.1; Andre's approval | Thu 24 |
+| 10 | **#72** RD-1 trace core | Andre's second review and approval | Thu 24 |
 | 11 | **RD-2** cleaning rules | 10 | Sun 27 |
 | 12 | **RD-6a** part 1, run page counts and hash sub-step | 8; UI-21 | Sat 26 |
 | 12b | **RD-6a** part 2, traces on the run page, Data trace page | 10, 11, 12; UI-19 | Mon 28 |

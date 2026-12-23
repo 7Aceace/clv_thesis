@@ -20,9 +20,12 @@ Status: built on 22 December 2026, ready for review on 23 December. D1, D2 and D
 | 8 | Apply `clean.RULES` one by one, and `clean.apply_rules` once | The two differ in a count or in the final rows | 4 |
 | 9 | Compare before, removed and after with `cleaning_ledger` | A count differs | 4 |
 | 10 | Decide what may be shown, then build the tables | | |
-| 11 | Write the JSON and the Excel file, then print | A 64-character hash is in the output | 4 |
+| 11 | Search the output for a full key, an email address, a mobile number and the name of a home folder | One is found | 4 |
+| 12 | Write the JSON and the Excel file together, then print | One of the two cannot be replaced, for example because it is open | 3 |
 
-Nothing is written before step 11, so a refusal leaves no file behind.
+Nothing is written before step 12. If step 12 fails, both files go back to what they were, and a folder that the command made is removed. So a refusal leaves no file behind, and the Excel file and the JSON are always from the same run. One case is left: if the first file cannot be put back either, the command says that the two may differ and asks to run it again.
+
+Step 11 uses the patterns of `core.logs.redact`, the ones the terminal uses. It does not search the customer key prefixes, run IDs, commits and content codes, which the trace makes itself: about 1 key prefix in 19,000 looks like a mobile number by chance.
 
 ## 3. What may be shown
 
@@ -81,6 +84,9 @@ No file under `core`, `stage1`, `stage2` or `config` changes, so the gate pass a
 | A local dataset and `orii_bench` give no table, and the guard comes first | Rows are shown |
 | No 64-character key in the terminal text, JSON or Excel | A key leaks |
 | The terminal text, JSON and Excel hold the same counts | The three disagree |
+| A held or failed file leaves both old files, and a first run leaves no folder | Excel and the UI show different runs |
+| An email, a mobile number or a home folder, in a cell, a name or a note, is not written | The files show what the terminal masks |
+| A key prefix that looks like a mobile number is written | A valid trace is refused |
 | A text cell `=1+1` stays text in Excel | A formula runs |
 | Another version, an unknown field or counts that do not add up are refused | A stale or broken file is shown |
 | The import contracts fail when the rule is broken | The contract does nothing |
@@ -118,5 +124,13 @@ The first 12 characters of a customer key, and the two content codes, differ fro
 | A seller dataset gives counts only | `test_rd1_a_local_dataset_gives_counts_only` |
 | No 64-character hash in an output | `test_rd1_an_output_with_a_full_key_is_not_written` |
 | Excel text is never a formula | `test_rd1_excel_text_is_never_a_formula` |
+
+**After Andre's review of pull request 72**, the same evening, `tests/trace` holds 122 tests. The two findings were reproduced first, then tested, then fixed in `writers.py`. Eleven parts of the fixes were switched off one at a time, and `tests/trace/test_rd1_writers.py` failed each time. The unchanged copy passes.
+
+| Check, on synthetic data of seed 11 | Result |
+|---|---|
+| `trace r1` on the clean export | 1,797 before, 1 removed, 1,796 after, `match`, exit code 0 |
+| `trace r1` with an email address planted in one SKU cell | It names `before.sku_id`, exit code 4, no folder is made |
+| The search on two tables of 50,000 rows with 12 text columns | 2.5 seconds |
 
 **Not run:** `trace r1` on `ato`, `joenel` or a public dataset's real file.
