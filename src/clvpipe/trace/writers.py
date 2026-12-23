@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -26,7 +27,7 @@ from clvpipe.trace.model import SUMMARY, Cell, Table, Trace, TraceRefused
 from clvpipe.trace.policy import REMOVED
 
 HEX64 = re.compile(r"[0-9A-Fa-f]{64}")
-# What the trace makes itself: hashes, commits and run IDs. About 1 customer key in 19,000 looks
+# What the trace makes itself: hashes, commits and run IDs. About 1 customer key in 21,700 looks
 # like a mobile number once it is cut to 12 characters, so these are not searched for one.
 MADE_KEYS = frozenset({"customer_key"})
 MADE_FIELDS = frozenset(
@@ -151,7 +152,8 @@ def _move_together(parts: dict[Path, Path]) -> None:
         raise
     finally:
         for copy in old.values():
-            copy.unlink(missing_ok=True)
+            with suppress(OSError):  # a copy left behind changes neither file
+                copy.unlink(missing_ok=True)
 
 
 def _remove_empty(folders: list[Path]) -> None:

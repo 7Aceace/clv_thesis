@@ -91,6 +91,23 @@ def test_rd1_a_second_trace_replaces_both_files(tmp_path):
     assert set(contents(folder)) == {"r1.json", "r1.xlsx"}
 
 
+def test_rd1_a_copy_that_cannot_be_deleted_is_no_failure(tmp_path, monkeypatch):
+    """Both files are in place by then, so the command has not failed."""
+    folder = tmp_path / "run"
+    writers.write_files(made_up(), folder)
+    remove = Path.unlink
+
+    def held(path, missing_ok=False):
+        if path.suffix == ".old":
+            raise PermissionError("held open")
+        remove(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", held)
+    files = writers.write_files(made_up(title="new"), folder)
+    assert Trace.from_json(files.json.read_bytes()).title == "new"
+    assert openpyxl.load_workbook(files.xlsx)["summary"]["B2"].value == "new"
+
+
 def test_rd1_files_that_cannot_be_put_back_are_named(tmp_path, monkeypatch):
     folder = tmp_path / "run"
     writers.write_files(made_up(), folder)
@@ -168,7 +185,7 @@ def test_rd1_the_refusal_names_the_table_and_the_column(tmp_path):
 
 
 def test_rd1_a_hash_that_looks_like_a_number_is_written(tmp_path):
-    """About 1 customer key in 19,000 looks like a mobile number once it is cut to 12."""
+    """About 1 customer key in 21,700 looks like a mobile number once it is cut to 12."""
     alike = "09171234567a"
     trace = made_up(
         tables=(rows(alike, column="customer_key"),),
