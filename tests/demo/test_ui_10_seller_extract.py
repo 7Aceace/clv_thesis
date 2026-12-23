@@ -128,6 +128,41 @@ def test_ui_10_extract_goes_to_the_demo_folder_only(built, monkeypatch, where) -
         local.write_extract("synthetic", target)
 
 
+@pytest.mark.parametrize("status", ["failed", "running"])
+def test_ui_10_newest_run_refuses_when_the_newest_run_did_not_succeed(status) -> None:
+    # An older run succeeded; the newest one decides, with no fallback (SD-113).
+    with closing(sqlite3.connect(":memory:")) as conn:
+        conn.executescript(
+            "CREATE TABLE run (run_id TEXT, stage INTEGER, step TEXT, status TEXT);"
+            "INSERT INTO run VALUES ('old', 1, 'run', 'succeeded');"
+        )
+        conn.execute("INSERT INTO run VALUES ('new', 1, 'run', ?)", (status,))
+        with pytest.raises(source.DemoRefused) as caught:
+            local.newest_run(conn)
+        assert caught.value.message == f"The newest Stage 1 run is {status}. Nothing is extracted."
+        conn.execute("INSERT INTO run VALUES ('newer', 1, 'run', 'succeeded')")
+        assert local.newest_run(conn) == "newer"
+
+
+def test_ui_10_an_extract_that_would_hold_a_full_key_is_not_written(built, monkeypatch) -> None:
+    # Every other check passes; only the full-key check stands between this key and the file.
+    real = local.calib_customers
+
+    def leaking(conn):
+        customers, keys = real(conn)
+        customers[0] = {**customers[0], "customer": built.rows[0][1]}
+        return customers, keys
+
+    monkeypatch.setattr(local, "calib_customers", leaking)
+    monkeypatch.setenv("CLV_DATA_DIR", str(built.data))
+    target = built.base / "full_key_demo"
+    target.mkdir()
+    with pytest.raises(source.DemoRefused) as caught:
+        local.write_extract("synthetic", target)
+    assert caught.value.message == "The extract would hold a full customer key. Nothing is written."
+    assert not (target / local.EXTRACT_DIR).exists()
+
+
 def _extract(built) -> dict[str, object]:
     return json.loads(built.path.read_text(encoding="utf-8"))
 

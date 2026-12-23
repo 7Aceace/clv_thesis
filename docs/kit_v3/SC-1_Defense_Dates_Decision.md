@@ -10,6 +10,8 @@ Second amendment: on 11 December 2026 Ecie proposed, with the defense fixed on T
 
 Third amendment: on 12 December 2026 Ecie proposed the backend lock on Sunday 13 December 2026, 12:00, with the recorded runs, G1 and G2-D on the same day, and two named, time-limited ways for S2.5 and S2.6 to merge after that lock (Section "Third amendment of 12 December 2026", below). All three members initialled it on 12 December 2026 (pull request 57), and it is **Decided**: its dates replace those of the second amendment.
 
+Fourth amendment: on 23 December 2026 Ayes proposed, with a redefense planned for Friday 8 January 2027, one lock on Wednesday 6 January 2027, 12:00, and the paths that may change and merge again until then (Section "Fourth amendment of 23 December 2026", below). All three members initialled it on 23 December. It changes nothing until it is on `main`.
+
 ## Question
 
 Which dates replace the 8 December plan, now that the defense moves to Wednesday 16 or Thursday 17 December 2026?
@@ -63,7 +65,7 @@ What may merge in each period:
 
 ## Consequences
 
-- Kit: the dates above replace those of documents 01 (Section 3, the freeze line and the gate dates of G1 and G2-D), 06, 21 (N8 times) and 23 (Section 6, rule 1). A timeline and a defense kit for the new dates (`06v3_Timeline_to_Dec16_Defense`, `23v3_Defense_Kit_Dec16` and the `README` of this folder) follow in their own pull request; until it merges they are pending.
+- Kit: the dates above replace those of documents 01 (Section 3, the freeze line and the gate dates of G1 and G2-D), 06, 21 (N8 times) and 23 (Section 6, rule 1). A timeline and a defense kit for the new dates (`06v3_Timeline_to_Dec16_Defense`, `23v3_Defense_Kit_Dec16` and the `README` of this folder) are in pull request 40. The folder `docs/kit_v3/` stays: it holds kit version 3 beside the copies in `docs/CLV_Kit_Documents_PDF_and_Word/`.
 - Records: FX-1 and UI-1 to UI-9 (`docs/stages/demo/`, pull request 33) take the frontend lock as their deadline. SD-116 is amended on `docs/c1-ato-at-defense` so that it agrees with FX-1.
 - Gates: G1 and G2-D are signed on Thursday 10 December on `backend-lock`. G2 keeps no date for now. The Master Specification sets it on Sunday 20 December, three or four days after the defense, and S2.5 to S2.7 take in the panel's comments first, so on Saturday 19 December the group sorts those comments and sets the new date of G2.
 - Adviser: Ayes emailed the new dates and the unchanged scope (N12 channel) on Monday 7 December 2026.
@@ -255,3 +257,128 @@ A pull request not merged by its latest time is cut for the defense, and the dec
 | Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 57, comment of 12 December 2026) | 12 Dec 2026 | none |
 | Andre | Andre, filled in by Ecie at Andre's request (group chat, 12 December 2026) | 12 Dec 2026 | none |
 | Ecie | Ecie | 12 Dec 2026 | none |
+
+## Fourth amendment of 23 December 2026: redefense lock on Wednesday 6 January 2027, 12:00
+
+Raised by: Ayes   Date: 2026-12-23   Needed by: Wednesday 23 December 2026 (D1 of the redefense plan)
+
+Status: **Decided** on 23 December 2026: the table below holds the initials of all three members. Until this section is on `main`, the third amendment of 12 December stands, and nothing merges. All times are Philippine time.
+
+### Question
+
+A redefense is planned for Friday 8 January 2027. When does merging reopen after the hard stop of Wednesday 16 December, what may change until the redefense, and when is it locked?
+
+### Why
+
+The defense took place on Thursday 17 December, and a redefense is planned. The redefense plan of 22 December 2026, changed on 23 December (`docs/redefense/PLAN.md`, proposed and not on `main`), adds a read-only package `src/clvpipe/trace/` and viewer pages that show what each step removes or changes. The viewer itself is not on `main`: pull requests 36 and 67 are open. SC-1 says that nothing merges after the hard stop, so without this amendment none of that work can merge.
+
+The amendment opens the paths that this work needs and no other. No open path is among the files that the gate pass hashes (`stage2.gate.relevant_files`), so a gate pass made on `backend-lock-4` or a later numbered backend tag stays valid, and the runs to be recorded on 26 and 27 December stay citable. The gate also hashes the library versions, so a pass is void when they change. `backend-lock-4` is the merge of pull request 71 (`c27d35c`), which holds `arviz` below 1.4.
+
+SC-1 says that "a lock date never moves to fit unfinished work: unfinished work is cut." The dates below belong to a new defense day. The rule holds for them.
+
+### When merging reopens
+
+Merging reopens when the pull request that carries this section, with three sets of initials, is squash-merged into `main`. That pull request is the one merge that this amendment allows ahead of itself. It changes documents only.
+
+It merges before every other open pull request, the document pull requests included, except pull request 71 (CI-1, the `arviz` pins). That one repaired a failing test and merged first, on 23 December 2026, under the one exception that SC-1 already holds. After this amendment:
+
+1. Pull request 36 (the viewer) merges, once the FX-1 deadline ("New deadline after the passed lock (D1)", `docs/stages/demo/FREEZE_EXCEPTION.md`, on that branch) holds three sets of initials, and its review passes. It changes `pyproject.toml` as well as the viewer's paths, so the FX-1 initials alone do not let it merge.
+2. Pull request 67 (the Stage 2 results page) merges after 36, retargeted to `main`, with its own review and initials.
+3. Document pull requests (62 and 63) do not wait for 36 or 67.
+4. Pull requests 33 and 41 are closed unmerged. Pull request 68 changes `stage2` and stays a draft.
+
+Pull requests 36 and 67 follow the FX-1 deadline: they may merge until the lock of 6 January. The "Last feature" date below does not apply to them.
+
+Pull request 40 (documents only) was merged on 23 December 2026, 10:56, after the hard stop and before this amendment. It departs from SC-1. The initials below accept that merge; Andre and Ecie each accepted it by name in the group chat on 23 December.
+
+Pull request 59 (documents only) was merged on 23 December 2026, 12:52, also before this amendment. It is a second departure from SC-1. The initials below accept that merge too; Ayes merged it, and Andre and Ecie each accepted it by name in pull request 69 on 23 December.
+
+### What changes
+
+| Date or rule | SC-1 as amended on 12 December | As amended on 23 December |
+|---|---|---|
+| Defense | Thursday 17 December 2026 | Redefense, Friday 8 January 2027 |
+| Last change to a formula, rule or model, which needs the one exception (below) | Not set | Tuesday 29 December 2026 |
+| Last feature | Not set | Monday 4 January 2027, 18:00 |
+| Lock | Backend Sunday 13 December, 12:00, tag `backend-lock`; frontend Tuesday 15 December, 22:00, tag `defense-50` | One lock for both: Wednesday 6 January 2027, 12:00, tag `redefense-lock` (Andre) |
+| N8 notice | With each tag (Andre) | With the `redefense-lock` tag (Andre) |
+| Hard stop | Wednesday 16 December, 18:00 | Thursday 7 January 2027, 18:00 |
+| No-change day | Wednesday 16 December, from the hard stop | Code: from the lock. Everything: from the hard stop until the redefense |
+
+What may merge in each period:
+
+| Period | May merge | May not merge |
+|---|---|---|
+| From the merge of this amendment to Mon 4 Jan, 18:00 | The open paths below | Every closed path |
+| Mon 4 Jan, 18:00 to the lock (Wed 6 Jan, 12:00) | Fixes of defects in the open paths, one pull request each; documents; pull requests 36 and 67 | Any other new page, command or feature; every closed path |
+| Lock to hard stop (Wed 6 Jan, 12:00 to Thu 7 Jan, 18:00) | Defense materials only: deck, notes, report copies, documents | Any code, test or config, except under the one exception |
+| After the hard stop | Nothing | Everything |
+
+### Open and closed paths
+
+Open until the lock, and `docs/` until the hard stop:
+
+| Path | Limit |
+|---|---|
+| `src/clvpipe/trace/`, `tests/trace/` | New. The conditions under "`src/clvpipe/trace/`" below apply |
+| `src/clvpipe/demo/`, `tests/demo/` | FX-1 and the demo decisions (`docs/stages/demo/`) apply |
+| `docs/` | Open until the hard stop. A document does not replace an initial that a record asks for |
+| `src/clvpipe/__main__.py` | Only to register the `trace` commands: the import of their `COMMANDS` table, its entry in the dispatcher call, and the docstring sentence that names them |
+| `pyproject.toml` | Only import contracts (`[tool.importlinter]`). A contract or a module of a contract may be added or tightened. None is loosened or removed, and no exception (`ignore_imports`) is added. No dependency or tool setting changes |
+
+**Everything not listed above is closed.** This includes `src/clvpipe/core/`, `src/clvpipe/stage1/` to `stage4/`, `src/clvpipe/__init__.py`, `config/`, `tests/stage1/`, `tests/stage2/`, `tests/synthetic/`, the other files under `tests/`, `environment.yml`, `conda-lock.yml`, `scripts/`, `.github/` and `.githooks/`.
+
+A closed path opens in one way only, **the one exception of SC-1**: an N5 message that all three members initial and that names the change, with its own branch and review, and the recorded runs that it touches repeated. Under this amendment it covers three cases:
+
+- a test that fails, or a bug that a recorded run exposes, as before;
+- a defect that a dry run of the redefense plan exposes, from Wednesday 30 December to Tuesday 5 January;
+- a change to a formula, rule or model that the panel asked for. It merges by Tuesday 29 December, and its N5 message sets when the gate and the recorded runs are repeated.
+
+The exception applies to a closed path both before and after the new lock. Before the new lock, the merge gets the next numbered backend tag, as the third amendment sets. The second and third cases are Andre's addition of 23 December 2026.
+
+This command is run before the tag. It compares with the latest numbered backend tag: write that tag in place of `backend-lock-4` once a later one exists. It prints nothing while the pipeline is unchanged:
+
+```bash
+git diff --stat backend-lock-4 HEAD -- src/clvpipe/__init__.py src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 src/clvpipe/stage3 src/clvpipe/stage4 config environment.yml conda-lock.yml
+```
+
+If it prints a file, the tag waits until the gate and every recorded run that the change touches are repeated.
+
+### `src/clvpipe/trace/`
+
+- No `trace` code merges before this amendment (D1), D2 (SD-126) and D3 (SD-127) are initialled. Section 4 of the redefense plan names D1 and D2 only. This record asks for D3 as well.
+- The "Data trace" page and every other view of the trace in the viewer merge only after UI-19 is also initialled.
+- The pull request that adds the package adds it to the sealed-file contract as a source module, and adds a contract that no pipeline package imports it. It never imports `clvpipe.stage2.holdout`.
+- Pull request 36 and the trace core change the same lines of `pyproject.toml`. The one that merges second merges `main` and keeps both sides.
+
+### If something is late
+
+The lock of 6 January holds in every case. It does not move with this amendment, with `trace/` or with the viewer.
+
+| Late | Result |
+|---|---|
+| This amendment is not on `main` by Monday 28 December, 18:00 | `trace` does not merge, and the trace parts of UI-19 are cut. If the amendment merges later, the rest of the open paths still open |
+| This amendment is not on `main` by the lock | Nothing merges. The redefense shows `main` as it stands, which holds no viewer |
+| D2 or D3 is not initialled in time for `trace` to merge by Monday 4 January, 18:00 | `trace` does not merge. The viewer and the existing commands carry the redefense |
+| UI-19 is not initialled in time | The trace views are cut. `trace` still merges and is shown in the terminal and in Excel |
+| A part of `trace` or of the viewer is unfinished at its time above | It is cut, in the order of the redefense plan, Section 8, "If time runs short" |
+
+The redefense runs from a checkout of `redefense-lock`, or of its latest numbered tag. An unmerged branch is not shown.
+
+A fix under the one exception after the lock gets the next numbered tag, `redefense-lock-2`, then `redefense-lock-3`. No tag is moved. Records that name `redefense-lock` then mean the latest of these tags.
+
+### Consequences
+
+- The backend lock and the frontend lock of the third amendment stay in force for every closed path. Their tags, `backend-lock`, `backend-lock-2`, `backend-lock-3`, `backend-lock-4`, any later numbered backend tag and `defense-50`, are not moved.
+- Each recorded run stays on its tag until its last Stage 2 step is done, because `stage2 report` and `stage2 seasonality` refuse a commit other than that of the freeze.
+- Records that name the lock name these dates: the FX-1 deadline and `docs/stages/demo/DECISIONS.md` (pull request 36) and the redefense plan.
+- The redefense plan of 22 December put pull requests 36, 40, 59, 63 and 62 ahead of the records D1 to D7 (RD-0) in its merge sequence. Under this amendment its own pull request goes first, and Section 7 of the plan, on pull request 70, now says so.
+- D4 (keeping the seller exports), D5 (the trace in the viewer), D6 (the demo seed) and D7 (pull request 68) are separate records. This amendment decides none of them.
+- Adviser: Ayes tells the adviser the new date and records the day here.
+- Manuscript: none.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes | 23 Dec 2026 | none |
+| Andre | Andre, filled in by Ayes at Andre's request (Google Meet and group chat, 23 December 2026) | 23 Dec 2026 | none |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (Google Meet and group chat, 23 December 2026) | 23 Dec 2026 | none |

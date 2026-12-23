@@ -163,7 +163,9 @@ def dataset_config(dataset_id: str) -> DatasetConfig:
         )
     cfg = config.load_dataset_config(dataset_id)
     if cfg.role != ALLOWED_ROLES[dataset_id]:
-        raise DemoRefused(f"The config of {dataset_id} does not have role {cfg.role}.")
+        raise DemoRefused(
+            f"The config of {dataset_id} has role {cfg.role}, not {ALLOWED_ROLES[dataset_id]}."
+        )
     return cfg
 
 
@@ -550,9 +552,12 @@ def build_and_run(
 
     Before anything is written, the export folder may hold only the builder's own `FILES` (two
     workbooks and `fixtures/`); any other file, such as a seller export copied there by hand,
-    refuses the build, because the synthetic role skips the custodian guard. The run uses the
-    config's seed, as `stage1 run` does. A dirty working tree refuses unless
-    `CLV_DEMO_ALLOW_DIRTY=1`, and the run row then records the tree as dirty.
+    refuses the build, because the synthetic role skips the custodian guard. Two seeds are at
+    work. `seed`, the "Builder seed" of step 1 (`DEFAULT_BUILD_SEED` unless changed there),
+    decides only what the builder writes; no `run` row records it, because the run row is
+    written by `core.registry`, which the demo does not change. The run itself uses the
+    config's seed, as `stage1 run` does, and its row records that one. A dirty working tree
+    refuses unless `CLV_DEMO_ALLOW_DIRTY=1`, and the run row then records the tree as dirty.
 
     Basis: UI-3; UI-8; S1.2 (T1.08); 3.2.11; 3.3.3; SD-109.
     """

@@ -86,9 +86,11 @@ STEP_BUILD = "Step 1 of 3 · Ingest file"
 STEP_RUN = "Step 2 of 3 · Run pipeline"
 STEP_RESULTS = "Step 3 of 3 · Results report"
 BANNER_LEAD = "**Demo only.** "
-# Every page's banner is "Demo only." and one plain sentence, with no decision IDs (asked by
-# Ecie on 16 Dec 2026); the top bar still labels the app a demo viewer (UI-1).
-BANNER = "Made-up data. A run here is a practice run, not a result of the study."
+BANNER = (
+    "Demo viewer for the 50 percent defense: not the Stage 4 dashboard (S4.6), not Figure 3.8"
+    " and not the real upload. Synthetic data only; a run started here is a demo run, not a"
+    " result of this study (UI-8)."
+)
 NOT_BUILT = "Not built yet. No results."
 NO_GATE = "No valid gate pass in this data folder: no CDNOW main file. No results."
 NO_RUN = "No Stage 1 run of synthetic in this data folder yet. Press the build button."
@@ -163,7 +165,10 @@ LATER_TILES = (
 STEP_SELLER = "Seller results"
 STAGE2_LABEL = "Stage 2 results"
 STEP_STAGE2 = "Recorded Stage 2 report"
-STAGE2_BANNER = "Recorded Stage 2 results, shown as saved. The viewer does not run Stage 2."
+STAGE2_BANNER = (
+    "Recorded Stage 2 results, shown as saved. The viewer does not run Stage 2."
+    " Not S4.6, not Figure 3.8."
+)
 NO_STAGE2 = (
     "No Stage 2 copy of {dataset} in this data folder. The custodian writes one with python -m"
     " clvpipe.demo stage2-extract --dataset {dataset} --to <this data folder>."
@@ -282,12 +287,22 @@ SELLER_LABEL = "Seller results"
 BACK_LABEL = "\u2190 Back to step 1"
 # The custodian start of UI-11; the guard refuses every upload without it.
 CUSTODIAN_ENV = "CLV_CUSTODIAN"
-SELLER_BANNER = "Seller results, shown under the NDA. Each customer is a short hash."
+SELLER_BANNER = (
+    "Seller results for the 50 percent defense (SD-117): real seller figures, shown under the"
+    " NDA and with the sellers' agreement. Each customer is a 12-character hash prefix only, and"
+    " the holdout stays sealed. Not S4.6, not Figure 3.8."
+)
 UPLOAD_LABEL = "Upload a dataset"
-PUBLIC_BANNER = "Public data. A run here is a practice run, not a result of the study."
+PUBLIC_BANNER = (
+    "Public upload for the 50 percent defense (UI-15): the published file, byte for byte as its"
+    " config pins it. Each customer ID becomes a keyed hash and the holdout stays sealed. A run"
+    " started here is a demo run, not a result of this study (UI-8). Not S4.6, not Figure 3.8."
+)
 UPLOAD_BANNER = (
-    "Seller data, on the custodian laptop only. Type the dataset ID in the terminal when asked,"
-    " and stop the viewer (Ctrl+C) when done."
+    "Seller upload for the 50 percent defense (SD-118), on a custodian laptop only: type the"
+    " dataset ID at the guard in the terminal that started the viewer. No raw row is shown, only"
+    " the report and 12-character hash prefixes. Stop the viewer (Ctrl+C) when the demo ends."
+    " Not S4.6, not Figure 3.8."
 )
 UPLOAD_TITLE = "Upload a dataset"
 # The title of the drop box, for every dataset (asked by Ecie on 15 Dec 2026).
@@ -811,9 +826,20 @@ def _server_is_local() -> bool:
 
 
 def _refusal(exc: Exception) -> str:
+    """The text shown when a step stops.
+
+    A refusal of the viewer or the pipeline shows its own message. Any other error shows
+    its type only: its message could hold a data value, and nothing is written to the
+    terminal either.
+
+    Basis: UI-5; UI-10; 3.3.3.
+    """
     if isinstance(exc, source.DemoRefused | ClvError):
         return exc.message
-    return f"The step stopped with {type(exc).__name__}. See the terminal."
+    return (
+        f"The step stopped with {type(exc).__name__}."
+        " Only the type of the error is shown, not its message."
+    )
 
 
 def _chrome(

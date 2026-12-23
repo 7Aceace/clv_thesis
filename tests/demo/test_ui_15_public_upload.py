@@ -131,7 +131,7 @@ def test_ui_15_a_custodian_start_offers_the_seller_datasets_first(demo) -> None:
         "pakistan",
     ]
     # The page opens on ato, so it carries the seller banner (UI-11).
-    assert any("Seller data, on the custodian laptop only." in w.value for w in at.warning)
+    assert any("Seller upload for the 50 percent defense" in w.value for w in at.warning)
 
 
 def test_ui_15_a_refused_public_upload_shows_its_reason_without_the_guard_note(demo) -> None:

@@ -197,7 +197,7 @@ def test_ui_11_a_custodian_start_opens_on_the_upload_page(tmp_path, custodian, e
     assert not at.exception
     page = "\n".join(str(m.value) for m in at.markdown)
     assert expected in page
-    upload_banner = "Seller data, on the custodian laptop only."
+    upload_banner = "Seller upload for the 50 percent defense (SD-118)"
     assert any(upload_banner in w.value for w in at.warning) is (custodian == "1")
     # The top bar labels the app a demo viewer on every start (UI-1); "Demo only." leads the
     # banner of every page (asked by Ecie on 16 Dec 2026).
@@ -372,7 +372,7 @@ def test_ui_11_results_after_an_upload_show_the_hashed_customers(uploaded) -> No
         for name, value in saved:
             st_config.set_option(name, value)
     assert not at.exception
-    assert any("Seller data, on the custodian laptop only." in w.value for w in at.warning)
+    assert any("Seller upload for the 50 percent defense (SD-118)" in w.value for w in at.warning)
     assert "No valid gate pass" not in "\n".join(str(i.value) for i in at.info)
     tables = [t.value for t in at.table if CUSTOMER_COLUMN in t.value.columns]
     assert len(tables) == 1

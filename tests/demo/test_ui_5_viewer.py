@@ -1,10 +1,10 @@
-"""UI-5 to UI-8 through the page itself, with `streamlit.testing.v1.AppTest`.
+"""UI-5 to UI-9 through the page itself, with `streamlit.testing.v1.AppTest`.
 
 One module fixture presses the build button in an empty temporary data folder, which builds the
 synthetic export and runs Stage 1. The tests then read what the page shows and compare it with
 the report JSON that run wrote.
 
-Basis: UI-5; UI-6; UI-7; UI-8; T1.26; SD-88; SD-89.
+Basis: UI-5; UI-6; UI-7; UI-8; UI-9; T1.26; SD-88; SD-89.
 """
 
 from __future__ import annotations
@@ -192,10 +192,10 @@ def test_ui_6_step_2_shows_model_placeholders(viewer) -> None:
 def test_ui_8_banner_on_both_steps(viewer, which) -> None:
     text = getattr(viewer, which)
     assert "Demo only." in text
-    assert "Made-up data. A run here is a practice run, not a result of the study." in text
+    assert "not the Stage 4 dashboard (S4.6), not Figure 3.8 and not the real upload" in text
+    assert "Synthetic data only" in text
     lead = "**Demo only.** "
     assert any(w.value == lead + app.BANNER for w in viewer.at.warning)
-    assert not any("(UI-" in w.value or "(S4.6)" in w.value for w in viewer.at.warning)
 
 
 def test_ui_5_every_figure_equals_its_report_field(viewer) -> None:
@@ -231,7 +231,7 @@ def test_ui_7_viewing_leaves_the_main_file_unchanged(viewer) -> None:
     assert viewer.main_before == viewer.main_after
 
 
-def test_ui_5_page_refuses_without_local_server_options() -> None:
+def test_ui_9_page_refuses_without_local_server_options() -> None:
     saved = _set_options((("server.address", "192.0.2.1"), ("browser.gatherUsageStats", False)))
     try:
         at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
@@ -278,6 +278,76 @@ def test_ui_5_a_refused_build_shows_its_reason_under_the_failed_step(tmp_path) -
     keys = {b.key for b in at.button}
     assert "open_results" not in keys
     assert "back_run" in keys
+
+
+def test_ui_5_an_unexpected_error_shows_its_type_and_not_its_message(tmp_path) -> None:
+    data = tmp_path / "demo-data"
+    data.mkdir()
+
+    def crash(_seed: int, **_kwargs: object) -> None:
+        raise KeyError("made-up-value-for-the-test")
+
+    saved = _set_options(LOCAL_OPTIONS)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(data))
+            patch.setenv("CLV_SECRETS_DIR", str(tmp_path / "demo-secrets"))
+            patch.delenv("CLV_CUSTODIAN", raising=False)
+            patch.setattr(source, "build_and_run", crash)
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+            at.button(key="build").click().run()
+    finally:
+        _set_options(saved)
+    assert not at.exception
+    text = _page_text(at)
+    assert (
+        "The step stopped with KeyError. Only the type of the error is shown, not its message."
+        in text
+    )
+    assert "made-up-value-for-the-test" not in text
+    assert "See the terminal" not in text
+
+
+def _fake_synthetic_main(data_dirs, newest_status: str) -> None:
+    """A synthetic main file whose newest Stage 1 run recorded a report that is still on disk.
+
+    An older run succeeded. The newest run has `newest_status`, and its report file is the one
+    its `report_json` artifact recorded, hash and run ID included, so only the run's status can
+    keep the report off the page.
+    """
+    folder = data_dirs.data / "public" / "synthetic"
+    (folder / "reports").mkdir(parents=True)
+    report = folder / "reports" / "stage1_run.json"
+    report.write_text(json.dumps({"run": {"run_id": "new"}}), encoding="utf-8")
+    with closing(sqlite3.connect(folder / "synthetic.sqlite")) as conn:
+        conn.executescript(
+            "CREATE TABLE run (run_id TEXT, stage INTEGER, step TEXT, status TEXT);"
+            "CREATE TABLE artifact (run_id TEXT, kind TEXT, rel_path TEXT, sha256 TEXT);"
+            "INSERT INTO run VALUES ('old', 1, 'run', 'succeeded');"
+        )
+        conn.execute("INSERT INTO run VALUES ('new', 1, 'run', ?)", (newest_status,))
+        conn.execute(
+            "INSERT INTO artifact VALUES ('new', 'report_json', 'reports/stage1_run.json', ?)",
+            (hashing.sha256_file(report),),
+        )
+        conn.commit()
+
+
+def test_ui_5_a_succeeded_newest_run_shows_its_report(data_dirs) -> None:
+    _fake_synthetic_main(data_dirs, "succeeded")
+    assert source.newest_report() == {"run": {"run_id": "new"}}
+
+
+@pytest.mark.parametrize("status", ["failed", "running"])
+def test_ui_5_a_newest_run_that_did_not_succeed_hides_its_report(data_dirs, status) -> None:
+    # The report file matches its recorded hash and run, and an older run succeeded:
+    # the status alone refuses, with no fallback to the older run (SD-113).
+    _fake_synthetic_main(data_dirs, status)
+    with pytest.raises(source.DemoRefused) as caught:
+        source.newest_report()
+    assert caught.value.message == (
+        f"The newest Stage 1 run of synthetic is {status}. Its report is not shown."
+    )
 
 
 def _fake_cdnow_main(data_dirs) -> None:
