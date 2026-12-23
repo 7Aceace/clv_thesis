@@ -876,7 +876,7 @@ Points 5 (the full key) and 6 are Andre's additions of 23 December 2026.
 5. If the NDAs do not cover what this decision adds, only what SD-116 and SD-117 allowed before is shown.
 6. If a laptop no longer holds an export, no trace that reads the export runs there. The recorded results do not need it.
 7. Until Ayes confirms the NDA check of Section 25.4 from the signed text, nothing per customer is shown. Ayes confirmed it on 23 December 2026.
-8. The viewer offers no download of a seller dataset's results. (Proposed; it holds once initialled, Section 25.6.)
+8. The viewer offers no download of a seller dataset's results. (Added on 23 December 2026 with three sets of initials, Section 25.6.)
 
 Point 8 is Ecie's proposal of 23 December 2026 (pull request 70). A download would leave a copy in the laptop's Downloads folder, which point 4 and Section 25.4 do not reach.
 
@@ -891,9 +891,9 @@ Point 5 has Andre's wording of 23 December 2026. The earlier text only stopped t
 3. The deletion covers every folder that holds a seller's data on each laptop, including: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-practice`, `~/clv-local-demo` and `~/clv_local_demo` (Ayes), `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
 4. Where SD-119 names a checkout of `defense-50`, read `redefense-lock`. Its other conditions stay.
 5. SD-119 deletes the exports after the defense, which took place on 17 December 2026. The members kept them from 17 to 23 December without a decision that allowed it. That is a departure from SD-119, recorded here. From 23 December this decision covers the exports.
-6. The trace files of a seller dataset (`reports/trace/<run_id>/`, JSON and Excel) are deleted on the day of point 2 with everything else, those in the folder of a recorded run included. The recorded run itself still follows D1.12. (Proposed; it holds once initialled, Section 25.6.)
+6. The trace files of a seller dataset (`reports/trace/<run_id>/`, JSON and Excel) are deleted on the day of point 2 with everything else, those in the folder of a recorded run included. The recorded run itself still follows D1.12. (Added on 23 December 2026 with three sets of initials, Section 25.6.)
 
-Point 6 answers Ecie's question of 23 December 2026 (pull request 70). Ayes proposes it.
+Point 6 answers Ecie's question of 23 December 2026 (pull request 70). Ayes proposed it.
 
 Point 5, and `~/clv-practice` in point 3, are Andre's additions of 23 December 2026. `~/clv-local-demo` and `~/clv_local_demo` were found on Ayes's laptop the same day. They fall under "every folder", and are named so that nobody misses them.
 
@@ -907,6 +907,7 @@ Point 5, and `~/clv-practice` in point 3, are Andre's additions of 23 December 2
 | Which `ato` folder the earlier recorded run loaded, 77 or 83 files | Ayes, by the count of source files that the run recorded | Done: **83 files.** It is the run of 13 December 2026, 13:40, in `~/clv-local-demo`, where Ayes's recorded runs are, and not in `~/thesis-data`. The viewer runs of 16 and 17 December in `~/clv-demo-data` loaded 77. So the R1 to R5 counts of the two differ, and the new recorded run replaces the old one with 77 files |
 | The NDAs allow the results to be shown | Ayes | Done: yes, reported on 23 December 2026 |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text, without quoting it here | Done: yes, confirmed by Ayes on 23 December 2026. Point 2 still limits the deletion day to the last day that the NDAs cover |
+| Gate G4 is held before the deletion day of point 2 (Stage 3 and 4 plan; asked by Andre) | Ayes, who drafts that plan | Open. The kit still dates G4 on 14 March 2027 |
 | The adviser is told of the new dates, of the results per customer and of the later deletion | Ayes | Open, due Thursday 24 December |
 | The date of the 100 percent defense, which sets the deletion day | All three | Open |
 
@@ -920,12 +921,12 @@ Initials mean the member accepts the decision and its terms. Ayes enters the row
 | Ecie | Ecie, filled in by Ayes at Ecie's request (pull request 70, comment of 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (Google Meet and group chat, 23 December 2026), on the term that is now point 7 | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
 | Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | Andre, filled in by Ayes at Andre's request (Google Meet and group chat, 23 December 2026), with two fixes, now point 5 and the status | Andre, filled in by Ayes at Andre's request (same), with two fixes, now in points 3 and 5 | 23 Dec 2026 | none, with the fixes in |
 
-### 25.6 Two terms proposed on 23 December (initials pending)
+### 25.6 Two terms added on 23 December
 
-Point 8 of Section 25.3 and point 6 of Section 25.4 were proposed after the sign-off of Section 25.5, from Ecie's review of pull request 70. Each holds when its column has three sets of initials. SD-126 to SD-128 as initialled do not change.
+Point 8 of Section 25.3 and point 6 of Section 25.4 were added after the sign-off of Section 25.5, from Ecie's review of pull request 70. Both hold: each column has three sets of initials. SD-126 to SD-128 as initialled do not change.
 
 | Member | SD-127 point 8 | SD-128 point 6 | Date | Objections |
 |---|---|---|---|---|
 | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
-| Ecie | | | | |
+| Ecie | Ecie, filled in by Ayes at Ecie's request (Google Chat, 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
 | Andre | Andre | Andre | 23 Dec 2026 | none |

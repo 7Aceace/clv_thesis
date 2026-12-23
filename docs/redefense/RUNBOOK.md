@@ -295,8 +295,8 @@ Press "Seller results" on the first page and choose the seller. Show in this ord
 - Only the panel and the three members are in the room. No photos and no recording.
 - If the page fails, run `python -m clvpipe stage1 report --dataset ato` and `stage1 check --dataset ato` in the custodian terminal, as SD-116 allows, and show the Stage 2 totals in the deck. Do not run a Stage 2 command on the day: it records a new run.
 - Delete `~/clv-redefense-seller` and `~/clv-redefense-seller-secrets` with the export, on the day that SD-128 sets, and record it.
-- On the same day delete the `reports/trace/` folder of each seller dataset, in the folder of the recorded run too (SD-128 point 6, proposed).
-- Download nothing from the viewer for a seller (SD-127 point 8, proposed).
+- On the same day delete the `reports/trace/` folder of each seller dataset, in the folder of the recorded run too (SD-128 point 6).
+- Download nothing from the viewer for a seller (SD-127 point 8).
 
 The two copy commands and the first page were tried on 23 December with synthetic data in place of a seller. The first real try is on 4 January, by the custodian.
 

@@ -216,7 +216,7 @@ Run page: after a succeeded synthetic run, and after the progress.listening bloc
 the trace of every Stage 1 step in clvpipe.trace.commands.STEPS with the function the command uses.
 Load the source once for all steps; if that needs a change in clvpipe.trace, show it to me first.
 Each step then opens to its trace. A dataset of role local gets no Excel button and no other
-download (UI-19; SD-127 point 8, proposed). If a trace fails, the run stays succeeded and the
+download (UI-19; SD-127 point 8). If a trace fails, the run stays succeeded and the
 page shows the reason and the terminal command. The before-and-after card names the rule that removed a row, from
 the trace files. Public runs show the files the terminal wrote; seller runs show counts only.
 "Data trace" page: the list of the newest run's files, each opened with the same function, with no
@@ -267,7 +267,7 @@ the Real Data Protocol review (SD-118) before a member runs it on a seller datas
 pull request.
 The label "unvalidated deployment forecast" stays on screen while deploy figures are open. Customers
 are listed by hash prefix, with no sorting or ranking by an amount. The page offers no download
-of a seller dataset's results (SD-127 point 8, proposed).
+of a seller dataset's results (SD-127 point 8).
 Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
 Tests: every figure on screen equals the file; an extra column is refused; no full key, username,
 order ID or province on screen; a folder with only the Stage 1 extract still opens; the label.
@@ -282,7 +282,7 @@ cut into pages. Columns include m_x_amt, spend and CLV. The table itself stays s
 Synthetic and public data: every column. A dataset of role local: until D8 is initialled, no control
 and hash order as today; after it, what D8 says. Decide this in one function, not on each page.
 The page says how many of how many customers are shown and by what they are sorted. A dataset
-of role local gets no download control (SD-127 point 8, proposed).
+of role local gets no download control (SD-127 point 8).
 Tests: the filtered rows equal a pandas filter of the file; a missing spend or CLV sorts last and is
 never shown as 0; a role local table refuses a sort by an amount; paging keeps the order.
 ```

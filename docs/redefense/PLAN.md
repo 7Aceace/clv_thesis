@@ -206,7 +206,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | D5 | The trace in the UI | Drafted by Ecie as UI-19 in pull request 36. The three points of Section 4.2 are settled; UI-19 still needs its initials | UI-19 |
 | D6 | Which synthetic data the demo uses | Builder seed 11 in place of 7, on Andre's two conditions, which are in the text of UI-20: RD-7 confirms the seed 11 figures on the code of the lock before the default changes, and the build page says plainly why seed 11 is used | UI-20 |
 | D7 | Pull request 68 (issue 66) | Leave it out until after 8 January. The recorded `ato` and `joenel` fits all converged, so no shown result changes | Known limit |
-| D8 | Filtering and sorting the sellers' customers (PC-10) | Filter on every column; sort on every column except the amounts. Synthetic and public data: every column. No download for a seller (SD-127 point 8, proposed) | SD-127 point 2 and UI-10, open |
+| D8 | Filtering and sorting the sellers' customers (PC-10) | Filter on every column; sort on every column except the amounts. Synthetic and public data: every column. No download for a seller (SD-127 point 8) | SD-127 point 2 and UI-10, open |
 | D9 | Seller figures and conversations in the documentation and the appendix | Only with the seller's written yes, with personal details covered, and never in the repository | New record, open |
 | D10 | What the panel receives of Stage 1 and Stage 2 | The locked code, the runbook, and the synthetic and public reports. No seller data | New record, open |
 | D11 | The tag of the recorded runs of 26 December | **`backend-lock-4`.** The pipeline is the same as on `backend-lock-3`, and one tag then serves the runs and the check. All three: yes (23 December) | Stage 1 `DECISIONS.md`, Section 22.6; needed before 26 December |
@@ -252,7 +252,7 @@ D8 to D10 come from the panel's comments (`PANEL_COMMENTS.md`, Section 4) and ar
 - Pakistan is treated like Online Retail II.
 - Nothing per customer was to be shown before the NDA check (Ecie), and only what SD-116 and SD-117 allow if it failed (Andre). Ayes confirmed the check on 23 December.
 
-**D4, SD-128,** in short: the exports stay until the 100 percent defense and are deleted on the first Saturday after it, and the sellers' trace files with them (point 6, proposed). Saturday 9 January was too early: Gate G4 of Stage 4 needs one production run for each seller, from a raw export.
+**D4, SD-128,** in short: the exports stay until the 100 percent defense and are deleted on the first Saturday after it, and the sellers' trace files with them (point 6). Saturday 9 January was too early: Gate G4 of Stage 4 needs one production run for each seller, from a raw export.
 
 | Check | Owner | State |
 |---|---|---|
