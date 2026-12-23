@@ -757,8 +757,8 @@ These are D2 to D4 of the redefense plan (`docs/redefense/PLAN.md`). D1, the dat
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
 | SD-126 | The command group `trace` may show what each step of Stage 1 and Stage 2 receives, removes and gives, on the terms of Section 25.2 | The panel asked to see the changes at each step, including the hashing. No step prints its rows today | `src/clvpipe/trace/`; UI-19 | Closed |
-| SD-127 | At the redefense the panel sees the results of `ato` and `joenel`, Stage 1 and Stage 2, on the terms of Section 25.3 | The sellers agreed to it in their NDAs (reported by Ayes on 23 December 2026). The synthetic data tests the software; the sellers' results are what the study is about | SD-116 and SD-117, which it widens; UI-6; UI-10; UI-18; UI-19 | Proposed: Andre's initials are open |
-| SD-128 | The raw seller exports are kept until the 100 percent defense and then deleted, on the terms of Section 25.4 | SD-119 deletes them after the defense. The redefense needs the same data, and Gate G4 of Stage 4 needs one production run for each seller, which starts from a raw export (Stage 4 SPEC Sections 4.6 and 8) | SD-119; SD-124 (Section 22.2) | Proposed: the initials of Ecie and Andre and the checks are open |
+| SD-127 | At the redefense the panel sees the results of `ato` and `joenel`, Stage 1 and Stage 2, on the terms of Section 25.3 | The sellers agreed to it in their NDAs (reported by Ayes on 23 December 2026). The synthetic data tests the software; the sellers' results are what the study is about | SD-116 and SD-117, which it widens; UI-6; UI-10; UI-18; UI-19 | Proposed: Andre's initials are open, and Ecie's row is held |
+| SD-128 | The raw seller exports are kept until the 100 percent defense and then deleted, on the terms of Section 25.4 | SD-119 deletes them after the defense. The redefense needs the same data, and Gate G4 of Stage 4 needs one production run for each seller, which starts from a raw export (Stage 4 SPEC Sections 4.6 and 8) | SD-119; SD-124 (Section 22.2) | Proposed: Andre's initials and the checks are open |
 
 ### 25.2 Terms of SD-126, what the trace may show
 
@@ -792,6 +792,8 @@ Points 5 (the full key) and 6 are Andre's additions of 23 December 2026.
 
 Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first draft, which showed counts only, so Andre's initials wait for this text.
 
+**Which reading holds.** On pull request 36 Ayes and Andre chose option (a) for UI-19, which keeps the forecast of each customer off the page. On 23 December 2026 Ayes replaced that answer: the panel sees the sellers' full results as the table above says, not counts only. Ayes reports that Ecie agrees. When Andre agrees too, UI-19, UI-6 and UI-10 change to match before anyone initials UI-19. If Andre does not agree, option (a) stays and this table is cut to match.
+
 ### 25.4 Terms of SD-128, the exports
 
 1. The exports, the demo folders and their keys are kept until the 100 percent defense, which the group plans for January 2027.
@@ -802,8 +804,9 @@ Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first d
 | Check | Owner | State on 23 December 2026 |
 |---|---|---|
 | Nothing is deleted yet: Andre | Andre | Done. `joenel`: 36 files in `~/clv-demo-data` and 36 in `~/thesis-data`. `ato`: 77 and 83. The loader ignores the 83 `Zone.Identifier` files |
-| Nothing is deleted yet: Ayes, Ecie | Each, own laptop | Open |
-| Why Andre's two `ato` folders differ by 6 files. The declared range has 77 months, one file a month. Stage 1 loads every file of the folder, so the two folders can give different counts, and exports that overlap can count an order twice (`docs/notes/2026-12-12-c1-joenel-range.md`) | Andre, by file name only; Ayes compares with the folder of the recorded run | Open |
+| Nothing is deleted yet: Ecie | Ecie | Done (pull request 70, comment of 23 December). `ato`: 77 files, `joenel`: 36, counted without opening one |
+| Nothing is deleted yet: Ayes | Ayes | Open |
+| Why Andre's two `ato` folders differ by 6 files. The declared range has 77 months, one file a month, and Ecie's folder and Andre's demo folder hold 77. Stage 1 loads every file of the folder, so the two folders can give different counts, and exports that overlap can count an order twice (`docs/notes/2026-12-12-c1-joenel-range.md`) | Andre, by file name only; Ayes compares with the folder of the recorded run | Open |
 | The NDAs allow the results to be shown | Ayes | Reported by Ayes |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text, without quoting it here | Open |
 | The adviser is told of the new dates, of the results per customer and of the later deletion | Ayes | Open, due Thursday 24 December |
@@ -816,5 +819,5 @@ Initials mean the member accepts the decision and its terms. Ayes enters the row
 | Member | SD-126 | SD-127 | SD-128 | Date | Objections (IDs) |
 |---|---|---|---|---|---|
 | Ayes | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
-| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | Ecie, entered by Ayes (same) | pending: agreed to deletion on 9 January, before the change of point 2 | 23 Dec 2026 | none |
-| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | pending: agreed to the counts-only draft | pending: reported the check of the files, before the change of point 2 | 23 Dec 2026 | |
+| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | held at Ecie's request until the three agree on what SD-127 shows (pull request 70, comment of 23 December) | Ecie, entered by Ayes (comment on pull request 70; Ecie's agreement to the new deletion day reported by Ayes) | 23 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | pending: agreed to the counts-only draft, and chose to keep forecasts per customer off the page (UI-19, pull request 36) | pending: reported the check of the files, before the change of point 2 | 23 Dec 2026 | |
