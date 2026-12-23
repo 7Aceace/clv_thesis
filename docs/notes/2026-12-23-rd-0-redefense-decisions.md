@@ -33,7 +33,7 @@ Documents only. No code, test or config changes, and no seller figure is in this
 
 - Pull request 71 (CI-1, the arviz pins) merges before every other one, because CI fails without it. This branch then merges `main`.
 - Pull request 69 (D1, the SC-1 fourth amendment) merges next. SC-1 lets nothing else merge before it.
-- Section 25 stands at the end of the Stage 1 `DECISIONS.md`, after Section 22 of pull request 59 and Section 24 of pull request 63. The branch that merges later takes main and keeps every section, in number order.
+- Section 25 stands at the end of the Stage 1 `DECISIONS.md`, after Section 22, which is on `main` (pull request 59), and Section 24 of pull request 63. The branch that merges later takes main and keeps every section, in number order.
 
 ## Follow-ups
 

@@ -750,7 +750,7 @@ Initials mean the member accepts SD-123 and the replacement of the test above. A
 
 ## 25. The redefense of 8 January 2027: the trace, the sellers' results and the exports (23 December 2026)
 
-These are D2 to D4 of the redefense plan (`docs/redefense/PLAN.md`). D1, the dates and the paths that may change, is the fourth amendment of SC-1 (`docs/kit_v3/SC-1_Defense_Dates_Decision.md`, pull request 69). Section 22 is in pull request 59 and Section 24 in pull request 63.
+These are D2 to D4 of the redefense plan (`docs/redefense/PLAN.md`). D1, the dates and the paths that may change, is the fourth amendment of SC-1 (`docs/kit_v3/SC-1_Defense_Dates_Decision.md`, pull request 69). Section 22 is on `main` since 23 December 2026 (pull request 59), and Section 24 is in pull request 63.
 
 ### 25.1 New decisions
 
