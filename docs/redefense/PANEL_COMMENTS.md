@@ -38,12 +38,12 @@ The owners and dates are proposed. "Works today" was run on synthetic data, seed
 | PC-10 | Filter and sort controls on the customer tables, the Gamma-Gamma columns (`m_x_amt`, spend, CLV) included. The sellers' tables wait for D8 | No. The tables are fixed in hash order (UI-10) | RD-10 | Ecie | Sat 2 Jan; sellers Sun 3 Jan |
 | PC-7 | The panel checks the program at the redefense, by the runbook, and on its own with the package of PC-15 | In part | RD-8, RD-12 | Andre | Wed 6 Jan |
 | PC-15 | A package of the locked version: the code, the runbook, the synthetic export and the Stage 1 and Stage 2 reports of the synthetic and public data. No seller data. Stage 3 and Stage 4 follow for the 100 percent defense | No | RD-12, D10 | Andre | Wed 6 Jan, after the tag |
-| PC-14 | One email to the panel with the code shown on 17 December, and the file and commit of each piece | The code is on `main` | RD-11 | Ayes | Mon 28 Dec |
-| PC-13 | The same code in the documentation, as text and not as pictures | The code is on `main` | RD-11 | Andre | Sat 2 Jan |
-| PC-6 | The slides of 17 December as an appendix. Any slide with a seller's figure follows D9 | The deck exists | RD-11 | Andre | Sat 2 Jan |
+| PC-14 | One email to the panel with the code shown on 17 December, and the file and commit of each piece | The Stage 1 and Stage 2 code is on `main`; the viewer code is in 36 and 67 | RD-11 | Ayes | Mon 28 Dec |
+| PC-13 | The same code in the documentation, as text and not as pictures | The Stage 1 and Stage 2 code is on `main`; the viewer code is in 36 and 67 | RD-11 | Andre | Sat 2 Jan |
+| PC-6 | The slides of 17 December as an appendix. Any slide with a seller's figure follows D9 | Not checked: Andre finds the version shown that day | RD-11 | Andre | Sat 2 Jan |
 | PC-5 | Correct the UREC part of the appendix. **The comment does not say what is wrong.** Ayes asks the adviser or the panel first | No | RD-11 | Ayes | Asked Thu 24 Dec; fixed Tue 5 Jan |
-| PC-8 | The UREC documents and the letters to the shop owners in the appendix | The group holds them | RD-11 | Ayes | Sat 2 Jan |
-| PC-1, PC-9 | Screenshots of the conversations with both sellers: first contact, meetings, and the handing over of the data, in order of date. They follow D9 | The group holds them | RD-11 | Ayes | Sat 2 Jan |
+| PC-8 | The UREC documents and the letters to the shop owners in the appendix | Not checked: Ayes lists what the group has | RD-11 | Ayes | Sat 2 Jan |
+| PC-1, PC-9 | Screenshots of the conversations with both sellers: first contact, meetings, and the handing over of the data, in order of date. They follow D9 | Not checked: Ayes lists what the group has | RD-11 | Ayes | Sat 2 Jan |
 
 Before the panel list arrived, Ecie reported one comment from the day: "Show the changes per step once the program starts, including the hashing." PC-12 covers it, with `trace hash`.
 
