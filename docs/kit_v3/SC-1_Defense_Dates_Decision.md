@@ -272,7 +272,7 @@ A redefense is planned for Friday 8 January 2027. When does merging reopen after
 
 The defense took place on Thursday 17 December, and a redefense is planned. The redefense plan of 22 December 2026, changed on 23 December (`docs/redefense/PLAN.md`, proposed and not on `main`), adds a read-only package `src/clvpipe/trace/` and viewer pages that show what each step removes or changes. The viewer itself is not on `main`: pull requests 36 and 67 are open. SC-1 says that nothing merges after the hard stop, so without this amendment none of that work can merge.
 
-The amendment opens the paths that this work needs and no other. No open path is among the files that the gate pass hashes (`stage2.gate.relevant_files`), so a gate pass made on `backend-lock-3` or a later numbered backend tag stays valid, and the runs to be recorded on that tag on 26 and 27 December stay citable.
+The amendment opens the paths that this work needs and no other. No open path is among the files that the gate pass hashes (`stage2.gate.relevant_files`), so a gate pass made on `backend-lock-4` or a later numbered backend tag stays valid, and the runs to be recorded on 26 and 27 December stay citable. The gate also hashes the library versions, so a pass is void when they change. `backend-lock-4` is the merge of pull request 71 (`c27d35c`), which holds `arviz` below 1.4.
 
 SC-1 says that "a lock date never moves to fit unfinished work: unfinished work is cut." The dates below belong to a new defense day. The rule holds for them.
 
@@ -280,7 +280,7 @@ SC-1 says that "a lock date never moves to fit unfinished work: unfinished work 
 
 Merging reopens when the pull request that carries this section, with three sets of initials, is squash-merged into `main`. That pull request is the one merge that this amendment allows ahead of itself. It changes documents only.
 
-It merges before every other open pull request, the document pull requests included, except pull request 71 (CI-1, the `arviz` pins). That one repairs a failing test and merges first, under the one exception that SC-1 already holds. After it:
+It merges before every other open pull request, the document pull requests included, except pull request 71 (CI-1, the `arviz` pins). That one repaired a failing test and merged first, on 23 December 2026, under the one exception that SC-1 already holds. After this amendment:
 
 1. Pull request 36 (the viewer) merges, once the FX-1 deadline ("New deadline after the passed lock (D1)", `docs/stages/demo/FREEZE_EXCEPTION.md`, on that branch) holds three sets of initials, and its review passes. It changes `pyproject.toml` as well as the viewer's paths, so the FX-1 initials alone do not let it merge.
 2. Pull request 67 (the Stage 2 results page) merges after 36, retargeted to `main`, with its own review and initials.
@@ -291,7 +291,7 @@ Pull requests 36 and 67 follow the FX-1 deadline: they may merge until the lock 
 
 Pull request 40 (documents only) was merged on 23 December 2026, 10:56, after the hard stop and before this amendment. It departs from SC-1. The initials below accept that merge; Andre and Ecie each accepted it by name in the group chat on 23 December.
 
-Pull request 59 (documents only) was merged on 23 December 2026, 12:52, also before this amendment. It is a second departure from SC-1. All three members accept that merge. Ayes merged it, and reports the acceptance of Andre and Ecie on 23 December.
+Pull request 59 (documents only) was merged on 23 December 2026, 12:52, also before this amendment. It is a second departure from SC-1. The initials below accept that merge too; Ayes merged it, and Andre and Ecie each accepted it by name in pull request 69 on 23 December.
 
 ### What changes
 
@@ -311,12 +311,12 @@ What may merge in each period:
 |---|---|---|
 | From the merge of this amendment to Mon 4 Jan, 18:00 | The open paths below | Every closed path |
 | Mon 4 Jan, 18:00 to the lock (Wed 6 Jan, 12:00) | Fixes of defects in the open paths, one pull request each; documents; pull requests 36 and 67 | Any other new page, command or feature; every closed path |
-| Lock to hard stop (Wed 6 Jan, 12:00 to Thu 7 Jan, 18:00) | Defense materials only: deck, notes, report copies, documents | Any code, test or config |
+| Lock to hard stop (Wed 6 Jan, 12:00 to Thu 7 Jan, 18:00) | Defense materials only: deck, notes, report copies, documents | Any code, test or config, except under the one exception |
 | After the hard stop | Nothing | Everything |
 
 ### Open and closed paths
 
-Open until the lock:
+Open until the lock, and `docs/` until the hard stop:
 
 | Path | Limit |
 |---|---|
@@ -336,10 +336,10 @@ A closed path opens in one way only, **the one exception of SC-1**: an N5 messag
 
 The exception applies to a closed path both before and after the new lock. Before the new lock, the merge gets the next numbered backend tag, as the third amendment sets. The second and third cases are Andre's addition of 23 December 2026.
 
-This command is run before the tag. It compares with the latest numbered backend tag: write that tag in place of `backend-lock-3` once a later one exists. It prints nothing while the pipeline is unchanged:
+This command is run before the tag. It compares with the latest numbered backend tag: write that tag in place of `backend-lock-4` once a later one exists. It prints nothing while the pipeline is unchanged:
 
 ```bash
-git diff --stat backend-lock-3 HEAD -- src/clvpipe/__init__.py src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 config environment.yml conda-lock.yml
+git diff --stat backend-lock-4 HEAD -- src/clvpipe/__init__.py src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 src/clvpipe/stage3 src/clvpipe/stage4 config environment.yml conda-lock.yml
 ```
 
 If it prints a file, the tag waits until the gate and every recorded run that the change touches are repeated.
@@ -369,7 +369,7 @@ A fix under the one exception after the lock gets the next numbered tag, `redefe
 
 ### Consequences
 
-- The backend lock and the frontend lock of the third amendment stay in force for every closed path. Their tags, `backend-lock`, `backend-lock-2`, `backend-lock-3`, any later numbered backend tag and `defense-50`, are not moved.
+- The backend lock and the frontend lock of the third amendment stay in force for every closed path. Their tags, `backend-lock`, `backend-lock-2`, `backend-lock-3`, `backend-lock-4`, any later numbered backend tag and `defense-50`, are not moved.
 - Each recorded run stays on its tag until its last Stage 2 step is done, because `stage2 report` and `stage2 seasonality` refuse a commit other than that of the freeze.
 - Records that name the lock name these dates: the FX-1 deadline and `docs/stages/demo/DECISIONS.md` (pull request 36) and the redefense plan.
 - The redefense plan puts pull requests 36, 40, 59, 63 and 62 ahead of the records D1 to D7 (RD-0) in its merge sequence. Under this amendment its own pull request goes first, and the plan's Section 7 changes to match.
