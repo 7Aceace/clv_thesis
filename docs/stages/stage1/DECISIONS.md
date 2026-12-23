@@ -747,3 +747,74 @@ Initials mean the member accepts SD-123 and the replacement of the test above. A
 | Ayes | Ayes | 12 Dec 2026 | none |
 | Andre | Andre, entered by Ayes (agreed in the group call and chat) | 12 Dec 2026 | none |
 | Ecie | Ecie, entered by Ayes (agreed in the group call and chat; confirmed in the review of pull request 60) | 12 Dec 2026 | none |
+
+## 25. The redefense of 8 January 2027: the trace, the sellers' results and the exports (23 December 2026)
+
+These are D2 to D4 of the redefense plan (`docs/redefense/PLAN.md`). D1, the dates and the paths that may change, is the fourth amendment of SC-1 (`docs/kit_v3/SC-1_Defense_Dates_Decision.md`, pull request 69). Section 22 is in pull request 59 and Section 24 in pull request 63.
+
+### 25.1 New decisions
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-126 | The command group `trace` may show what each step of Stage 1 and Stage 2 receives, removes and gives, on the terms of Section 25.2 | The panel asked to see the changes at each step, including the hashing. No step prints its rows today | `src/clvpipe/trace/`; UI-19 | Closed |
+| SD-127 | At the redefense the panel sees the results of `ato` and `joenel`, Stage 1 and Stage 2, on the terms of Section 25.3 | The sellers agreed to it in their NDAs (reported by Ayes on 23 December 2026). The synthetic data tests the software; the sellers' results are what the study is about | SD-116 and SD-117, which it widens; UI-6; UI-10; UI-18; UI-19 | Proposed: Andre's initials are open |
+| SD-128 | The raw seller exports are kept until the redefense and then deleted, on the terms of Section 25.4 | SD-119 deletes them after the defense. The redefense needs the same data | SD-119; SD-124 (Section 22.2) | Proposed: Andre's initials and the checks are open |
+
+### 25.2 Terms of SD-126, what the trace may show
+
+1. A trace calls the pipeline's own functions, opens the main file read-only and never opens the sealed file. Its counts must equal the recorded ones, or it stops with exit code 4.
+2. Synthetic data: every row, the made-up username included.
+3. Public data (`online_retail_ii`, `pakistan`): rows up to the reporting cutoff until the dataset is frozen, with the customer number as the file holds it. `orii_bench`: counts only.
+4. Seller data: SD-127. A seller's username is never shown.
+5. `trace hash` sets each raw name beside the key that the loader gave that row, matched on `_src_file`, `_src_sheet` and `_src_row`. It never prints the secret key or a full customer key: a key is cut to its first 12 characters.
+6. Every output of `trace deploy`, in the terminal, in Excel, in the trace file and in the viewer, carries the label "unvalidated deployment forecast".
+7. A trace writes only under `reports/trace/<run_id>/` of the dataset. Two further writes are allowed: `trace calls-stage1` runs Stage 1 on synthetic data in a temporary folder that it deletes, and the viewer writes the trace files of a synthetic run it has just made.
+
+Points 5 (the full key) and 6 are Andre's additions of 23 December 2026.
+
+### 25.3 Terms of SD-127, the sellers' results
+
+| For `ato` and `joenel` | Shown | Allowed before SD-127 |
+|---|---|---|
+| Counts of each Stage 1 step | Yes | SD-116 |
+| One row per customer: 12-character hash prefix, split, `x`, `t_x`, `t_cal`, `m_x_amt` | Yes | SD-117 |
+| Stage 2 scores: parameters, convergence, the chosen model, the errors beside the baselines, the classification table | Yes | SD-116 for the terminal; UI-18, proposed, for the viewer |
+| One row per customer: hash prefix, forecast beside the actual, only after the freeze | Yes | No |
+| One row per customer: hash prefix, expected purchases for 30 days, 90 days and 12 months, `p_alive`, spend and CLV, with the label of SD-126; and their totals | Yes | No |
+| A row of the raw export, a username, name, phone, address, order ID or province | Never | Never (SD-117, SD-118) |
+
+1. The figures come from the recorded run, never from a live run.
+2. Customers are listed by hash prefix and never ranked by an amount (UI-10).
+3. The conditions of SD-116 hold on the day: a custodian laptop, the network off, only the panel under its NDA and the three members in the room, no photos and no recording, and each seller named as that seller prefers. `joenel` may be shown too, because its range is declared (SD-123).
+4. Every command on a seller dataset passes the custodian guard first. The copies in the viewer's folder are deleted with the exports (SD-128).
+5. If the NDAs do not cover what this decision adds, no raw export is read for a trace, and only the counts in `cleaning_ledger` of the recorded run are shown.
+6. If a laptop no longer holds an export, no trace that reads the export runs there. The recorded results do not need it.
+
+Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first draft, which showed counts only, so Andre's initials wait for this text.
+
+### 25.4 Terms of SD-128, the exports
+
+1. The exports, the demo folders and their keys are kept until the redefense on Friday 8 January 2027.
+2. They are then deleted on one named day. Proposed: Saturday 9 January 2027. The deletion is supervised and recorded in the Stage 1 `CHECKLIST.md`, as SD-119 says.
+3. The deletion covers every folder that holds a seller's data on each laptop: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
+4. Where SD-119 names a checkout of `defense-50`, read `redefense-lock`. Its other conditions stay.
+
+| Check | Owner | State on 23 December 2026 |
+|---|---|---|
+| Nothing is deleted yet: Andre | Andre | Done. `joenel`: 36 files in `~/clv-demo-data` and 36 in `~/thesis-data`. `ato`: 77 and 83. The loader ignores the 83 `Zone.Identifier` files |
+| Nothing is deleted yet: Ayes, Ecie | Each, own laptop | Open |
+| Why Andre's two `ato` folders differ by 6 files. The declared range has 77 months, one file a month. Stage 1 loads every file of the folder, so the two folders can give different counts, and exports that overlap can count an order twice (`docs/notes/2026-12-12-c1-joenel-range.md`) | Andre, by file name only; Ayes compares with the folder of the recorded run | Open |
+| The NDAs allow the results to be shown | Ayes | Reported by Ayes |
+| The NDAs cover 8 January 2027, both sellers, and the forecast, spend and CLV per customer | Ayes, from the signed text, without quoting it here | Open |
+| The adviser is told of the new date and of the results per customer | Ayes | Open, due Thursday 24 December |
+| The deletion day | All three | Open |
+
+### 25.5 Sign-off for SD-126 to SD-128
+
+Initials mean the member accepts the decision and its terms. Ayes enters the rows of the other two (Section 1).
+
+| Member | SD-126 | SD-127 | SD-128 | Date | Objections (IDs) |
+|---|---|---|---|---|---|
+| Ayes | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | Ecie, entered by Ayes (same) | Ecie, entered by Ayes (same) | 23 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | pending: agreed to the counts-only draft | pending: reported the check of the files | 23 Dec 2026 | |
