@@ -434,3 +434,21 @@ Initials mean the member accepts decisions 1 to 9 of S2.5. This sign-off does no
 | Ayes | Ayes | 12 Dec 2026 | none |
 | Andre | Andre, filled in by Ayes (pull request 50) | 12 Dec 2026 | none; Andre's caveat on a dataset frozen on a commit without S2.5 stays open as question 5 of the S2.5 note |
 | Ecie | Ecie, filled in by Ayes from Ecie's re-review in pull request 50 (at `4f30ea1`) | 12 Dec 2026 | none |
+
+## CI-1 arviz below 1.4 (proposed 23 December 2026)
+
+Raised by Ecie on 23 December 2026. Note: `docs/notes/2026-12-23-ci-arviz-pin.md`.
+
+| # | Decision | Why |
+|---|---|---|
+| CI-1 | `environment.yml` holds `arviz`, `arviz-base`, `arviz-plots` and `arviz-stats` below 1.4. `conda-lock.yml` is not changed | `arviz-stats` 1.4.0 is now on conda-forge. `pymc-marketing` 1.5.0 imports `compute_ecdf` from `arviz_stats.ecdf_utils`, which 1.4.0 removes, so `stage2.fit` and every test that imports it fail at collection. CI builds from `environment.yml` when its cache is cold, and on 23 December 2026 it installed 1.4.0 (`main` at `98d19cb`, pull requests 62, 69 and 70). The pins hold the versions `conda-lock.yml` already locks: `arviz` 1.3.0, `arviz-base` 1.3.1, `arviz-plots` 1.3.2, `arviz-stats` 1.3.3 |
+
+Merge after the hard stop: re-pinning a package needs an N5 (`CONTRIBUTING.md` Section 7), and after the hard stop of 16 December 2026 only the one exception of SC-1 lets a fix merge: a test that fails, fixed on its own branch with the initials of all three members. The N5 of 23 December 2026, sent by Ecie in the group chat, names this pull request and asks two questions. Q1: accept CI-1 (a) or object (b). Q2: (a) merge once reviewed and tag the merge commit `backend-lock-4`, the next numbered tag (SC-1 third amendment); or (b) merge without a tag and leave the next tag to the fourth amendment (pull request 69).
+
+No recorded run is repeated: no file under `src/`, `config/` or `tests/` changes, no file the gate pass hashes changes, and a run made with `arviz-stats` 1.4.0 could not have started, because `stage2.fit` cannot be imported with it.
+
+| Member | Q1 | Q2 | Initials | Date |
+|---|---|---|---|---|
+| Ayes | | | | |
+| Andre | | | | |
+| Ecie | | | | |
