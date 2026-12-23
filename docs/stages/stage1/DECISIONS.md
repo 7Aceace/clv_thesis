@@ -928,4 +928,4 @@ Point 8 of Section 25.3 and point 6 of Section 25.4 were proposed after the sign
 |---|---|---|---|---|
 | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
 | Ecie | | | | |
-| Andre | | | | |
+| Andre | Andre | Andre | 23 Dec 2026 | none |
