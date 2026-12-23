@@ -316,7 +316,9 @@ def fit_research_map(
             gradient = _max_log_gradient(model, params, data)
             finite_params = np.isfinite(list(params.values())).all()
             usable = bool(finite_params and math.isfinite(loglik))
-            success = bool(math.isfinite(gradient) and gradient < MAP_GRADIENT_THRESHOLD)
+            success = bool(
+                optimizer_success and math.isfinite(gradient) and gradient < MAP_GRADIENT_THRESHOLD
+            )
             attempts.append(
                 {
                     "start": dict(start),
@@ -362,7 +364,9 @@ def fit_research_map(
     )
     best_loglik, best_params, _, inference_data = finite[best_index]
     fallback = (
-        None if converged else "selected start did not pass the MAP gradient convergence check"
+        None
+        if converged
+        else "selected start did not pass the optimizer and MAP gradient convergence checks"
     )
     return {
         "params": best_params,

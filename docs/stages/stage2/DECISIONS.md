@@ -13,7 +13,7 @@
 | D2.11 Benchmark comparison metrics | Report MAE and Spearman correlation beside the Jasek et al. figures; do not attribute an RMSE comparison to that benchmark. Reporting metrics still record RMSE for the thesis's model comparison | The Stage 2 SPEC follows manuscript Section 3.2.6, where Jasek et al. report no RMSE | Group sign-off recorded 10 December 2026; see S2.4b sign-off below |
 | S2.4b reporting commit | Reporting runs for both long and short tiers use the commit recorded in the freeze. T11 requires this for short-tier choice; S2.4b also applies it to long-tier scoring | Fixes the reporting code before the sealed holdout is read. A long-tier report after later backend changes requires checking out the freeze commit | Group sign-off recorded 10 December 2026; see S2.4b sign-off below |
 | S2.4b classification report | Keep the T5 confusion counts as stored evidence; derive accuracy, balanced accuracy, precision, recall and F1 for each model and the hiatus baseline when building the JSON and Markdown report. Zero denominators for precision, recall and specificity yield 0.0; an empty set of counts is refused. For balanced accuracy, average recall and specificity only over classes present in the holdout, matching scikit-learn. Add headline and hiatus balanced accuracy and a `higher`, `equal` or `lower` comparison to the baseline comparison; differences of 1e-9 or less are equal, the D2.9 tolerance. Keep FP + FN as supporting detail | D2.6 and C-17 define the classifier metrics and no primary metric. Balanced accuracy avoids raw-error bias for imbalanced classes; deriving it preserves the signed-off schema and avoids duplicated stored values | Ace (`7Aceace`) and Andre initialled 12 Dec 2026 on this PR; Ecie initialled 12 Dec 2026 on this PR |
-| D2.12 Convergence and multiple starts | The gate passes five fixed starts from `gate.STARTS` to both Python methods; research MAP uses one default start plus four seeded perturbations. `fit_map`, `fit_mle` and research fits use one selector: choose the highest-LL converged start within `1e-6 * abs(best finite LL)` of the best finite LL; if none qualifies, keep the best finite start and mark it non-converged. MAP convergence requires the largest absolute gradient of the mean log-likelihood in log parameters to be strictly below `1e-4`; MLE uses the L-BFGS-B success flag. Previously `fit_mle` selected the best converged start regardless of its distance below the best finite LL. Now a converged start outside the tolerance is not selected; if no converged start is within tolerance, the fit is non-converged and fails the gate (T2.03). S2.3b excludes a non-converged model from selection for that split (H-22). Every start records optimizer status and message, and a research fit with no finite start records a fallback. | Pareto/NBD likelihoods are flat near the maximum (Section 3.2.2.2) and can stall; the shared selector permits a converged near-tie while retaining each method's own convergence check and per-start evidence | Pending group sign-off |
+| D2.12 Convergence and multiple starts | The gate passes five fixed starts from `gate.STARTS` to both Python methods; research MAP uses one default start plus four seeded perturbations. `fit_map`, `fit_mle` and research fits use one selector: choose the highest-LL converged start within `1e-6 * abs(best finite LL)` of the best finite LL; if none qualifies, keep the best finite start and mark it non-converged. Gate MAP requires the largest absolute gradient of the mean log-likelihood in log parameters to be strictly below `1e-4`; research MAP also requires optimizer success (proposed; see "S2.2 D2.12 research MAP optimizer success amendment" below). MLE uses the L-BFGS-B success flag. Previously `fit_mle` selected the best converged start regardless of its distance below the best finite LL. Now a converged start outside the tolerance is not selected; if no converged start is within tolerance, the fit is non-converged and fails the gate (T2.03). S2.3b excludes a non-converged model from selection for that split (H-22). Every start records optimizer status and message, and a research fit with no finite start records a fallback. | Pareto/NBD likelihoods are flat near the maximum (Section 3.2.2.2) and can stall; the shared selector permits a converged near-tie while retaining each method's own convergence check and per-start evidence | Research MAP amendment proposed; group sign-off pending below |
 | H-18 fit API | `build(model, data, priors)` builds a model with the supplied per-parameter priors; `fit_mle` supports `pareto_nbd`, `bg_nbd` and `mbg_nbd`, while `fit_map` supports `pareto_nbd` and `bg_nbd` using the shared `_gate_model()` and `HalfFlat` priors. Parameter keys match `published.yaml`; every fit result includes `params`, `loglik`, `converged` and per-start records. MAP reports the independent log-likelihood at its returned selected point, with gradient and status evidence for every start | A shared build interface lets later research fits use the same model implementation as the gate | Agreed 2 December 2026 |
 | T2.02 catalogue comparison | Compare each independent BG/NBD, Pareto/NBD and MBG/NBD log-likelihood with PyMC-Marketing's observed log-probability to absolute tolerance `1e-6`; retain the independent numerical-integration checks | Implements the catalogue comparison without losing the integration check | Approved 29 November 2026 |
 | S2.3a MBG/NBD forecast | Permit positive `a < 1` in the finite-horizon MBG/NBD forecast; keep rejecting `a = 1` | T2.02 checks the formula against the latent-probability integral at `a = 0.7`. The S2.1a gate file changes, so rerun the gate, research fits and validation after merge, before recorded runs | Ayes, Ecie and Andre signed off 9 December 2026 |
@@ -74,6 +74,46 @@ the pull request review or the checklist evidence required on `main`.
 | Ecie | Both decisions | 10 Dec 2026 | Approval confirmed by the PR author |
 | Andre | Both decisions | 10 Dec 2026 | Approval confirmed by the PR author |
 
+## S2.5 and S2.6 at the defense (12 December 2026)
+
+Ayes proposes this on 12 December 2026 (decision E of the group plan), on branch `docs/c1-custodian-runs`. Status: Closed 12 December 2026; the three members agree in the group chat and group call. Before this, S2.5 was a Should and S2.6 a Could for the defense.
+
+| Question | Decision | Why |
+|---|---|---|
+| What priority do S2.5 (seasonality gap, pull request 50) and S2.6 (deployment refit and CLV, pull request 52) have for the defense? | Both are Musts for the defense. They leave the cut order (Pakistan, then S2.5, then S2.6) | The freeze row records its commit, and the seasonality run of S2.5 refuses any other commit, so S2.5 merged after the recorded freezes needs new freezes and new reports. S2.6 gives the CLV and the deployment forecasts, and merged before the recorded runs it uses the same locked code as the figures beside it |
+| When do they merge? | Before the backend lock. The only later times are those SC-1 allows; pull request 57 sets them and is merged (12 December 2026). This decision moves no lock | The lock dates belong to SC-1 and change only there |
+| Who builds and who reviews? | Andre owns both, since both are in `stage2/`. Ayes and Ecie review | One owner for the Stage 2 package |
+| What if one misses its last time? | The three members decide under SC-1. A figure of an increment that is not merged is not quoted | A Must does not lower the review or the checklist |
+
+What stays the same: the checklist items of S2.5 and S2.6, the items of G2-D and G2 (SPEC Section 8), the label "unvalidated deployment forecast" on every deployment figure, and D2.8, which closes before a deployment CLV of a real dataset is quoted.
+
+Initials mean the member accepts these four answers. Andre and Ecie give their agreement in the group chat and group call, and Ayes enters their rows. They do not approve pull request 50 or 52 for merge.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group chat and group call) | 12 Dec 2026 | none |
+
+## The check before each recorded freeze, H-29 (12 December 2026)
+
+Ayes proposes this on 12 December 2026 (decision G of the group plan), on branch `docs/c1-custodian-runs`. Status: Closed 12 December 2026; the three members agree in the group chat. The rule itself already stands in `HANDOVER.md` ("Ecie and Ayes confirm that no Stage 1 change is pending for that dataset"); this decision fixes when and how it is confirmed.
+
+| Question | Decision | Why |
+|---|---|---|
+| What is confirmed? | No Stage 1 change that affects the dataset is pending: no open pull request, agreed fix or unanswered question that would change its Stage 1 tables | After a freeze, Stage 1 refuses to rerun the dataset in that folder (SD-8), so a later change needs a group decision (N5) and a new recorded run |
+| Who confirms, and when? | Ayes and Ecie, who own the Stage 1 code, before each recorded `stage2 freeze`, on whichever laptop it runs | The freeze is the last step at which a Stage 1 change costs only a rerun |
+| How is it recorded? | One line from each in the group chat, with the dataset, the tag and "H-29 confirmed", and no figures. The member who runs the freeze writes the date and time in the run log | A written line can be checked later, and it holds no seller data |
+| Which freezes does it cover? | The recorded freeze of every dataset except `synthetic`. Practice, dry and check runs need no confirmation (SD-124, part 6) | Those runs can be moved aside and repeated, and no figure of theirs is cited |
+
+Initials mean the member accepts these four answers. Andre and Ecie give their agreement in the group chat, and Ayes enters their rows.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ayes | 12 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed in the group chat) | 12 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreed in the group chat) | 12 Dec 2026 | none |
+
 ## D2.12 sign-off
 
 Initials mean the member accepts the S2.1b deviation from the SPEC default in D2.12 (caller-supplied fixed starts for S2.1b, seeded perturbation in S2.2). Changing a SPEC default is a group decision (WORKFLOW Section 5).
@@ -105,6 +145,22 @@ This sign-off does not approve the S2.2 pull request for merge.
 | Ayes | Ayes, filled in by Andre at Ayes's request (pull request 34) | 8 Dec 2026 | none |
 | Andre | Andre | 8 Dec 2026 | none |
 | Ecie | Ecie, filled in by Andre at Ecie's request (pull request 34) | 8 Dec 2026 | none |
+
+## S2.2 D2.12 research MAP optimizer success amendment
+
+Proposed in response to issue 64 (pull request 65): a research MAP start passes only when the optimizer
+reports success and the existing mean log-likelihood gradient check passes. This applies to
+all callers of `fit_research_map`, including deployment and seasonality refits. Gate MAP
+keeps its existing gradient-only check. The near-tie selector is unchanged.
+
+Initials mean the member accepts this amendment; they do not approve the pull request for
+merge. The amendment remains proposed until all three members initial.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | Ace, filled in by Andre at Ace's request (pull request 65, comment of 15 Dec 2026) | 15 Dec 2026 | none |
+| Andre | Andre | 15 Dec 2026 | none |
+| Ecie | | | |
 
 ## S2.1c: the CDNOW gate (3 December 2026)
 
@@ -212,6 +268,60 @@ do not approve this S2.6 extension.
 | Ayes | Ayes, filled in by Andre at Ayes's request (pull request 52, comment of 13 December 2026) | 13 Dec 2026 | accepts |
 | Andre | Andre | 13 Dec 2026 | accepts |
 | Ecie | Ecie, filled in by Andre at Ecie's request (pull request 52, comment of 13 December 2026) | 13 Dec 2026 | accepts |
+
+### S2.6 deploy report (Ayes, Andre and Ecie accept 13 December 2026)
+
+Pull request 52 merged without the report pair of item 2 in the tracker's S2.6 plan, so
+`stage2 deploy` saves rows and a settings file but no command shows the figures.
+
+Decision: S2.6 gets a separate `stage2 deploy-report` command that writes aggregate
+figures only. It may run on a later tag than `deploy`, because it fits nothing; the report
+names both commits.
+
+Rules of the command:
+
+1. It reports the newest succeeded `deploy` run of the dataset, or stops and names the
+   command to run.
+2. It reads only that run's `forecast` rows with split `full` and label
+   `deployment_unvalidated`; the reporting-calibration 12-month rows are input for Stage 3
+   and stay out of the totals.
+3. It stops if a horizon is missing, if the horizons cover different customers, or if the
+   count differs from that run's `customer_full_features` rows.
+4. It reads the deploy settings file only if its SHA-256 matches its `artifact` row.
+5. It records run step `deploy_report` (increment S2.6) and both files as artifacts; a
+   failed write removes both files. Every check runs before the run row. It needs a clean
+   tree and takes no `--allow-dirty`, as for `stage2 report` and `stage2 seasonality`: the
+   help text SD-122 pins in `core/cli.py` names the steps that take it, and `core/cli.py`
+   is in the gate pass's hash. This departs from the plan, which gave it `allow_dirty`.
+6. It never opens the sealed file or `customer_full`; the custodian guard covers a local
+   dataset through `db.open_main`.
+7. It prints the run ID and the report file name, not the figures. The report holds totals
+   and means only: no customer code, minimum or maximum. A CLV that no customer has is
+   shown as "not available" with the fallback reason, never 0.
+
+Why separate: `deploy` can run on `backend-lock` and the report follow without a second
+deploy; the merged test `test_t2_24_t2_26_deploy_saves_frozen_forecasts_and_features`
+expects exactly three artifacts per deploy run; `deploy.py` stays as reviewed. No schema,
+dependency or formula changes, and no file in the gate pass's hash changes.
+
+Known limit: the dirty-tree message in `core/errors.py` (SD-122) names freeze, report and
+seasonality as steps that do not take `--allow-dirty`, but not `deploy-report`. Its rule
+still holds for this step: commit first, the flag works only for a step that takes it.
+Naming `deploy-report` there would change a file in the gate pass's hash, so the text stays
+until after the defense.
+
+Initials mean the member accepts the decision and rules 1 to 7, not the pull request for
+merge.
+
+| Member | Initials | Date | Status |
+|---|---|---|---|
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 61, comment of 13 December 2026) | 13 Dec 2026 | accepts |
+| Andre | Andre, filled in by Ecie from Andre's comment on pull request 61 (13 December 2026) | 13 Dec 2026 | accepts, with the departure from the plan (no `--allow-dirty`, SD-122) |
+| Ecie | Ecie | 13 Dec 2026 | accepts |
+
+Merge after the backend lock: by an N5 of 14 December 2026 that names pull request 61,
+Ayes, Andre and Ecie chose option (a): merge once Ace approves, on the next numbered tag,
+`backend-lock-2`. The pull request changes no file the gate pass hashes.
 
 ### Added after the merge: the status of the Stage 1 run (5 December 2026)
 
@@ -364,3 +474,23 @@ Initials mean the member accepts decisions 1 to 9 of S2.5. This sign-off does no
 | Ayes | Ayes | 12 Dec 2026 | none |
 | Andre | Andre, filled in by Ayes (pull request 50) | 12 Dec 2026 | none; Andre's caveat on a dataset frozen on a commit without S2.5 stays open as question 5 of the S2.5 note |
 | Ecie | Ecie, filled in by Ayes from Ecie's re-review in pull request 50 (at `4f30ea1`) | 12 Dec 2026 | none |
+
+## CI-1 arviz below 1.4 (proposed 23 December 2026)
+
+Raised by Ecie on 23 December 2026. Note: `docs/notes/2026-12-23-ci-arviz-pin.md`.
+
+| # | Decision | Why |
+|---|---|---|
+| CI-1 | `environment.yml` holds `arviz`, `arviz-base`, `arviz-plots` and `arviz-stats` below 1.4. `conda-lock.yml` is not changed | `arviz-stats` 1.4.0 is now on conda-forge. `pymc-marketing` 1.5.0 imports `compute_ecdf` from `arviz_stats.ecdf_utils`, which 1.4.0 removes, so `stage2.fit` and every test that imports it fail at collection. CI builds from `environment.yml` when its cache is cold, and on 23 December 2026 it installed 1.4.0 (`main` at `98d19cb`, pull requests 62, 69 and 70). The pins hold the versions `conda-lock.yml` already locks: `arviz` 1.3.0, `arviz-base` 1.3.1, `arviz-plots` 1.3.2, `arviz-stats` 1.3.3 |
+
+Merge after the hard stop: re-pinning a package needs an N5 (`CONTRIBUTING.md` Section 7), and after the hard stop of 16 December 2026 only the one exception of SC-1 lets a fix merge: a test that fails, fixed on its own branch with the initials of all three members. The N5 of 23 December 2026, sent by Ecie in the group chat, names this pull request and asks two questions. Q1: accept CI-1 (a) or object (b). Q2: (a) merge once reviewed and tag the merge commit `backend-lock-4`, the next numbered tag (SC-1 third amendment); or (b) merge without a tag and leave the next tag to the fourth amendment (pull request 69).
+
+No recorded run is repeated: no file under `src/`, `config/` or `tests/` changes, no file the gate pass hashes changes, and a run made with `arviz-stats` 1.4.0 could not have started, because `stage2.fit` cannot be imported with it.
+
+| Member | Q1 | Q2 | Initials | Date |
+|---|---|---|---|---|
+| Ayes | a | a | Ayes, filled in by Ecie at Ayes's request (group chat, 23 December 2026) | 23 Dec 2026 |
+| Andre | a | a | Andre, filled in by Ecie at Andre's request (group chat, 23 December 2026) | 23 Dec 2026 |
+| Ecie | a | a | Ecie | 23 Dec 2026 |
+
+All three answered (a) to both questions, so the N5 decides: CI-1 is accepted, and the merge commit of pull request 71 gets `backend-lock-4` once the pull request is reviewed.
