@@ -38,7 +38,7 @@ source_modules = ["clvpipe.stage1", "clvpipe.stage2", "clvpipe.stage3", "clvpipe
                   "clvpipe.core.db", "clvpipe.core.registry", "clvpipe.core.cli", "clvpipe.core.paths",
                   "clvpipe.core.keys", "clvpipe.core.guard", "clvpipe.core.hashing", "clvpipe.core.config",
                   "clvpipe.core.logs", "clvpipe.core.errors", "clvpipe.__main__",
-                  "clvpipe.trace"]   # SD-40; RD-1
+                  "clvpipe.trace", "clvpipe.demo"]   # SD-40; RD-1; UI-7
 forbidden_modules = ["clvpipe.core.sealed"]
 unmatched_ignore_imports_alerting = "error"       # both exceptions must match a real import
 ignore_imports = [
@@ -63,6 +63,12 @@ name = "the trace never imports the holdout reader"   # RD-1
 type = "forbidden"
 source_modules = ["clvpipe.trace"]
 forbidden_modules = ["clvpipe.stage2.holdout"]
+
+[[tool.importlinter.contracts]]
+name = "no pipeline package imports the demo viewer"   # UI-7
+type = "forbidden"
+source_modules = ["clvpipe.core", "clvpipe.stage1", "clvpipe.stage2", "clvpipe.stage3", "clvpipe.stage4"]
+forbidden_modules = ["clvpipe.demo"]
 
 [tool.ruff]
 line-length = 100
