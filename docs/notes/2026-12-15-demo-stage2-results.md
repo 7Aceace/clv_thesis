@@ -116,3 +116,12 @@ Checks, 22 December 2026, WSL, on a copy of this branch: `ruff format --check .`
 
 1. Should the seller datasets' Stage 2 figures be shown at all, or the public ones only? SD-117 covers the seller pages; this page shows only aggregate figures.
 2. Is a merge after the frontend lock acceptable, and who reviews it by Wednesday?
+
+## Update, 23 December 2026, after pull request 36 merged
+
+- **Merged in:** `feature/demo-ui` at `ce8473f`, which pull request 36 put on `main` squashed (`d17f05c`, the same tree), then `main` itself, taking no file. Against `main`, this pull request now shows only its own changes.
+- **Conflicts.** `app.py`: the banners take `main`'s text (Ecie, 23 December 2026), so the synthetic, seller, public-upload and seller-upload banners are UI-1's again, with "Not S4.6, not Figure 3.8."; the short texts of 16 December are dropped. `DECISIONS.md`: UI-18, Section 2.2 and Section 9 sit beside UI-19, UI-20, Section 2.3 and Sections 10 and 11.
+- **Code and tests that follow the banner choice.** `STAGE2_BANNER` ends with "Not S4.6, not Figure 3.8.", and `test_ui_1_every_banner_says_not_s4_6_not_figure_3_8` covers it. `test_ui_5_viewer.py`, `test_ui_11_seller_upload.py` and `test_ui_15_public_upload.py` check `main`'s banner text again; the check that no banner names a decision ID is dropped, because UI-1's banners do. The "Demo only." lead on every page stays.
+- **Documents.** The UI-18 row says how it sits with SD-127 and UI-19: the aggregate report only for `ato` and `joenel`, their per-customer results on the Seller results page, no download (SD-127 point 8; every table is `st.table`), and the full-key fix of `0ea016c`. Section 2.2: the "Text now" of UI-1, UI-5 and UI-6 as UI-19 reads them; UI-6 redrafted so it no longer says forecasts are never shown; the look row on the banners. Section 9: a dated note that the 16 December deadline passed and D1 item 5 sets the merge. UI-18 stays Proposed, all three initials pending.
+- **Checks** (WSL, on a copy of the merged tree): `ruff format --check .` (215 files) and `ruff check .` pass; `lint-imports`, 4 kept, 0 broken; `tests/demo -m "not slow and not local_data"`, 210 passed, 1 deselected.
+- **Not recorded yet:** the look of the Pipeline run page as this branch draws it (the step rows and their spacing, the step values in colour, the source lines turned into info marks) differs from UI-14 and UI-17 as written. Section 2.2 records the info marks under UI-5 but has no UI-14 or UI-17 row.
