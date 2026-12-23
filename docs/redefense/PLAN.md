@@ -408,18 +408,19 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 - **`main` in the open branches.** 62 and 63 have the ArviZ fix. 67 gets it with the steps below. 68 waits until after 8 January.
 - **59 merged before 69.** SC-1 lets nothing merge until 69 is on `main`, so it was a departure. All three accept it, and the text of 69 records it.
 - **Never delete `feature/demo-ui`.** 67 is still built on it, and the demo records cite commits that exist only there, `f73f46f` among them (Andre, pull request 36).
-- **67 conflicts with `main` in 18 files,** because 36 was squash-merged and Git no longer sees that 67 holds the same work. Only two are real: `src/clvpipe/demo/app.py` and `docs/stages/demo/DECISIONS.md`. These steps, tried on a copy, leave only those two:
-
-  ```bash
-  git fetch origin
-  git switch feature/demo-stage2
-  git merge origin/feature/demo-ui     # solve app.py and DECISIONS.md, then commit
-  git merge -s ours d17f05c            # records the squash of 36; its files are those just merged
-  git merge origin/main                # brings what merged after 36
-  ```
-
-  Then retarget the pull request to `main`. `-s ours` is safe for `d17f05c` only, because its files are the same as those of `feature/demo-ui` at `ce8473f`. Its `_customer_keys` defect is fixed in `0ea016c`, with two tests.
 - **RD-1 and 36** met in `pyproject.toml`. Both sides are kept on the RD-1 branch, and all 6 contracts hold.
+
+**Bringing 67 up to date.** It conflicts with `main` in 18 files, because 36 was squash-merged and Git no longer sees that 67 holds the same work. Only two are real: `src/clvpipe/demo/app.py` and `docs/stages/demo/DECISIONS.md`. These steps, tried on a copy, leave only those two:
+
+```bash
+git fetch origin
+git switch feature/demo-stage2
+git merge origin/feature/demo-ui     # solve app.py and DECISIONS.md, then commit
+git merge -s ours d17f05c            # records the squash of 36; its files are those just merged
+git merge origin/main                # brings what merged after 36
+```
+
+Then retarget the pull request to `main`. `-s ours` is safe for `d17f05c` only, because its files are the same as those of `feature/demo-ui` at `ce8473f`.
 
 **The check before the tag.** This prints nothing when the pipeline is untouched, and then the recorded runs stay valid. It is the command of the SC-1 fourth amendment:
 
