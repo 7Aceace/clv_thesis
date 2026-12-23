@@ -35,7 +35,7 @@ These are documents, so they may merge before the lock. The first three hold up 
 | # | Decision | Proposal | By |
 |---|---|---|---|
 | F1 | The date to request | 29 January; 22 January is the internal finish | Wed 23 Dec |
-| F2 | **The seller exports stay longer.** Gate G4 needs one production run for each seller, and that run starts from a raw export. SD-128 in pull request 70 says so since 23 December | Delete on the first Saturday after the 100 percent defense | Wed 23 Dec, with SD-128: agreed by all three |
+| F2 | **The seller exports stay longer.** Gate G4 needs one production run for each seller, and that run starts from a raw export. SD-128 says so and is Closed. Its deletion day needs G4 to be held first (Stage 1 `DECISIONS.md`, Section 25.4, asked by Andre): this plan moves G4 from 14 March to Wednesday 20 January | Delete on the first Saturday after the 100 percent defense | Wed 23 Dec, with SD-128: agreed by all three |
 | F3 | **The sellers' permission** covers the new defense date, and the new results: segments, suggested actions and budget ceilings | Ayes reads the signed NDAs. If they stop at the redefense, each seller signs an extension | Sat 26 Dec |
 | F4 | When Stage 3 and 4 may merge | A new SC record opens `stage3/`, `stage4/` and their tests after `redefense-lock`. Before that the branches exist and nothing merges | Sat 9 Jan |
 | F5 | D3.1 to D3.11 and D4.1 to D4.12 | Accept the recommended defaults of the specifications; discuss only the ones a member marks | D3: Wed 30 Dec. D4.1 and D4.2: Sun 10 Jan. The rest: Tue 12 Jan |
