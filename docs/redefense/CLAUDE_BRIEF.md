@@ -60,7 +60,7 @@ The last command must print nothing.
 
 ### RD-1 trace core (Ayes): built
 
-`src/clvpipe/trace/` exists on the branch `claude/admiring-davinci-0duezi`. Read `RD-1_PLAN.md` before any package that builds on it. To review it, use the review prompt at the end of this section.
+`src/clvpipe/trace/` exists on the branch `claude/admiring-davinci-0duezi`. Read `docs/redefense/RD-1_PLAN.md` on that branch before any package that builds on it. To review it, use the review prompt at the end of this section.
 
 A later step reuses these and never replaces them:
 

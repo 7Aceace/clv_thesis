@@ -33,7 +33,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 
 ## 3. What gets built: the `trace` commands
 
-One new read-only package, `src/clvpipe/trace/`, and one new viewer page that shows its output. RD-1, the core and `trace r1`, is built on the branch `claude/admiring-davinci-0duezi`; `RD-1_PLAN.md` states what it checks and shows.
+One new read-only package, `src/clvpipe/trace/`, and one new viewer page that shows its output. RD-1, the core and `trace r1`, is built on the branch `claude/admiring-davinci-0duezi`; `RD-1_PLAN.md` on that branch states what it checks and shows.
 
 ```
 pipeline functions (unchanged)
@@ -214,18 +214,14 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | # | Record | Pull request | Ayes | Ecie | Andre |
 |---|---|---|---|---|---|
 | D1, viewer deadline | `docs/stages/demo/FREEZE_EXCEPTION.md`, "New deadline after the passed lock (D1)" | 36 | Yes | Yes | After two points on item 5 |
-| D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges first | Yes | Yes | Yes, with the sentence below |
-| D2 | `docs/stages/stage1/DECISIONS.md`, Section 25, SD-126 | RD-0, not open yet | Yes | Yes | Yes, both additions are in |
-| D3 | Same file, SD-127 | RD-0 | Yes | Yes | **Open.** Andre agreed to the counts-only draft |
-| D4 | Same file, SD-128 | RD-0 | Yes | Yes | Open. Andre reported the check of the files |
+| D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges first | Yes | Yes | Yes, with a sentence that is now in |
+| D2 | `docs/stages/stage1/DECISIONS.md`, Section 25, SD-126 | **70** (RD-0) | Yes | Yes | Yes, both additions are in |
+| D3 | Same file, SD-127 | 70 | Yes | Yes | **Open.** Andre agreed to the counts-only draft |
+| D4 | Same file, SD-128 | 70 | Yes | Yes | Open. Andre reported the check of the files |
 
 "Yes" is what each member told Ayes on 23 December. A decision closes when the initials stand in its record.
 
-**D1, Andre's sentence for pull request 69.** Today that text opens a closed path in two ways: the one exception (N5) for a failed test or a bug of a recorded run, and a further amendment for a change that the panel asked for. It does not cover a defect that a dry run finds. Replace the two bullets with one:
-
-> **The one exception of SC-1:** an N5 message that all three members initial, with its own branch and review, and every recorded run that it touches repeated. It covers a test that fails, a bug that a recorded run or a dry run of 30 December to 5 January exposes, and a change to a formula, rule or model that the panel asked for. A change that the panel asked for merges by Tuesday 29 December. The merge gets the next backend tag, `backend-lock-4`.
-
-In the table of dates of that text, "which needs a further amendment (below)" becomes "under the one exception (below)". A fix under `core` or `stage1` voids the gate pass, so from Monday 4 January the group fixes a defect there only if a shown result is wrong. Any other defect is listed as a known limit.
+**D1,** in short: one lock on Wednesday 6 January, 12:00. Only the trace, the viewer, their tests and documents are open. A closed path opens by the one exception of SC-1 (N5, three sets of initials): for a failed test or a bug of a recorded run, for a defect that a dry run of 30 December to 5 January exposes, and for a change that the panel asked for, merged by Tuesday 29 December. Andre asked for the last two. A fix under `core` or `stage1` voids the gate pass, so this plan proposes that from Monday 4 January a defect there is fixed only if a shown result is wrong. Any other defect is listed as a known limit.
 
 **D2, SD-126,** in short: the trace shows synthetic rows in full, public rows up to the cutoff, and seller data as D3 says. No secret key and no full customer key is ever printed. Every output of `trace deploy` carries the label "unvalidated deployment forecast".
 
@@ -306,7 +302,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Day | Ayes: backend, Stage 1 | Ecie: UI | Andre: backend, Stage 2 | End of day |
 |---|---|---|---|---|
 | **Tue 22 Dec** | List the panel comments; draft D1 to D4; fix pull requests 40 and 59 | Collect the three initials on UI-13 to UI-17; bring 36 up to date with `main`; make the changes Ayes asked for in 63; draft D5, D6 | Review 36; approve 62 | Group call: agree on this plan. RD-1 is on its branch |
-| **Wed 23** | Initial UI-17 and the FX-1 deadline; open RD-0 with D2 to D4; put Andre's sentence into 69 and merge it first; review 62; read RD-1 | Approve 59; make Ayes's three changes in 63; settle UI-19 with Section 4.2 | Merge 36; merge 59; initial FX-1, UI-19 and UI-20; start test cases for RD-4 | D1 to D7 initialled; 69, 36, 59, 63, 62 and RD-0 merged; 33 and 41 closed |
+| **Wed 23** | Initial UI-17 and the FX-1 deadline; initial 69 and merge it first; then 70 (D2 to D4); review 62; read RD-1 | Approve 59; make Ayes's three changes in 63; settle UI-19 with Section 4.2 | Merge 36; merge 59; initial FX-1, UI-19 and UI-20; start test cases for RD-4 | D1 to D7 initialled; 69, 36, 59, 63, 62 and RD-0 merged; 33 and 41 closed |
 | **Thu 24, until 17:00** | Open and merge RD-1; start RD-2 | Solve the conflicts of 67, retarget it to `main`, merge it; start RD-6a part 1 | Review RD-1 and 67 | RD-1 and 67 merged, or first on Saturday |
 | Fri 25 | Off | Off | Off | |
 | **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run |
@@ -347,14 +343,14 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
-| 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence (Section 4.1); three initials. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
+| 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence is in. Left: three initials. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
 | 1 | **#36** demo viewer | Done: Andre's points, UI-13 to UI-16, `main` merged in. Left: Ayes's initial on UI-17, three initials on the FX-1 deadline, an approval | Wed 23 Dec |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
 | 4 | **#59** SD-124 | Ecie's three points are in (`29180e9`) and Andre approves. Left: Ecie's approval | Wed 23 |
 | 5 | **#63** G1 evidence | Ayes's three changes of 16 December, still open; Ecie makes them | Wed 23 |
 | 6 | **#62** G2-D pack | Andre's change is made. Left: Ayes's review, with Andre's six commits, and the initials on decisions 1 to 4 | Wed 23 |
-| 7 | **RD-0** decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | Andre's initials on D3 and D4 | Wed 23 |
+| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | Andre's initials on D3 and D4 | Wed 23 |
 | 8 | **#67** Stage 2 results page | 1; initials on UI-18 and the UI-5 look row; solve the conflicts below; retarget from `feature/demo-ui` to `main` | Thu 24 |
 | 9 | Close **#41** | Reference only | with 8 |
 | 10 | **RD-1** trace core | 7 | Thu 24 |

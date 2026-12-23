@@ -803,7 +803,7 @@ Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first d
 |---|---|---|
 | Nothing is deleted yet: Andre | Andre | Done. `joenel`: 36 files in `~/clv-demo-data` and 36 in `~/thesis-data`. `ato`: 77 and 83. The loader ignores the 83 `Zone.Identifier` files |
 | Nothing is deleted yet: Ayes, Ecie | Each, own laptop | Open |
-| Why Andre's two `ato` folders differ by 6 files. The declared range has 77 months, one file a month. Stage 1 loads every file of the folder, so the two folders can give different counts before R3 | Andre, by file name only; Ayes compares with the folder of the recorded run | Open |
+| Why Andre's two `ato` folders differ by 6 files. The declared range has 77 months, one file a month. Stage 1 loads every file of the folder, so the two folders can give different counts, and exports that overlap can count an order twice (`docs/notes/2026-12-12-c1-joenel-range.md`) | Andre, by file name only; Ayes compares with the folder of the recorded run | Open |
 | The NDAs allow the results to be shown | Ayes | Reported by Ayes |
 | The NDAs cover 8 January 2027, both sellers, and the forecast, spend and CLV per customer | Ayes, from the signed text, without quoting it here | Open |
 | The adviser is told of the new date and of the results per customer | Ayes | Open, due Thursday 24 December |
