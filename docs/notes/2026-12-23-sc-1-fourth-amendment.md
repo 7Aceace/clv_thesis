@@ -6,6 +6,7 @@ Record: [`docs/kit_v3/SC-1_Defense_Dates_Decision.md`](../kit_v3/SC-1_Defense_Da
 
 - One lock on Wednesday 6 January 2027, 12:00, tag `redefense-lock`, for a redefense planned on Friday 8 January.
 - Merging reopens for `src/clvpipe/trace/`, `src/clvpipe/demo/`, their tests, documents, the registration of the `trace` commands and the import contracts. Every other path stays closed.
+- The one exception (N5, three sets of initials) also covers a defect that a dry run exposes, and a change that the panel asked for until Tuesday 29 December. Andre asked for both on 23 December.
 
 ## State
 

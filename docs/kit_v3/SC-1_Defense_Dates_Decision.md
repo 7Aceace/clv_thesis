@@ -296,7 +296,7 @@ Pull request 40 (documents only) was merged on 23 December 2026, 10:56, after th
 | Date or rule | SC-1 as amended on 12 December | As amended on 23 December |
 |---|---|---|
 | Defense | Thursday 17 December 2026 | Redefense, Friday 8 January 2027 |
-| Last change to a formula, rule or model, which needs a further amendment (below) | Not set | Tuesday 29 December 2026 |
+| Last change to a formula, rule or model, which needs the one exception (below) | Not set | Tuesday 29 December 2026 |
 | Last feature | Not set | Monday 4 January 2027, 18:00 |
 | Lock | Backend Sunday 13 December, 12:00, tag `backend-lock`; frontend Tuesday 15 December, 22:00, tag `defense-50` | One lock for both: Wednesday 6 January 2027, 12:00, tag `redefense-lock` (Andre) |
 | N8 notice | With each tag (Andre) | With the `redefense-lock` tag (Andre) |
@@ -326,10 +326,13 @@ Open until the lock:
 
 **Everything not listed above is closed.** This includes `src/clvpipe/core/`, `src/clvpipe/stage1/` to `stage4/`, `src/clvpipe/__init__.py`, `config/`, `tests/stage1/`, `tests/stage2/`, `tests/synthetic/`, the other files under `tests/`, `environment.yml`, `conda-lock.yml`, `scripts/`, `.github/` and `.githooks/`.
 
-A closed path opens in two ways only:
+A closed path opens in one way only, **the one exception of SC-1**: an N5 message that all three members initial and that names the change, with its own branch and review, and the recorded runs that it touches repeated. Under this amendment it covers three cases:
 
-- **The one exception of SC-1**, as before: a test that fails, or a bug that a recorded run exposes, with an N5 message that all three members initial, its own branch and review, and the recorded runs that it touches repeated. It applies to a closed path both before and after the new lock. Before the new lock, the merge gets the next backend tag, `backend-lock-4`, as the third amendment sets.
-- **A further amendment**, with three sets of initials, for a change to a formula, rule or model that the panel asked for. It names the change, merges by Tuesday 29 December, and sets when the gate and the recorded runs are repeated.
+- a test that fails, or a bug that a recorded run exposes, as before;
+- a defect that a dry run of the redefense plan exposes, from Wednesday 30 December to Tuesday 5 January;
+- a change to a formula, rule or model that the panel asked for. It merges by Tuesday 29 December, and its N5 message sets when the gate and the recorded runs are repeated.
+
+The exception applies to a closed path both before and after the new lock. Before the new lock, the merge gets the next backend tag, `backend-lock-4`, as the third amendment sets. The second and third cases are Andre's addition of 23 December 2026.
 
 This command is run before the tag. It compares with the latest `backend-lock` tag, which is `backend-lock-3` today. It prints nothing while the pipeline is unchanged:
 
