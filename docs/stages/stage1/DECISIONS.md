@@ -757,7 +757,7 @@ These are D2 to D4 of the redefense plan (`docs/redefense/PLAN.md`). D1, the dat
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
 | SD-126 | The command group `trace` may show what each step of Stage 1 and Stage 2 receives, removes and gives, on the terms of Section 25.2 | The panel asked to see the changes at each step, including the hashing. No step prints its rows today | `src/clvpipe/trace/`; UI-19 | Closed |
-| SD-127 | At the redefense the panel sees the results of `ato` and `joenel`, Stage 1 and Stage 2, on the terms of Section 25.3 | The sellers agreed to it in their NDAs (reported by Ayes on 23 December 2026). The synthetic data tests the software; the sellers' results are what the study is about | SD-116 and SD-117, which it widens; UI-6; UI-10; UI-18; UI-19 | Closed. The NDA check of Section 25.4 is open; point 5 of Section 25.3 applies if it fails |
+| SD-127 | At the redefense the panel sees the results of `ato` and `joenel`, Stage 1 and Stage 2, on the terms of Section 25.3 | The sellers agreed to it in their NDAs (reported by Ayes on 23 December 2026). The synthetic data tests the software; the sellers' results are what the study is about | SD-116 and SD-117, which it widens; UI-6; UI-10; UI-18; UI-19 | Accepted, with three sets of initials. It closes when Ayes confirms the NDA check of Section 25.4 from the signed text. Until then point 7 of Section 25.3 applies, and point 5 if the check fails |
 | SD-128 | The raw seller exports are kept until the 100 percent defense and then deleted, on the terms of Section 25.4 | SD-119 deletes them after the defense. The redefense needs the same data, and Gate G4 of Stage 4 needs one production run for each seller, which starts from a raw export (Stage 4 SPEC Sections 4.6 and 8) | SD-119; SD-124 (Section 22.2) | Closed. The checks of Section 25.4 are open |
 
 ### 25.2 Terms of SD-126, what the trace may show
@@ -787,10 +787,11 @@ Points 5 (the full key) and 6 are Andre's additions of 23 December 2026.
 2. Customers are listed by hash prefix and never ranked by an amount (UI-10).
 3. The conditions of SD-116 hold on the day: a custodian laptop, the network off, only the panel under its NDA and the three members in the room, no photos and no recording, and each seller named as that seller prefers. `joenel` may be shown too, because its range is declared (SD-123).
 4. Every command on a seller dataset passes the custodian guard first. The copies in the viewer's folder are deleted with the exports (SD-128).
-5. If the NDAs do not cover what this decision adds, no raw export is read for a trace, and only the counts in `cleaning_ledger` of the recorded run are shown.
+5. If the NDAs do not cover what this decision adds, only what SD-116 and SD-117 allowed before is shown.
 6. If a laptop no longer holds an export, no trace that reads the export runs there. The recorded results do not need it.
+7. Until Ayes confirms the NDA check of Section 25.4 from the signed text, nothing per customer is shown.
 
-Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first draft, which showed counts only.
+Point 5 has Andre's wording of 23 December 2026. The earlier text only stopped the reading of raw exports, but the forecast, spend and CLV of each customer come from the recorded run. Point 7 is Ecie's term of the same day. Ecie's message reads point 5 as counts only, while Andre's wording also keeps the customer rows of SD-117 (`x`, `t_x`, `t_cal`, `m_x_amt`). Ecie confirms the wording in pull request 70.
 
 **Which reading holds.** On pull request 36 Ayes and Andre chose option (a) for UI-19, which keeps the forecast of each customer off the page. On 23 December 2026 Ayes replaced that answer: the panel sees the sellers' full results as the table above says, not counts only. Ecie and Andre agree (Google Meet and group chat, 23 December 2026), so this section holds and option (a) falls. UI-19, UI-6 and UI-10 change to match, with their own initials (pull request 36, Ecie).
 
@@ -798,15 +799,20 @@ Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first d
 
 1. The exports, the demo folders and their keys are kept until the 100 percent defense, which the group plans for January 2027.
 2. They are then deleted on one day: the first Saturday after that defense. For a defense on Friday 29 January that is Saturday 30 January 2027. If the NDAs do not cover that day and no extension is signed, the exports are deleted on the last day that the NDAs cover. The deletion is supervised and recorded in the Stage 1 `CHECKLIST.md`, as SD-119 says.
-3. The deletion covers every folder that holds a seller's data on each laptop: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
+3. The deletion covers every folder that holds a seller's data on each laptop, including: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-practice` (Ayes), `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
 4. Where SD-119 names a checkout of `defense-50`, read `redefense-lock`. Its other conditions stay.
+5. SD-119 deletes the exports after the defense, which took place on 17 December 2026. The members kept them from 17 to 23 December without a decision that allowed it. That is a departure from SD-119, recorded here. From 23 December this decision covers the exports.
+
+Point 5, and `~/clv-practice` in point 3, are Andre's additions of 23 December 2026.
 
 | Check | Owner | State on 23 December 2026 |
 |---|---|---|
 | Nothing is deleted yet: Andre | Andre | Done. `joenel`: 36 files in `~/clv-demo-data` and 36 in `~/thesis-data`. `ato`: 77 and 83. The loader ignores the 83 `Zone.Identifier` files |
 | Nothing is deleted yet: Ecie | Ecie | Done (pull request 70, comment of 23 December). `ato`: 77 files, `joenel`: 36, counted without opening one |
 | Nothing is deleted yet: Ayes | Ayes | Open |
-| Why Andre's two `ato` folders differ by 6 files. The declared range has 77 months, one file a month, and Ecie's folder and Andre's demo folder hold 77. Stage 1 loads every file of the folder, so the two folders can give different counts, and exports that overlap can count an order twice (`docs/notes/2026-12-12-c1-joenel-range.md`) | Andre, by file name only; Ayes compares with the folder of the recorded run | Open |
+| Why Andre's two `ato` folders differ by 6 files | Andre, by file name only | Done on 23 December. The 6 files are the months January to June 2020, one file a month, before the declared start of 1 July 2020. None overlaps another file. R5 removes their rows, so the customer results should be the same, but the counts of R1 to R5 and the list of source files differ |
+| Every laptop loads the same 77 `ato` files, July 2020 to November 2026, in the runs of SD-124 (proposed by Andre). The 6 files are moved out of the `raw/` folder first and not deleted | Each member, own laptop | Open, before the runs of 26 December |
+| Which `ato` folder the earlier recorded run loaded, 77 or 83 files | Ayes, by the count of source files that the run recorded | Open |
 | The NDAs allow the results to be shown | Ayes | Reported by Ayes |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text, without quoting it here | Open |
 | The adviser is told of the new dates, of the results per customer and of the later deletion | Ayes | Open, due Thursday 24 December |
@@ -819,5 +825,5 @@ Initials mean the member accepts the decision and its terms. Ayes enters the row
 | Member | SD-126 | SD-127 | SD-128 | Date | Objections (IDs) |
 |---|---|---|---|---|---|
 | Ayes | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
-| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | Ecie, filled in by Ayes at Ecie's request (Google Meet and group chat, 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
-| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | Andre, filled in by Ayes at Andre's request (Google Meet and group chat, 23 December 2026) | Andre, filled in by Ayes at Andre's request (same) | 23 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | Ecie, filled in by Ayes at Ecie's request (Google Meet and group chat, 23 December 2026), on the term that is now point 7 | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | Andre, filled in by Ayes at Andre's request (Google Meet and group chat, 23 December 2026), with two fixes, now point 5 and the status | Andre, filled in by Ayes at Andre's request (same), with two fixes, now in points 3 and 5 | 23 Dec 2026 | none, with the fixes in |
