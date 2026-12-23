@@ -79,6 +79,8 @@ Work package RD-2. RD-1 is on main. Extend src/clvpipe/trace/cleaning.py with th
 canonical, hash, r2, r3, r4 and r5, using clean.RULES, occasions.apply_r4_orders and
 clean.apply_r5. read: the raw rows per file and sheet. canonical: for the same rows, the raw
 column and value beside the canonical field and value, with money in minor units.
+export (synthetic only, panel comment PC-3): what raw/fixtures/manifest.json says was planted (seed,
+dates, orders, rows per file, each planted case) beside what formats.read_export reads.
 hash: the raw username from formats.read_export, its pseudonymize.normalize form, and the first
 12 characters of the customer_key the loader gave that row, joined on _src_file, _src_sheet and
 _src_row. Never call hash_usernames and never print the secret key. Counts: rows, names hashed,
@@ -104,7 +106,12 @@ appears only in the read, canonical and hash steps; a dataset with role local sh
 
 ```text
 Work package RD-3. RD-1 is on main. Add src/clvpipe/trace/features.py with the steps
-occasions, splits, rfmt and journey.
+occasions, splits, sealed, peak, rfmt and journey.
+sealed (panel comment PC-2): the split row's hash cut to 12, the result of Stage 1's own sealed_hash
+check (stage1.integrity, SD-112), the kept and sealed row counts, and the freeze time or "not frozen".
+peak (PC-4, PC-11): orders per month of the reporting calibration from order_header in the main file,
+the average of each pair of months, the chosen pair, and peak.png made with matplotlib. Call
+stage1.splits.peak_window and compare it with peak_window_basis; a difference stops with exit code 4.
 occasions: lines to order_header to orders, and the orders merged into one occasion.
 splits: the three windows with dates and months, the peak-window evidence, and per table the
 rows in the main file and the rows sealed. The sealed count is the total after R5 minus the
@@ -112,7 +119,8 @@ main file's count; never open the sealed file. rfmt: for five customers, their o
 and values beside x, t_x, t_cal and m_x_amt from customer_calib. journey: one order removed
 by each rule and one that survives, followed from the Excel row to the customer's figures;
 --seed changes the pick.
-Tests: main plus sealed equals the total; the shown features equal customer_calib exactly;
+Tests: seed 11 gives the table of docs/redefense/PANEL_COMMENTS.md, Section 3; one byte added to a
+copy of the sealed file makes sealed fail; main plus sealed equals the total; the shown features equal customer_calib exactly;
 the sealed file is never opened (patch the open function and assert); the journey gives the
 same pick for the same seed.
 ```
@@ -243,6 +251,19 @@ are listed by hash prefix, with no sorting or ranking by an amount.
 Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
 Tests: every figure on screen equals the file; an extra column is refused; no full key, username,
 order ID or province on screen; a folder with only the Stage 1 extract still opens; the label.
+```
+
+### RD-10 filter and sort (Ecie)
+
+```text
+Work package RD-10, panel comment PC-10. RD-6a is on main. Add one control, used by every customer
+table of the viewer: a filter per column and a sort by one column, up or down, before the rows are
+cut into pages. Columns include m_x_amt, spend and CLV. The table itself stays static (st.table).
+Synthetic and public data: every column. A dataset of role local: until D8 is initialled, no control
+and hash order as today; after it, what D8 says. Decide this in one function, not on each page.
+The page says how many of how many customers are shown and by what they are sorted.
+Tests: the filtered rows equal a pandas filter of the file; a missing spend or CLV sorts last and is
+never shown as 0; a role local table refuses a sort by an amount; paging keeps the order.
 ```
 
 ### RD-7 demo seed and page order (Ecie)

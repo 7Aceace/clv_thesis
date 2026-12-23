@@ -165,6 +165,14 @@ It also names the Excel file, with the sheets `summary`, `before`, `removed` and
 
 If it stops with exit code 4, the export, the config or the key changed after the run, or a count differs. Run `stage1 run` again, then the trace. After a freeze, restore the changed file instead, because `stage1 run` refuses.
 
+### Checks the panel asked for (17 December)
+
+| Comment | Today | From RD-2 and RD-3 |
+|---|---|---|
+| PC-2, check the sealed holdout | `python -m clvpipe stage1 check --dataset synthetic` prints `ok sealed_hash: the sealed file matches sha256:` and 12 characters. On a copy with one byte added it prints `FAILED sealed_hash` and stops with exit code 4 | `trace sealed` |
+| PC-3, check the synthetic export | Open `public/synthetic/raw/fixtures/manifest.json` in the data folder. Seed 11: 1,116 orders, 887 rows in the first file and 910 in the second, 1,797 together, the number that Stage 1 reads | `trace export` |
+| PC-4 and PC-11, the peak window | `stage1 report` names the window, `11-12` | `trace peak`: the orders per month and the chart (`PANEL_COMMENTS.md`, Section 3) |
+
 ### Until the other `trace` steps exist
 
 These show the same facts today, with counts and no removed rows:
