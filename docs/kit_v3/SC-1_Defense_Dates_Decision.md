@@ -284,12 +284,14 @@ It merges before every other open pull request, the document pull requests inclu
 
 1. Pull request 36 (the viewer) merges, once the FX-1 deadline ("New deadline after the passed lock (D1)", `docs/stages/demo/FREEZE_EXCEPTION.md`, on that branch) holds three sets of initials, and its review passes. It changes `pyproject.toml` as well as the viewer's paths, so the FX-1 initials alone do not let it merge.
 2. Pull request 67 (the Stage 2 results page) merges after 36, retargeted to `main`, with its own review and initials.
-3. Document pull requests (59, 62 and 63) do not wait for 36 or 67.
+3. Document pull requests (62 and 63) do not wait for 36 or 67.
 4. Pull requests 33 and 41 are closed unmerged. Pull request 68 changes `stage2` and stays a draft.
 
 Pull requests 36 and 67 follow the FX-1 deadline: they may merge until the lock of 6 January. The "Last feature" date below does not apply to them.
 
-Pull request 40 (documents only) was merged on 23 December 2026, 10:56, after the hard stop and before this amendment. It departs from SC-1. The initials below accept that merge.
+Pull request 40 (documents only) was merged on 23 December 2026, 10:56, after the hard stop and before this amendment. It departs from SC-1. The initials below accept that merge; Andre and Ecie each accepted it by name in the group chat on 23 December.
+
+Pull request 59 (documents only) was merged on 23 December 2026, 12:52, also before this amendment. It is a second departure from SC-1. Ayes merged it and accepts it. The messages of Andre and Ecie name pull request 40 only, so each of them answers for 59 in pull request 69 before it merges.
 
 ### What changes
 
