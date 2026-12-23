@@ -29,7 +29,7 @@ COUNTS_ONLY = "Only counts are shown for this dataset"
 class Policy:
     """Which rows may be shown, why the others may not, and the last day shown.
 
-    Basis: 3.2.5; 3.3.3; C-25; SD-117.
+    Basis: 3.2.5; 3.3.3; C-25; SD-117; SD-126.
     """
 
     kind: Literal["all", "until_cutoff", "counts_only"]
@@ -44,7 +44,7 @@ def decide(cfg: DatasetConfig, conn: sqlite3.Connection) -> Policy:
     only. The benchmark cut does too: it reads the file of `online_retail_ii`, so its rows can
     lie in that dataset's holdout.
 
-    Basis: 3.2.5; 3.3.3; C-25; SD-10; SD-117.
+    Basis: 3.2.5; 3.3.3; C-25; SD-10; SD-117; SD-126.
     """
     if cfg.role == "synthetic":
         return Policy("all")
@@ -81,7 +81,7 @@ def make_table(
     cutoff applies. `removed` adds a first column that says `yes` on the rows the step removes.
     Customer keys are cut to their first characters, and rows past the limit are left out.
 
-    Basis: 3.2.5; 3.2.12; C-25; SD-89.
+    Basis: 3.2.5; 3.2.12; C-25; SD-89; SD-126.
     """
     if rule.kind == "counts_only":
         raise ValueError("this dataset gives counts only, so it has no table")

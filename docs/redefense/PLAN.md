@@ -1,6 +1,6 @@
 # Redefense plan: 8 January 2027
 
-Status: **Proposed**, 22 December 2026, on `main` since 23 December (pull request 70). Checked against GitHub on Wednesday 23 December, 16:00; Section 2.1 holds the state. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened on 23 December, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of Ecie's review with its answer.
+Status: **Proposed**, 22 December 2026, on `main` since 23 December (pull request 70). Checked against GitHub on Wednesday 23 December, evening; Section 2.1 holds the state. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened on 23 December, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of Ecie's review with its answer.
 
 | Read this | For |
 |---|---|
@@ -23,7 +23,7 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 
 ## 2. Where the project stands
 
-- `main` is at `d17f05c` (23 December, 15:56). Its pipeline is still that of `backend-lock-4` (`c27d35c`), and the check of Section 7 prints nothing. Stage 1 and Stage 2 (S2.1 to S2.6) are complete on it.
+- `main` is at `ddc32e7` (23 December, 16:53). Its pipeline is still that of `backend-lock-4` (`c27d35c`), and the check of Section 7 prints nothing. Stage 1 and Stage 2 (S2.1 to S2.6) are complete on it.
 - **The ArviZ fix is on `main`** (Ecie's pull request 71). Of the open branches that still count, only 67 has yet to merge it.
 - **The viewer is on `main`** (pull request 36). It covers Stage 1 and the CDNOW gate. The Stage 2 results page waits in pull request 67.
 - The rules R1 to R5 already run and record their counts in `cleaning_ledger`. The rows themselves are not shown per rule. The viewer shows five sample rows for the whole of Stage 1 (UI-13).
@@ -34,18 +34,18 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 
 So the pipeline is built. What is missing is the evidence layer, which shows each step.
 
-### 2.1 Progress on Wednesday 23 December, 16:00
+### 2.1 Progress on Wednesday 23 December, evening
 
-**On schedule.** Six pull requests merged today: 40, 59, 71, 69, 70 and 36. The four that opened the redefense (71, 69, 70, 36) are in, so nothing blocks RD-1 any more.
+**On schedule.** Eight pull requests merged today: 40, 59, 71, 69, 70, 36, 63 and 62. 33 and 41 are closed. Only 67, RD-1 and the draft 68 are left, and nothing blocks RD-1.
 
 | Item | State | Next step | Who |
 |---|---|---|---|
 | D1 to D6 and D11 | Closed, with all three members' initials or answers in the record | None | |
-| **63** G1 evidence | Ayes's three changes are in (`ee111db`), checked in the diff. CI is green, no conflict | Approve and squash-merge | Ayes |
-| **62** G2-D pack | Approved by Andre at `a250c93`; only `main` was merged in since. CI is green, no conflict with `main` or 63 | Read Andre's six commits, then merge. The initials on its decisions 1 to 4 may follow the merge | Ayes |
-| **33** and **41** | Still open | Close both without merging | Ecie, Ayes |
+| **63** G1 evidence | **Merged** at 16:39, `5187a34` | The gate itself is still open | Andre signs G1 |
+| **62** G2-D pack | **Merged** at 16:53, `ddc32e7`. It does not pass G2-D | Initials on its decisions 1 to 4, after the check of the order of the `ato` runs; the `joenel` deploy run ID | Ayes |
+| **33** and **41** | Closed without merging | None | |
 | **67** Stage 2 results page | Draft. It conflicts with `main` because 36 was squash-merged | The three steps in Section 7, then its initials and a review | Ecie, then Andre |
-| **RD-1** trace core | Built. `main` with 36 is merged in, and the tests pass | Open the pull request | Ayes, then Andre reviews |
+| **RD-1** trace core | Built, tested, and up to date with `main` at `ddc32e7` | Ayes opens the pull request; Andre reviews and merges it by Thu 24, 17:00 | Ayes, Andre |
 | **UI-21** run-page changes | Not proposed yet. RD-6a part 1 waits for it | Propose it on its own branch, because 36 is merged | Ecie, all three initial |
 | D8 to D10 | Open | Write the three records | Ayes, by Mon 28 |
 | Before the runs of 26 December | The 77 `ato` files on each laptop; Ayes's `joenel` count; the adviser | Section 4.1 | Each member; Ayes |
@@ -332,7 +332,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Day | Ayes: backend, Stage 1 | Ecie: UI | Andre: backend, Stage 2 | End of day |
 |---|---|---|---|---|
 | **Tue 22 Dec** | List the panel comments; draft D1 to D4; fix pull requests 40 and 59 | Collect the three initials on UI-13 to UI-17; bring 36 up to date with `main`; make the changes Ayes asked for in 63; draft D5, D6 | Review 36; approve 62 | Group call: agree on this plan. RD-1 is on its branch |
-| **Wed 23** | Done: 69 and 70 merged; the panel comments listed; 36 checked. **Left: approve and merge 63; review and merge 62; close 41; read RD-1** | Done: the FX-1 rows; `main` into 62, 63 and 36; Ayes's three changes in 63; UI-19, UI-6 and UI-10. **Left: close 33; propose UI-21** | Done: `backend-lock-4`; D11; 69, 70 and 36 approved and merged. **Left: test cases for RD-4** | 40, 59, 71, 69, 70 and 36 merged. 63 and 62 follow tonight |
+| **Wed 23** | Done: 69 and 70 merged; the panel comments listed; 36 checked. 63 and 62 merged; 41 closed. **Left: open RD-1** | Done: the FX-1 rows; `main` into 62, 63 and 36; Ayes's three changes in 63; UI-19, UI-6 and UI-10. 33 closed. **Left: propose UI-21** | Done: `backend-lock-4`; D11; 69, 70 and 36 approved and merged. **Left: test cases for RD-4** | 40, 59, 71, 69, 70, 36, 63 and 62 merged; 33 and 41 closed. The RD-1 pull request is open |
 | **Thu 24, until 17:00** | Tell the adviser, and ask what is wrong with the UREC part (PC-5); open and merge RD-1; initial UI-21; start RD-2 | Bring 67 up to date (Section 7), retarget it to `main`, merge it; collect the initials on UI-21; start RD-6a part 1 | Review RD-1 and 67; initial UI-21; confirm the panel comments for the runs | RD-1 and 67 merged, or first on Saturday |
 | Fri 25 | Off | Off | Off | |
 | **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run. The recorded runs start once Andre, as Ecie has, confirms that the panel comments change nothing in Stage 1 |
@@ -368,7 +368,7 @@ There are 13 working days to the lock and the buffer is small: 2 to 4 January. R
 
 ## 7. Merge sequence
 
-> Changed 23 December, 16:00: 69, 70 and 36 are merged, 63 is ready for Ayes, and 67 has new merge steps. Every open branch that still counts was test-merged with `main`.
+> Changed 23 December, evening: 69, 70, 36, 63 and 62 are merged, 33 and 41 are closed, and 67 has new merge steps.
 
 Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never rebase; one approval; green CI; the reviewer squash-merges. After each merge, the next branch in the table merges `main` before its review ends.
 
@@ -377,14 +377,14 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | 00 | **#71** CI-1, `arviz` below 1.4. Opened by Ecie | **Merged** on 23 December, `c27d35c`, and tagged `backend-lock-4` by Andre | Done |
 | 0 | **#69** SC-1 fourth amendment (D1) | **Merged** on 23 December, 15:11, `3272d85` | Done |
 | 1 | **#36** demo viewer | **Merged** on 23 December, 15:56, `d17f05c` | Done |
-| 2 | Close **#33** | Superseded by 36. Still open; Andre asked for this in his approval of 36 | Wed 23, tonight |
+| 2 | **#33** | **Closed** on 23 December, superseded by 36 | Done |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
 | 4 | **#59** SD-124 | **Merged** on 23 December, 12:52, `a865ae8`, before 69 | Done |
-| 5 | **#63** G1 evidence | Ayes's three changes are in, `main` is merged in, CI is green. Left: Ayes's approval | Wed 23, tonight |
-| 6 | **#62** G2-D pack | Andre approved it, CI is green, the conflict with 71 is solved. Left: Ayes reads Andre's six commits. Decision 4 is initialled after Ayes checks the order of the `ato` runs, which may follow the merge | Wed 23, tonight |
+| 5 | **#63** G1 evidence | **Merged** on 23 December, 16:39, `5187a34` | Done |
+| 6 | **#62** G2-D pack | **Merged** on 23 December, 16:53, `ddc32e7` | Done |
 | 7 | **#70** RD-0: decisions D2 to D4 and D11, with this folder | **Merged** on 23 December, 15:37, `0b51b71` | Done |
 | 8 | **#67** Stage 2 results page | Initials on UI-18 and the UI-5 look row; the merge steps below; retarget from `feature/demo-ui` to `main` | Thu 24 |
-| 9 | Close **#41** | Reference only. Nothing waits for it | Wed 23, tonight |
+| 9 | **#41** | **Closed** on 23 December, reference only | Done |
 | 10 | **RD-1** trace core | Nothing. `main` with 36 is merged in | Thu 24 |
 | 11 | **RD-2** cleaning rules | 10 | Sun 27 |
 | 12 | **RD-6a** part 1, run page counts and hash sub-step | 8; UI-21 | Sat 26 |
@@ -403,9 +403,9 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | 22 | Tag `redefense-lock` | CI green; the check below | **Wed 6, 12:00** |
 | | **#68** degenerate starts | Stays a draft until after 8 January (D7) | |
 
-- **Why this order.** 62 and 63 no longer conflict with each other or with `main`, so either may go first. From RD-1 on, each package needs the one named in its row.
+- **Why this order.** From RD-1 on, each package needs the one named in its row.
 - **The two earlier conflicts are solved:** 71 with 62, and 63 with 70. Ecie kept both sides, in number order.
-- **`main` in the open branches.** 62 and 63 have the ArviZ fix. 67 gets it with the steps below. 68 waits until after 8 January.
+- **`main` in the open branches.** 67 gets it with the steps below. 68 waits until after 8 January.
 - **59 merged before 69.** SC-1 lets nothing merge until 69 is on `main`, so it was a departure. All three accept it, and the text of 69 records it.
 - **Never delete `feature/demo-ui`.** 67 is still built on it, and the demo records cite commits that exist only there, `f73f46f` among them (Andre, pull request 36).
 - **RD-1 and 36** met in `pyproject.toml`. Both sides are kept on the RD-1 branch, and all 6 contracts hold.

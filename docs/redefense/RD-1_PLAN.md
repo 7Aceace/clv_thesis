@@ -1,6 +1,6 @@
 # RD-1 plan: the trace core and `trace r1`
 
-Status: built on the working branch, 22 December 2026. It merges only after D1 and D2 of `PLAN.md` are initialled.
+Status: built on 22 December 2026, ready for review on 23 December. D1, D2 and D3 of `PLAN.md` hold three sets of initials (SC-1 fourth amendment, SD-126, SD-127), so it may merge. Increment note: `docs/notes/2026-12-23-rd-1-trace-core.md`.
 
 ## 1. What it does
 
@@ -26,7 +26,7 @@ Nothing is written before step 11, so a refusal leaves no file behind.
 
 ## 3. What may be shown
 
-The list is an allow list. A case that is not on it gives counts only.
+The list follows SD-126. It is an allow list: a case that is not on it gives counts only.
 
 | Dataset | Shown |
 |---|---|
@@ -34,7 +34,7 @@ The list is an allow list. A case that is not on it gives counts only.
 | `online_retail_ii`, `pakistan`, before a freeze | Rows dated up to the reporting cutoff. Later rows, and rows with no date, are counted as withheld |
 | `online_retail_ii`, `pakistan`, after the freeze | Every row |
 | `orii_bench` | Counts only. It reads the same file as `online_retail_ii`, so its rows can lie in that dataset's holdout |
-| `ato`, `joenel` | Counts only (SD-117). File names are left out too |
+| `ato`, `joenel` | Counts only. File names are left out too. SD-127 allows one row per customer from a fixed list of columns; RD-2 adds that list |
 | `cdnow` | Refused: it has no cleaning rules |
 
 A customer key is always cut to its first 12 characters.
@@ -84,3 +84,39 @@ No file under `core`, `stage1`, `stage2` or `config` changes, so the gate pass a
 | A text cell `=1+1` stays text in Excel | A formula runs |
 | Another version, an unknown field or counts that do not add up are refused | A stale or broken file is shown |
 | The import contracts fail when the rule is broken | The contract does nothing |
+
+## 7. Checks and results, 23 December 2026
+
+Sections 2 and 6 say what is checked. This section says what was run and what came out.
+
+**On Ayes's laptop**, commit `6ce873b`, synthetic data of seed 11, in a practice folder:
+
+| Check | Expected | Result |
+|---|---|---|
+| The synthetic export is built | 887 and 910 rows | Pass |
+| `stage1 run` | succeeded | Pass, run `a4cd4aa759eb` |
+| `trace r1` counts | 1,797 before, 1 removed, 1,796 after, `match` | Pass |
+| The removed row | Order `SYN22070701109`, Excel row 441, no buyer | Pass |
+| `r1.xlsx` and `r1.json` are written | Both paths are printed | Pass |
+| One byte is added to an export file | It refuses, exit code 4 | Pass |
+
+The first 12 characters of a customer key, and the two content codes, differ from one laptop to the next, because each folder has its own secret key. The counts do not.
+
+**The tests fail when a check is broken.** Each check was switched off in a copy of the code, and `tests/trace` was run on it. The unchanged copy passes all 71 tests.
+
+| Check switched off | Caught by |
+|---|---|
+| Counts equal the ledger | `test_rd1_a_record_that_does_not_agree_stops_with_4` |
+| The replay ends at the rows of `apply_rules` | `test_rd1_a_rule_that_differs_from_the_pipeline_stops` |
+| The configuration is the one of the run | `test_rd1_a_record_that_does_not_agree_stops_with_4` |
+| The export files are those of the run | `test_rd1_a_new_or_changed_export_stops_with_4` |
+| The key exists | `test_rd1_a_missing_key_refuses_and_is_not_made` |
+| The key is the one of the run | `test_rd1_another_key_stops_with_4` |
+| The newest run succeeded | `test_rd1_a_record_that_does_not_agree_stops_with_4` |
+| Keys are cut to 12 characters | `test_rd1_counts_equal_the_ledger`, because a full key is refused |
+| Public rows stay hidden until the freeze | `test_rd1_a_public_dataset_hides_the_holdout_until_the_freeze` |
+| A seller dataset gives counts only | `test_rd1_a_local_dataset_gives_counts_only` |
+| No 64-character hash in an output | `test_rd1_an_output_with_a_full_key_is_not_written` |
+| Excel text is never a formula | `test_rd1_excel_text_is_never_a_formula` |
+
+**Not run:** `trace r1` on `ato`, `joenel` or a public dataset's real file.

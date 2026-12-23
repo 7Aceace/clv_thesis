@@ -44,7 +44,7 @@ def require_same_rows(
 def require_recorded(step: str, count: Count) -> None:
     """Refuse a count that differs from the one the run recorded.
 
-    Basis: Table 3.12 (`cleaning_ledger`); Table 3.13.
+    Basis: Table 3.12 (`cleaning_ledger`); Table 3.13; SD-126.
     """
     if count.match is False:
         raise IntegrityFailure(

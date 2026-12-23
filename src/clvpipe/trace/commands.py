@@ -30,7 +30,7 @@ def run_step(
     The files go to `reports/trace/<Stage 1 run ID>` in the dataset's folder. No run row is
     written, because a trace changes nothing that a run recorded.
 
-    Basis: 3.2.11; docs/redefense/RD-1_PLAN.md.
+    Basis: 3.2.11; SD-126; docs/redefense/RD-1_PLAN.md.
     """
     loaded = source.load(cfg, config_dir)
     trace = STEPS[step][1](loaded)
