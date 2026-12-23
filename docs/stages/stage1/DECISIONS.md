@@ -757,8 +757,8 @@ These are D2 to D4 of the redefense plan (`docs/redefense/PLAN.md`). D1, the dat
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
 | SD-126 | The command group `trace` may show what each step of Stage 1 and Stage 2 receives, removes and gives, on the terms of Section 25.2 | The panel asked to see the changes at each step, including the hashing. No step prints its rows today | `src/clvpipe/trace/`; UI-19 | Closed |
-| SD-127 | At the redefense the panel sees the results of `ato` and `joenel`, Stage 1 and Stage 2, on the terms of Section 25.3 | The sellers agreed to it in their NDAs (reported by Ayes on 23 December 2026). The synthetic data tests the software; the sellers' results are what the study is about | SD-116 and SD-117, which it widens; UI-6; UI-10; UI-18; UI-19 | Proposed: Andre's initials are open, and Ecie's row is held |
-| SD-128 | The raw seller exports are kept until the 100 percent defense and then deleted, on the terms of Section 25.4 | SD-119 deletes them after the defense. The redefense needs the same data, and Gate G4 of Stage 4 needs one production run for each seller, which starts from a raw export (Stage 4 SPEC Sections 4.6 and 8) | SD-119; SD-124 (Section 22.2) | Proposed: Andre's initials and the checks are open |
+| SD-127 | At the redefense the panel sees the results of `ato` and `joenel`, Stage 1 and Stage 2, on the terms of Section 25.3 | The sellers agreed to it in their NDAs (reported by Ayes on 23 December 2026). The synthetic data tests the software; the sellers' results are what the study is about | SD-116 and SD-117, which it widens; UI-6; UI-10; UI-18; UI-19 | Closed. The NDA check of Section 25.4 is open; point 5 of Section 25.3 applies if it fails |
+| SD-128 | The raw seller exports are kept until the 100 percent defense and then deleted, on the terms of Section 25.4 | SD-119 deletes them after the defense. The redefense needs the same data, and Gate G4 of Stage 4 needs one production run for each seller, which starts from a raw export (Stage 4 SPEC Sections 4.6 and 8) | SD-119; SD-124 (Section 22.2) | Closed. The checks of Section 25.4 are open |
 
 ### 25.2 Terms of SD-126, what the trace may show
 
@@ -790,9 +790,9 @@ Points 5 (the full key) and 6 are Andre's additions of 23 December 2026.
 5. If the NDAs do not cover what this decision adds, no raw export is read for a trace, and only the counts in `cleaning_ledger` of the recorded run are shown.
 6. If a laptop no longer holds an export, no trace that reads the export runs there. The recorded results do not need it.
 
-Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first draft, which showed counts only, so Andre's initials wait for this text.
+Point 5 is Andre's correction of 23 December 2026. Andre wrote it on the first draft, which showed counts only.
 
-**Which reading holds.** On pull request 36 Ayes and Andre chose option (a) for UI-19, which keeps the forecast of each customer off the page. On 23 December 2026 Ayes replaced that answer: the panel sees the sellers' full results as the table above says, not counts only. Ayes reports that Ecie agrees. When Andre agrees too, UI-19, UI-6 and UI-10 change to match before anyone initials UI-19. If Andre does not agree, option (a) stays and this table is cut to match.
+**Which reading holds.** On pull request 36 Ayes and Andre chose option (a) for UI-19, which keeps the forecast of each customer off the page. On 23 December 2026 Ayes replaced that answer: the panel sees the sellers' full results as the table above says, not counts only. Ecie and Andre agree (Google Meet and group chat, 23 December 2026), so this section holds and option (a) falls. UI-19, UI-6 and UI-10 change to match, with their own initials (pull request 36, Ecie).
 
 ### 25.4 Terms of SD-128, the exports
 
@@ -819,5 +819,5 @@ Initials mean the member accepts the decision and its terms. Ayes enters the row
 | Member | SD-126 | SD-127 | SD-128 | Date | Objections (IDs) |
 |---|---|---|---|---|---|
 | Ayes | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
-| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | held at Ecie's request until the three agree on what SD-127 shows (pull request 70, comment of 23 December) | Ecie, entered by Ayes (comment on pull request 70; Ecie's agreement to the new deletion day reported by Ayes) | 23 Dec 2026 | none |
-| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | pending: agreed to the counts-only draft, and chose to keep forecasts per customer off the page (UI-19, pull request 36) | pending: reported the check of the files, before the change of point 2 | 23 Dec 2026 | |
+| Ecie | Ecie, entered by Ayes (agreement reported by Ayes) | Ecie, filled in by Ayes at Ecie's request (Google Meet and group chat, 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (agreed with two additions, now points 5 and 6) | Andre, filled in by Ayes at Andre's request (Google Meet and group chat, 23 December 2026) | Andre, filled in by Ayes at Andre's request (same) | 23 Dec 2026 | none |

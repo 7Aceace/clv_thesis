@@ -217,8 +217,8 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | D1, viewer deadline | `docs/stages/demo/FREEZE_EXCEPTION.md`, "New deadline after the passed lock (D1)" | 36 | Yes | Yes | Yes, both points are in `43abe31` |
 | D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges after 71 | Yes | Yes | Yes, with a sentence that is now in |
 | D2 | `docs/stages/stage1/DECISIONS.md`, Section 25, SD-126 | **70** (RD-0) | Yes | Yes | Yes, both additions are in |
-| D3 | Same file, SD-127 | 70 | Yes, the full results | Yes (reported by Ayes). The row is held until Andre answers | **Open.** Andre agreed to the counts-only draft |
-| D4 | Same file, SD-128 | 70 | Yes | Yes | Open. Andre reported the check of the files |
+| D3 | Same file, SD-127 | 70 | Yes, the full results | Yes | Yes |
+| D4 | Same file, SD-128 | 70 | Yes | Yes | Yes |
 
 "Yes" is what each member told Ayes on 23 December. A decision closes when the initials stand in its record.
 
@@ -260,8 +260,8 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | Point | Now in the UI-19 draft | Proposal | Why |
 |---|---|---|---|
 | Who writes the trace files | "Never by the viewer", and also a "Run this step" button that calls the command's function. That function writes files, so the two lines disagree | Drop the button. After a synthetic run the viewer calls `run_step` for each Stage 1 step. In the terminal the command does the same | It is what Ecie's review asks for, and the panel then sees the run it just watched |
-| `trace validate`, forecast beside actual per customer | Open. Andre prefers to keep it off the page (23 December) | Show it for synthetic, for a public dataset after its freeze, and for the sellers by hash prefix after theirs (D3) | The group wants every output in the terminal and in the UI, and the sellers' results on screen |
-| `trace deploy` | Counts and the command only (Andre, who gave UI-6 and the counts-only D3 as the reasons) | Show the table for synthetic and for the sellers by hash prefix, labelled "unvalidated deployment forecast". Andre has to agree, and UI-6 changes | With the draft as it is, no page shows a forecast, spend or CLV, for any dataset |
+| `trace validate`, forecast beside actual per customer | Off the page: option (a) of 23 December, which SD-127 replaces | Show it for synthetic, for a public dataset after its freeze, and for the sellers by hash prefix after theirs (D3) | The group wants every output in the terminal and in the UI, and the sellers' results on screen |
+| `trace deploy` | Counts and the command only, which SD-127 replaces | Show the table for synthetic and for the sellers by hash prefix, labelled "unvalidated deployment forecast". All three agreed with SD-127; UI-6 and UI-10 change in pull request 36 | With the draft as it is, no page shows a forecast, spend or CLV, for any dataset |
 
 Andre also asks that the Excel button hands out only what the page may show, and that the text says what "Run this step" writes. The proposal answers both: the button is gone, SD-126 names the viewer's writes, and an Excel file holds the same tables as the page.
 
@@ -345,14 +345,14 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
 | 00 | **#71** CI-1, `arviz` below 1.4 | The three initials are in, both answers (a), so the merge gets `backend-lock-4`. Left: an approval. Its CI is green. CI on `main`, 62, 69 and 70 stays red until it merges and each merges `main` | **Wed 23, before 69** |
-| 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence and Ayes's initials are in. Left: the initials of Andre and Ecie. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
+| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in. Left: 71 merged into it, and an approval. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
 | 1 | **#36** demo viewer | Done: UI-13 to UI-17 are closed, `main` is merged in and CI is green (`43abe31`). Left: the initials on the FX-1 deadline (Andre has said yes), 69 on `main` and merged into it, and Andre's approval | Wed 23, after 69 |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
 | 4 | **#59** SD-124 | Andre and Ecie approve `29180e9` and its CI is green. Left: four points in the description, then merge, after 69 | Wed 23, after 69 |
 | 5 | **#63** G1 evidence | Ayes's three changes of 16 December, still open; Ecie makes them | Wed 23 |
 | 6 | **#62** G2-D pack | Andre approves `a250c93`. Left: Ayes's review, with Andre's six commits, and the initials on decisions 1 to 4 | Wed 23 |
-| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | Andre's initials on D3 and D4; Ecie's held row on D3 | Wed 23 |
+| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | The three initials are in. Left: `main` merged into it, and an approval | Wed 23 |
 | 8 | **#67** Stage 2 results page | 1; initials on UI-18 and the UI-5 look row; solve the conflicts below; retarget from `feature/demo-ui` to `main` | Thu 24 |
 | 9 | Close **#41** | Reference only | with 8 |
 | 10 | **RD-1** trace core | 7 | Thu 24 |
