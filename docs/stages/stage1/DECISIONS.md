@@ -791,6 +791,22 @@ For each recorded freeze other than `synthetic`, whoever runs it first pings Aye
 | Andre | Agree, with the three conditions above (comment on pull request 59) | 16 Dec 2026 |
 | Ecie | Agree, accepting the three conditions (comment on pull request 59), entered by Ayes | 23 Dec 2026 |
 
+### 22.6 The recorded runs use `backend-lock-4` (D11, 23 December 2026)
+
+Ayes proposes on 23 December 2026: the recorded and check runs of SD-124, not yet redone on `backend-lock-3`, are made on `backend-lock-4` (`c27d35c`). Read `backend-lock-4` where parts 1 and 2 of Section 22.1, Section 22.2 and Section 22.5 name `backend-lock-3`. Everything else in SD-124 and Andre's three conditions stay.
+
+- **Why.** The code under `src/` and the files under `config/` are the same on both tags. Only `environment.yml` and documents differ. The SC-1 fourth amendment (pull request 69) compares with `backend-lock-4`, so one tag serves the runs and the check. A new environment built from `environment.yml` also works on this tag, and not on `backend-lock-3`.
+- **The gate.** Both laptops build the environment from `conda-lock.yml` and run the CDNOW gate on `backend-lock-4` first. The gate hashes the library versions, so an earlier pass is not reused.
+- **One checkout.** Each recorded run stays on the tag until its last Stage 2 step, because `stage2 report` and `stage2 seasonality` refuse another commit.
+
+It takes effect when all three have answered. Until then `backend-lock-3` holds, and no recorded run starts.
+
+| Member | Answer | Date |
+|---|---|---|
+| Ayes | Yes | 23 Dec 2026 |
+| Andre | | |
+| Ecie | | |
+
 ## 23. The declared range of Joenel (12 December 2026)
 
 SD-58 kept the range of `joenel` empty until the export arrived. It has arrived, and the three members agree on the range below in the group call and group chat of 12 December 2026. Sections 18 and 22 are in pull requests 37 and 59.

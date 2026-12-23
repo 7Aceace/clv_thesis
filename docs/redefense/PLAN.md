@@ -210,7 +210,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | D8 | Filtering and sorting the sellers' customers (PC-10) | Filter on every column; sort on every column except the amounts. Synthetic and public data: every column | SD-127 point 2 and UI-10, open |
 | D9 | Seller figures and conversations in the documentation and the appendix | Only with the seller's written yes, with personal details covered, and never in the repository | New record, open |
 | D10 | What the panel receives of Stage 1 and Stage 2 | The locked code, the runbook, and the synthetic and public reports. No seller data | New record, open |
-| D11 | The tag of the recorded runs of 26 December. SD-124 names `backend-lock-3`; pull request 69 now compares with `backend-lock-4` | Run on `backend-lock-4`. The pipeline is the same on both, and one tag then serves the runs and the check. SD-124 parts 1 and 2 and Section 22.5 change to match | SD-124, open, needed before 26 December |
+| D11 | The tag of the recorded runs of 26 December | **`backend-lock-4`.** The pipeline is the same as on `backend-lock-3`, and one tag then serves the runs and the check. Ayes: yes. Andre and Ecie: open | Stage 1 `DECISIONS.md`, Section 22.6; needed before 26 December |
 
 D8 to D10 come from the panel's comments (`PANEL_COMMENTS.md`, Section 4) and are needed by Mon 28 December. D11 is needed before the runs of 26 December.
 
@@ -314,7 +314,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Day | Ayes: backend, Stage 1 | Ecie: UI | Andre: backend, Stage 2 | End of day |
 |---|---|---|---|---|
 | **Tue 22 Dec** | List the panel comments; draft D1 to D4; fix pull requests 40 and 59 | Collect the three initials on UI-13 to UI-17; bring 36 up to date with `main`; make the changes Ayes asked for in 63; draft D5, D6 | Review 36; approve 62 | Group call: agree on this plan. RD-1 is on its branch |
-| **Wed 23** | Merge 69, then 70, once each has its answers and an approval; the panel comments are listed; review 62; read RD-1 | Enter the FX-1 rows; merge `main` into 62, 63, 67 and 36; make Ayes's three changes in 63; change UI-19, UI-6 and UI-10 to SD-127 (Section 4.2) | Tag 71 as `backend-lock-4`; approve 69 and 70; once 69 is on `main`, approve and merge 36; start test cases for RD-4 | 71, 69, 70, 36, 63 and 62 merged, in the order of Section 7; 59 is in; 33 and 41 closed |
+| **Wed 23** | Merge 69, then 70, once each has its answers and an approval; the panel comments are listed; review 62; read RD-1 | Enter the FX-1 rows; merge `main` into 62, 63, 67 and 36; make Ayes's three changes in 63; change UI-19, UI-6 and UI-10 to SD-127 (Section 4.2) | 71 is tagged `backend-lock-4`; approve 69 and 70; answer D11; once 69 is on `main`, approve and merge 36; start test cases for RD-4 | 71, 69, 70, 36, 63 and 62 merged, in the order of Section 7; 59 is in; 33 and 41 closed |
 | **Thu 24, until 17:00** | Tell the adviser, and ask what is wrong with the UREC part (PC-5); open and merge RD-1; start RD-2 | Solve the conflicts of 67, retarget it to `main`, merge it; start RD-6a part 1 | Review RD-1 and 67 | RD-1 and 67 merged, or first on Saturday |
 | Fri 25 | Off | Off | Off | |
 | **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run. The recorded runs start once Andre and Ecie confirm that the panel comments change nothing in Stage 1 |
@@ -356,8 +356,8 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 
 | # | Pull request | Needs before merge | Target |
 |---|---|---|---|
-| 00 | **#71** CI-1, `arviz` below 1.4. Opened by Ecie | **Merged** on 23 December, `c27d35c`. Left: Andre tags it `backend-lock-4` | Done |
-| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in, and all three accept the early merges of 40 and 59. The points of Ecie's and Andre's reviews are in. Left: Andre pushes `backend-lock-4`, and an approval | **Wed 23, next** |
+| 00 | **#71** CI-1, `arviz` below 1.4. Opened by Ecie | **Merged** on 23 December, `c27d35c`, and tagged `backend-lock-4` by Andre | Done |
+| 0 | **#69** SC-1 fourth amendment (D1) | The three initials are in, and all three accept the early merges of 40 and 59. The points of Ecie's and Andre's reviews are in. Left: green CI and an approval | **Wed 23, next** |
 | 1 | **#36** demo viewer | Done: UI-13 to UI-17 and UI-20 are closed (`43abe31`). Left: Ayes's yes on the FX-1 deadline, after which Ecie enters the three rows; 69 on `main`; `main` merged into it; Andre's approval | Wed 23, after 69 |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
@@ -393,7 +393,7 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 - **67 conflicts with 36.** On 23 December 67 is 12 commits behind `feature/demo-ui`, and Git reports conflicts in `src/clvpipe/demo/app.py` and `docs/stages/demo/DECISIONS.md`. Its `_customer_keys` defect is fixed in `0ea016c`, with two tests.
 - **RD-1 conflicts with 36** in `pyproject.toml`. Keep both sides: `clvpipe.demo` and `clvpipe.trace` in the sealed-file contract, and all three new contracts. That combination was tried, and all 6 contracts hold.
 
-**The check before the tag.** This prints nothing when the pipeline is untouched, and then the recorded runs stay valid. It is the command of the SC-1 fourth amendment, and it needs the tag that Andre pushes on `c27d35c`:
+**The check before the tag.** This prints nothing when the pipeline is untouched, and then the recorded runs stay valid. It is the command of the SC-1 fourth amendment:
 
 ```bash
 git diff --stat backend-lock-4 HEAD -- src/clvpipe/__init__.py src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 src/clvpipe/stage3 src/clvpipe/stage4 config environment.yml conda-lock.yml
@@ -401,7 +401,7 @@ git diff --stat backend-lock-4 HEAD -- src/clvpipe/__init__.py src/clvpipe/core 
 
 If it prints a file, repeat the gate and every recorded run on the new tag.
 
-**The tag of the recorded runs is D11.** SD-124 names `backend-lock-3` (Stage 1 `DECISIONS.md`, Section 22, on `main`), and that holds until the three initial D11. The pipeline is the same on both tags. Build the environment from `conda-lock.yml` on every laptop: the gate hashes the library versions, and `environment.yml` at `backend-lock-3` still installs the broken ArviZ. The runs are repeated on 26 and 27 December. The CDNOW gate runs first on the laptops of Ayes and Andre, and the two tables must agree. Before each recorded freeze other than `synthetic`, whoever runs it posts the dataset and the tag in the group chat and waits for both "H-29 confirmed" lines. Ecie confirms only after the panel comments are listed. They are, in `PANEL_COMMENTS.md`, and none changes Stage 1.
+**The recorded runs use `backend-lock-4`** (D11; Stage 1 `DECISIONS.md`, Section 22.6), once Andre and Ecie have said yes as well. The pipeline is the same as on `backend-lock-3`. Build the environment from `conda-lock.yml` on every laptop, because the gate hashes the library versions. The runs are repeated on 26 and 27 December. The CDNOW gate runs first on the laptops of Ayes and Andre, and the two tables must agree. Before each recorded freeze other than `synthetic`, whoever runs it posts the dataset and the tag in the group chat and waits for both "H-29 confirmed" lines. Ecie confirms only after the panel comments are listed. They are, in `PANEL_COMMENTS.md`, and none changes Stage 1.
 
 ## 8. If time runs short
 
