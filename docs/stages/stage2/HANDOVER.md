@@ -415,7 +415,7 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - `stage2 seasonality` is a command of its own; the kit names none (decision 8 of S2.5).
 
 - `environment.yml` holds `arviz`, `arviz-base`, `arviz-plots` and `arviz-stats` below 1.4
-  (pull request for branch `fix/ci-arviz-pin`, N5 of 23 December 2026, initials pending).
+  (pull request 71, N5 of 23 December 2026, decided by all three; merge commit `backend-lock-4`).
   `pymc-marketing` 1.5.0 imports `compute_ecdf` from `arviz_stats.ecdf_utils`, which
   `arviz-stats` 1.4.0 removes, so with 1.4.0 `stage2.fit` cannot be imported. The pins match
   `conda-lock.yml`, which is unchanged. Remove them only together with a `pymc-marketing`

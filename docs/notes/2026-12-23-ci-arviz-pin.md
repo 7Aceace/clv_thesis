@@ -1,8 +1,8 @@
 # 2026-12-23 CI-1: arviz below 1.4 in environment.yml
 
-Stage: all (CI environment)   Driver: Ecie   Reviewers: Andre, Ayes   Branch: `fix/ci-arviz-pin`   Tag: `backend-lock-4` if the N5 decides Q2 (a)
+Stage: all (CI environment)   Driver: Ecie   Reviewers: Andre, Ayes   Branch: `fix/ci-arviz-pin`   Tag: `backend-lock-4` (N5 Q2 (a)), on the merge commit
 
-Status: **proposed, not merged.** Built from `main` at `98d19cb` (pull request 40). The merge rests on the N5 of 23 December 2026; no initials are entered yet.
+Status: **decided, not merged.** Pull request 71, built from `main` at `98d19cb` (pull request 40). The N5 of 23 December 2026 is decided: Ayes, Andre and Ecie answered (a) to both questions in the group chat on 23 December 2026, and Ecie entered Ayes's and Andre's initials at their request. The pull request merges once reviewed, and its merge commit gets `backend-lock-4`.
 
 ## What changed, in plain words
 

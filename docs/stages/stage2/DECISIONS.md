@@ -449,6 +449,8 @@ No recorded run is repeated: no file under `src/`, `config/` or `tests/` changes
 
 | Member | Q1 | Q2 | Initials | Date |
 |---|---|---|---|---|
-| Ayes | | | | |
-| Andre | | | | |
-| Ecie | | | | |
+| Ayes | a | a | Ayes, filled in by Ecie at Ayes's request (group chat, 23 December 2026) | 23 Dec 2026 |
+| Andre | a | a | Andre, filled in by Ecie at Andre's request (group chat, 23 December 2026) | 23 Dec 2026 |
+| Ecie | a | a | Ecie | 23 Dec 2026 |
+
+All three answered (a) to both questions, so the N5 decides: CI-1 is accepted, and the merge commit of pull request 71 gets `backend-lock-4` once the pull request is reviewed.
