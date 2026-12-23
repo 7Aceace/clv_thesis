@@ -70,7 +70,7 @@ One branch and one pull request each, tests first. The author never reviews thei
 
 ### Prerequisites
 
-A work package starts once everything in its row is true. "Merged" is the "Depends on" column of the specifications (Section 3 of documents 10, 13 and 16), with the changes of F7. "Decisions" are in Section 6 of documents 13 and 16. The December drafts use synthetic data and the recommended defaults, so they need neither the merges nor the initials.
+A pull request merges only when everything in its row is true. Its branch may start earlier, on the "Start" date of Section 5. "Merged" is the "Depends on" column of the specifications (Section 3 of documents 10, 13 and 16), with the changes of F7. "Decisions" are in Section 6 of documents 13 and 16. The December drafts use synthetic data and the recommended defaults, so they need neither the merges nor the initials.
 
 | ID | Merged first | Decisions initialled | Data, runs and answers |
 |---|---|---|---|
