@@ -169,7 +169,8 @@ def _refuse_private_text(trace: Trace) -> None:
     """Refuse text that `core.logs.redact` masks in the terminal, and say where it is.
 
     The values are searched before they become JSON, because JSON doubles the backslashes of a
-    Windows path and the pattern then misses it.
+    Windows path and the pattern then misses it. A number is searched as the terminal prints it,
+    so a cell of 12 digits that starts with 639 is refused like a mobile number.
 
     Basis: 3.3.1; SD-33; SD-63; SD-68.
     """
@@ -192,7 +193,8 @@ def _places(trace: Trace) -> Iterator[tuple[str, list[str]]]:
         yield f"a column name of {table.name}", list(table.columns)
         for i, column in enumerate(table.columns):
             if column not in MADE_KEYS:
-                yield f"{table.name}.{column}", [r[i] for r in table.rows if isinstance(r[i], str)]
+                cells = (row[i] for row in table.rows)
+                yield f"{table.name}.{column}", [str(v) for v in cells if v is not None]
 
 
 def _strings(value: object) -> list[str]:

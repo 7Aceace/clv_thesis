@@ -25,7 +25,7 @@ Status: built on 22 December 2026, ready for review on 23 December. D1, D2 and D
 
 Nothing is written before step 12. If step 12 fails, both files go back to what they were, and a folder that the command made is removed. So a refusal leaves no file behind, and the Excel file and the JSON are always from the same run. One case is left: if the first file cannot be put back either, the command says that the two may differ and asks to run it again.
 
-Step 11 uses the patterns of `core.logs.redact`, the ones the terminal uses. It does not search the customer key prefixes, run IDs, commits and content codes, which the trace makes itself: about 1 key prefix in 21,700 looks like a mobile number by chance.
+Step 11 uses the patterns of `core.logs.redact`, the ones the terminal uses. It searches each cell as the terminal prints it, numbers included, so a number of 12 digits that starts with 639 is refused like a mobile number. It does not search the customer key prefixes, run IDs, commits and content codes, which the trace makes itself: about 1 key prefix in 21,700 looks like a mobile number by chance.
 
 ## 3. What may be shown
 
@@ -125,7 +125,7 @@ The first 12 characters of a customer key, and the two content codes, differ fro
 | No 64-character hash in an output | `test_rd1_an_output_with_a_full_key_is_not_written` |
 | Excel text is never a formula | `test_rd1_excel_text_is_never_a_formula` |
 
-**After Andre's review of pull request 72**, the same evening, `tests/trace` holds 123 tests. The two findings were reproduced first, then tested, then fixed in `writers.py`. Eleven parts of the fixes were switched off one at a time, and `tests/trace/test_rd1_writers.py` failed each time. The unchanged copy passes.
+**After Andre's review of pull request 72**, the same evening, `tests/trace` holds 127 tests. The two findings were reproduced first, then tested, then fixed in `writers.py`. Eleven parts of the fixes were switched off one at a time, and `tests/trace/test_rd1_writers.py` failed each time. The unchanged copy passes.
 
 | Check, on synthetic data of seed 11 | Result |
 |---|---|

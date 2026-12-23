@@ -179,6 +179,23 @@ def test_rd1_text_that_the_terminal_masks_is_not_written(tmp_path, private, plac
     assert list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("number", [639171234567, -639171234567, 639171234567.0])
+def test_rd1_a_number_that_the_terminal_masks_is_not_written(tmp_path, number):
+    trace = made_up(tables=(rows(number, column="line_net_value"),))
+    assert "[phone]" in writers.terminal_text(trace)
+    with pytest.raises(IntegrityFailure, match=r"before\.line_net_value holds"):
+        writers.write_files(trace, tmp_path / "run")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_rd1_an_amount_of_another_length_is_written(tmp_path):
+    """A whole number reads as a mobile number only when it has 12 digits and starts with 639."""
+    amounts = (63917123456, 6391712345678, 539171234567, 0.09171234567891234, 0, True, None)
+    trace = made_up(tables=(rows(*amounts, column="line_net_value"),))
+    files = writers.write_files(trace, tmp_path / "run")
+    assert Trace.from_json(files.json.read_bytes()) == trace
+
+
 def test_rd1_the_refusal_names_the_table_and_the_column(tmp_path):
     with pytest.raises(IntegrityFailure, match=r"r1: before\.sku_id holds"):
         writers.write_files(made_up(tables=(rows(EMAIL),)), tmp_path / "run")
