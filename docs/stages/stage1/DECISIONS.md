@@ -835,7 +835,7 @@ Initials mean the member accepts SD-123 and the replacement of the test above. A
 
 ## 24. D1.12, the retention period (13 December 2026)
 
-D1.12 asks how long the data of each seller is kept; Stage 1 SPEC Section 6 recommends a period set with each seller, which the panel review flagged as missing. Each local seller has signed the consent form, and the period below is agreed with each of them. The terms stay with the signed documents, outside the repository (Section 18); this section records the end date only. Section 22 is in pull request 59.
+D1.12 asks how long the data of each seller is kept; Stage 1 SPEC Section 6 recommends a period set with each seller, which the panel review flagged as missing. Each local seller has signed the consent form, and the period below is agreed with each of them. The terms stay with the signed documents, outside the repository (Section 18); this section records the end date only. Section 22 is on `main` since 23 December 2026 (pull request 59).
 
 ### 24.1 New decision
 
@@ -854,6 +854,8 @@ Initials mean the member accepts SD-125.
 | Andre | Andre, entered by Ecie at Andre's request (group chat) | 14 Dec 2026 | none |
 
 With three sets of initials, SD-125 and D1.12 read Closed on 14 December 2026, and D1.12 leaves the list of Section 6.
+
+Note of 23 December 2026, outside the initialled row: SD-125 says that SD-119 is unchanged, which was true on 14 December 2026. SD-128 (Section 25.4) has since amended SD-119. The raw exports are deleted on the first Saturday after the 100 percent defense, or, if the NDAs end first and no extension is signed, on the last day they cover, and that earlier day holds for them. 30 May 2027 stays the latest date for the recorded runs and the reports, which follow D1.12 (Section 25.4, point 3).
 
 ## 25. The redefense of 8 January 2027: the trace, the sellers' results and the exports (23 December 2026)
 

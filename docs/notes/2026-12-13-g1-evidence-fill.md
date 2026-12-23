@@ -57,3 +57,4 @@ Open before Andre signs G1:
   - "Recorded runs (item 2)": the opening no longer says the evidence goes in a later pull request and the table is empty.
   - "Table 3.7 rows": "The `online_retail_ii` row is empty until its recorded run" is deleted.
   - This note: 38 boxes ticked and 41 open; item 5 under "Next"; the "Consent box ticked" bullet; the status line names the SC-1 fourth amendment in place of the N8 freeze.
+- **Statements brought up to date after `main` moved** (Ayes, review of pull request 63, 23 December 2026). Section 24 of `DECISIONS.md` says that Section 22 is on `main`, and adds a dated note under 24.2 on SD-125 and SD-128. In the checklist, items 2 and 3 name pull requests 59 and 40 as merged, and item 7 has a dated line on SD-128 outside the initialled exception row. Both dated lines give SD-128 point 2's condition for the NDA day as SD-128 writes it (Ecie). No decision, initial or tick changes.
