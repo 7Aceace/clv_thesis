@@ -493,7 +493,9 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   is decision 4 of the `DECISIONS.md` section "G2-D evidence pack" (Ecie and Andre initialled;
   Ayes after the run-order check). `defense-50` is `c172101` (16 December 2026), with
   `backend-lock-2` (`c3f07c3`, pull request 61) and `backend-lock-3` (`c172101`, pull request 65);
-  neither merge touches a gate-hashed file, so the `backend-lock` gate pass holds.
+  neither merge touches a gate-hashed file, so the `backend-lock` gate pass holds. G2-D is not
+  yet signed: the Section D heading says "to be signed by Andre" (corrected 23 December 2026),
+  and the date goes in with the gate signature.
 
 ## 7. Explain-it-back check
 

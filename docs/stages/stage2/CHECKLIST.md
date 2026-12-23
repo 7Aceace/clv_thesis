@@ -75,7 +75,7 @@ This file is the repository copy of the kit document "12 Stage 2 Checklist". Tic
 - [ ] Ato freeze record read on the laptop; reporting-origin table transcribed by hand where the NDA allows
 - [ ] ato seasonality gap run after S2.5 merges
 
-## D. Gate G2-D (kit date Friday 4 December, 18:00; signed Wednesday 16 December 2026, Andre leads, on `backend-lock`; planned for Sunday 13 December 2026, 19:00, by the SC-1 third amendment of 12 December 2026, pull request 57, and moved because the evidence was completed on 15 and 16 December 2026)
+## D. Gate G2-D (kit date Friday 4 December, 18:00; to be signed by Andre, who leads, on `backend-lock`; planned for Sunday 13 December 2026, 19:00, by the SC-1 third amendment of 12 December 2026, pull request 57, and moved because the evidence was completed on 15 and 16 December 2026; the signing date goes here when the gate signature is filled)
 
 G2-D is the defense subset of Gate G2 (Stage 2 SPEC Section 8). It covers Stage 2 only: the Stage 1 records it builds on are G1's (`docs/stages/stage1/CHECKLIST.md` Section D). G2-D does not pass while an item of this section is open. An exception the group chooses is recorded under "Gate exceptions" below, and never as the evidence of the item it excepts. If Stage 2 runs slowly on Sunday, G2-D moves to Monday 14 December after 10:00 (Timeline v3, pull request 40), through N5.
 

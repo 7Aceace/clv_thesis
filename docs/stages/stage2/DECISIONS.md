@@ -470,3 +470,5 @@ Before initialling, Ayes confirms on the custodian laptop that the `ato` Stage 2
 | Ayes | | | |
 | Andre | Andre | 15 Dec 2026 | none; subject to Ayes's run-order check |
 | Ecie | Ecie | 15 Dec 2026 | none |
+
+Correction of 23 December 2026 (Ecie, after Andre's review of 22 December 2026, pull request 62, issue comment 7956702027): commit `15e2741` gave G2-D a signing date of Wednesday 16 December 2026 in the `CHECKLIST.md` Section D heading, but G2-D has not been signed. The heading now says it is to be signed by Andre; the date is entered when the gate signature is filled. No decision above changes.
