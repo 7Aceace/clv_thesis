@@ -1,14 +1,17 @@
 """Writes one trace three ways: terminal text, a JSON file and an Excel file.
 
 All three read the same `Trace`, so they cannot hold different numbers. The files are built
-beside their final names and moved into place, so a failure leaves no half-written file.
+beside their final names and moved into place together: when one cannot be moved, the other goes
+back to what it was. Text that the terminal masks is refused in the files.
 """
 
 from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+import shutil
+from collections.abc import Iterator
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -23,6 +26,12 @@ from clvpipe.trace.model import SUMMARY, Cell, Table, Trace, TraceRefused
 from clvpipe.trace.policy import REMOVED
 
 HEX64 = re.compile(r"[0-9A-Fa-f]{64}")
+# What the trace makes itself: hashes, commits and run IDs. About 1 customer key in 19,000 looks
+# like a mobile number once it is cut to 12 characters, so these are not searched for one.
+MADE_KEYS = frozenset({"customer_key"})
+MADE_FIELDS = frozenset(
+    {"source_run_id", "source_commit", "trace_commit", "input_digest", "output_digest"}
+)
 TERMINAL_ROWS = 5
 CELL_WIDTH = 24
 WIDTH_SAMPLE, MAX_WIDTH = 200, 40
@@ -82,30 +91,117 @@ def terminal_text(trace: Trace, width: int = 120) -> str:
 def write_files(trace: Trace, folder: Path) -> Files:
     """Write `<step>.json` and `<step>.xlsx` into `folder` and return their paths.
 
-    A 64-character hash anywhere in the trace is refused before the folder is made.
+    A 64-character hash, or text that the terminal masks, is refused before the folder is made.
+    On any failure both files stay as they were, and a folder made here is removed.
 
-    Basis: 3.2.12; Table 3.13; SD-89.
+    Basis: 3.2.12; 3.3.1; Table 3.13; SD-33; SD-89.
     """
     data = trace.to_json()
     if HEX64.search(data.decode("utf-8")):
         raise IntegrityFailure("trace_output", f"{trace.step} holds a 64-character hash")
-    folder.mkdir(parents=True, exist_ok=True)
+    _refuse_private_text(trace)
     files = Files(folder / f"{trace.step}.json", folder / f"{trace.step}.xlsx")
-    parts = [f.with_name(f".{f.name}.part") for f in (files.xlsx, files.json)]
+    parts = {f: f.with_name(f".{f.name}.part") for f in (files.xlsx, files.json)}
+    made = [f for f in (folder, *folder.parents) if not f.exists()]
     try:
-        _workbook(trace).save(parts[0])
-        parts[1].write_bytes(data)
-        os.replace(parts[0], files.xlsx)
-        os.replace(parts[1], files.json)
-    except PermissionError as exc:
-        raise TraceRefused(
-            f"{files.xlsx.name} or {files.json.name} cannot be replaced."
-            " Close it in Excel, then run the command again."
-        ) from exc
-    finally:
-        for part in parts:
-            part.unlink(missing_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            _workbook(trace).save(parts[files.xlsx])
+            parts[files.json].write_bytes(data)
+            _move_together(parts)
+        finally:
+            for part in parts.values():
+                part.unlink(missing_ok=True)
+    except BaseException as exc:
+        _remove_empty(made)
+        if isinstance(exc, PermissionError):
+            raise TraceRefused(
+                f"{files.xlsx.name} or {files.json.name} cannot be replaced."
+                " Close it in Excel, then run the command again."
+            ) from exc
+        raise
     return files
+
+
+def _move_together(parts: dict[Path, Path]) -> None:
+    """Move every part onto its file, or put back the files already moved.
+
+    Basis: docs/redefense/RD-1_PLAN.md.
+    """
+    old = {file: file.with_name(f".{file.name}.old") for file in parts if file.exists()}
+    moved: list[Path] = []
+    try:
+        for file, copy in old.items():
+            shutil.copy2(file, copy)
+        for file, part in parts.items():
+            os.replace(part, file)
+            moved.append(file)
+    except BaseException as exc:
+        try:
+            for file in moved:
+                if file in old:
+                    os.replace(old[file], file)
+                else:
+                    file.unlink()
+        except OSError:
+            names = " and ".join(file.name for file in parts)
+            raise TraceRefused(
+                f"{names} may now show different runs. Close both, then run the command again."
+            ) from exc
+        raise
+    finally:
+        for copy in old.values():
+            copy.unlink(missing_ok=True)
+
+
+def _remove_empty(folders: list[Path]) -> None:
+    """Remove the folders this command made, the deepest first, as long as they are empty."""
+    for folder in folders:
+        try:
+            folder.rmdir()
+        except OSError:
+            return
+
+
+def _refuse_private_text(trace: Trace) -> None:
+    """Refuse text that `core.logs.redact` masks in the terminal, and say where it is.
+
+    The values are searched before they become JSON, because JSON doubles the backslashes of a
+    Windows path and the pattern then misses it.
+
+    Basis: 3.3.1; SD-33; SD-63; SD-68.
+    """
+    for place, texts in _places(trace):
+        text = "\0".join(texts)  # keeps two values from reading as one number
+        if redact(text) != text:
+            raise IntegrityFailure(
+                "trace_output",
+                f"{trace.step}: {place} holds an email address, a mobile number or the name of"
+                " a home folder",
+            )
+
+
+def _places(trace: Trace) -> Iterator[tuple[str, list[str]]]:
+    """Yield each part of the trace with its text."""
+    for name, value in asdict(replace(trace, tables=())).items():
+        if name not in MADE_FIELDS:
+            yield name, _strings(value)
+    for table in trace.tables:
+        yield f"a column name of {table.name}", list(table.columns)
+        for i, column in enumerate(table.columns):
+            if column not in MADE_KEYS:
+                yield f"{table.name}.{column}", [r[i] for r in table.rows if isinstance(r[i], str)]
+
+
+def _strings(value: object) -> list[str]:
+    """Return every text inside a value, the names in a mapping included."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [text for pair in value.items() for part in pair for text in _strings(part)]
+    if isinstance(value, list | tuple):
+        return [text for part in value for text in _strings(part)]
+    return []
 
 
 def _dirty(trace: Trace) -> str:
