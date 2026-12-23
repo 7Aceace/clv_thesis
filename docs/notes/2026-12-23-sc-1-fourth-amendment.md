@@ -10,11 +10,12 @@ Record: [`docs/kit_v3/SC-1_Defense_Dates_Decision.md`](../kit_v3/SC-1_Defense_Da
 
 ## State
 
-Proposed. No initials are entered. Documents only: no code, test or config changes.
+Proposed. Ayes has initialled; Andre and Ecie have not. Documents only: no code, test or config changes.
 
 ## Follow-ups
 
-- All three members initial the record.
+- Andre and Ecie initial the record.
+- Pull request 71 (CI-1) merges first. This branch then merges `main`, so that its CI can pass.
 - The redefense plan puts the amendment ahead of the other pull requests in its Section 7.
 - The FX-1 deadline (pull request 36) takes its own three initials.
 - Ayes tells the adviser the new date and records the day in the record.
