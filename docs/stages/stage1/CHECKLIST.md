@@ -109,9 +109,9 @@ Never write a full 64-character hash, a customer key, a username, an order ID, a
 - [ ] NDA signed by `joenel` (or its date recorded as pending)
   - Status: pending
   - Evidence:
-- [x] Consent form and anonymization protocol written and signed (Section 3.3)
-  - Status: done
-  - Evidence: Consent form signed by each local seller (`ato`, `joenel`), as Ayes reports; the signed forms and their date stay outside the repository with Ayes, under the NDA (14 Dec 2026)
+- [ ] Consent form and anonymization protocol written and signed (Section 3.3)
+  - Status: pending: the consent form is signed by each local seller, as Ayes reports; the signed date and the anonymization protocol are not recorded
+  - Evidence:
 - [x] Retention period agreed with each seller (D1.12)
   - Status: done: SD-125 reads Closed on 14 December 2026 (`DECISIONS.md` Section 24.2)
   - Evidence: `DECISIONS.md` Section 24, SD-125: kept until 30 May 2027 at the latest, agreed with each seller in the signed consent forms
@@ -343,7 +343,7 @@ As of 12 December 2026; updated 13 December 2026 after pull requests 55 and 60 m
 
 ### Recorded runs (item 2)
 
-One row per public dataset of item 2, filled after the recorded runs on `backend-lock` (Sunday 13 December 2026, from 12:15, SC-1 third amendment, pull request 57), in the formats of "How to record evidence". The evidence goes in the G1 evidence pull request after the runs (Monday 14 December, after 10:00), not in this one. Empty until then. The laptop column follows decision B (pull request 59); the tag column names `backend-lock` or the numbered tag the run used.
+One row per public dataset of item 2, filled from the recorded runs on `backend-lock` of 13 December 2026, in the formats of "How to record evidence". The laptop column follows decision B (pull request 59); the tag column names `backend-lock` or the numbered tag the run used.
 
 | Dataset | Laptop | Run ID | `stage1_run.json` sha256 (12) | `stage1_run.md` sha256 (12) | Tag and commit | Matches SP Section 5, or the difference explained |
 |---|---|---|---|---|---|---|
@@ -357,7 +357,7 @@ The hashes and dirty flags of Andre's rows (`synthetic`, `online_retail_ii`, `or
 
 ### Table 3.7 rows
 
-The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed from the report cited in item 2, and for the local datasets by the custodian by hand (item 3), or the row is flagged for update. The `online_retail_ii` row is empty until its recorded run. The `joenel` row is flagged from the decision records, not from a report; its figures are those of the record cited. The `pakistan` row gives L, the tier and the windows from SD-84, and its counts are filled from the recorded `pakistan` run of item 2; it stays flagged for the manuscript conflict C-38. `synthetic`, `orii_bench` and `cdnow` are not in Table 3.7; their reports are cited in item 2 only.
+The rows and columns of thesis Table 3.7 (PDF p. 95). Each cell is transcribed from the report cited in item 2, and for the local datasets by the custodian by hand (item 3), or the row is flagged for update. The `joenel` row is flagged from the decision records, not from a report; its figures are those of the record cited. The `pakistan` row gives L, the tier and the windows from SD-84, and its counts are filled from the recorded `pakistan` run of item 2; it stays flagged for the manuscript conflict C-38. `synthetic`, `orii_bench` and `cdnow` are not in Table 3.7; their reports are cited in item 2 only.
 
 | Dataset | Complete months (L), tier | Selection origin | Reporting origin | Adversarial split (P) | Report cited | Confirmed or flagged |
 |---|---|---|---|---|---|---|
