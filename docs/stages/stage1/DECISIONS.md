@@ -926,6 +926,6 @@ Point 8 of Section 25.3 and point 6 of Section 25.4 were proposed after the sign
 
 | Member | SD-127 point 8 | SD-128 point 6 | Date | Objections |
 |---|---|---|---|---|
-| Ayes | | | | |
+| Ayes | Ayes | Ayes | 23 Dec 2026 | none |
 | Ecie | | | | |
 | Andre | | | | |
