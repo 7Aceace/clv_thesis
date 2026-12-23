@@ -37,7 +37,8 @@ type = "forbidden"
 source_modules = ["clvpipe.stage1", "clvpipe.stage2", "clvpipe.stage3", "clvpipe.stage4",
                   "clvpipe.core.db", "clvpipe.core.registry", "clvpipe.core.cli", "clvpipe.core.paths",
                   "clvpipe.core.keys", "clvpipe.core.guard", "clvpipe.core.hashing", "clvpipe.core.config",
-                  "clvpipe.core.logs", "clvpipe.core.errors", "clvpipe.__main__"]   # SD-40
+                  "clvpipe.core.logs", "clvpipe.core.errors", "clvpipe.__main__",
+                  "clvpipe.demo"]   # SD-40; UI-7
 forbidden_modules = ["clvpipe.core.sealed"]
 unmatched_ignore_imports_alerting = "error"       # both exceptions must match a real import
 ignore_imports = [
@@ -50,6 +51,12 @@ name = "stage 1 imports no later stage"
 type = "forbidden"
 source_modules = ["clvpipe.stage1"]
 forbidden_modules = ["clvpipe.stage2", "clvpipe.stage3", "clvpipe.stage4"]
+
+[[tool.importlinter.contracts]]
+name = "no pipeline package imports the demo viewer"   # UI-7
+type = "forbidden"
+source_modules = ["clvpipe.core", "clvpipe.stage1", "clvpipe.stage2", "clvpipe.stage3", "clvpipe.stage4"]
+forbidden_modules = ["clvpipe.demo"]
 
 [tool.ruff]
 line-length = 100
