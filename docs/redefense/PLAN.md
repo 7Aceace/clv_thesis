@@ -259,8 +259,8 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 | Point | Now in the UI-19 draft | Proposal | Why |
 |---|---|---|---|
 | Who writes the trace files | "Never by the viewer", and also a "Run this step" button that calls the command's function. That function writes files, so the two lines disagree | Drop the button. After a synthetic run the viewer calls `run_step` for each Stage 1 step. In the terminal the command does the same | It is what Ecie's review asks for, and the panel then sees the run it just watched |
-| `trace validate`, forecast beside actual per customer | Open. Andre prefers to keep it off the page (23 December) | Show it for synthetic, for a public dataset after its freeze, and for the sellers by hash prefix after theirs (D3) | The group wants every output in the terminal and in the UI, and the sellers' results on screen |
-| `trace deploy` | Counts and the command only (Andre, who gave UI-6 and the counts-only D3 as the reasons) | Show the table for synthetic and for the sellers by hash prefix, labelled "unvalidated deployment forecast". Andre has to agree, and UI-6 changes | With the draft as it is, no page shows a forecast, spend or CLV, for any dataset |
+| `trace validate`, forecast beside actual per customer | Off the page: option (a) of 23 December, which SD-127 replaces | Show it for synthetic, for a public dataset after its freeze, and for the sellers by hash prefix after theirs (D3) | The group wants every output in the terminal and in the UI, and the sellers' results on screen |
+| `trace deploy` | Counts and the command only, which SD-127 replaces | Show the table for synthetic and for the sellers by hash prefix, labelled "unvalidated deployment forecast". All three agreed with SD-127; UI-6 and UI-10 change in pull request 36 | With the draft as it is, no page shows a forecast, spend or CLV, for any dataset |
 
 Andre also asks that the Excel button hands out only what the page may show, and that the text says what "Run this step" writes. The proposal answers both: the button is gone, SD-126 names the viewer's writes, and an Excel file holds the same tables as the page.
 
