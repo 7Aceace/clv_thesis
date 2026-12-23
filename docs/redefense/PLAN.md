@@ -213,7 +213,7 @@ Due **Wednesday 23 December**. No trace code merges before D1 and D2 are initial
 
 | # | Record | Pull request | Ayes | Ecie | Andre |
 |---|---|---|---|---|---|
-| D1, viewer deadline | `docs/stages/demo/FREEZE_EXCEPTION.md`, "New deadline after the passed lock (D1)" | 36 | Yes | Yes | After two points on item 5 |
+| D1, viewer deadline | `docs/stages/demo/FREEZE_EXCEPTION.md`, "New deadline after the passed lock (D1)" | 36 | Yes | Yes | Yes, both points are in `43abe31` |
 | D1, dates and paths | `docs/kit_v3/SC-1_Defense_Dates_Decision.md`, "Fourth amendment" | **69**, merges after 71 | Yes | Yes | Yes, with a sentence that is now in |
 | D2 | `docs/stages/stage1/DECISIONS.md`, Section 25, SD-126 | **70** (RD-0) | Yes | Yes | Yes, both additions are in |
 | D3 | Same file, SD-127 | 70 | Yes | Yes | **Open.** Andre agreed to the counts-only draft |
@@ -302,10 +302,10 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | Day | Ayes: backend, Stage 1 | Ecie: UI | Andre: backend, Stage 2 | End of day |
 |---|---|---|---|---|
 | **Tue 22 Dec** | List the panel comments; draft D1 to D4; fix pull requests 40 and 59 | Collect the three initials on UI-13 to UI-17; bring 36 up to date with `main`; make the changes Ayes asked for in 63; draft D5, D6 | Review 36; approve 62 | Group call: agree on this plan. RD-1 is on its branch |
-| **Wed 23** | Initial UI-17 and the FX-1 deadline; initial 69 and merge it first; then 70 (D2 to D4); review 62; read RD-1 | Approve 59; make Ayes's three changes in 63; settle UI-19 with Section 4.2 | Merge 36; merge 59; initial FX-1, UI-19 and UI-20; start test cases for RD-4 | D1 to D7 initialled; 69, 36, 59, 63, 62 and RD-0 merged; 33 and 41 closed |
+| **Wed 23** | Reply on the FX-1 deadline; list the panel comments; initial 69 and merge it first; then 70 (D2 to D4); review 62; read RD-1 | Enter the FX-1 rows; make Ayes's three changes in 63; settle UI-19 with Section 4.2 | Once 69 is on `main`: approve and merge 36, then merge 59; initial UI-19; start test cases for RD-4 | D1 to D7 initialled; 69, 36, 59, 63, 62 and RD-0 merged; 33 and 41 closed |
 | **Thu 24, until 17:00** | Open and merge RD-1; start RD-2 | Solve the conflicts of 67, retarget it to `main`, merge it; start RD-6a part 1 | Review RD-1 and 67 | RD-1 and 67 merged, or first on Saturday |
 | Fri 25 | Off | Off | Off | |
-| **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run |
+| **Sat 26** | Recorded runs, custodian, by hand: `cdnow` first, then `ato` and `joenel`; RD-2 with `trace hash` | RD-6a part 1 merged; start part 2 | Recorded runs: `synthetic`, `online_retail_ii`, `orii_bench`, `pakistan`; RD-4 | The panel sees hashing and rule counts during a run. The recorded runs start only if the listed panel comments change nothing in Stage 1 |
 | **Sun 27** | Recorded runs end; RD-2 merged; start RD-3 | Review RD-2; RD-6a part 2 ready for review | Recorded runs end; RD-4 | Hash and R1 to R5 on `main` |
 | **Mon 28** | Review RD-6a; RD-3 | RD-6a part 2 merged; review RD-4; start RD-6b | RD-4 merged; start RD-5 | R1 to R5 visible in the UI |
 | **Tue 29** | RD-3 merged; review RD-5 | RD-6b ready for review | Review RD-3; RD-5 merged; start RD-9 | All `trace` commands except RD-9 on `main` |
@@ -337,7 +337,7 @@ There are 13 working days to the lock and the buffer is small: 2 to 4 January.
 
 ## 7. Merge sequence
 
-> Changed 23 December: the state of 36, 40, 59, 62, 63 and 67, two conflicts, and pull requests 71 and 69, which go first.
+> Changed 23 December: the state of 36, 40, 59, 62, 63 and 67, two conflicts, and pull requests 71 and 69, which go first. Changed again the same day: the approvals of 59 and 62, the state of 36, and the condition on the recorded runs of 26 December.
 
 Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never rebase; one approval; green CI; the reviewer squash-merges. After each merge, the next branch in the table merges `main` before its review ends.
 
@@ -345,13 +345,13 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 |---|---|---|---|
 | 00 | **#71** CI-1, `arviz` below 1.4 | Three initials on Ecie's N5, and an approval. Its CI is green. CI on `main`, 62, 69 and 70 stays red until it merges and each merges `main` | **Wed 23, before 69** |
 | 0 | **#69** SC-1 fourth amendment (D1) | Andre's sentence is in. Left: three initials. Until it is on `main`, SC-1 lets nothing merge | **Wed 23, first** |
-| 1 | **#36** demo viewer | Done: Andre's points, UI-13 to UI-16, `main` merged in. Left: Ayes's initial on UI-17, three initials on the FX-1 deadline, an approval | Wed 23 Dec |
+| 1 | **#36** demo viewer | Done: UI-13 to UI-17 are closed, `main` is merged in and CI is green (`43abe31`). Left: the initials on the FX-1 deadline (Andre has said yes), 69 on `main` and merged into it, and Andre's approval | Wed 23, after 69 |
 | 2 | Close **#33** | Superseded by 36 | with 1 |
 | 3 | **#40** kit v3 | **Merged** on 23 December, `98d19cb` | Done |
-| 4 | **#59** SD-124 | Ecie's three points are in (`29180e9`) and Andre approves. Left: Ecie's approval | Wed 23 |
+| 4 | **#59** SD-124 | Andre and Ecie approve `29180e9` and its CI is green. Left: four points in the description, then merge, after 69 | Wed 23, after 69 |
 | 5 | **#63** G1 evidence | Ayes's three changes of 16 December, still open; Ecie makes them | Wed 23 |
-| 6 | **#62** G2-D pack | Andre's change is made. Left: Ayes's review, with Andre's six commits, and the initials on decisions 1 to 4 | Wed 23 |
-| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | Andre's initials on D3 and D4 | Wed 23 |
+| 6 | **#62** G2-D pack | Andre approves `a250c93`. Left: Ayes's review, with Andre's six commits, and the initials on decisions 1 to 4 | Wed 23 |
+| 7 | **#70** RD-0: decisions D2 to D4, Stage 1 `DECISIONS.md` Section 25, with this folder | Andre's initials on D3 and D4, and Ecie's on D4 | Wed 23 |
 | 8 | **#67** Stage 2 results page | 1; initials on UI-18 and the UI-5 look row; solve the conflicts below; retarget from `feature/demo-ui` to `main` | Thu 24 |
 | 9 | Close **#41** | Reference only | with 8 |
 | 10 | **RD-1** trace core | 7 | Thu 24 |
