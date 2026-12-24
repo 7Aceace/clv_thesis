@@ -524,8 +524,8 @@ def r4(source: Source) -> Trace:
 def r5(source: Source) -> Trace:
     """Show rule R5: rows outside the complete months, by month.
 
-    The first and last day are not shown for a dataset that gives counts only, because SD-127
-    does not name them.
+    A dataset that gives counts only shows the total alone. The months of the removed rows and
+    the first and last day say when the seller's data starts and ends, and SD-127 names neither.
 
     Basis: Section 3.2.3; Section 3.2.5; Table 3.1; Stage 1 SPEC Section 4.5 (R5); D1.4; D1.14;
     SD-127.
@@ -549,6 +549,8 @@ def r5(source: Source) -> Trace:
         f" months: {len(complete)}" + (f", {complete[0]} to {complete[-1]}." if complete else ".")
     )
     by_month = step.removed[DAY].str.slice(0, 7).value_counts().sort_index()
+    months_removed = [_less(str(m), int(n), int(n)) for m, n in by_month.items()]
+    total_only = source.policy.kind == "counts_only"
     return _trace(
         source,
         "r5",
@@ -557,9 +559,9 @@ def r5(source: Source) -> Trace:
         basis="Section 3.2.3; Section 3.2.5; Table 3.1 (R5)",
         chain=("r4", "occasions"),
         digests=(frame_digest(step.before), frame_digest(after)),
-        counts=[count, *(_less(str(m), int(n), int(n)) for m, n in by_month.items())],
+        counts=[count] if total_only else [count, *months_removed],
         shown=_tables(source, step),
-        notes=[] if source.policy.kind == "counts_only" else [note],
+        notes=[] if total_only else [note],
     )
 
 

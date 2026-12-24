@@ -21,18 +21,22 @@ from clvpipe.core import paths
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.trace.checks import DIGEST_LENGTH
 from clvpipe.trace.model import TraceRefused
+from clvpipe.trace.raw import LABEL
 from clvpipe.trace.source import Source
 
 FIXTURES = "fixtures/"
 FILES = {"a": "shopee_like_a.xlsx", "b": "shopee_like_b.xlsx"}  # the keys of `n_rows`
 MONTHS = ("complete_months", "partial_first_month", "partial_last_month")
+STATUSES = {  # the label that the builder writes for each status case
+    "status_cancelled": "Cancelled",
+    "status_returned": "Returned",
+    "status_refunded": "Refunded",
+    "status_unpaid": "Unpaid",
+    "status_in_transit": "Shipping",
+}
 CLAIMS = (  # the cases whose claim the rows of one order can show
     "multi_line_orders",
-    "status_cancelled",
-    "status_returned",
-    "status_refunded",
-    "status_unpaid",
-    "status_in_transit",
+    *STATUSES,
     "zero_value_line",
     "missing_username",
     "duplicate_row",
@@ -158,7 +162,8 @@ def _month(day: datetime) -> tuple[int, int]:
 def _claims(rows: pd.DataFrame) -> pd.DataFrame:
     """Return, for each order, whether its rows show what each case of `CLAIMS` says.
 
-    The canonical status is only completed or removed, so the five status cases ask for removed.
+    The canonical status is only completed or removed, so the five status cases also ask for the
+    export's own label.
 
     Basis: Stage 1 SPEC Section 8 (edge cases); Table 3.4.
     """
@@ -170,7 +175,7 @@ def _claims(rows: pd.DataFrame) -> pd.DataFrame:
     files = rows.groupby("order_id")["_src_file"].transform("nunique")
     shown = {
         "multi_line_orders": in_file > 1,
-        **{case: removed for case in CLAIMS if case.startswith("status_")},
+        **{case: removed & (rows[LABEL] == label) for case, label in STATUSES.items()},
         "zero_value_line": rows["line_net_value"] == 0,
         "missing_username": rows["customer_key"].isna(),
         "duplicate_row": rows.duplicated(line, keep=False),

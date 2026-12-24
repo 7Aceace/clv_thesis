@@ -10,6 +10,7 @@ import zipfile
 from collections import Counter
 from contextlib import closing
 from datetime import datetime
+from itertools import combinations
 from types import SimpleNamespace
 
 import openpyxl
@@ -31,6 +32,7 @@ RULES = {
     "r4": "R4_non_positive",
     "r5": "R5_outside_months",
 }
+STATUSES = ("cancelled", "returned", "refunded", "unpaid", "in_transit")
 NAMED = {"read", "canonical", "hash"}  # the only steps that may show a username
 
 
@@ -382,6 +384,13 @@ def claim(case):
     return lambda m: m["edge_cases"].update({case: m["edge_cases"]["same_day_repeat"][:1]})
 
 
+def swap(one, other):
+    """Return a change that gives each of two cases the orders of the other."""
+    return lambda m: m["edge_cases"].update(
+        {one: m["edge_cases"][other], other: m["edge_cases"][one]}
+    )
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -396,6 +405,7 @@ def claim(case):
         *map(claim, ("missing_username", "duplicate_row", "overlap_window")),
         *map(claim, ("midnight_spanning", "month_end_2330", "completed_with_partial_return")),
         *map(claim, ("order_level_voucher", "peak_11_11", "peak_12_12", "peak_june_school")),
+        *(swap(f"status_{a}", f"status_{b}") for a, b in combinations(STATUSES, 2)),
         lambda m: m["n_rows"].update(a=m["n_rows"]["a"] + 1),
         lambda m: m.update(n_orders=1),
         lambda m: m["edge_cases"].update(duplicate_row=["SYN_NOT_THERE"]),
@@ -628,9 +638,12 @@ def test_rd2_a_local_dataset_gives_counts_only(shown, step):
     assert trace.withheld is not None
     text = everything(run, step)
     assert not any(private in text for private in ("syn_", "SYN", ".xlsx"))
-    assert not re.search(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text)
+    assert not re.search(r"\b[0-9]{4}-[0-9]{2}\b", text)  # no month, and so no date
     assert "complete months: " not in text.lower()
     assert trace.counts[0].before == shown(seed=7).traces[step].counts[0].before
+    if step == "r5":
+        assert counts(trace) == {"rows": run.ledger[RULES[step]]}
+        assert trace.counts[0].match is True
 
 
 @pytest.mark.parametrize("step", [s for s in ALL if s != "export"])
