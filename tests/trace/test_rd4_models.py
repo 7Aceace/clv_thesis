@@ -15,14 +15,14 @@ What these tests fix, so the code can be written against them (docs/redefense/PL
               trigger:      model, share_x0, threshold, enabled
               independence: split_id, n_customers, pearson_r, ci_low, ci_high, passed, reason
     validate  metrics:      predictor, mae, rmse, spearman, n_scored, n_new_excluded
-              forecast:     model, customer_key, expected_txn, y
+              forecast:     model, customer_key, expected_txn, actual
               classification: predictor, threshold, hiatus_months, tp, fp, tn, fn
     freeze    candidates:   model, fit_id, converged, mae, status
               choice:       selected_model, selected_fit_id, rule
 
 `status` is "candidate" or begins with "excluded", followed by the reason.
 
-The actual y comes from `holdout_actual` of the main file, split `selection`, as
+The actual is `y` of `holdout_actual` in the main file, split `selection`, as
 `stage2.validation` reads it; `clvpipe.stage2.holdout` is never imported. The forecast table is
 always shown for synthetic data, and for a public or seller dataset only after its freeze
 (SD-126, SD-127, UI-19). Its customers are sorted by key prefix, never by an amount (UI-10). It
@@ -326,7 +326,7 @@ def test_rd4_validate_shows_the_recorded_scores(stage2_run):
 
 
 def check_forecast(cfg, trace: Trace) -> None:
-    """Every stored forecast is shown beside its own y, by key prefix and in that order."""
+    """Every stored forecast is shown beside its own actual, by key prefix and in that order."""
     with rows.main(cfg) as conn:
         found = conn.execute(
             "SELECT m.model, f.customer_key, f.expected_txn, a.y FROM forecast f"
@@ -337,13 +337,14 @@ def check_forecast(cfg, trace: Trace) -> None:
     stored = {(model, key[:12]): (expected, y) for model, key, expected, y in found}
     assert len(stored) == 2 * rows.N_FORECAST
     assert any(y > 0 for _, y in stored.values())
-    assert set(table(trace, "forecast").columns) == {"model", "customer_key", "expected_txn", "y"}
-    shown = records(table(trace, "forecast"))
+    found = table(trace, "forecast")
+    assert set(found.columns) == {"model", "customer_key", "expected_txn", "actual"}
+    shown = records(found)
     assert len(shown) == len(stored)
     for row in shown:
         expected, y = stored[row["model"], row["customer_key"]]
         assert same(row["expected_txn"], expected)
-        assert row["y"] == y
+        assert row["actual"] == y
     for model in rows.SELECTION:
         keys = [r["customer_key"] for r in shown if r["model"] == model]
         assert keys == sorted(keys)
@@ -413,6 +414,23 @@ def test_rd4_freeze_shows_a_model_left_out_and_why(stage2_run):
     assert "converge" in str(shown["bg_nbd"]["status"])
     (choice,) = records(table(trace, "choice"))
     assert choice["selected_model"] == "pareto_nbd"
+
+
+# Tables that name no customer (`policy.make_score_table`)
+
+
+@pytest.mark.parametrize("kind", ["public", "local"])
+@pytest.mark.parametrize(
+    ("step", "upto", "names"),
+    [
+        ("fit", "fit", {"fits", "params", "starts", "trigger", "independence"}),
+        ("freeze", "freeze", {"candidates", "choice"}),
+    ],
+)
+def test_rd4_the_scores_are_shown_for_public_and_seller_data(stage2_run, kind, step, upto, names):
+    trace, _ = commands.run_step(stage2_run(upto, kind=kind), step)
+    assert {t.name for t in trace.tables} == names
+    assert all(t.rows and "customer_key" not in t.columns for t in trace.tables)
 
 
 # Before a step has run
