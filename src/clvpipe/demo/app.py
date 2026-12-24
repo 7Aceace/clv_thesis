@@ -12,13 +12,13 @@ from its report. Under the steps of a succeeded synthetic run, a "Before and aft
 shows five consecutive rows of the made-up export from a random place, and the same orders in the
 main file with each customer key cut to 12 characters; "Show 5 other rows" picks another place
 (UI-13). Then "Open results report". The results page, "Results report", has a sidebar
-(Ingestion, Pipeline run, links to its cards, the forecast and model results as not built yet, and
-the newest run ID with its field) and shows that run's report fields in cards (key figures, cleaning
-ledger with a fixed legend of the rules, complete months and splits, run), each value in a tile with
-its field name, and a "Later stages" card with the CDNOW gate table when a gate pass exists and
-fixed placeholders for every model result that does not exist. A refused build or upload marks step
-1 failed and shows, under the failed step, the title in red and the refusal as the pipeline
-words it, and no error code. A
+(a stepper of Ingestion, Pipeline run and Results report, then a "Stage 1" group with links to
+its cards and a "Stage 2" group, and the newest run ID in an info mark) and shows that run's
+report fields in cards (key figures, cleaning ledger with a fixed legend of the rules, complete
+months and splits, run), each value in a tile with its field name, and a "Later stages" card
+with the CDNOW gate table when a gate pass exists and fixed placeholders for every model result
+that does not exist. A refused build or upload marks step 1 failed and shows, under the failed
+step, the title in red and the refusal as the pipeline words it, and no error code. A
 banner strip right under the top bar says this is a demo viewer, not S4.6, not Figure 3.8 and not
 the real upload. A third page, "Seller results", opened from step 1 or the results page only when
 the data folder holds an extract, shows the extract the custodian wrote with `python -m clvpipe.demo
@@ -42,17 +42,22 @@ read up to the chosen rows only (UI-16); after a seller upload no raw row is sho
 viewer started with `CLV_CUSTODIAN=1` opens on this page; every start shows a small text link to it
 at the top right of step 1. Buttons carry no arrows. The main ones are filled in #031e4a and sit at
 the bottom right of their card or page (in the middle of the upload card, where Start with no file
-chosen says so under it and stays on the page). "Back to step 1" is a text link under the page
-title, greyed on Pipeline run while the run goes on; the switches between the ingestions and to
+chosen says so under it and stays on the page). "Back to step 1" is a text link right above the
+page title, greyed on Pipeline run while the run goes on; the switches between the ingestions and to
 Seller results are text links at the top right of the title. The sidebar items are text links; the
 section last jumped to is marked, by CSS only. The uploader stays on this page only (UI-3, UI-11).
 No page opens a sealed file (UI-7).
 
-A fifth page, "Stage 2 results" (UI-18, proposed), opened from step 1 or the results page only
-when the data folder holds a Stage 2 copy, shows the recorded report of the newest succeeded
-Stage 2 reporting run of a dataset, which the custodian copied with `python -m clvpipe.demo
-stage2-extract` (`stage2view`). The viewer never runs Stage 2. Every value is a report field
-shown in a tile or a static table with its field path; nothing is computed here.
+A fifth page, "Stage 2 results" (UI-18, proposed), opens from "Proceed to Stage 2" on the Stage 1
+header of the Results report, then from "Stage 2" in its sidebar, only when the data folder holds
+the Stage 2 copy of the session's dataset (`synthetic` after a build, the uploaded dataset after
+an upload); a new run locks it again. It shows the recorded report of the newest succeeded Stage 2
+reporting run of that dataset, which the custodian copied with `python -m clvpipe.demo
+stage2-extract` (`stage2view`). The viewer never runs Stage 2. Each value it shows is a report
+field, in a tile or a static table with its field path (`STAGE2_CARDS` and the table columns);
+nothing is computed here. In synthetic mode its sidebar also reads the main file and Stage 1
+report of `synthetic` to mark the steps done (`source.newest_report`), as on the Results report,
+and when the newest Stage 1 run failed, that refusal shows on this page.
 
 Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-18; SD-117 to SD-119;
 Figure 3.8 (layout only); 3.3.3.
@@ -182,7 +187,8 @@ MARK_HEAD = "#15803d"
 # A passed gate: a light tint of #76DD9D with a #76DD9D edge (asked by Ecie on 15 Dec 2026).
 GATE_OK_FILL = "#e4f8eb"
 GATE_OK_LINE = "#76dd9d"
-# The tiles marked on the Stage 2 page: the headline model and the independence check.
+# The tiles marked on the Stage 2 page: the headline model, and the independence check only
+# when it passed (`stage2_mark`; Ayes, pull request 67, fourth review, 24 December 2026).
 STAGE2_MARKED = frozenset(
     {"headline_model", "independence_check.pearson_r", "independence_check.passed"}
 )
@@ -238,6 +244,7 @@ STAGE2_CARDS = (
             ("CI low", "independence_check.ci_low"),
             ("CI high", "independence_check.ci_high"),
             ("independence passed", "independence_check.passed"),
+            ("independence reason", "independence_check.reason"),
             ("share with no repeat", "trigger.share_x0"),
             ("trigger threshold", "trigger.threshold"),
             ("MBG/NBD enabled", "trigger.enabled"),
@@ -282,9 +289,11 @@ STAGE2_CLASS_COLUMNS = (
     "fp",
     "tn",
     "fn",
+    "accuracy",
     "balanced_accuracy",
     "precision",
     "recall",
+    "f1",
     "converged",
 )
 SELLER_LABEL = "Seller results"
@@ -577,8 +586,8 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-stage-name {{font-size: 26px; font-weight: 700; color: {INK};
   text-transform: uppercase; letter-spacing: .04em;}}
 .cid-stage-text {{font-size: 15px; color: {MUTED};}}
-/* The data the page is from sits right after the title, in a dark orange, at the title's size
-   (15 Dec 2026). */
+/* The data the page is from sits right after the title, in blue, at the title's size
+   (15 Dec 2026; dark orange until 16 Dec 2026). */
 .cid-title-tag {{font-size: 32px; font-weight: 700; color: {BLUE}; margin-left: 14px;
   letter-spacing: 0;}}
 /* The info mark's hint is drawn over the cards below it. */
@@ -650,7 +659,7 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
   padding: 7px 0;}}
 .st-key-run_steps [data-testid="stHorizontalBlock"]:has(.cid-rule-source) {{border-bottom: 1px
   solid #e2e8f0; padding: 4px 0 14px 0;}}
-/* A step's report value, dark orange as the data name after the title (15 Dec 2026). */
+/* A step's report value, blue as the data name after the title (15 Dec 2026; was dark orange). */
 .cid-val {{color: {BLUE}; font-weight: 600;}}
 .st-key-run_steps .cid-info {{margin-left: 8px; vertical-align: 1px;}}
 /* The run's outcome, in green, closes the steps card (item 2, 15 Dec 2026). */
@@ -882,7 +891,7 @@ def _head(
 ) -> None:
     """Fill the slot of `_chrome`: the step bar when `states` is given, then the page title.
 
-    `tag` is fixed text right after the title, in dark orange at the title's size: the data
+    `tag` is fixed text right after the title, in blue at the title's size: the data
     the page is from (asked by Ecie on 15 Dec 2026).
 
     `links` draws the small text links at the top right of the title (the other ingestion and
@@ -956,7 +965,6 @@ def _build_box() -> None:
         with build_col:
             if st.button(BUILD_LABEL, key="build", type="primary", use_container_width=True):
                 st.session_state["pending"] = {"kind": "synthetic", "seed": int(seed)}
-                st.session_state["stage2_open"] = False
                 st.session_state["mode"] = "synthetic"
                 st.session_state["step"] = 5
                 st.rerun()
@@ -1038,7 +1046,7 @@ def _step_rows(
     Each row has three columns of fixed width: the dot (its number, a tick, or "!"), the text
     and the badge at the right edge, all aligned to the top, so the dot and the badge sit on the
     line of the step's name. The text is the step's name and, after a succeeded run, " · " and
-    its value from the report (`details`), dark orange, with the report field in an info mark
+    its value from the report (`details`), blue, with the report field in an info mark
     after it (15 Dec 2026), so a row is one line in every state. The dot and the badge are
     fixed HTML; the value is escaped (UI-5). Under the cleaning step the five rules follow
     as sub-steps, each with its own state (`rules`, from `Progress.rule_states`; all done after
@@ -1079,7 +1087,7 @@ def _step_rows(
 
 def _step_text(name: str, line: str | None, field: str | None) -> str:
     """A step's name, then " · " and its text. A value read from the report (a step with a
-    field) is dark orange, as the data name after the Results report title, and its field is
+    field) is blue, as the data name after the Results report title, and its field is
     the info mark after it (asked by Ecie on 15 Dec 2026). The value is escaped, so no report
     value is placed in HTML as markup (UI-5)."""
     if line is None:
@@ -1343,6 +1351,9 @@ def _step_run() -> None:
         return
     _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), back=_back_wait)
     st.session_state.pop("sample_kept", None)  # a new run: its rows are read again (UI-16)
+    # A build and an upload both start here, so a new run locks Stage 2 again until "Proceed
+    # to Stage 2" is pressed on its results (UI-18).
+    st.session_state["stage2_open"] = False
     upload = pending["kind"] == "upload"
     if upload and not _public_upload():
         st.info(UPLOAD_WAIT)
@@ -2063,6 +2074,23 @@ def _stage2_help(report: dict[str, object], field: str) -> str:
     return text
 
 
+def stage2_mark(report: dict[str, object], field: str) -> str:
+    """The key prefix of a Stage 2 tile: "pass_" for a passed gate, "mark_" for the headline
+    model and for the independence tiles when the check passed, else none. A failed or missing
+    check is never drawn green (Ayes, pull request 67, fourth review, 24 December 2026).
+
+    Basis: UI-18; UI-5 (look, 15 December 2026).
+    """
+    if field == "gate.passed":
+        return "pass_" if figures.value_at(report, field) is True else ""
+    if field not in STAGE2_MARKED:
+        return ""
+    if field.startswith("independence_check."):
+        passed = figures.value_at(report, "independence_check.passed") is True
+        return "mark_" if passed else ""
+    return "mark_"
+
+
 def _stage2_panel(report: dict[str, object], *, source: str = "") -> None:
     """The Stage 2 report as cards of tiles, then its lists as static tables, each with its field.
 
@@ -2075,9 +2103,7 @@ def _stage2_panel(report: dict[str, object], *, source: str = "") -> None:
             _card_title(title, text)
             for i, column in _tile_rows(len(fields), 2 if title == "Run" else 3):
                 label, field = fields[i]
-                mark = "mark_" if field in STAGE2_MARKED else ""
-                if field == "gate.passed" and figures.value_at(report, field) is True:
-                    mark = "pass_"
+                mark = stage2_mark(report, field)
                 with column, st.container(key=f"tile_{mark}s2_{n}_{i}"):
                     value = stage2_text(figures.value_at(report, field))
                     st.metric(label, value, help=_stage2_help(report, field))
@@ -2129,7 +2155,7 @@ def _step_stage2() -> None:
 
     def back() -> None:
         if st.button(BACK_LABEL, key="back_stage2", type="tertiary"):
-            st.session_state["step"] = 1
+            st.session_state["step"] = _ingest_step()
             st.rerun()
 
     dataset_id = _stage2_dataset()
@@ -2268,7 +2294,6 @@ def _step_upload() -> None:
             "files": [(f.name, f.getvalue()) for f in uploads],
         }
         st.session_state["upload_public"] = dataset_id in public.PUBLIC_DATASETS
-        st.session_state["stage2_open"] = False
         st.session_state["mode"] = "upload"
         st.session_state["step"] = 5
         st.rerun()
@@ -2293,6 +2318,13 @@ def main() -> None:
         # (UI-11; FX-1 condition 8 as amended).
         st.session_state["step"] = 4 if _is_custodian() else 1
     step = st.session_state["step"]
+    # The customer table opens at its first rows each time its page opens, as on `main`, where
+    # its page number was a widget that Streamlit drops with its page (Ayes, pull request 67,
+    # third review, 24 December 2026).
+    if st.session_state.get("shown_step") != step:
+        for key in [k for k in st.session_state if str(k).startswith("customer_page_")]:
+            del st.session_state[key]
+        st.session_state["shown_step"] = step
     # One container per page: when the page changes, the new page's container replaces the old
     # one whole, so no card of the page before lingers, greyed, while the new one draws
     # (Streamlit keeps a run's elements until the next run writes over them; 15 Dec 2026).

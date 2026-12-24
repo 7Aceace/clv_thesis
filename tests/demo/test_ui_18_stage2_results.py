@@ -24,7 +24,7 @@ from streamlit.testing.v1 import AppTest
 from clvpipe.core import config, db, hashing, paths, registry
 from clvpipe.core.errors import CustodianRefused
 from clvpipe.demo import __main__ as demo_main
-from clvpipe.demo import app, source, stage2view
+from clvpipe.demo import app, public, source, stage2view
 
 APP = str(Path(source.__file__).with_name("app.py"))
 FAKE = registry.GitState(commit="c" * 40, dirty=False)
@@ -44,7 +44,8 @@ def _made_up_report(run_id: str, *, same_data: bool = False) -> dict[str, object
         return {"predictor": predictor, "fit_id": None, "threshold": 0.5, "hiatus_months": 6,
                 "tp": 40, "fp": fp, "tn": 60, "fn": fn, "n_scored": 120, "n_new_excluded": 7,
                 "converged": True, "accuracy": 0.8, "balanced_accuracy": 0.7891,
-                "precision": 0.75, "recall": 0.7, "flagged_same_data": same_data}  # fmt: skip
+                "precision": 0.75, "recall": 0.7, "f1": 0.7241,
+                "flagged_same_data": same_data}  # fmt: skip
 
     return {
         "dataset": {
@@ -75,7 +76,7 @@ def _made_up_report(run_id: str, *, same_data: bool = False) -> dict[str, object
             "ci_low": -0.2,
             "ci_high": 0.3,
             "passed": True,
-            "reason": None,
+            "reason": "made up",
             "flagged_same_data": same_data,
         },  # fmt: skip
         "selection_origin_metrics": [],
@@ -528,3 +529,133 @@ def test_ui_18_column_names_are_shown_with_spaces_and_abbreviations_in_capitals(
     assert app.heading("weeks from first to last purchase (t_x)") == (
         "Weeks from first to last purchase (t_x)"
     )
+
+
+# Fourth review (Ayes, pull request 67, comment of 24 December 2026, points 3 and 5 to 8).
+
+
+def _app(built, demo: Path, state: dict[str, object], click: str | None = None) -> AppTest:
+    """The viewer on the demo folder `demo`, with `state` in its session, run once, then once
+    more after a click on the button `click`, in the same folder."""
+    saved = [(name, st_config.get_option(name)) for name, _ in LOCAL_OPTIONS]
+    for name, value in LOCAL_OPTIONS:
+        st_config.set_option(name, value)
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("CLV_DATA_DIR", str(demo))
+            patch.setenv("CLV_SECRETS_DIR", str(built.base / "demo-secrets"))
+            patch.delenv("CLV_CUSTODIAN", raising=False)
+            at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+            for key, value in state.items():
+                at.session_state[key] = value
+            at.run()
+            if click is not None:
+                at.button(key=click).click().run()
+            return at
+    finally:
+        for name, value in saved:
+            st_config.set_option(name, value)
+
+
+def test_ui_18_after_an_upload_the_page_shows_the_uploaded_dataset_not_synthetic(built) -> None:
+    # The folder holds the synthetic copy only: after an upload the page asks for the copy of
+    # the uploaded dataset and never falls back to synthetic.
+    at = _app(built, built.demo, {"step": 6, "mode": "upload", "uploaded": "pakistan"})
+    assert not at.exception
+    assert any("No Stage 2 copy of pakistan in this data folder" in i.value for i in at.info)
+    assert not at.metric
+
+
+@pytest.mark.parametrize(("mode", "uploaded", "back_to"), [
+    ("synthetic", None, 1), ("upload", "pakistan", 4),
+])  # fmt: skip
+def test_ui_18_back_opens_step_1_of_the_session(built, mode, uploaded, back_to) -> None:
+    state = {"step": 6, "mode": mode, "uploaded": uploaded}
+    at = _app(built, built.demo, state, click="back_stage2")
+    assert not at.exception
+    assert at.session_state["step"] == back_to
+
+
+def _refuse(*_args, **_kwargs):
+    raise source.DemoRefused("stopped by the test")
+
+
+@pytest.mark.parametrize("pending", [
+    {"kind": "synthetic", "seed": 7},
+    {"kind": "upload", "dataset": "pakistan", "files": [("made_up.csv", b"")]},
+])  # fmt: skip
+def test_ui_18_a_new_run_locks_stage_2_again(built, monkeypatch, pending) -> None:
+    # A build and an upload both start on the Pipeline run page, which locks Stage 2 again
+    # before it runs; the run is stopped at once, so nothing is written.
+    monkeypatch.setattr(source, "build_and_run", _refuse)
+    monkeypatch.setattr(public, "ingest_public", _refuse)
+    state = {"step": 5, "mode": pending["kind"], "stage2_open": True, "pending": pending,
+             "upload_public": True}  # fmt: skip
+    at = _app(built, built.demo, state)
+    assert not at.exception
+    assert at.session_state["stage2_open"] is False
+
+
+def test_ui_18_the_customer_page_starts_again_when_the_page_changes(built) -> None:
+    at = _app(built, built.demo, {"step": 1, "shown_step": 2, "customer_page_reporting": 3})
+    assert "customer_page_reporting" not in at.session_state
+    # On the same page the number is kept, so Next and Previous still work.
+    at = _app(built, built.demo, {"step": 1, "shown_step": 1, "customer_page_reporting": 3})
+    assert at.session_state["customer_page_reporting"] == 3
+
+
+@pytest.mark.parametrize(("passed", "marked"), [(True, "mark_"), (False, ""), (None, "")])
+def test_ui_18_independence_is_marked_only_when_it_passed(passed, marked) -> None:
+    report = {"independence_check": {"passed": passed, "pearson_r": 0.05}, "gate": {}}
+    assert app.stage2_mark(report, "independence_check.passed") == marked
+    assert app.stage2_mark(report, "independence_check.pearson_r") == marked
+    assert app.stage2_mark(report, "headline_model") == "mark_"
+    assert app.stage2_mark({"gate": {"passed": True}}, "gate.passed") == "pass_"
+    assert app.stage2_mark({"gate": {"passed": False}}, "gate.passed") == ""
+
+
+def test_ui_18_the_page_shows_accuracy_f1_and_the_independence_reason(built) -> None:
+    at = _page(built, built.demo)
+    assert not at.exception
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["independence reason"] == "made up"
+    classed = next(t.value for t in at.table if "TP" in t.value.columns)
+    assert list(classed["Accuracy"]) == ["0.8000", "0.8000"]
+    assert list(classed["F1"]) == ["0.7241", "0.7241"]
+
+
+def _recorded(folder: Path, monkeypatch, report: dict[str, object]) -> sqlite3.Connection:
+    """An artifact row whose recorded hash is that of `report`, written under `folder`."""
+    path = folder / "reports" / "stage2_run_x.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(report), encoding="utf-8")
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE artifact (run_id TEXT, kind TEXT, rel_path TEXT, sha256 TEXT)")
+    conn.execute(
+        "INSERT INTO artifact VALUES (?, 'report_json', 'reports/stage2_run_x.json', ?)",
+        ("a" * 32, hashing.sha256_file(path)),
+    )
+    monkeypatch.setattr(paths, "dataset_dir", lambda cfg: folder)
+    return conn
+
+
+@pytest.mark.parametrize(("how", "message"), [
+    ("extra key", "another shape"), ("missing key", "another shape"),
+    ("other run", "names another run"),
+])  # fmt: skip
+def test_ui_18_extract_refuses_a_report_of_another_shape_or_run(
+    tmp_path, monkeypatch, how, message
+) -> None:
+    # The made-up report as recorded is copied, so each refusal comes from the change below.
+    ok = _recorded(tmp_path / "ok", monkeypatch, _made_up_report("a" * 32))
+    assert stage2view.recorded_report(ok, None, "a" * 32)[0]["run"]["run_id"] == "a" * 32
+    report = _made_up_report("a" * 32)
+    if how == "extra key":
+        report["customers"] = []
+    elif how == "missing key":
+        del report["skipped_models"]
+    else:
+        report["run"]["run_id"] = "b" * 32
+    conn = _recorded(tmp_path / "changed", monkeypatch, report)
+    with pytest.raises(source.DemoRefused, match=message):
+        stage2view.recorded_report(conn, None, "a" * 32)
