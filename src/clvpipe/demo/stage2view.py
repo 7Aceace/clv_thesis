@@ -1,4 +1,4 @@
-"""Recorded Stage 2 reports in the demo viewer (UI-18, proposed).
+"""Recorded Stage 2 reports in the demo viewer (UI-18).
 
 The viewer never runs Stage 2: fits take far longer than a demo, and the backend is locked.
 `python -m clvpipe.demo stage2-extract --dataset <id> --to <demo data folder>` runs in the
@@ -15,7 +15,7 @@ it unchanged, with its SHA-256, and refuses if any full customer key of the main
 in it. A local dataset passes the custodian guard first. The main file is opened read-only and
 the sealed file is never opened.
 
-Basis: UI-18 (proposed); UI-10; UI-5; SD-113; Stage 2 SPEC 4.6; T2.21; H-23; 3.3.3; 3.3.5.
+Basis: UI-18; UI-10; UI-5; SD-113; Stage 2 SPEC 4.6; T2.21; H-23; 3.3.3; 3.3.5.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""UI-18 (proposed): the recorded Stage 2 report, copied by the custodian, on its own page.
+"""UI-18: the recorded Stage 2 report, copied by the custodian, on its own page.
 
 One module fixture builds the synthetic export and runs Stage 1 in a temporary data folder, then
 records a made-up Stage 2 reporting run there with a made-up aggregate report of the shape

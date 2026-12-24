@@ -10,7 +10,7 @@ plain terminal, with the real data folder, and writes the hashed extract the vie
 its class name only, because a library message can quote a cell value (SD-14).
 
 `python -m clvpipe.demo stage2-extract --dataset <id> --to <demo data folder>` copies the
-report of the newest succeeded Stage 2 reporting run the same way (UI-18, proposed).
+report of the newest succeeded Stage 2 reporting run the same way (UI-18).
 
 Basis: UI-4; UI-10; UI-18; SD-14; SD-117; `16_Stage4_Specification.pdf` Section 4.7 (127.0.0.1,
 gatherUsageStats off); 3.3.3.

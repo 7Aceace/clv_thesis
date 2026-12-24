@@ -48,7 +48,7 @@ Seller results are text links at the top right of the title. The sidebar items a
 section last jumped to is marked, by CSS only. The uploader stays on this page only (UI-3, UI-11).
 No page opens a sealed file (UI-7).
 
-A fifth page, "Stage 2 results" (UI-18, proposed), opens from "Proceed to Stage 2" on the Stage 1
+A fifth page, "Stage 2 results" (UI-18), opens from "Proceed to Stage 2" on the Stage 1
 header of the Results report, then from "Stage 2" in its sidebar, only when the data folder holds
 the Stage 2 copy of the session's dataset (`synthetic` after a build, the uploaded dataset after
 an upload); a new run locks it again. It shows the recorded report of the newest succeeded Stage 2

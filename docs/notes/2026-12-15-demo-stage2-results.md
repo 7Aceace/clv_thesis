@@ -1,4 +1,4 @@
-# 2026-12-15 DEMO-UI Stage 2 results page (UI-18, proposed)
+# 2026-12-15 DEMO-UI Stage 2 results page (UI-18, Closed 24 December 2026)
 
 Stage: demo   Driver: Ecie   Reviewer: Andre   Branch: `feature/demo-stage2` (from `feature/demo-ui` at `f73f46f`)   PR: 67 (base `main` since 23 December 2026; "not opened" until it was)   Tag: none (after the frontend lock `defense-50`; see Timing)
 
@@ -77,7 +77,7 @@ No pipeline code changes. The import contracts are unchanged: the demo package a
 
 ## Decision
 
-UI-18 is **Proposed** in `docs/stages/demo/DECISIONS.md`, Section 2 (row), Section 2.2 (changes to UI-1, UI-5, UI-6 and UI-8, and since 24 December 2026 the look of UI-14 and UI-17; UI-4 unchanged) and Section 9 (sign-off and the proposed FX-1 wording for conditions 3 and 5). The code is on this branch, pushed as pull request 67, and merges only once the decision has three sets of initials (D1, item 5). It said "not pushed" until the branch was pushed.
+UI-18 is **Closed** since 24 December 2026 (it was Proposed until then) in `docs/stages/demo/DECISIONS.md`, Section 2 (row), Section 2.2 (changes to UI-1, UI-5, UI-6 and UI-8, and since 24 December 2026 the look of UI-14 and UI-17; UI-4 unchanged) and Section 9 (sign-off and the FX-1 wording for condition 5, now in `FREEZE_EXCEPTION.md`; the proposed change to condition 3 passed unused). The code is on this branch, pushed as pull request 67, and may merge once it has passed its review (D1, item 5). It said "not pushed" until the branch was pushed.
 
 ## Timing
 
@@ -224,3 +224,14 @@ Andre accepts UI-18, the changes in Section 2.2 and the FX-1 wording as they rea
 ## Ecie's initials, 24 December 2026
 
 Ecie, the proposer, initials UI-18, the changes in Section 2.2 and the FX-1 wording last, on the same text as Ayes and Andre (`d721b77`), with no objections. Section 9 now holds three sets of initials. The status changes that follow from it (UI-18 Closed, the FX-1 wording in `FREEZE_EXCEPTION.md`, and the "proposed" labels) are a separate commit, so the initialled text itself stays as it read at `d721b77`. The pull request may merge after it (D1, item 5), by `redefense-lock`, Wednesday 6 January 2027, 12:00.
+
+## UI-18 Closed, 24 December 2026
+
+With three sets of initials in Section 9, UI-18 is Closed. This commit changes the status only; the initialled text is the one at `d721b77`, and Andre asked to confirm again before his initials are kept if that text changes, which this commit does not do.
+
+- `DECISIONS.md`: the UI-18 row reads Closed; the status paragraph at the top says so; a line under the Section 9 table says that UI-1, UI-5, UI-6, UI-8, and the look of UI-14 and UI-17, read as Section 2.2 proposes, and that the change to condition 3 proposed for 16 December 2026 passed unused.
+- `FREEZE_EXCEPTION.md`: a section "Amendment of 24 December 2026: the Stage 2 results page (UI-18)" adds the Section 9 wording, word for word, at the end of condition 5; the note under the conditions and "Consequences" point to it.
+- "Proposed" labels of UI-18 removed in `stage2view.py`, `__main__.py`, the `app.py` docstring, the UI-18 test docstring, `HANDOVER.md` and the title of this note. Docstrings only; no code changes.
+- Not changed: `docs/redefense/PLAN.md` and `docs/stages/stage1/DECISIONS.md` (Section 25) still say "UI-18, proposed". Both are on `main` and outside this pull request's documents, so a later documents pull request updates them after this one merges.
+
+Next: pull request 67 merges after its review (D1, item 5), by `redefense-lock`, Wednesday 6 January 2027, 12:00. Merging is the group's step; the pull request is not merged from this branch.
