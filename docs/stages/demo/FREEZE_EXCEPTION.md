@@ -37,7 +37,7 @@ The dashboard of the thesis is Stage 4 increment S4.6, planned for 22 February t
 7. **Review.** Andre reviews the pull request under `19_Workflow_Increment_Loop.pdf`, Sections 4 and 6, and every member can explain each file of `src/clvpipe/demo/` by the drills of Saturday 12 December (`23v3_Defense_Kit_Dec16`, Section 4).
 8. **Machine.** The viewer runs from a clean Git checkout of `defense-50` with `pip install -e .`, because a Stage 1 run refuses outside a checkout (`core.registry.git_state`). It never runs on the custodian laptop.
 
-Conditions 5, 6 and 8 above are the text initialled on 7 December 2026, kept as history. They read as amended on 8 December 2026, in the next section. Conditions 3 and 8 also read as D1 says since 23 December 2026 (Section "New deadline after the passed lock (D1)", items 1 and 3): condition 3 sets Wednesday 6 January 2027, 12:00, `redefense-lock`, and condition 8 names a checkout of `redefense-lock` in place of `defense-50`. Condition 5 also reads as UI-19 says since all three initialled it on 23 December 2026 (`DECISIONS.md`, Section 2.3, row "FX-1, condition 5", and Section 11): "A seller page shows the Stage 1 report and each customer's first 12 characters of its keyed hash and, from the trace files of the recorded run, the Stage 2 results that SD-127 allows for that customer (UI-19), never a raw row, username, name, phone, address, order ID or province."
+Conditions 5, 6 and 8 above are the text initialled on 7 December 2026, kept as history. They read as amended on 8 December 2026, in the next section. Conditions 3 and 8 also read as D1 says since 23 December 2026 (Section "New deadline after the passed lock (D1)", items 1 and 3): condition 3 sets Wednesday 6 January 2027, 12:00, `redefense-lock`, and condition 8 names a checkout of `redefense-lock` in place of `defense-50`. Condition 5 also reads as UI-19 says since all three initialled it on 23 December 2026 (`DECISIONS.md`, Section 2.3, row "FX-1, condition 5", and Section 11): "A seller page shows the Stage 1 report and each customer's first 12 characters of its keyed hash and, from the trace files of the recorded run, the Stage 2 results that SD-127 allows for that customer (UI-19), never a raw row, username, name, phone, address, order ID or province." Condition 5 also ends with the wording of UI-18 since all three initialled it on 24 December 2026 (Section "Amendment of 24 December 2026: the Stage 2 results page").
 
 ## Amendment of 8 December 2026: seller data (SD-117, SD-118, SD-119)
 
@@ -82,6 +82,14 @@ UI-15 and UI-16 were initialled by all three on 22 December 2026 (`DECISIONS.md`
 > A third kind, the public upload of UI-15, reads the published file of `online_retail_ii` or `pakistan`, checked against the hash its config pins, on any laptop and without the guard, and shows the report and the customers by hash prefix, and, after a run, five rows of the published file and the same lines in the main file (UI-16).
 
 Where the amended condition says "The viewer has two kinds of page", read three.
+
+## Amendment of 24 December 2026: the Stage 2 results page (UI-18)
+
+UI-18 was initialled by all three on 24 December 2026, on its text at `d721b77` (`DECISIONS.md`, Section 9; pull request 67), so condition 5 takes its wording. Conditions 1 to 4 and 6 to 8 are not changed by this amendment. The change to condition 3 that Section 9 proposed for 16 December 2026 passed unused and is not made; D1 sets the deadline.
+
+**Condition 5, data.** Add at the end:
+
+> A Stage 2 results page reads its Stage 2 figures from `stage2/<id>.json` of the demo folder only: the recorded report of the newest succeeded Stage 2 reporting run of a dataset, copied unchanged with its SHA-256 by the custodian with `python -m clvpipe.demo stage2-extract`, after the guard for a local dataset. In synthetic mode its sidebar also reads the main file and Stage 1 report of `synthetic`, as the Results report does, to mark the steps done, and shows that read's refusal when the newest Stage 1 run failed. The viewer never runs Stage 2 (UI-18).
 
 ## Dates and outcome (22 December 2026)
 
@@ -134,7 +142,7 @@ Driver of DEMO-UI: proposed Ecie, pending initials   Reviewer of DEMO-UI: propos
 ## Consequences
 
 - Code: `src/clvpipe/demo/`, `tests/demo/`, `clvpipe.demo` added to the sealed-file contract in `pyproject.toml` (`docs/stages/demo/DECISIONS.md`, UI-7).
-- Records: SD-116 amended as above, by its owner (`d221125`, pull request 37), and initialled by all three in its Section 18.3. SD-117 to SD-119 (pull request 37) amend conditions 5, 6 and 8 (Section "Amendment of 8 December 2026").
+- Records: SD-116 amended as above, by its owner (`d221125`, pull request 37), and initialled by all three in its Section 18.3. SD-117 to SD-119 (pull request 37) amend conditions 5, 6 and 8 (Section "Amendment of 8 December 2026"). UI-18 (pull request 67) adds to condition 5 (Section "Amendment of 24 December 2026").
 - Kit: the viewer appears in part 3 of the run sheet and in Section 3 of `23v3_Defense_Kit_Dec16` only if it merges.
 - Manuscript: none.
 - Plan: `docs/notes/2026-12-05-demo-ui-plan.md`. Decisions: `docs/stages/demo/DECISIONS.md`.

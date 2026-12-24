@@ -4,6 +4,8 @@ As of Monday 14 December 2026, branch `feature/demo-ui` (pull request 36) at the
 
 Update of 22 December 2026: pull request 61 (`stage2 deploy-report`, `c3f07c3`) and pull request 65 (`c172101`) merged on 15 December 2026, so `main` is at `c172101`, tagged `backend-lock-3` and `defense-50`. The merge order and tasks of Section 5 were for 15 December 2026 and are kept as written.
 
+Update of 24 December 2026 (pull request 67, UI-18, Ayes's fourth review): the `stage2 report` row of Section 3 now says that the recorded report reaches the Stage 2 results page once pull request 67 merges. The page reads the copy `stage2/<id>.json` that `stage2-extract` writes, not the Stage 2 tables, so the table count below is unchanged. The count of covered commands under Section 3 is kept as written on 14 December 2026.
+
 How to use it with an assistant: give it this file first, then the files named in the row you are working on. Section 2 says which backend function a screen calls, Section 3 which screen a backend output reaches, Section 5 what is left, in which order the pull requests merge, who builds and reviews each part, and (5.8) each member's tasks.
 
 ## 1. The shape in one paragraph
@@ -14,7 +16,7 @@ There is one repository, `7Aceace/clv_thesis`, and one Python package, `clvpipe`
 
 | Screen (`src/clvpipe/demo/app.py`) | Who may use it | Demo function | Backend it calls or reads | Writes |
 |---|---|---|---|---|
-| Step 1 · Ingest file: "Build the synthetic export" | Any laptop | `source.build_and_run` | `tests/synthetic/shopee_like.py` (builder, by path), then `stage1.pipeline.run` on `synthetic` | Export, main file, sealed file, key, reports in `public/synthetic/` of the demo folder |
+| Step 1 · Ingest file: "Build synthetic dataset" | Any laptop | `source.build_and_run` | `tests/synthetic/shopee_like.py` (builder, by path), then `stage1.pipeline.run` on `synthetic` | Export, main file, sealed file, key, reports in `public/synthetic/` of the demo folder |
 | Step 1 · "Upload a dataset", public | Any laptop, no guard (UI-15) | `public.ingest_public` | Name and pinned SHA-256 from `config/datasets/<id>.yaml`, then `stage1.pipeline.run` on `online_retail_ii` or `pakistan` | The same, in `public/<id>/` of the demo folder |
 | Step 1 · "Upload a dataset", seller | Custodian start only: plain Ubuntu tab, `CLV_CUSTODIAN=1` (UI-11, SD-118) | `local.check_upload_coverage`, `local.ingest_upload` | `core.guard.ensure_custodian` (ID typed in the terminal), then `stage1.pipeline.run` on `ato` or `joenel` | The same, in `local/<id>/` of the demo folder; the demo folder's own key |
 | Step 2 · Run pipeline | After a build or upload | `progress.listening`, `progress.Progress` | Log lines of `clvpipe.stage1` (`pipeline`, `clean`), no number taken from them (UI-5, UI-14, UI-17) | Nothing |
@@ -42,7 +44,7 @@ Folders and switches: `CLV_DATA_DIR` and `CLV_SECRETS_DIR` choose the folders; t
 | `stage2 fit` | `model_fit`, `model_param`, `model_trigger`, `independence_check` | No | "Model results · not built yet" |
 | `stage2 validate` | `forecast`, `validation_metric`, `classification_metric` (selection origin) | No | |
 | `stage2 freeze` | `freeze`, `freeze_choice` (once per folder) | No | |
-| `stage2 report` | `reports/stage2_run_<run>.{json,md}` | No | |
+| `stage2 report` | `reports/stage2_run_<run>.{json,md}` | Yes, once pull request 67 merges (UI-18) | The recorded report, copied unchanged by the custodian with `stage2-extract`, on the Stage 2 results page; the viewer never runs the command |
 | `stage2 seasonality` (S2.5) | `seasonality_gap`, `reports/stage2_seasonality_run_<run>.{json,md}` | No | |
 | `stage2 deploy` (S2.6) | `forecast` (deployment), `customer_full_features`, fit files and a settings file | No | "Forecast · not built yet" |
 | `stage2 deploy-report` (S2.6, pull request 61, on `main` since 15 December 2026, `c3f07c3`) | `reports/stage2_deploy_run_<run>.{json,md}` | No | |
