@@ -31,7 +31,8 @@ class Source:
     """The canonical frame of a recorded run and what the run recorded about it.
 
     `ledger` maps a rule to its rows in, removed and out. `files` lists the export files in
-    `_src_file` order. `memo` keeps work that several steps share.
+    `_src_file` order. `config_dir` is the folder of the configuration, for a step that reads
+    the export again. `memo` keeps work that several steps share.
 
     Basis: 3.2.11; Table 3.12.
     """
@@ -44,6 +45,7 @@ class Source:
     ledger: dict[str, tuple[int, int, int]]
     policy: policy.Policy
     files: tuple[str, ...]
+    config_dir: Path | None = None
     memo: dict[str, object] = field(default_factory=dict, compare=False)
 
 
@@ -87,7 +89,7 @@ def load(cfg: DatasetConfig, config_dir: Path | None = None) -> Source:
         )
     files = tuple(dict.fromkeys(str(f["rel_path"]) for f in batch.report.files))
     log.info("%s: %d canonical rows loaded for the trace", cfg.dataset_id, len(batch.frame))
-    return Source(cfg, batch.frame, run_id, commit, trace_git, ledger, rule, files)
+    return Source(cfg, batch.frame, run_id, commit, trace_git, ledger, rule, files, config_dir)
 
 
 def _newest_run(conn: sqlite3.Connection) -> tuple[str, str, int, str]:

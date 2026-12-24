@@ -180,6 +180,22 @@ It also names the Excel file, with the sheets `summary`, `before`, `removed` and
 
 If it stops with exit code 4, the export, the config or the key changed after the run, or a count differs. Run `stage1 run` again, then the trace. After a freeze, restore the changed file instead, because `stage1 run` refuses.
 
+### What the other cleaning steps print
+
+Seed 11, run on 24 December. Each step starts with the rows that the step before it left, and the content codes on its `Input` and `Output` lines show it.
+
+| Command | Before | Removed | After | Also shown |
+|---|---|---|---|---|
+| `trace export` | 1,797 | 0 | 1,797 | 1,116 orders, 887 and 910 rows, as planted |
+| `trace read` | 1,797 | 0 | 1,797 | 887 rows in file 0, 910 in file 1 |
+| `trace canonical` | 1,797 | 0 | 1,797 | Each cell beside its field |
+| `trace hash` | 1,797 | 0 | 1,797 | 1,796 names hashed, 1 empty; 270 spellings, 269 names; 109 names in both files |
+| `trace r1` | 1,797 | 1 | 1,796 | The row with no buyer |
+| `trace r2` | 1,796 | 117 | 1,679 | Cancelled 71, Refunded 18, Returned 13, Unpaid 11, Shipping 4 |
+| `trace r3` | 1,679 | 61 | 1,618 | 1 within one file, 60 across files |
+| `trace r4` | 1,618 | 1 | 1,617 | 1 line at 0; no order at 0 or less |
+| `trace r5` | 1,617 | 19 | 1,598 | 14 in 2021-06, 5 in 2025-01 |
+
 ### Checks the panel asked for (17 December)
 
 | Comment | Today | From RD-2 and RD-3 |

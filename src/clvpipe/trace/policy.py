@@ -23,6 +23,13 @@ ROW_LIMIT = 50_000
 REMOVED = "removed"
 HOLDOUT = "Rows after the reporting cutoff, or with no date, stay hidden until the freeze"
 COUNTS_ONLY = "Only counts are shown for this dataset"
+LOCAL_COLUMNS = frozenset(
+    {
+        "customer_key", "split_id", "model", "horizon", "x", "t_x", "t_cal", "m_x_amt", "actual",
+        "expected_txn", "p_alive", "expected_spend_amt", "clv_amt", "clv_hdi_low_amt",
+        "clv_hdi_high_amt",
+    }
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -72,14 +79,15 @@ def make_table(
     name: str,
     frame: pd.DataFrame,
     *,
-    day: str | None,
+    day: str | pd.Series | None,
     removed: Sequence[bool] | None = None,
 ) -> tuple[Table, int]:
     """Return the rows that may be shown, and how many the cutoff hides.
 
-    `day` names the column that dates a row; a table that cannot be dated is refused while a
-    cutoff applies. `removed` adds a first column that says `yes` on the rows the step removes.
-    Customer keys are cut to their first characters, and rows past the limit are left out.
+    `day` names the column that dates a row, or holds one date for each row when the table has
+    no such column; a table that cannot be dated is refused while a cutoff applies. `removed`
+    adds a first column that says `yes` on the rows the step removes. Customer keys are cut to
+    their first characters, and rows past the limit are left out.
 
     Basis: 3.2.5; 3.2.12; C-25; SD-89; SD-126.
     """
@@ -94,9 +102,33 @@ def make_table(
     if rule.kind == "until_cutoff":
         if day is None or rule.cutoff is None:
             raise ValueError("a table needs a day column while a cutoff applies")
-        inside = shown[day].str.slice(0, 10).le(rule.cutoff)
-        shown = shown.loc[inside.where(shown[day].notna(), False).to_numpy(dtype=bool)]
+        days = shown[day] if isinstance(day, str) else day
+        inside = days.str.slice(0, 10).le(rule.cutoff)
+        shown = shown.loc[inside.where(days.notna(), False).to_numpy(dtype=bool)]
         hidden = total - len(shown)
+    return _table(name, shown, total), hidden
+
+
+def make_local_table(name: str, frame: pd.DataFrame, *, conn: sqlite3.Connection) -> Table:
+    """Return the one kind of table a seller dataset may give: one row per customer, by prefix.
+
+    A column that is not in `LOCAL_COLUMNS` is refused, and so is `actual` while the main file
+    `conn` has no freeze row. The rows are sorted by the key and never by an amount.
+
+    Basis: SD-127; SD-117; UI-10.
+    """
+    other = sorted(str(c) for c in set(frame.columns) - LOCAL_COLUMNS)
+    if other:
+        raise ValueError(f"SD-127 does not allow these columns: {', '.join(other)}")
+    if "customer_key" not in frame.columns:
+        raise ValueError("a seller table needs customer_key, which its rows are sorted by")
+    if "actual" in frame.columns and not db.has_freeze(conn):
+        raise ValueError("the actual is shown only after the freeze")
+    return _table(name, frame.sort_values("customer_key", kind="mergesort"), len(frame))
+
+
+def _table(name: str, shown: pd.DataFrame, total: int) -> Table:
+    """Return the first rows of a frame with its customer keys cut."""
     shown = shown.head(ROW_LIMIT)
     columns = []
     for column in shown.columns:
@@ -105,4 +137,4 @@ def make_table(
             values = [None if v is None else str(v)[:KEY_PREFIX] for v in values]
         columns.append(values)
     names = tuple(str(c) for c in shown.columns)
-    return Table(name, names, total, tuple(zip(*columns, strict=True))), hidden
+    return Table(name, names, total, tuple(zip(*columns, strict=True)))
