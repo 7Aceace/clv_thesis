@@ -201,7 +201,7 @@ UI-22 sets one rule for small changes to the viewer, so that a change of look or
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ayes | | | |
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 74, comment of 24 December 2026, on `5af639f`) | 24 Dec 2026 | none |
 | Andre | | | |
 | Ecie | | | |
 

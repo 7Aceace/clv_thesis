@@ -64,4 +64,4 @@ Pull requests 73 (UI-21), 75 (UI-23) and this one each add a paragraph after the
 
 ## Next
 
-Ayes and Andre initial Section 13 on the text of the second revision; Ecie initials it after them, so the final text is initialled once. Once UI-22 is Closed, the first change made under it is its first row in Section 14.
+Ayes approved the pull request at `5af639f` and accepted UI-22 with no objections (comment of 24 December 2026); the initials are entered in Section 13 at Ayes's request. Andre initials Section 13 on the text of the second revision; Ecie initials it after them, so the final text is initialled once. Once UI-22 is Closed, the first change made under it is its first row in Section 14.
