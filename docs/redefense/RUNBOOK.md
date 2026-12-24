@@ -145,7 +145,7 @@ The numbers are the expected output. "Seed 7" is the viewer's present default. B
 - **R2, by raw label:** 71 Cancelled, 18 Refunded, 13 Returned, 11 Unpaid, 4 Shipping. Total 117.
 - **R3:** 1 duplicate inside one file and 60 across the two files, because the two exports overlap in dates. The first copy stays.
 - **R4:** order `SYN22090901108`, row 493 of the first workbook, line value 0.
-- **R5:** the data runs from 15 June 2021 to 9 January 2025. June 2021 and January 2025 are not complete months.
+- **R5:** the builder covers 15 June 2021 to 9 January 2025. The first order is on 17 June 2021 and the last on 8 January 2025, the two dates that `trace r5` prints. June 2021 and January 2025 are not complete months.
 - **Two sums that close:** 195 customers in the calibration period plus 63 who first buy in the holdout period make 258, the number of customers after R5. And 1,004 occasions minus 258 first purchases make 746 repeat purchases, the total of `x` in `customer_full_features` after deploy.
 
 ### The windows (seed 11)
@@ -179,6 +179,22 @@ _src_file  _src_sheet  _src_row  order_id        customer_key
 It also names the Excel file, with the sheets `summary`, `before`, `removed` and `after`. The codes in `customer_key` depend on the key of the folder, so they differ on each laptop. The counts do not.
 
 If it stops with exit code 4, the export, the config or the key changed after the run, or a count differs. Run `stage1 run` again, then the trace. After a freeze, restore the changed file instead, because `stage1 run` refuses.
+
+### What the other cleaning steps print
+
+Seed 11, run on 24 December. Each step starts with the rows that the step before it left, and the content codes on its `Input` and `Output` lines show it.
+
+| Command | Before | Removed | After | Also shown |
+|---|---|---|---|---|
+| `trace export` | 1,797 | 0 | 1,797 | 2 files, 1,116 orders, 887 and 910 rows, as planted |
+| `trace read` | 1,797 | 0 | 1,797 | 887 rows in file 0, 910 in file 1 |
+| `trace canonical` | 1,797 | 0 | 1,797 | Each cell beside its field |
+| `trace hash` | 1,797 | 0 | 1,797 | 1,796 names hashed, 1 empty; 270 spellings, 269 names; 109 names in both files |
+| `trace r1` | 1,797 | 1 | 1,796 | The row with no buyer |
+| `trace r2` | 1,796 | 117 | 1,679 | Cancelled 71, Refunded 18, Returned 13, Unpaid 11, Shipping 4 |
+| `trace r3` | 1,679 | 61 | 1,618 | 1 within one file, 60 across files |
+| `trace r4` | 1,618 | 1 | 1,617 | 1 line at 0; no order at 0 or less |
+| `trace r5` | 1,617 | 19 | 1,598 | 14 in 2021-06, 5 in 2025-01 |
 
 ### Checks the panel asked for (17 December)
 
