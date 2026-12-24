@@ -98,22 +98,40 @@ def recorded_report(conn, cfg, run_id: str) -> tuple[dict[str, object], str]:
     return report, recorded[1]
 
 
+def _quoted(name: str) -> str:
+    """An SQL identifier in double quotes, a double quote inside it doubled."""
+    return '"' + name.replace('"', '""') + '"'
+
+
 def _customer_keys(conn: sqlite3.Connection) -> set[str]:
     """The full customer keys of the main file, only to check the copy holds none.
 
-    A main file with no `customer_calib` table has no key to leak, so the set is empty. Any
-    other error is raised, so the copy is not written: an empty set would let the check pass
-    without checking (Andre, pull request 67, 22 December 2026).
+    The keys come from every table of the main file that has a `customer_key` column, so a
+    customer who first buys in the holdout, who has no `customer_calib` row, is checked too
+    (Andre, pull request 67, second review, 24 December 2026). The sealed file is not opened.
+    A main file with no such table has no key to leak, so the set is empty. A `customer_calib`
+    table without the column is refused, and any database error is raised, so the copy is not
+    written: an empty set would let the check pass without checking (Andre, pull request 67,
+    22 December 2026).
 
     Basis: UI-18; UI-10; 3.3.3.
     """
-    try:
-        rows = conn.execute("SELECT customer_key FROM customer_calib").fetchall()
-    except sqlite3.OperationalError as exc:
-        if "no such table" in str(exc):
-            return set()
-        raise
-    return {row[0] for row in rows}
+    tables = [
+        row[0]
+        for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
+        ).fetchall()
+    ]
+    keys: set[str] = set()
+    for table in tables:
+        columns = {row[1] for row in conn.execute(f"PRAGMA table_info({_quoted(table)})")}
+        if "customer_key" not in columns:
+            if table == "customer_calib":
+                raise DemoRefused("customer_calib has no customer_key column. Nothing is copied.")
+            continue
+        query = f"SELECT DISTINCT customer_key FROM {_quoted(table)}"  # noqa: S608 (a table name)
+        keys.update(row[0] for row in conn.execute(query) if row[0] is not None)
+    return keys
 
 
 def write_stage2_extract(dataset_id: str, out_dir: Path, *, config_dir: Path | None = None) -> Path:

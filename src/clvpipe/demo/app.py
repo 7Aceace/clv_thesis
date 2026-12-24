@@ -193,7 +193,10 @@ SPLITS_MARKED = "share_x0"
 HEADING_CAPITALS = frozenset({"mae", "rmse", "tp", "fp", "tn", "fn", "id"})
 # The best value of a scored column, marked in its table: the lowest MAE, the score the long
 # tier's freeze picks by (RMSE only breaks an exact tie, Spearman decides nothing; Stage 2
-# DECISIONS T7), and the highest balanced accuracy.
+# DECISIONS T7), and the highest balanced accuracy. Only a converged fit or a baseline can be
+# marked, as only converged fits compete in selection (`stage2/selection.py`, `_converged`).
+# The mark is the best recorded value of its table, not the freeze's choice, which is made on
+# the selection origin.
 STAGE2_ERROR_BEST = {"mae": "low"}
 STAGE2_CLASS_BEST = {"balanced_accuracy": "high"}
 STAGE2_SAME_DATA = (
@@ -282,6 +285,7 @@ STAGE2_CLASS_COLUMNS = (
     "balanced_accuracy",
     "precision",
     "recall",
+    "converged",
 )
 SELLER_LABEL = "Seller results"
 BACK_LABEL = "\u2190 Back to step 1"
@@ -2016,13 +2020,19 @@ def stage2_best(items: object, column: str, how: str) -> set[int]:
     """The rows of a report list whose value in `column` is the lowest (`how` "low") or the
     highest ("high"); every row on a tie, none when no row has a number.
 
-    It picks among the recorded values only and computes no new figure.
+    A row whose `converged` is False is never picked: selection lets only converged fits
+    compete (`stage2/selection.py`, `_converged`). A baseline has `converged` None and stays a
+    candidate. It picks among the recorded values only and computes no new figure.
+
+    Basis: UI-18; UI-5 (look, 15 December 2026); Stage 2 DECISIONS T7.
     """
     rows = [r for r in (items if isinstance(items, list) else []) if isinstance(r, dict)]
     values = {
         i: float(v)
         for i, r in enumerate(rows)
-        if isinstance(v := r.get(column), int | float) and not isinstance(v, bool)
+        if r.get("converged") is not False
+        and isinstance(v := r.get(column), int | float)
+        and not isinstance(v, bool)
     }
     if not values:
         return set()

@@ -178,12 +178,31 @@ def test_ui_18_customer_keys_raises_every_error_but_a_missing_table() -> None:
     # Any other error stops the copy; an empty set would make the full-key check pass unchecked.
     wrong_schema = sqlite3.connect(":memory:")
     wrong_schema.execute("CREATE TABLE customer_calib (split_id TEXT)")
-    with pytest.raises(sqlite3.OperationalError, match="no such column"):
+    with pytest.raises(source.DemoRefused, match="customer_calib has no customer_key"):
         stage2view._customer_keys(wrong_schema)
     closed = sqlite3.connect(":memory:")
     closed.close()
     with pytest.raises(sqlite3.ProgrammingError):
         stage2view._customer_keys(closed)
+
+
+def test_ui_18_customer_keys_reads_every_table_with_a_customer_key() -> None:
+    # A customer who first buys in the holdout has no `customer_calib` row, but has rows in other
+    # tables of the main file, here `customer_full_features` and `forecast` (Andre, pull request
+    # 67, second review, 24 December 2026). Every one of them is checked.
+    calib, holdout_only, other = "a" * 64, "b" * 64, "c" * 64
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE customer_calib (split_id TEXT, customer_key TEXT)")
+    conn.execute("CREATE TABLE customer_full_features (customer_key TEXT PRIMARY KEY)")
+    conn.execute("CREATE TABLE forecast (fit_id TEXT, customer_key TEXT, horizon TEXT)")
+    conn.execute('CREATE TABLE "odd name" (customer_key TEXT)')
+    conn.execute("CREATE TABLE run (run_id TEXT)")
+    conn.execute("INSERT INTO customer_calib VALUES ('reporting', ?)", (calib,))
+    conn.execute("INSERT INTO customer_full_features VALUES (?)", (holdout_only,))
+    conn.execute("INSERT INTO forecast VALUES ('f', ?, '30d')", (holdout_only,))
+    conn.execute('INSERT INTO "odd name" VALUES (?)', (other,))
+    conn.execute("INSERT INTO run VALUES (?)", ("d" * 32,))
+    assert stage2view._customer_keys(conn) == {calib, holdout_only, other}
 
 
 def _runs(*rows: tuple[str, int, str, str]) -> sqlite3.Connection:
@@ -462,6 +481,32 @@ def test_ui_18_the_best_value_of_a_column_is_picked_from_the_recorded_values() -
     assert app.stage2_best(rows, "spearman", "high") == {1}  # a flag is not a number
     assert app.stage2_best(rows, "balanced_accuracy", "high") == set()  # none recorded
     assert app.stage2_best(None, "mae", "low") == set()
+
+
+def test_ui_18_a_model_that_did_not_converge_is_never_marked_best() -> None:
+    # Selection lets only converged fits compete (`stage2/selection.py`, `_converged`), so the
+    # green row is never a fit with `converged` False. A baseline has `converged` None and stays
+    # a candidate (Andre, pull request 67, second review, 24 December 2026).
+    rows = [
+        {"predictor": "pareto_nbd", "mae": 1.5, "converged": True},
+        {"predictor": "bg_nbd", "mae": 1.0, "converged": False},
+        {"predictor": "persistence", "mae": 1.2, "converged": None},
+    ]
+    assert app.stage2_best(rows, "mae", "low") == {2}
+    rows[2]["mae"] = 1.9
+    assert app.stage2_best(rows, "mae", "low") == {0}
+    assert app.stage2_best([{"mae": 1.0, "converged": False}], "mae", "low") == set()
+    classed = [
+        {"predictor": "bg_nbd", "balanced_accuracy": 0.9, "converged": False},
+        {"predictor": "hiatus", "balanced_accuracy": 0.6, "converged": None},
+    ]
+    assert app.stage2_best(classed, "balanced_accuracy", "high") == {1}
+
+
+def test_ui_18_the_classification_table_shows_converged() -> None:
+    # Without the column a reader could not see why a row with the best score is not marked.
+    assert "converged" in app.STAGE2_CLASS_COLUMNS
+    assert "converged" in app.STAGE2_ERROR_COLUMNS
 
 
 def test_ui_18_the_page_shows_the_session_dataset_without_a_choice(built) -> None:
