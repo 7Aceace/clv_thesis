@@ -252,5 +252,5 @@ Revised again on 24 December 2026 with the eight changes of Ayes's review (7Acea
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | | | |
-| Andre | | | |
+| Andre | Andre, filled in by Ecie at Andre's request (pull request 73) | 24 Dec 2026 | none |
 | Ecie | | | |
