@@ -215,4 +215,10 @@ Ayes checked `d721b77` (pull request 67, comment of 24 December 2026, 06:39 UTC)
 
 Ayes initials UI-18, Section 2.2 and the FX-1 wording as they read at `d721b77`, with no objections, and asked Ecie to enter the initials. They are in Section 9, with a link to that comment. CI passed on `d721b77`.
 
-Still open: UI-18 is Proposed. Andre initials the text at `d721b77`, then Ecie. With three sets of initials UI-18 is Closed, and the pull request may merge (D1, item 5) by `redefense-lock`, Wednesday 6 January 2027, 12:00.
+## Andre's initials, 24 December 2026
+
+Andre checked `d721b77` (pull request 67, comment of 24 December 2026, 06:42 UTC). The UI-18 row names every report field the page leaves out, including the three `flagged_same_data` fields he had not listed. The only code change is a docstring. He approved the code once CI was green on that commit; it passed.
+
+Andre accepts UI-18, the changes in Section 2.2 and the FX-1 wording as they read at `d721b77`, with no objections, and asked Ecie to enter the initials. They are in Section 9, with a link to that comment. If any of that text changes again, Andre is asked to confirm before his initials are kept.
+
+Still open: UI-18 is Proposed, with Ayes's and Andre's initials. Ecie initials last. With three sets of initials UI-18 is Closed, and the pull request may merge (D1, item 5) by `redefense-lock`, Wednesday 6 January 2027, 12:00.

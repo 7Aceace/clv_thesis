@@ -178,7 +178,7 @@ Note of 24 December 2026. Ayes reviewed `0c642a8` (pull request 67, comment of 2
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 67, [comment of 24 December 2026](https://github.com/7Aceace/clv_thesis/pull/67#issuecomment-8023788395), on the text at `d721b77`) | 24 Dec 2026 | none |
-| Andre | pending initials (entered on 24 December 2026 for `4908240` at Andre's request, third review; set back to pending at Andre's request the same day, comment of 06:13 UTC, because the text changes after Ayes's review) | | |
+| Andre | Andre, filled in by Ecie at Andre's request (pull request 67, [comment of 24 December 2026](https://github.com/7Aceace/clv_thesis/pull/67#issuecomment-8023838452), on the text at `d721b77`). First entered for `4908240` and set back to pending at Andre's request the same day (comment of 06:13 UTC), because the text changed after Ayes's review. Andre asks to confirm again if any of this text changes | 24 Dec 2026 | none |
 | Ecie | pending initials | | |
 
 ## 10. Proposed wording on the builder seed, for UI-3 and UI-8 (22 December 2026)
