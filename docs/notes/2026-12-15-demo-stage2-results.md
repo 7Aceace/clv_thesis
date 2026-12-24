@@ -192,4 +192,6 @@ Checks, 24 December 2026, WSL, in the worktree of this branch:
 - `pytest -q -m "not local_data" tests/demo tests/trace`: 354 passed.
 - No file under `src/clvpipe/core`, `stage1`, `stage2` or `config` changes.
 
-Still open: UI-18 is Proposed. Andre is asked to confirm his initials for the changed text, then Ayes initials, then Ecie.
+Andre agreed with the review (pull request 67, comment of 24 December 2026, 06:13 UTC): he confirmed points 1, 2, 3, 5 and 6 and the sidebar part of point 4 at `0c642a8`, found no test of the `stage2-extract` refusals either, and named point 6 as the one that matters most, since a failed or missing independence check must not look like a passed one in front of the panel. He withdrew his approval of `4908240` and asked that his row in Section 9 be set back to pending; it is.
+
+Still open: UI-18 is Proposed, with all three initials pending. Andre and Ayes review the new commits and initial the final text, then Ecie.
