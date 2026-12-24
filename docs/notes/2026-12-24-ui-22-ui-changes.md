@@ -1,6 +1,6 @@
 # 2026-12-24 DEMO-UI UI-22: a standing rule for small changes to the viewer (docs only)
 
-Stage: demo   Driver: Ecie   Reviewer: Ayes   Branch: `docs/ui-22-ui-changes`   PR: to be opened   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
+Stage: demo   Driver: Ecie   Reviewer: Ayes   Branch: `docs/ui-22-ui-changes`   PR: 74   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
 
 ## What changed, in plain words
 
@@ -41,4 +41,4 @@ Pull request 73 (UI-21) and this one both add a paragraph after the opening para
 
 ## Next
 
-Ayes, Andre and Ecie initial Section 13. Once UI-22 is Closed, the first change made under it is its first row in Section 14.
+Ayes and Andre initial Section 13; Ecie initials it after them, so the final text is initialled once. Once UI-22 is Closed, the first change made under it is its first row in Section 14.
