@@ -44,7 +44,7 @@ UPLOAD_NAMES = {
     "shopee_like_b.xlsx": "Order.completed.20230501_20250109.xlsx",
 }
 DECLARED = (date(2021, 6, 15), date(2025, 1, 9))
-CUSTOMER_COLUMN = "customer (hash prefix)"
+CUSTOMER_COLUMN = "Customer (hash prefix)"
 
 
 def _config_copy(base: Path) -> Path:
@@ -200,10 +200,10 @@ def test_ui_11_a_custodian_start_opens_on_the_upload_page(tmp_path, custodian, e
     upload_banner = "Seller upload for the 50 percent defense (SD-118)"
     assert any(upload_banner in w.value for w in at.warning) is (custodian == "1")
     # The top bar labels the app a demo viewer on every start (UI-1); "Demo only." leads the
-    # synthetic banner only, since the upload page runs real seller data (UI-8, UI-11).
+    # banner of every page (asked by Ecie on 16 Dec 2026).
     assert "Demo viewer" in page
     assert '<nav class="cid-steps"' in page
-    assert any(w.value.startswith("**Demo only.**") for w in at.warning) is (custodian is None)
+    assert any(w.value.startswith("**Demo only.**") for w in at.warning)
     assert not (demo / "local").exists()  # opening the page writes nothing
 
 
@@ -277,7 +277,7 @@ def test_ui_11_a_refused_upload_shows_its_reason_under_the_failed_step(tmp_path)
     keys = {b.key for b in at.button}
     assert "back_run" in keys
     assert "open_results" not in keys
-    assert not any(w.value.startswith("**Demo only.**") for w in at.warning)
+    assert any(w.value.startswith("**Demo only.**") for w in at.warning)
     assert not (demo / "local").exists()
     # "Back to step 1" is a live link again once the run has stopped.
     assert at.button(key="back_run").disabled is False
