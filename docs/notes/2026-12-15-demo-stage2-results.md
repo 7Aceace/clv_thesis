@@ -152,7 +152,7 @@ Text (DECISIONS Sections 2, 2.2 and 9):
 
 - **1. UI-14 and UI-17.** Both are Closed, and the Pipeline run page of this branch no longer matches them: each step's value is blue with its field in an ⓘ mark, where `main` puts the field on a second line, and the source lines after R5 and under the sample tables are ⓘ marks. Section 2.2 now has a look row for each, with the text now and the proposed reading; the holds are unchanged.
 - **2. Which table marks which score.** The look row said that the error tables mark the highest balanced accuracy and the lowest MAE. The error tables mark the lowest MAE, and the classification table the highest balanced accuracy. Corrected.
-- **3. "Each report value".** `accuracy`, `f1` and `independence_check.reason` were not shown. The classification table now shows Accuracy and F1 (`app.STAGE2_CLASS_COLUMNS`), and the Checks card has an "independence reason" tile. A few fields are still not shown, since they are IDs or repeat a shown value. The UI-18 row now names them in place of "each report value".
+- **3. "Each report value".** `accuracy`, `f1` and `independence_check.reason` were not shown. The classification table now shows Accuracy and F1 (`app.STAGE2_CLASS_COLUMNS`), and the Checks card has an "independence reason" tile. A few fields are still not shown, since they are IDs or repeat a shown value. The UI-18 row now names them in place of "each report value". The list was completed in the fifth review, below.
 - **4. The FX-1 wording.** In synthetic mode the sidebar of the Stage 2 page calls `source.newest_report`, which reads the main file and Stage 1 report of `synthetic`, and shows its refusal when the newest Stage 1 run failed. The wording now says so. It said the page reads `stage2/<id>.json` "only".
 
 Code (`src/clvpipe/demo/app.py`):
@@ -194,4 +194,13 @@ Checks, 24 December 2026, WSL, in the worktree of this branch:
 
 Andre agreed with the review (pull request 67, comment of 24 December 2026, 06:13 UTC): he confirmed points 1, 2, 3, 5 and 6 and the sidebar part of point 4 at `0c642a8`, found no test of the `stage2-extract` refusals either, and named point 6 as the one that matters most, since a failed or missing independence check must not look like a passed one in front of the panel. He withdrew his approval of `4908240` and asked that his row in Section 9 be set back to pending; it is.
 
-Still open: UI-18 is Proposed, with all three initials pending. Andre and Ayes review the new commits and initial the final text, then Ecie.
+## Fifth review, 24 December 2026
+
+Andre reviewed `2b5f5e4` (pull request 67, comment of 24 December 2026, 06:23 UTC). He approved the code once CI was green; CI passed on `2b5f5e4`. He held his initials for one text fix.
+
+- **The list of fields left out was incomplete.** The UI-18 row said the page "leaves out only" the fields it named, but the page does not show these `freeze` fields either: `rule`, `evidence`, `git_commit`, `created_at`, `run_id`, `selected_fit_id` and `flagged_same_data`. The row now names them, and the sentence also covers the freeze's own record (its rule, evidence, commit, date and run). They are not added to the page.
+- **Checked against the whole report.** `build_report` and `_read_freeze` of `stage2/report.py` on `main` were compared with every field the page shows (`app.STAGE2_CARDS`, the table columns and the skipped-models line). Beyond Andre's list, the `flagged_same_data` of `trigger`, `independence_check` and `baseline_comparison` were not named either. The row now names every `flagged_same_data`, whose value the tier tile shows.
+- **Docstring.** `app._step_stage2` still said that the page reads `stage2/<id>.json` "only" and shows "every value". It now says that the page takes its Stage 2 figures from that file, that the fields left out are named in UI-18, and that the sidebar reads Stage 1 in synthetic mode.
+- **Windows.** Andre ran `tests/demo` on Windows at `4df8e9f`: 223 passed, 4 failed, the four of issue 77.
+
+Still open: UI-18 is Proposed, with all three initials pending. Andre initials once this sentence is corrected, Ayes after reviewing, then Ecie.

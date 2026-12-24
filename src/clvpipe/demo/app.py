@@ -2143,8 +2143,10 @@ def _stage2_panel(report: dict[str, object], *, source: str = "") -> None:
 def _step_stage2() -> None:
     """The Stage 2 results page: the recorded report of a dataset's newest reporting run (UI-18).
 
-    It reads `stage2/<id>.json` of the demo folder only, as the custodian copied it, and shows
-    every value with its field. It is laid out as the Stage 1 report (asked by Ecie on 15 Dec
+    Its Stage 2 figures come from `stage2/<id>.json` of the demo folder only, as the custodian
+    copied it, each shown with its field; the few fields left out are named in UI-18. In
+    synthetic mode the sidebar also reads Stage 1 of `synthetic` (FX-1 wording of UI-18). It
+    is laid out as the Stage 1 report (asked by Ecie on 15 Dec
     2026): the step bar, "Results report" with the dataset after it, then the STAGE 2 header
     and cards. The dataset is the session's: `synthetic` after a build, the uploaded dataset
     after an upload; there is no choice. The short-tier flag is in the info mark of the tier
