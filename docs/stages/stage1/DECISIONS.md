@@ -966,7 +966,7 @@ Proposed reading:
 
 Terms of the amendment:
 
-1. **NDA check.** Point 5 applies. Ayes checks from the signed NDA text that a live Stage 2 run of each seller's data in front of the panel is covered, and records here the date and the clause. Until then this amendment does not hold, even with three sets of initials, as point 7 held the per-customer rows.
+1. **NDA check.** Point 5 applies. Ayes checks from the signed NDA text that a live Stage 2 run of each seller's data in front of the panel is covered, and records here the date and the clause. Until then this amendment does not hold, even with three sets of initials, as point 7 held the per-customer rows. Ecie reported on 24 December 2026 that the signed NDAs cover it; the clause is to be entered by Ayes from the signed text. Clause: [to be entered by Ayes]. Date checked: [date].
 2. **No more than Section 25.3 allows.** A live run shows the aggregate report and the pipeline's log lines only. No per-customer row of a live run is shown; the rows of Section 25.3 come from the recorded run, as before.
 3. **If the two differ.** Only the recorded figures are cited. The dry run on the custodian laptop (redefense plan, Sunday 3 January 2027) records whether every report field of the live run equals the recorded one, and, if one does not, why, so the group can say it on the day.
 4. **Deletion.** The demo folder's copies of the export, main file, sealed file and key are deleted with the exports (point 4; SD-128).
