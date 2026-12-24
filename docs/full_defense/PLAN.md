@@ -231,7 +231,7 @@ A number is a pull request, in merge order. Its row is the day it is done, and "
 | A seller run fails | Not testable here, because no session reads seller data | Seller runs start on 15 January, five days before G4 |
 | The exports are deleted too early | The first text of SD-128 said 9 January | F2, now in SD-128 |
 | MCMC does not converge | Not run yet | D2.2 already sets the fallback, with a sensitivity note |
-| `environment.yml` pulls a new release that breaks a build | It happened on 21 December: ArviZ 1.4.0 removed a function that `pymc-marketing` 1.5.0 imports, and CI fails on `main` | Pull request 71 (Ecie) holds the four `arviz` packages below 1.4. Its CI is green |
+| `environment.yml` pulls a new release that breaks a build | It happened on 21 December: ArviZ 1.4.0 removed a function that `pymc-marketing` 1.5.0 imports, and CI failed on `main` | Pull request 71 (Ecie) holds the four `arviz` packages below 1.4. It is on `main` since 23 December, and CI is green |
 
 ## 8. Sign-off
 

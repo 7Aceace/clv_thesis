@@ -63,7 +63,7 @@ yet committed shows too. If a later backend tag exists, compare with that one.
 
 ### RD-1 trace core (Ayes): built
 
-`src/clvpipe/trace/` exists on the branch `feature/rd-1-trace-core`. Read `docs/redefense/RD-1_PLAN.md` on that branch before any package that builds on it. To review it, use the review prompt at the end of this section.
+`src/clvpipe/trace/` is on `main` (pull request 72). Read `docs/redefense/RD-1_PLAN.md` before any package that builds on it. To review it, use the review prompt at the end of this section.
 
 A later step reuses these and never replaces them:
 
@@ -190,23 +190,29 @@ output; the profiler is off after an error; the temporary folders are gone.
 Part 1, merged first. It needs no trace file:
 
 ```text
-Work package RD-6a part 1, PLAN Section 3.6. Pull request 67 is on main and UI-21 is initialled.
+Work package RD-6a part 1, PLAN Section 3.6. Pull request 67 and UI-21 are on main. Read the UI-21
+row of docs/stages/demo/DECISIONS.md first, points (1) and (2): it decides where this prompt differs.
 In demo/progress.py add a "Hash usernames" sub-step under the reading step, ticked by the log line
-"canonical frame: %d rows, %d fields present", which the pipeline writes after it has hashed. On
-each rule row show "removed X of Y" from the arguments of progress.RULE_LINE while the run goes on.
-When the run ends, take the counts from cleaning_ledger in place of the log: R4 also removes whole
-orders and logs them on another line. Correct the note at the top of progress.py, which says no
-number is read. Change no pipeline file.
+"canonical frame: %d rows, %d fields present", which the pipeline writes after it has hashed. It
+reads "each username becomes a keyed hash" for every dataset and has no hold of its own. On each rule
+row show "removed X of Y" from the arguments of progress.RULE_LINE while the run goes on.
+When the run has succeeded, take the counts from the report's cleaning_ledger in place of the log.
+R4 also removes whole orders and logs them on another line, so give R4 a second line, in the words of
+UI-21 (2) for a run that goes on and for one that has succeeded. A failed run keeps the counts it
+logged and shows no report figure. The page adds no numbers itself. Correct the note at the top of
+progress.py, which says no number is read. Change no pipeline file.
 Tests with streamlit.testing.v1.AppTest: the hash ticks before R1; a run that fails while reading
 never ticks it; the counts equal cleaning_ledger on seeds 7 and 11; an R4 case with a whole order
-removed shows the ledger's number.
+removed shows both lines during the run and the ledger's number after it, also after a rerun of the
+page; a run that fails after R4 keeps its logged counts.
 ```
 
 Part 2:
 
 ```text
 Work package RD-6a part 2, PLAN Section 3.6. RD-1, RD-2 and part 1 are on main, and UI-19 and
-UI-21 are initialled. Add
+UI-21 are Closed. Read the UI-21 row of docs/stages/demo/DECISIONS.md first, points (3) to (6): it
+decides where this prompt differs. Add
 src/clvpipe/demo/tracepage.py with one function that renders any trace file from the file alone,
 read with clvpipe.trace.model.Trace.from_json, with no code for a specific step: title, functions,
 exact command, counts (before, removed, after, recorded, match), the step before and after, the
@@ -215,16 +221,24 @@ the notes, and a button for the Excel file.
 Run page: after a succeeded synthetic run, and after the progress.listening block has closed, write
 the trace of every Stage 1 step in clvpipe.trace.commands.STEPS with the function the command uses.
 Load the source once for all steps; if that needs a change in clvpipe.trace, show it to me first.
-Each step then opens to its trace. A dataset of role local gets no Excel button and no other
+Each row then opens the traces that belong to it: Build opens export; reading opens read and
+canonical; "Hash usernames" opens hash; each rule opens its own. "No trace file of this run" is only
+for a step that has a trace command. A dataset of role local gets no Excel button and no other
 download (UI-19; SD-127 point 8). If a trace fails, the run stays succeeded and the
-page shows the reason and the terminal command. The before-and-after card names the rule that removed a row, from
-the trace files. Public runs show the files the terminal wrote; seller runs show counts only.
+page shows the reason and the terminal command. The before-and-after card names every rule whose
+removed table holds a line of the order, in the order R1 to R5, only for an order it marks "removed by
+R1 to R5", and only when all five trace files of the run exist, their "rows" counts match the ledger
+and no removed row is cut or withheld. Otherwise it keeps "removed by R1 to R5", which is always so
+for online_retail_ii and pakistan. Public runs show the files the terminal wrote; seller runs show
+counts only.
 "Data trace" page: the list of the newest run's files, each opened with the same function, with no
 "Run this step" button. Refuse a file whose run ID is not the newest succeeded run.
 Update docs/stages/demo/BACKEND_FRONTEND_MAP.md, Sections 2, 3.1 and 5.
 Tests with AppTest: each figure on screen equals the JSON; after two runs in a row the files belong
 to the second; an unknown future step renders; a stale or changed file is refused with its reason;
-a failed trace leaves the run succeeded; no 64-character key on screen; no row table for a seller.
+a failed trace leaves the run succeeded; an order that lost lines to two rules names both; a missing,
+cut or withheld table keeps "removed by R1 to R5"; no 64-character key on screen; no row table for a
+seller.
 ```
 
 ### RD-6b path view (Ecie)

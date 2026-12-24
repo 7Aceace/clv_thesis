@@ -73,11 +73,11 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 9 | `python -m clvpipe stage2 validate --dataset synthetic` | 3 s | Before | exists |
 | 10 | `python -m clvpipe stage2 freeze --dataset synthetic` | 3 s | Before | exists |
 | 11 | `python -m clvpipe stage2 report --dataset synthetic` | 3 s | Before | exists |
-| 11b | `python -m clvpipe.demo stage2-extract --dataset synthetic --to ~/clv-redefense-live` | seconds | Before | exists, on pull request 67 |
+| 11b | `python -m clvpipe.demo stage2-extract --dataset synthetic --to ~/clv-redefense-live` | seconds | Before | exists |
 | 12 | `python -m clvpipe stage2 seasonality --dataset synthetic` | **about 12 min** (seed 7) | **Before** | exists |
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
-| 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
+| 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | exists |
 | 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
@@ -93,7 +93,7 @@ Each folder has its own secrets folder, so a customer key differs between the tw
 
 ## 3. Start the UI
 
-The viewer is on branch `feature/demo-ui` until pull request 36 merges.
+The viewer is on `main`.
 
 ```bash
 python -m clvpipe.demo                # then open http://127.0.0.1:8501
