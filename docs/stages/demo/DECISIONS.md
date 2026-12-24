@@ -174,7 +174,7 @@ Note of 23 December 2026. The deadline above (Wednesday 16 December 2026, 18:00)
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | pending initials | | |
-| Andre | pending initials | | |
+| Andre | Andre, filled in by Ecie at Andre's request (pull request 67, comment of 24 December 2026, third review, on `4908240`) | 24 Dec 2026 | none |
 | Ecie | pending initials | | |
 
 ## 10. Proposed wording on the builder seed, for UI-3 and UI-8 (22 December 2026)
