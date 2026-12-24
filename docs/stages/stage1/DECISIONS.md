@@ -953,3 +953,27 @@ Point 8 of Section 25.3 and point 6 of Section 25.4 were added after the sign-of
 | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (Google Chat, 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
 | Andre | Andre | Andre | 23 Dec 2026 | none |
+
+### 25.7 Amendment of SD-127 point 1: a live Stage 2 run of a seller (proposed, 24 December 2026)
+
+Proposed by Ecie on 24 December 2026, with UI-23 (`docs/stages/demo/DECISIONS.md`, pull request of `docs/ui-23-live-stage2`). SD-127 is Closed, and its initialled text stays as it is. This section proposes a new reading of point 1 only. No new SD number is taken, because nothing else in SD-127 changes; the plan's D8 to D10 (Ayes, by Monday 28 December) keep the next free numbers.
+
+Point 1 now reads: "The figures come from the recorded run, never from a live run."
+
+Proposed reading:
+
+> The figures that the group cites, in the deck, in the manuscript and when it states a result, come from the recorded run. A live Stage 2 run of `ato` or `joenel` may also be shown, on the terms of UI-23: in the viewer's demo folder, from a seller upload of the same session, on a custodian laptop under the conditions of point 3, with the guard before every step, and beside the recorded run, field by field. It is a demo run and is never cited (UI-8).
+
+Terms of the amendment:
+
+1. **NDA check.** Point 5 applies. Ayes checks from the signed NDA text that a live Stage 2 run of each seller's data in front of the panel is covered, and records here the date and the clause. Until then this amendment does not hold, even with three sets of initials, as point 7 held the per-customer rows.
+2. **No more than Section 25.3 allows.** A live run shows the aggregate report and the pipeline's log lines only. No per-customer row of a live run is shown; the rows of Section 25.3 come from the recorded run, as before.
+3. **If the two differ.** Only the recorded figures are cited. The dry run on the custodian laptop (redefense plan, Sunday 3 January 2027) records whether every report field of the live run equals the recorded one, and, if one does not, why, so the group can say it on the day.
+4. **Deletion.** The demo folder's copies of the export, main file, sealed file and key are deleted with the exports (point 4; SD-128).
+5. **Who runs it.** Only the custodian, by hand, never in a Claude session (Real Data Protocol; redefense runbook, Section 8).
+
+| Member | Point 1 as amended | NDA check (Ayes) | Date | Objections (IDs) |
+|---|---|---|---|---|
+| Ayes | | | | |
+| Ecie | | not applicable | | |
+| Andre | | not applicable | | |
