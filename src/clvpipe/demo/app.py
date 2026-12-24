@@ -8,14 +8,17 @@ button. "Build synthetic dataset" opens step 2, "Pipeline run", which builds the
 Stage 1 there: each of six steps is marked running, done or failed when the pipeline logs that it
 ended (`progress`), each shown running for at least 5 seconds while the pipeline waits (UI-14),
 with no simulation, in rows that keep their size when the numbers appear after the run, read
-from its report. Under the steps of a succeeded synthetic run, a "Before and after Stage 1" card
-shows five consecutive rows of the made-up export from a random place, and the same orders in the
-main file with each customer key cut to 12 characters; "Show 5 other rows" picks another place
-(UI-13). Then "Open results report". The results page, "Results report", has a sidebar
-(a stepper of Ingestion, Pipeline run and Results report, then a "Stage 1" group with links to
-its cards and a "Stage 2" group, and the newest run ID in an info mark) and shows that run's
-report fields in cards (key figures, cleaning ledger with a fixed legend of the rules, complete
-months and splits, run), each value in a tile with its field name, and a "Later stages" card
+from its report. A "Hash usernames" sub-step under the reading step ticks with it, and each rule
+row shows "removed X of Y" from its own log line once it ends, then from the report's ledger
+after a succeeded run, with a second line under R4 for the whole orders it removes (UI-21).
+Under the steps of a succeeded synthetic run, a "Before and after Stage 1" card shows five
+consecutive rows of the made-up export from a random place, and the same orders in the main file
+with each customer key cut to 12 characters; "Show 5 other rows" picks another place (UI-13).
+Then "Open results report". The results page, "Results report", has a sidebar (a stepper
+of Ingestion, Pipeline run and Results report, then a "Stage 1" group with links to its cards
+and a "Stage 2" group, and the newest run ID in an info mark) and shows that run's report fields
+in cards (key figures, cleaning ledger with a fixed legend of the rules, complete months and
+splits, run), each value in a tile with its field name, and a "Later stages" card
 with the CDNOW gate table when a gate pass exists and fixed placeholders for every model result
 that does not exist. A refused build or upload marks step 1 failed and shows, under the failed
 step, the title in red and the refusal as the pipeline words it, and no error code. A
@@ -76,9 +79,9 @@ from streamlit.delta_generator import DeltaGenerator
 
 from clvpipe.core.errors import ClvError
 from clvpipe.demo import figures, local, public, source, stage2view
+from clvpipe.demo.progress import R4_RULE, Progress, listening, report_counts
 from clvpipe.demo.progress import RULES as RULE_NAMES
 from clvpipe.demo.progress import STEPS as PROGRESS_STEPS
-from clvpipe.demo.progress import Progress, listening
 
 APP_NAME = "Customer Intelligence Dashboard"
 APP_PILL = "Demo viewer"
@@ -114,6 +117,17 @@ RULE_WORDS = {
     "R4_non_positive": "rows with a quantity or value at or below 0",
     "R5_outside_months": "rows outside the complete months",
 }
+# The sub-step under the reading step, the same for every dataset: every column map calls the
+# buyer field `username`, whatever the source column (UI-21 (1)).
+HASH_LABEL = "Hash usernames"
+HASH_WORDS = "each username becomes a keyed hash"
+# A rule's count once it has ended: from its log line, then from the report's
+# `cleaning_ledger` after a succeeded run (UI-21 (2)).
+REMOVED_TEXT = "removed {removed} of {rows_in}"
+# R4's second line: from the line that logs its whole orders while a run goes on or after it
+# failed, and from `extras.r4_orders_removed` after a succeeded run (UI-21 (2)).
+R4_MORE_TEXT = "and {lines} more lines: {orders} whole orders at or below 0 after SD-4"
+R4_REPORT_TEXT = "includes the lines of {orders} whole orders at or below 0 after SD-4"
 RUN_DONE_TEXT = "The steps of the newest succeeded Stage 1 run of {dataset}, read from its report."
 # (block of figures.BLOCKS, card title, one line on what the card holds)
 SECTIONS = (
@@ -674,6 +688,9 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-rule {{display: flex; align-items: baseline; gap: 14px; padding-left: 24px;
   font-size: {STEP_PX}; line-height: 1.5; color: {INK};}}
 .cid-rule-words {{color: {MUTED};}}
+/* A rule's count after its words, and R4's second line under it (UI-21 (2)). */
+.cid-rule-count {{color: {INK}; font-weight: 600;}}
+.cid-rule-more {{padding-left: 24px; font-size: 14px; line-height: 1.5; color: {MUTED};}}
 /* R5 keeps as much space under it as R1 has above it, before the line (16 Dec 2026). */
 .cid-rule-last {{padding-bottom: 14px;}}
 .cid-rule-waiting .cid-rule-name, .cid-rule-waiting .cid-rule-words {{color: #64748b;}}
@@ -1040,6 +1057,9 @@ def _step_rows(
     *,
     rules: list[str] | None = None,
     error: tuple[str, str] | None = None,
+    hash_state: str | None = None,
+    counts: dict[str, tuple[int, int]] | None = None,
+    r4_line: str | None = None,
 ) -> None:
     """The six steps, one row each, drawn the same way while the run goes on and after it.
 
@@ -1050,12 +1070,15 @@ def _step_rows(
     after it (15 Dec 2026), so a row is one line in every state. The dot and the badge are
     fixed HTML; the value is escaped (UI-5). Under the cleaning step the five rules follow
     as sub-steps, each with its own state (`rules`, from `Progress.rule_states`; all done after
-    a succeeded run), in smaller rows with no line between them.
+    a succeeded run), in smaller rows with no line between them. Each rule that has ended shows
+    its count (`counts`), and R4 its second line (`r4_line`), as `_rule_rows` says. Under the
+    reading step one sub-step, "Hash usernames", is drawn like a rule row, in the state of
+    `hash_state` (`Progress.hash_state`; done after a succeeded run).
 
     `error`, after a failed run, is the title and the refusal: they are shown as plain text
     under the failed step, or under the rules when cleaning failed (`_step_error`).
 
-    Basis: UI-5; UI-14; UI-17.
+    Basis: UI-5; UI-14; UI-17; UI-21 (1) and (2).
     """
     for i, (label, state) in enumerate(zip(_step_labels(), states, strict=True)):
         line, field = details[i] if details is not None else (None, None)
@@ -1078,8 +1101,10 @@ def _step_rows(
                 f'<div class="cid-row-badge"><span class="{css}">{word}</span></div>',
                 unsafe_allow_html=True,
             )
+        if PROGRESS_STEPS[i][0] == "read":
+            _hash_row(hash_state or state)
         if PROGRESS_STEPS[i][0] == "clean":
-            _rule_rows(rules or ["waiting"] * len(RULE_NAMES))
+            _rule_rows(rules or ["waiting"] * len(RULE_NAMES), counts, r4_line)
             if error is not None and state == "failed":
                 with st.container(key="step_error_clean"):
                     _step_error(*error)
@@ -1133,32 +1158,89 @@ RULE_MARKS = {
 RULE_STATE_WORDS = {"done": "Done", "running": "Running", "waiting": "Waiting", "failed": "Failed"}
 
 
-def _rule_rows(states: list[str]) -> None:
+def _rule_rows(
+    states: list[str],
+    counts: dict[str, tuple[int, int]] | None = None,
+    r4_line: str | None = None,
+) -> None:
     """The five rules under the cleaning step, one row each, indented: name, words, state.
 
     The names and words are fixed text (`RULE_WORDS`), so they may sit in HTML; the class
     `cid-rule` lets the CSS draw these rows without the line between steps. The state is a mark,
     not a word (`RULE_MARKS`). The cleaning step's field is the info mark after its value.
 
-    Basis: UI-17.
+    A rule that has ended shows "removed X of Y" after its words, from `counts` (the two numbers
+    of its log line, or the report's `cleaning_ledger` after a succeeded run); a rule with no
+    count shows none. Under R4, `r4_line`, when given, is its second line on the whole orders it
+    removes. The counts are integers, written with a thousands comma, and no other value
+    reaches the HTML.
+
+    Basis: UI-17; UI-21 (2).
     """
     for rule, state in zip(RULE_NAMES, states, strict=True):
-        css, mark = RULE_MARKS[state]
-        last = " cid-rule-last" if rule == RULE_NAMES[-1] else ""
-        _dot, text, badge = st.columns([0.04, 0.82, 0.14], gap="small", vertical_alignment="center")
-        with text:
-            st.markdown(
-                f'<div class="cid-rule cid-rule-{state}{last}">'
-                f'<span class="cid-rule-name">{rule}</span>'
-                f'<span class="cid-rule-words">{RULE_WORDS[rule]}</span></div>',
-                unsafe_allow_html=True,
-            )
-        with badge:
-            st.markdown(
-                f'<div class="cid-row-badge cid-rule-badge{last}"><span class="cid-rule-mark {css}"'
-                f' role="img" aria-label="{RULE_STATE_WORDS[state]}">{mark}</span></div>',
-                unsafe_allow_html=True,
-            )
+        count = (counts or {}).get(rule) if state == "done" else None
+        more = r4_line if rule == R4_RULE else None
+        _sub_row(rule, RULE_WORDS[rule], state, last=rule == RULE_NAMES[-1], count=count, more=more)
+
+
+def _hash_row(state: str) -> None:
+    """The "Hash usernames" sub-step under the reading step, drawn like a rule row.
+
+    It closes the reading step with the line between steps, as R5 closes the cleaning step.
+
+    Basis: UI-17 (1) as UI-21 (1) changes it.
+    """
+    _sub_row(HASH_LABEL, HASH_WORDS, state, last=True)
+
+
+def _sub_row(
+    name: str,
+    words: str,
+    state: str,
+    *,
+    last: bool,
+    count: tuple[int, int] | None = None,
+    more: str | None = None,
+) -> None:
+    """One sub-step row: fixed name and words, an optional count and second line, the mark."""
+    css, mark = RULE_MARKS[state]
+    end = " cid-rule-last" if last else ""
+    shown = ""
+    if count is not None:
+        removed, rows_in = count
+        text = REMOVED_TEXT.format(removed=f"{int(removed):,}", rows_in=f"{int(rows_in):,}")
+        shown = f'<span class="cid-rule-count">{text}</span>'
+    second = "" if more is None else f'<div class="cid-rule-more">{html.escape(more)}</div>'
+    _dot, cell, badge = st.columns([0.04, 0.82, 0.14], gap="small", vertical_alignment="center")
+    with cell:
+        st.markdown(
+            f'<div class="cid-rule cid-rule-{state}{end}">'
+            f'<span class="cid-rule-name">{name}</span>'
+            f'<span class="cid-rule-words">{words}</span>{shown}</div>{second}',
+            unsafe_allow_html=True,
+        )
+    with badge:
+        st.markdown(
+            f'<div class="cid-row-badge cid-rule-badge{end}"><span class="cid-rule-mark {css}"'
+            f' role="img" aria-label="{RULE_STATE_WORDS[state]}">{mark}</span></div>',
+            unsafe_allow_html=True,
+        )
+
+
+def _r4_line(orders: tuple[int, int] | int | None, *, from_report: bool) -> str | None:
+    """R4's second line, or None when no whole order was removed (UI-21 (2)).
+
+    While a run goes on, and after a failed one, `orders` is (orders, lines) of the line that
+    logs them; after a succeeded run it is `extras.r4_orders_removed`, which holds no line count.
+    """
+    if from_report:
+        if not isinstance(orders, int) or orders <= 0:
+            return None
+        return R4_REPORT_TEXT.format(orders=f"{orders:,}")
+    if not isinstance(orders, tuple):
+        return None
+    n, lines = orders
+    return R4_MORE_TEXT.format(lines=f"{lines:,}", orders=f"{n:,}")
 
 
 def _details(report: dict[str, object]) -> list[tuple[str, str | None]]:
@@ -1193,8 +1275,20 @@ def _details(report: dict[str, object]) -> list[tuple[str, str | None]]:
 
 
 def _done_steps(report: dict[str, object]) -> None:
-    """The six steps of a succeeded run, each done, with its value and field (UI-5)."""
-    _step_rows(["done"] * len(PROGRESS_STEPS), _details(report), rules=["done"] * len(RULE_NAMES))
+    """The six steps of a succeeded run, each done, with its value and field (UI-5).
+
+    Each rule's count and R4's second line come from the report only (`report_counts`), so a
+    rerun of the page shows what the end of the live run showed (UI-21 (2)).
+    """
+    counts, orders = report_counts(report)
+    _step_rows(
+        ["done"] * len(PROGRESS_STEPS),
+        _details(report),
+        rules=["done"] * len(RULE_NAMES),
+        hash_state="done",
+        counts=counts,
+        r4_line=_r4_line(orders, from_report=True),
+    )
 
 
 def _sample_card() -> None:
@@ -1315,15 +1409,17 @@ def _step_run() -> None:
 
     Step 1 leaves its pending work in the session: the seed of a synthetic build, or the dataset
     and the file bytes of an upload. This page takes it once, so a rerun never runs again. Each
-    step is marked done when the pipeline logs that it ended (`progress`); the numbers appear
-    only after the run, read from its report. An upload waits at the custodian guard in the
-    terminal during its first step (UI-11). A refusal marks the running step failed and shows
-    its reason under that step (`_step_error`); a refusal before the export was written marks
-    step 1, "Ingest file", failed.
+    step is marked done when the pipeline logs that it ended (`progress`). While the run goes on,
+    each rule row shows the two numbers of its own log line and R4 the two of its whole-order
+    line; every other number appears only after the run, read from its report, which then gives
+    the rule counts too (UI-21 (2)). A failed run keeps the counts it logged. An upload waits
+    at the custodian guard in the terminal during its first step (UI-11). A refusal marks the
+    running step failed and shows its reason under that step (`_step_error`); a refusal before
+    the export was written marks step 1, "Ingest file", failed.
     Opened without pending work, the page shows the steps of the newest succeeded run of the
     mode, or says there is none.
 
-    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; 3.3.5.
+    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; UI-21 (2); 3.3.5.
     """
     banner, lead = _page_banner()
     slot = _chrome(banner, lead=lead)
@@ -1371,7 +1467,14 @@ def _step_run() -> None:
 
     def show() -> None:
         with live.container():
-            _step_rows(progress.states(), rules=progress.rule_states(), error=failure)
+            _step_rows(
+                progress.states(),
+                rules=progress.rule_states(),
+                error=failure,
+                hash_state=progress.hash_state(),
+                counts=progress.counts,
+                r4_line=_r4_line(progress.r4_orders, from_report=False),
+            )
 
     def first_done() -> None:
         progress.end(0)
