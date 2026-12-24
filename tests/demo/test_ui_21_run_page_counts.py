@@ -19,6 +19,7 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+import threading
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -109,6 +110,41 @@ def test_ui_21_report_counts_come_from_cleaning_ledger_and_extras() -> None:
     assert progress.report_counts(report) == ({"R1_unattributed": (1, 10), R4: (4, 9)}, 1)
     assert progress.report_counts({}) == ({}, None)
     assert progress.report_counts({"cleaning_ledger": "x", "extras": None}) == ({}, None)
+
+
+def test_ui_21_another_runs_lines_change_nothing() -> None:
+    """Two runs at once share the `clvpipe.stage1` logger; each page keeps to its own run.
+
+    Run A listens in this thread. Run B, in another thread, logs a hash line, a rule line and
+    R4's order line, as a second browser tab would. A's counts, steps and rules stay as they
+    were, A holds nothing and its page is not redrawn. A line of A's own still counts.
+    (Andre, pull request 78, comment of 24 December 2026.)
+    """
+    slept: list[float] = []
+    redraws: list[int] = []
+    p = progress.Progress(min_seconds=5.0, min_rule_seconds=1.0, sleep=slept.append)
+
+    def other_run() -> None:
+        logging.getLogger(progress.HASH_LINE[0]).info(progress.HASH_LINE[1], 10, 5)
+        rule_logger = logging.getLogger(progress.RULE_LINE[0])
+        rule_logger.info(progress.RULE_LINE[1], "R1_unattributed", 243007, 1067371)
+        logging.getLogger(progress.R4_ORDER_LINE[0]).info(progress.R4_ORDER_LINE[1], R4, 2, 5)
+
+    with progress.listening(p, lambda: redraws.append(p.done)):
+        other = threading.Thread(target=other_run)
+        other.start()
+        other.join()
+        assert p.counts == {}
+        assert p.r4_orders is None
+        assert (p.done, p.rules) == (0, 0)
+        assert slept == []
+        assert redraws == []
+        logging.getLogger(progress.RULE_LINE[0]).info(
+            progress.RULE_LINE[1], "R1_unattributed", 1, 1797
+        )
+    assert p.counts == {"R1_unattributed": (1, 1797)}
+    assert p.rules == 1
+    assert redraws == [0]
 
 
 # ---------------------------------------------------------------------------------------------

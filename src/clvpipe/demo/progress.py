@@ -23,7 +23,9 @@ So that the panel can follow, a step that ends is held: before it is marked done
 waits until that step has been shown running for at least `MIN_STEP_SECONDS` (UI-14). The wait
 happens inside the log handler, in the pipeline's own thread, so the pipeline waits for the
 screen and the screen never runs ahead of the pipeline. A run takes longer by the waits; the
-work it does and the run row it writes are unchanged.
+work it does and the run row it writes are unchanged. Only the records of the thread that
+opened `listening` count: two browser sessions share the logger, and a run in one never ticks,
+holds or counts on the other's page.
 
 The cleaning step also shows its five rules as sub-steps, each waiting, running, done or
 failed: each rule logs its own line when it ends (`clean._record`), and a rule is held running
@@ -37,6 +39,7 @@ Basis: UI-3; UI-5; UI-14; UI-17; UI-21 (1) and (2); 3.3.5; `stage1/pipeline.py` 
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -245,12 +248,27 @@ class Progress:
 
 
 class _Handler(logging.Handler):
-    def __init__(self, progress: Progress, changed: Callable[[], None]) -> None:
+    """Feeds one run's log records to its `Progress`, and no other run's.
+
+    The `clvpipe.stage1` logger is one for the whole process, so while two browser sessions run
+    Stage 1 at once, each handler also receives the other run's records. Each session runs its
+    page, and with it the pipeline, in its own thread, and the pipeline starts no thread of its
+    own, so a record from another thread is another run's: it is ignored before it can change a
+    count, tick a step, hold the pipeline or redraw the page. `thread` is the identifier of the
+    thread that runs this page, by default the one that makes the handler.
+    """
+
+    def __init__(
+        self, progress: Progress, changed: Callable[[], None], thread: int | None = None
+    ) -> None:
         super().__init__(logging.INFO)
         self.progress = progress
         self.changed = changed
+        self.thread = threading.get_ident() if thread is None else thread
 
     def emit(self, record: logging.LogRecord) -> None:
+        if record.thread != self.thread:
+            return
         count = self.progress.count_of(record)
         if count is not None:
             self.progress.counts[count[0]] = (count[1], count[2])
@@ -298,11 +316,13 @@ def _is_count(value: object) -> bool:
 def listening(progress: Progress, changed: Callable[[], None]) -> Iterator[None]:
     """Feed the log records of Stage 1 to `progress` while the block runs, then stop.
 
-    The logger's level is lowered to INFO for the block only and restored after, so nothing
-    else changes; the handler is removed even when the run raises.
+    Only the records logged in the thread that opens the block count, so a run in another
+    browser session at the same time changes nothing here (`_Handler`). The logger's level is
+    lowered to INFO for the block only and restored after, so nothing else changes; the
+    handler is removed even when the run raises.
     """
     logger = logging.getLogger(LISTENED)
-    handler = _Handler(progress, changed)
+    handler = _Handler(progress, changed, threading.get_ident())
     level = logger.level
     logger.addHandler(handler)
     if logger.getEffectiveLevel() > logging.INFO:
