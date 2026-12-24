@@ -64,4 +64,6 @@ Pull requests 73 (UI-21), 75 (UI-23) and this one each add a paragraph after the
 
 ## Next
 
-Ayes approved the pull request at `5af639f` and accepted UI-22 with no objections (comment of 24 December 2026); the initials are entered in Section 13 at Ayes's request. Andre initials Section 13 on the text of the second revision; Ecie initials it after them, so the final text is initialled once. Once UI-22 is Closed, the first change made under it is its first row in Section 14.
+Ayes approved the pull request at `5af639f` and accepted UI-22 with no objections (comment of 24 December 2026); the initials are entered in Section 13 at Ayes's request. Andre checked `3309a24` and accepted UI-22, its conditions and what it leaves out, with no objections ([comment of 24 December 2026](https://github.com/7Aceace/clv_thesis/pull/74#issuecomment-8024038250)); the initials are entered in Section 13 at Andre's request. Ecie initialled last, on the same text. UI-22 is **Closed**.
+
+After the initials, `main` was merged in: pull request 67 (UI-18 Closed) had merged, and the trial merge gave no conflict. The merge changes no text of UI-22; the status paragraph now says Section 9 holds UI-18. The pull request merges once CI is green and a reviewer approves on GitHub (the author cannot). Pull request 73 (UI-21) then merges `main` in and keeps both sides of the two blocks in `DECISIONS.md`, in ID order. The first change made under UI-22 is its first row in Section 14.
