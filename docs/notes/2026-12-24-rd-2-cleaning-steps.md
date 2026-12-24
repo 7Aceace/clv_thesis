@@ -19,7 +19,7 @@ RD-1 shows cleaning rule R1. This change adds the other Stage 1 steps up to R5, 
 | `r4` | The lines at 0 or less, then the lines of orders at 0 or less, and the orders |
 | `r5` | The rows removed, counted by month |
 
-The rows after one step are the rows before the next, from `read` to `r5`. Two short content codes prove it on every run. `hash` stands beside the chain, because the loader hashes while it makes the canonical rows.
+The rows after one step are the rows before the next, from `read` to `r5`. Two short content codes prove it on every run. `hash` changes no row, because the loader hashes while it makes the canonical rows, so it hands `r1` the same content code as `canonical`.
 
 No rule is written a second time. The steps call `clean`, `occasions`, `months`, `formats` and `pseudonymize`, and read the username and the status label with the loader's own field reader. A count that differs from the run's `cleaning_ledger` stops the command with exit code 4.
 
@@ -29,9 +29,9 @@ No rule is written a second time. The steps call `clean`, `occasions`, `months`,
 |---|---|---|
 | `src/clvpipe/trace/cleaning.py` | Changed | The eight steps |
 | `src/clvpipe/trace/raw.py` | Created | Reads the export again and joins each raw row to its canonical row |
-| `src/clvpipe/trace/planted.py` | Created | Compares the builder's manifest with the rows read |
+| `src/clvpipe/trace/planted.py` | Created | Compares the builder's manifest with the files and rows read |
 | `src/clvpipe/trace/policy.py` | Changed | `make_local_table`, the one table a seller dataset may give |
-| `src/clvpipe/trace/source.py` | Changed | Keeps the configuration folder, for the steps that read the export again |
+| `src/clvpipe/trace/source.py` | Changed | Keeps the configuration folder and the hash of each file as loaded, for the steps that read the export again. Checks the files a second time after the load |
 | `src/clvpipe/trace/writers.py` | Changed | Lines up long count names; only `before` and `after` start at the first removed row |
 | `src/clvpipe/trace/commands.py` | Changed | Eight lines in `STEPS` |
 | `tests/trace/test_rd2_cleaning.py`, `tests/trace/test_rd2_policy.py` | Created | The tests |
@@ -39,7 +39,11 @@ No rule is written a second time. The steps call `clean`, `occasions`, `months`,
 ## Decisions and constraints
 
 - SD-126: usernames of synthetic data are shown, a public customer number only up to the reporting cutoff until the freeze, and a seller's never. The three steps that show a name are `read`, `canonical` and `hash`.
-- SD-127: `ato` and `joenel` give counts only in all these steps. `make_local_table` takes its columns from one fixed list, refuses any other, refuses `actual` before the freeze, and sorts by the key. No step calls it yet; RD-5 does.
+- SD-127: `ato` and `joenel` give counts only in all these steps. `make_local_table` takes its columns from one fixed list, refuses any other, refuses `actual` before the freeze, and sorts by the key. It also refuses a value that is not a full key, a known split, model or horizon, or a number. No step calls it yet; RD-5 does.
+- `r5` does not print the first and last day or the range of complete months for `ato` and `joenel`, because SD-127 does not name them. It still counts the removed rows by month, as the brief asks. Showing the dates needs a decision of the group.
+- The brief names six `hash` counts. Empty names and spellings that share a key are the middle column of "names hashed" and "different names".
+- `export` stops with exit code 4 when the manifest and the export differ in the files, the orders, the rows of a file, the months of the first and last day, or a planted case. The `checked` column says whether the rows show what the case claims or only that the order is there. The canonical status is completed or removed, so the five status cases are checked for removed. The seed cannot be checked, because the export does not hold it.
+- A step that reads the export again refuses a file that changed since the load, with exit code 4.
 - `export` refuses any dataset that is not synthetic with exit code 3, and `r5` refuses `orii_bench`, which has no R5.
 - The brief asks for `canonical._text` and then the map's `empty` list. The step calls the loader's field reader, which does both, so the two cannot drift apart.
 - No file under `core`, `stage1` to `stage4` or `config` changes, so the gate pass and the recorded runs stand.

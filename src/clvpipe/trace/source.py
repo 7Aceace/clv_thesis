@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from collections.abc import Mapping
 from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,9 +31,10 @@ log = logging.getLogger(__name__)
 class Source:
     """The canonical frame of a recorded run and what the run recorded about it.
 
-    `ledger` maps a rule to its rows in, removed and out. `files` lists the export files in
-    `_src_file` order. `config_dir` is the folder of the configuration, for a step that reads
-    the export again. `memo` keeps work that several steps share.
+    `ledger` maps a rule to its rows in, removed and out. `files` maps each export file, in
+    `_src_file` order, to the SHA-256 of the bytes that the loader read. `config_dir` is the
+    folder of the configuration, for a step that reads the export again. `memo` keeps work that
+    several steps share.
 
     Basis: 3.2.11; Table 3.12.
     """
@@ -44,7 +46,7 @@ class Source:
     trace_git: registry.GitState
     ledger: dict[str, tuple[int, int, int]]
     policy: policy.Policy
-    files: tuple[str, ...]
+    files: Mapping[str, str]
     config_dir: Path | None = None
     memo: dict[str, object] = field(default_factory=dict, compare=False)
 
@@ -67,7 +69,8 @@ def load(cfg: DatasetConfig, config_dir: Path | None = None) -> Source:
                 "the dataset config, column map or status map is not the one the run used;"
                 " run stage1 run again",
             )
-        _check_files(cfg, conn, run_id)
+        recorded = _recorded_files(conn, run_id)
+        _check_files(cfg, recorded)
         ledger = {
             row[0]: (row[1], row[2], row[3])
             for row in conn.execute(
@@ -82,12 +85,13 @@ def load(cfg: DatasetConfig, config_dir: Path | None = None) -> Source:
         raise KeyFileError(cfg.dataset_id, "the key of the run is missing; restore it from backup")
     trace_git = registry.git_state()
     batch = loaders.get_loader(cfg)(cfg, config_dir=config_dir)
+    _check_files(cfg, recorded)  # again: a file replaced since the first check was just loaded
     unknown = len(customers - set(batch.frame["customer_key"].dropna()))
     if unknown:  # the counts would still match, but every customer shown would be another one
         raise IntegrityFailure(
             "trace_key", f"the key now gives other codes: {unknown} customers of the run are gone"
         )
-    files = tuple(dict.fromkeys(str(f["rel_path"]) for f in batch.report.files))
+    files = {str(f["rel_path"]): str(f["file_sha256"]) for f in batch.report.files}
     log.info("%s: %d canonical rows loaded for the trace", cfg.dataset_id, len(batch.frame))
     return Source(cfg, batch.frame, run_id, commit, trace_git, ledger, rule, files, config_dir)
 
@@ -120,17 +124,24 @@ def _config_sha256(cfg: DatasetConfig, seed: int, config_dir: Path | None) -> st
     return hashing.config_sha256(resolved)
 
 
-def _check_files(cfg: DatasetConfig, conn: sqlite3.Connection, run_id: str) -> None:
-    """Refuse when the export files are not, byte for byte, the ones the run read.
+def _recorded_files(conn: sqlite3.Connection, run_id: str) -> dict[str, str]:
+    """Return the path and SHA-256 of each export file the run read.
 
-    Basis: 3.2.11; Table 3.12 (`artifact`); SD-110.
+    Basis: Table 3.12 (`artifact`).
     """
-    recorded = dict(
+    return dict(
         conn.execute(
             "SELECT rel_path, sha256 FROM artifact WHERE run_id = ? AND kind = 'source_file'",
             (run_id,),
         ).fetchall()
     )
+
+
+def _check_files(cfg: DatasetConfig, recorded: Mapping[str, str]) -> None:
+    """Refuse when the export files are not, byte for byte, the ones the run read.
+
+    Basis: 3.2.11; Table 3.12 (`artifact`); SD-110.
+    """
     base = paths.data_dir().resolve()
     found = {
         p.resolve().relative_to(base).as_posix(): hashing.sha256_file(p)

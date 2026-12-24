@@ -30,14 +30,16 @@ NAME, LABEL = "read_as", "raw_status"  # the username and the status label as th
 class RawRows:
     """Every row under the header of each file, and which rows are blank.
 
-    `frame` holds the source position, the export's own columns, `NAME` and `LABEL`. `inputs`
-    maps a canonical field to the export columns it is read from.
+    `frame` holds the source position, the export's own columns, `NAME` and `LABEL`. `sheets`
+    holds the file number, the rows and the blank rows of each sheet, one without rows included.
+    `inputs` maps a canonical field to the export columns it is read from.
 
     Basis: Table 3.3; Table 3.4; SD-51.
     """
 
     frame: pd.DataFrame
     blank: np.ndarray
+    sheets: tuple[tuple[int, int, int], ...]
     headers: tuple[str, ...]
     inputs: Mapping[str, tuple[str, ...]]
     column_map: ColumnMap
@@ -46,7 +48,9 @@ class RawRows:
 def read_raw(source: Source) -> RawRows:
     """Read the export files again, in the order and with the numbers of the loader.
 
-    Basis: Table 3.3; Section 4.3; SD-25; SD-50; SD-104.
+    A file whose bytes are not the ones the loader read is refused.
+
+    Basis: Table 3.3; Section 4.3; 3.2.11; SD-25; SD-50; SD-104; SD-126.
     """
     if "raw" in source.memo:
         return source.memo["raw"]  # type: ignore[return-value]
@@ -57,12 +61,15 @@ def read_raw(source: Source) -> RawRows:
     for path in paths.raw_paths(cfg):
         number = tables[-1].src_file + 1 if tables else 0
         tables += formats.read_export(path, number, cfg, column_map)
+    if {table.rel_path: table.file_sha256 for table in tables} != source.files:
+        raise IntegrityFailure("source_files", "the export changed while this command ran")
     present = {h for table in tables for h in table.columns}
     headers = tuple(dict.fromkeys(h for hs in inputs.values() for h in hs if h in present))
     zone = ZoneInfo(cfg.timezone)
     names = (*SOURCE_ORDER, *headers, NAME, LABEL)
     values: dict[str, list[object]] = {name: [] for name in names}
     blank: list[bool] = []
+    sheets: list[tuple[int, int, int]] = []
     for table in tables:
         size, at = len(table.rows), {h: i for i, h in enumerate(table.columns)}
         values["_src_file"] += [table.src_file] * size
@@ -76,12 +83,14 @@ def read_raw(source: Source) -> RawRows:
                 cfg.minor_unit_exp, zone,
             )  # fmt: skip
             values[name] += [None if v is canonical._EMPTY else v for v in map(read, table.rows)]
-        blank += [all(map(canonical._is_blank, row)) for row in table.rows]
+        blanks = [all(map(canonical._is_blank, row)) for row in table.rows]
+        blank += blanks
+        sheets.append((table.src_file, size, sum(blanks)))
     frame = pd.DataFrame(
         {n: pd.Series(v, dtype="int64" if n in ("_src_file", "_src_row") else object)
          for n, v in values.items()}
     )  # fmt: skip
-    raw = RawRows(frame, np.array(blank, dtype=bool), headers, inputs, column_map)
+    raw = RawRows(frame, np.array(blank, dtype=bool), tuple(sheets), headers, inputs, column_map)
     source.memo["raw"] = raw
     return raw
 

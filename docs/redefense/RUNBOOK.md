@@ -145,7 +145,7 @@ The numbers are the expected output. "Seed 7" is the viewer's present default. B
 - **R2, by raw label:** 71 Cancelled, 18 Refunded, 13 Returned, 11 Unpaid, 4 Shipping. Total 117.
 - **R3:** 1 duplicate inside one file and 60 across the two files, because the two exports overlap in dates. The first copy stays.
 - **R4:** order `SYN22090901108`, row 493 of the first workbook, line value 0.
-- **R5:** the data runs from 15 June 2021 to 9 January 2025. June 2021 and January 2025 are not complete months.
+- **R5:** the builder covers 15 June 2021 to 9 January 2025. The first order is on 17 June 2021 and the last on 8 January 2025, the two dates that `trace r5` prints. June 2021 and January 2025 are not complete months.
 - **Two sums that close:** 195 customers in the calibration period plus 63 who first buy in the holdout period make 258, the number of customers after R5. And 1,004 occasions minus 258 first purchases make 746 repeat purchases, the total of `x` in `customer_full_features` after deploy.
 
 ### The windows (seed 11)
@@ -186,7 +186,7 @@ Seed 11, run on 24 December. Each step starts with the rows that the step before
 
 | Command | Before | Removed | After | Also shown |
 |---|---|---|---|---|
-| `trace export` | 1,797 | 0 | 1,797 | 1,116 orders, 887 and 910 rows, as planted |
+| `trace export` | 1,797 | 0 | 1,797 | 2 files, 1,116 orders, 887 and 910 rows, as planted |
 | `trace read` | 1,797 | 0 | 1,797 | 887 rows in file 0, 910 in file 1 |
 | `trace canonical` | 1,797 | 0 | 1,797 | Each cell beside its field |
 | `trace hash` | 1,797 | 0 | 1,797 | 1,796 names hashed, 1 empty; 270 spellings, 269 names; 109 names in both files |

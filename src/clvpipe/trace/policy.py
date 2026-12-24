@@ -7,6 +7,7 @@ Stage 2 has written its freeze row, because the raw export holds the reporting h
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -30,6 +31,12 @@ LOCAL_COLUMNS = frozenset(
         "clv_hdi_high_amt",
     }
 )  # fmt: skip
+LOCAL_LABELS = {  # the only text a seller table may hold beside the key
+    "split_id": frozenset({"selection", "reporting", "adversarial", "full"}),
+    "model": frozenset({"pareto_nbd", "bg_nbd", "mbg_nbd", "gamma_gamma"}),
+    "horizon": frozenset({"holdout", "30_days", "90_days", "12_months"}),
+}
+_KEY = re.compile(r"[0-9a-f]{64}")
 
 
 @dataclass(frozen=True)
@@ -113,18 +120,34 @@ def make_local_table(name: str, frame: pd.DataFrame, *, conn: sqlite3.Connection
     """Return the one kind of table a seller dataset may give: one row per customer, by prefix.
 
     A column that is not in `LOCAL_COLUMNS` is refused, and so is `actual` while the main file
-    `conn` has no freeze row. The rows are sorted by the key and never by an amount.
+    `conn` has no freeze row. So is a value that is not a full key, a label of `LOCAL_LABELS` or
+    a number, because it could be a name or an order ID. An error names an allowed column,
+    never another one and never a value. The rows are sorted by the key and never by an amount.
 
-    Basis: SD-127; SD-117; UI-10.
+    Basis: SD-127; SD-117; UI-10; Table 3.12.
     """
-    other = sorted(str(c) for c in set(frame.columns) - LOCAL_COLUMNS)
-    if other:
-        raise ValueError(f"SD-127 does not allow these columns: {', '.join(other)}")
+    other = set(frame.columns) - LOCAL_COLUMNS
+    if other:  # not named: a column of a pivoted frame is a key or a username
+        raise ValueError(
+            f"SD-127 does not allow {len(other)} columns of this table; it allows"
+            f" {', '.join(sorted(LOCAL_COLUMNS))}"
+        )
     if "customer_key" not in frame.columns:
         raise ValueError("a seller table needs customer_key, which its rows are sorted by")
     if "actual" in frame.columns and not db.has_freeze(conn):
         raise ValueError("the actual is shown only after the freeze")
+    for column in frame.columns:
+        if not all(_is_allowed(str(column), value) for value in cells(frame[column])):
+            raise ValueError(f"{column} holds a value that SD-127 does not allow")
     return _table(name, frame.sort_values("customer_key", kind="mergesort"), len(frame))
+
+
+def _is_allowed(column: str, value: Cell) -> bool:
+    if column == "customer_key":
+        return isinstance(value, str) and _KEY.fullmatch(value) is not None
+    if column in LOCAL_LABELS:
+        return value in LOCAL_LABELS[column]
+    return value is None or isinstance(value, int | float)
 
 
 def _table(name: str, shown: pd.DataFrame, total: int) -> Table:

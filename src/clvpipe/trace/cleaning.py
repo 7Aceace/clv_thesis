@@ -10,6 +10,7 @@ calls, and refuses when the two do not end at the same rows.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -271,7 +272,8 @@ def export(source: Source) -> Trace:
         ],
         shown=_show(source, parts, money=False),
         notes=[
-            f"The builder used seed {found.seed}. The export does not hold it.",
+            f"The builder used seed {found.seed}. The export does not hold it, so it is not"
+            " checked.",
             "Stage 1 does not read the files in fixtures/.",
         ],
     )
@@ -284,14 +286,13 @@ def read(source: Source) -> Trace:
     """
     _require_start(source)
     raw = read_raw(source)
-    sheets = raw.frame["_src_sheet"].fillna("")
-    by_file = pd.Series(raw.blank).groupby([raw.frame["_src_file"], sheets], sort=False)
-    seen: dict[int, int] = {}
+    in_file = Counter(number for number, _, _ in raw.sheets)
+    seen: Counter[int] = Counter()
     counts = [_less("rows", len(raw.frame), int(raw.blank.sum()))]
-    for (number, _), blank in by_file:
-        seen[number] = seen.get(number, 0) + 1
-        name = f"file {number}" + (f" sheet {seen[number]}" if seen[number] > 1 else "")
-        counts.append(_less(name, len(blank), int(blank.sum())))
+    for number, size, blank in raw.sheets:
+        seen[number] += 1
+        name = f"file {number}" + (f" sheet {seen[number]}" if in_file[number] > 1 else "")
+        counts.append(_less(name, size, blank))
     own = raw.frame.drop(columns=[NAME, LABEL])
     kept = own.loc[~raw.blank]
     days = raw.frame[clean.SOURCE_ORDER].merge(
@@ -371,7 +372,8 @@ def hashed(source: Source) -> Trace:
         or pairs["customer_key"].duplicated().any()
     ):
         raise IntegrityFailure("trace_hash", "a name and its key do not go one to one")
-    spellings = named["raw_name"].astype(str).nunique()
+    printed = named["raw_name"].astype(str)  # the number 13085.0 and the text "13085.0" are two
+    spellings = len(pd.DataFrame({"raw": printed, "name": named["normalized"]}).drop_duplicates())
     several = int((named.groupby("normalized")["_src_file"].nunique() > 1).sum())
     digest = frame_digest(source.frame)
     return _trace(
@@ -380,7 +382,7 @@ def hashed(source: Source) -> Trace:
         "Hash: each username and the customer key it becomes",
         functions=("pseudonymize.normalize", "pseudonymize.hash_usernames"),
         basis="Section 3.2.12; Section 3.2.1.2",
-        chain=("canonical", None),
+        chain=("canonical", "r1"),
         digests=(digest, digest),
         counts=[
             Count("rows", len(names), 0, len(names), change="none"),
@@ -522,7 +524,11 @@ def r4(source: Source) -> Trace:
 def r5(source: Source) -> Trace:
     """Show rule R5: rows outside the complete months, by month.
 
-    Basis: Section 3.2.3; Section 3.2.5; Table 3.1; Stage 1 SPEC Section 4.5 (R5); D1.4; D1.14.
+    The first and last day are not shown for a dataset that gives counts only, because SD-127
+    does not name them.
+
+    Basis: Section 3.2.3; Section 3.2.5; Table 3.1; Stage 1 SPEC Section 4.5 (R5); D1.4; D1.14;
+    SD-127.
     """
     rule, cfg = "R5_outside_months", source.cfg
     if not cfg.r5:
@@ -538,6 +544,10 @@ def r5(source: Source) -> Trace:
         raise IntegrityFailure("trace_counts", f"the run's ledger has no entry {rule}")
     count = _count(step, source.ledger[rule])
     require_recorded(rule, count)
+    note = (
+        f"The data covers {coverage.start} to {coverage.end} ({coverage.basis}). Complete"
+        f" months: {len(complete)}" + (f", {complete[0]} to {complete[-1]}." if complete else ".")
+    )
     by_month = step.removed[DAY].str.slice(0, 7).value_counts().sort_index()
     return _trace(
         source,
@@ -549,11 +559,7 @@ def r5(source: Source) -> Trace:
         digests=(frame_digest(step.before), frame_digest(after)),
         counts=[count, *(_less(str(m), int(n), int(n)) for m, n in by_month.items())],
         shown=_tables(source, step),
-        notes=[
-            f"The data covers {coverage.start} to {coverage.end} ({coverage.basis}). Complete"
-            f" months: {len(complete)}"
-            + (f", {complete[0]} to {complete[-1]}." if complete else ".")
-        ],
+        notes=[] if source.policy.kind == "counts_only" else [note],
     )
 
 

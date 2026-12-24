@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sqlite3
+import zipfile
 from collections import Counter
 from contextlib import closing
 from datetime import datetime
@@ -12,7 +14,7 @@ from types import SimpleNamespace
 
 import openpyxl
 import pytest
-from helpers.files import write_csv, write_xlsx
+from helpers.files import csv_bytes, write_csv, write_xlsx, write_zip
 
 from clvpipe.core import db, guard, hashing, paths, registry
 from clvpipe.core.errors import IntegrityFailure
@@ -63,11 +65,12 @@ def shown(_built, tmp_path_factory):
                 cutoff = conn.execute(
                     "SELECT calib_end FROM split WHERE split_id = 'reporting'"
                 ).fetchone()[0]
-            manifest = next((root / "data").rglob("manifest.json"))
+            manifest = next((root / "data").rglob("manifest.json")).read_text()
         guard._confirmed.discard(cfg.dataset_id)
         done[kind, seed] = SimpleNamespace(
             cfg=cfg, loaded=loaded, traces=traces, files=files, ledger=ledger,
-            cutoff=cutoff[:10], cases=json.loads(manifest.read_text())["edge_cases"], texts={},
+            cutoff=cutoff[:10], cases=json.loads(manifest)["edge_cases"],
+            manifest=manifest, texts={},
         )  # fmt: skip
         return done[kind, seed]
 
@@ -104,11 +107,11 @@ def one_file(path) -> list[dict]:
 def hand_made(cfg) -> source.Source:
     """Return a small dataset as `source.load` would, with the pipeline's own ledger."""
     entries = pipeline._clean(cfg, None).ledger
-    frame = loaders.get_loader(cfg)(cfg).frame
+    batch = loaders.get_loader(cfg)(cfg)
     return source.Source(
-        cfg, frame, "run", COMMIT, registry.GitState(COMMIT, False),
+        cfg, batch.frame, "run", COMMIT, registry.GitState(COMMIT, False),
         {e.rule: (e.rows_in, e.rows_removed, e.rows_out) for e in entries},
-        policy.Policy("all"), ("made_up",),
+        policy.Policy("all"), {f["rel_path"]: f["file_sha256"] for f in batch.report.files},
     )  # fmt: skip
 
 
@@ -136,6 +139,8 @@ def test_rd2_each_step_starts_where_the_last_one_ended(shown, seed):
         assert first.output_digest == second.input_digest
         assert first.counts[0].after == second.counts[0].before
     assert run.traces["export"].output_digest == run.traces["read"].input_digest
+    assert run.traces["hash"].next_step == "r1"
+    assert run.traces["hash"].output_digest == run.traces["r1"].input_digest
     assert run.traces["hash"].input_digest == run.traces["canonical"].output_digest
 
 
@@ -189,7 +194,7 @@ def test_rd2_read_shows_the_cells_of_the_export(shown):
     run = shown()
     row = table(run.traces["read"], "after")[500]
     folder = run.files["read"].json.parents[1] / "data"
-    book = openpyxl.load_workbook(folder / run.loaded.files[row["_src_file"]])
+    book = openpyxl.load_workbook(folder / list(run.loaded.files)[row["_src_file"]])
     sheet = book[row["_src_sheet"]]
     header = [c.value for c in sheet[3]]  # below two title rows
     cells = dict(zip(header, [c.value for c in sheet[row["_src_row"]]], strict=True))
@@ -288,6 +293,63 @@ def test_rd2_hash_reads_the_empty_marker_as_no_name(data_dirs, make_cfg, fake_gi
     assert counts(commands.STEPS["r2"][1](loaded))['""'] == (1, 1, 0)
 
 
+def test_rd2_hash_keeps_a_number_and_a_text_that_print_the_same_apart(
+    data_dirs, make_cfg, fake_git
+):
+    """The loader reads the number 13085.0 as 13085 and the text "13085.0" as it stands."""
+    header = ["Invoice", "StockCode", "Quantity", "InvoiceDate", "Price", "Customer ID"]
+    day = datetime(2024, 3, 1, 10, 0)
+    path = write_xlsx(
+        data_dirs.data / "public" / "retail_t" / "raw" / "a.xlsx",
+        [header, ["1", "A", 1, day, 2.5, 13085], ["2", "A", 1, day, 2.5, "13085.0"]],
+    )
+    with zipfile.ZipFile(path) as book:
+        parts = {name: book.read(name) for name in book.namelist()}
+    sheet = next(name for name in parts if name.endswith("sheet1.xml"))
+    assert b"<v>13085</v>" in parts[sheet]
+    parts[sheet] = parts[sheet].replace(b"<v>13085</v>", b"<v>13085.0</v>")
+    with zipfile.ZipFile(path, "w") as book:
+        for name, data in parts.items():
+            book.writestr(name, data)
+    cfg = make_cfg(
+        "retail_t", "benchmark", loader="online_retail_ii",
+        column_map="online_retail_ii", status_map="online_retail_ii",
+        coverage_basis="observed", files=one_file(path),
+    )  # fmt: skip
+    trace = commands.STEPS["hash"][1](hand_made(cfg))
+    assert counts(trace)["different names"] == (2, 0, 2)
+
+
+def reprice(path) -> None:
+    """Change the price in the first row of a workbook, as another build of the export would."""
+    book = openpyxl.load_workbook(path)
+    sheet = book.worksheets[0]
+    place = [cell.value for cell in sheet[3]].index("Deal Price") + 1
+    sheet.cell(4, place).value = 999999
+    book.save(path)
+
+
+def test_rd2_an_export_changed_after_it_was_loaded_stops_the_step(stage1_run):
+    cfg = stage1_run()
+    loaded = source.load(cfg)
+    reprice(paths.data_dir() / next(iter(loaded.files)))
+    with pytest.raises(IntegrityFailure, match="source_files"):
+        commands.STEPS["canonical"][1](loaded)
+
+
+def test_rd2_an_export_changed_while_it_is_loaded_is_refused(stage1_run, monkeypatch):
+    cfg = stage1_run()
+    real = loaders.get_loader(cfg)
+
+    def late(*args, **kwargs):
+        reprice(paths.raw_paths(cfg)[0])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(loaders, "get_loader", lambda _: late)
+    with pytest.raises(IntegrityFailure, match="source_files"):
+        source.load(cfg)
+
+
 # export
 
 
@@ -304,11 +366,36 @@ def test_rd2_export_reads_what_was_planted(shown, seed):
     assert {r["case"] for r in cases} == set(run.cases)
     planted = run.cases["duplicate_row"][0]
     assert [r["rows_read"] for r in cases if r["planted"] == planted] == [2]
+    assert {r["checked"] for r in cases if r["case"] == "duplicate_row"} == {"the claim"}
+    assert {r["checked"] for r in cases if r["case"] == "same_day_repeat"} == {"it is there"}
+
+
+def test_rd2_export_does_not_call_two_different_dates_equal(shown):
+    items = {r["item"]: r for r in table(shown().traces["export"], "planted")}
+    assert items["first day"]["planted"][:10] == "2021-06-15"
+    assert items["first day"]["read"][:10] == "2021-06-17"
+    assert [r["check"] for r in items.values()] == ["inside", "inside", *["equal"] * 4]
+
+
+def claim(case):
+    """Return a change that plants a case on an ordinary order: completed, one line, one file."""
+    return lambda m: m["edge_cases"].update({case: m["edge_cases"]["same_day_repeat"][:1]})
 
 
 @pytest.mark.parametrize(
     "change",
     [
+        lambda m: m.update(coverage=["1999-01-01 00:00", "2025-01-09 23:59"]),
+        lambda m: m.update(coverage=["2021-06-15 00:00", "2099-12-31 23:59"]),
+        lambda m: m.update(coverage=["2021-06-15T00:00+08:00", "2025-01-09T23:59+08:00"]),
+        lambda m: m["edge_cases"].update(complete_months=["1999-02"]),
+        lambda m: m.update(edge_cases={}),
+        lambda m: m["edge_cases"].update(duplicate_row=[]),
+        lambda m: m["edge_cases"].update(status_cancelled=["2022-05"]),
+        *map(claim, ("multi_line_orders", "status_cancelled", "zero_value_line")),
+        *map(claim, ("missing_username", "duplicate_row", "overlap_window")),
+        *map(claim, ("midnight_spanning", "month_end_2330", "completed_with_partial_return")),
+        *map(claim, ("order_level_voucher", "peak_11_11", "peak_12_12", "peak_june_school")),
         lambda m: m["n_rows"].update(a=m["n_rows"]["a"] + 1),
         lambda m: m.update(n_orders=1),
         lambda m: m["edge_cases"].update(duplicate_row=["SYN_NOT_THERE"]),
@@ -316,13 +403,23 @@ def test_rd2_export_reads_what_was_planted(shown, seed):
         lambda m: m.pop("n_rows"),
     ],
 )
-def test_rd2_export_stops_when_the_manifest_differs(stage1_run, change):
-    cfg = stage1_run()
-    path = paths.data_dir() / cfg.files[0].path / "fixtures" / "manifest.json"
-    data = json.loads(path.read_text())
+def test_rd2_export_stops_when_the_manifest_differs(shown, data_dirs, change):
+    run = shown()
+    data = json.loads(run.manifest)
     change(data)
-    path.write_text(json.dumps(data))
+    folder = data_dirs.data / run.cfg.files[0].path / "fixtures"
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text(json.dumps(data))
     with pytest.raises(IntegrityFailure, match="trace_export"):
+        commands.STEPS["export"][1](run.loaded)
+
+
+def test_rd2_export_stops_at_a_file_that_was_not_planted(stage1_run):
+    cfg = stage1_run()
+    folder = paths.data_dir() / cfg.files[0].path
+    shutil.copy(folder / "shopee_like_a.xlsx", folder / "shopee_like_a (1).xlsx")
+    pipeline.run(cfg, seed=cfg.seed)
+    with pytest.raises(IntegrityFailure, match="differ in: files"):
         commands.run_step(cfg, "export")
 
 
@@ -458,6 +555,56 @@ def test_rd2_a_benchmark_cut_has_no_r5(data_dirs, make_cfg, fake_git):
         commands.STEPS["r5"][1](loaded)
 
 
+def test_rd2_each_sheet_keeps_its_own_number(data_dirs, make_cfg, fake_git):
+    header = ["Invoice", "StockCode", "Quantity", "InvoiceDate", "Price", "Customer ID"]
+    day = datetime(2024, 3, 1, 10, 0)
+    path = write_xlsx(
+        data_dirs.data / "public" / "sheets_t" / "raw" / "a.xlsx",
+        sheets={
+            "Empty": [header],
+            "Full": [header, ["1", "A", 1, day, 2.5, 1], ["2", "A", 1, day, 2.5, 2]],
+        },
+    )
+    cfg = make_cfg(
+        "sheets_t", "benchmark", loader="online_retail_ii",
+        column_map="online_retail_ii", status_map="online_retail_ii", coverage_basis="observed",
+        files=[{**one_file(path)[0], "sheets": ["Empty", "Full"]}],
+    )  # fmt: skip
+    trace = commands.STEPS["read"][1](hand_made(cfg))
+    assert counts(trace) == {
+        "rows": (2, 0, 2), "file 0 sheet 1": (0, 0, 0), "file 0 sheet 2": (2, 0, 2),
+    }  # fmt: skip
+
+
+def test_rd2_the_chain_holds_for_csv_files_in_an_archive(data_dirs, make_cfg, fake_git):
+    """A csv has no sheet name, and the second member lacks an optional column."""
+    header = ["Order ID", "Username (Buyer)", "Order Creation Date", "Order Status", "Quantity",
+              "Deal Price"]  # fmt: skip
+    first = ["1", "syn_a", "2024-03-01 10:00", "Completed", "1", "10"]
+    write_zip(
+        data_dirs.data / "public" / "zip_t" / "raw" / "a.zip",
+        {
+            "a.csv": csv_bytes([[*header, "Province"], [*first, "Cebu"], [*first, "Cebu"]]),
+            "b.csv": csv_bytes(
+                [
+                    header,
+                    first,
+                    ["2", "syn_b", "2024-03-02 10:00", "Completed", "1", "0"],
+                    ["3", "syn_b", "2023-12-31 10:00", "Completed", "1", "10"],
+                ]
+            ),
+        },
+    )
+    loaded = hand_made(make_cfg("zip_t", "synthetic"))
+    traces = {step: commands.STEPS[step][1](loaded) for step in CHAIN}
+    for earlier, later in zip(CHAIN, CHAIN[1:], strict=False):
+        assert traces[earlier].output_digest == traces[later].input_digest
+    assert [traces[s].counts[0].removed for s in RULES] == [0, 2, 1, 1]
+    assert [r["copy"] for r in table(traces["r3"], "removed")] == [
+        "within one file", "across files",
+    ]  # fmt: skip
+
+
 # What may be shown
 
 
@@ -481,6 +628,8 @@ def test_rd2_a_local_dataset_gives_counts_only(shown, step):
     assert trace.withheld is not None
     text = everything(run, step)
     assert not any(private in text for private in ("syn_", "SYN", ".xlsx"))
+    assert not re.search(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text)
+    assert "complete months: " not in text.lower()
     assert trace.counts[0].before == shown(seed=7).traces[step].counts[0].before
 
 
@@ -499,9 +648,14 @@ def test_rd2_a_public_dataset_shows_no_row_after_the_cutoff(shown, step):
         rows = table(trace, found.name)
         assert found.rows_total == len(rows) + trace.withheld.rows[found.name]
         if found.name == "orders":
-            assert max(r["order_date"] for r in rows) <= run.cutoff
+            days = [r["order_date"] for r in table(shown(seed=7).traces[step], "orders")]
+            assert [r["order_date"] for r in rows] == [d for d in days if d <= run.cutoff]
         else:
-            assert not late & {(r["_src_file"], r["_src_row"]) for r in rows}
+            same = table(shown(seed=7).traces[step], found.name)
+            places = [(r["_src_file"], r["_src_row"]) for r in same]
+            assert [(r["_src_file"], r["_src_row"]) for r in rows] == [
+                place for place in places if place not in late
+            ]
 
 
 def test_rd2_every_step_reads_back_from_its_file(shown):

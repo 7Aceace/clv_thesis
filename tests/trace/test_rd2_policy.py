@@ -44,7 +44,8 @@ def test_rd2_every_column_of_sd_127_is_allowed(conn):
         "expected_txn", "p_alive", "expected_spend_amt", "clv_amt", "clv_hdi_low_amt",
         "clv_hdi_high_amt",
     ]  # fmt: skip
-    frame = pd.DataFrame([[A, *range(1, len(names))]], columns=names)
+    labels = [A, "reporting", "pareto_nbd", "12_months"]
+    frame = pd.DataFrame([[*labels, *range(4, len(names))]], columns=names)
     assert policy.make_local_table("all", frame, conn=conn).columns == tuple(names)
 
 
@@ -56,6 +57,39 @@ def test_rd2_any_other_column_is_refused(conn, name):
     with pytest.raises(ValueError, match="SD-127") as found:
         policy.make_local_table("deploy", frame, conn=conn)
     assert "private" not in str(found.value)
+
+
+def test_rd2_a_refused_column_is_not_named(conn):
+    """A frame with one column per customer has keys or names as its column names."""
+    frame = pd.DataFrame({"customer_key": [A], "juan_private": [1], B: [1]})
+    with pytest.raises(ValueError, match="2 columns") as found:
+        policy.make_local_table("deploy", frame, conn=conn)
+    assert "private" not in str(found.value)
+    assert B not in str(found.value)
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [
+        ("customer_key", "juan_private"),
+        ("customer_key", None),
+        ("split_id", "Order private"),
+        ("model", "Order private"),
+        ("horizon", "Order private"),
+        ("clv_amt", "private"),
+    ],
+)
+def test_rd2_text_that_is_not_a_key_or_a_known_label_is_refused(conn, column, value):
+    frame = pd.DataFrame({"customer_key": [A], "clv_amt": [1.0]}).astype(object)
+    frame[column] = [value]
+    with pytest.raises(ValueError, match=column) as found:
+        policy.make_local_table("deploy", frame, conn=conn)
+    assert "private" not in str(found.value)
+
+
+def test_rd2_a_missing_figure_is_shown_as_missing(conn):
+    frame = pd.DataFrame({"customer_key": [A, B], "clv_amt": [1.0, None]})
+    assert policy.make_local_table("deploy", frame, conn=conn).rows[1] == ("b" * 12, None)
 
 
 def test_rd2_the_actual_needs_a_freeze(conn):

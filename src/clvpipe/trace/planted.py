@@ -1,7 +1,8 @@
 """What the builder of the synthetic export says it planted, beside what Stage 1 reads.
 
-The builder writes `fixtures/manifest.json` beside the export. Any difference between the two is
-refused, because the manifest is then not the one of this export.
+The builder writes `fixtures/manifest.json` beside the export. Any difference that the export can
+show is refused, because the manifest is then not the one of this export. The seed cannot be
+checked, and of some cases only that the order is there.
 """
 
 from __future__ import annotations
@@ -24,6 +25,26 @@ from clvpipe.trace.source import Source
 
 FIXTURES = "fixtures/"
 FILES = {"a": "shopee_like_a.xlsx", "b": "shopee_like_b.xlsx"}  # the keys of `n_rows`
+MONTHS = ("complete_months", "partial_first_month", "partial_last_month")
+CLAIMS = (  # the cases whose claim the rows of one order can show
+    "multi_line_orders",
+    "status_cancelled",
+    "status_returned",
+    "status_refunded",
+    "status_unpaid",
+    "status_in_transit",
+    "zero_value_line",
+    "missing_username",
+    "duplicate_row",
+    "overlap_window",
+    "midnight_spanning",
+    "month_end_2330",
+    "completed_with_partial_return",
+    "order_level_voucher",
+    "peak_11_11",
+    "peak_12_12",
+    "peak_june_school",
+)
 _MONTH = re.compile(r"[0-9]{4}-[0-9]{2}")
 
 
@@ -43,9 +64,12 @@ class Manifest:
 
     @classmethod
     def from_json(cls, data: bytes) -> Manifest:
+        """Read the builder's manifest and refuse one it would not write."""
         try:
             found: dict[str, Any] = json.loads(data)
             start, end = map(datetime.fromisoformat, found["coverage"])
+            if start.tzinfo or end.tzinfo:
+                raise ValueError("the export has no time zone")
             return cls(
                 int(found["seed"]),
                 (start, end),
@@ -82,33 +106,85 @@ def compare(source: Source, rows: pd.DataFrame) -> Planted:
         raise TraceRefused("The export has no fixtures/manifest.json. Build the export again.")
     manifest = Manifest.from_json(path.read_bytes())
     files = {name.rsplit("/", 1)[-1]: i for i, name in enumerate(source.files)}
+    as_planted = set(files) == set(manifest.rows) and len(source.files) == len(files)
     per_file = rows["_src_file"].value_counts()
     stamps = rows["order_timestamp"].dropna()
-    first, last = stamps.min(), stamps.max()
+    first, last = map(datetime.fromisoformat, (stamps.min(), stamps.max()))
     start, end = manifest.coverage
-    items: list[tuple[str, object, object, bool]] = [
-        ("first day", str(start), first, start <= datetime.fromisoformat(first)),
-        ("last day", str(end), last, datetime.fromisoformat(last) <= end),
-    ]
     orders = int(rows["order_id"].nunique())
-    items.append(("orders", manifest.orders, orders, manifest.orders == orders))
+    items: list[tuple[str, object, object, bool]] = [
+        ("first day", str(start), str(first), start <= first and _month(start) == _month(first)),
+        ("last day", str(end), str(last), last <= end and _month(end) == _month(last)),
+        ("files", len(manifest.rows), len(source.files), as_planted),
+        ("orders", manifest.orders, orders, manifest.orders == orders),
+    ]
     for name, number in manifest.rows.items():
         read = int(per_file.get(files.get(name, -1), 0))
         items.append((f"rows {name}", number, read, number == read))
     different = [item for item, _, _, agrees in items if not agrees]
-    cases = _cases(manifest, rows, {name: int(per_file.get(i, 0)) for name, i in files.items()})
-    missing = [case for case, _, kind, read in cases if read == 0 and kind in ("order", "file")]
-    if different or missing:
-        names = ", ".join(dict.fromkeys(different + missing))
+    different += [case for case in (*CLAIMS, *MONTHS) if not manifest.cases.get(case)]
+    shows = _claims(rows)
+    cases = []
+    for case, value, kind, read in _cases(
+        manifest, rows, {name: int(per_file.get(i, 0)) for name, i in files.items()}
+    ):
+        claimed = case in CLAIMS
+        if read == 0 or (claimed and (kind != "order" or not shows.at[value, case])):
+            different.append(case)
+        checked = "no" if read is None else "the claim" if claimed else "it is there"
+        cases.append((case, value, kind, read, checked))
+    if different:
+        names = ", ".join(dict.fromkeys(different))
         raise IntegrityFailure("trace_export", f"the manifest and the export differ in: {names}")
-    marked = [(item, plan, read, "yes") for item, plan, read, _ in items]
+    marked = [
+        (item, plan, read, "inside" if item.endswith("day") else "equal")
+        for item, plan, read, _ in items
+    ]
     return Planted(
-        pd.DataFrame(marked, columns=["item", "planted", "read", "agrees"], dtype=object),
-        pd.DataFrame(cases, columns=["case", "planted", "kind", "rows_read"], dtype=object),
+        pd.DataFrame(marked, columns=["item", "planted", "read", "check"], dtype=object),
+        pd.DataFrame(
+            cases, columns=["case", "planted", "kind", "rows_read", "checked"], dtype=object
+        ),
         orders,
         manifest.seed,
         manifest.digest,
     )
+
+
+def _month(day: datetime) -> tuple[int, int]:
+    return day.year, day.month
+
+
+def _claims(rows: pd.DataFrame) -> pd.DataFrame:
+    """Return, for each order, whether its rows show what each case of `CLAIMS` says.
+
+    The canonical status is only completed or removed, so the five status cases ask for removed.
+
+    Basis: Stage 1 SPEC Section 8 (edge cases); Table 3.4.
+    """
+    stamp = pd.to_datetime(rows["order_timestamp"])
+    time, day = stamp.dt.strftime("%H:%M"), stamp.dt.strftime("%m-%d")
+    removed = rows["order_status"] == "removed"
+    line = [c for c in rows.columns if c != "_src_row"]
+    in_file = rows.groupby(["order_id", "_src_file"])["_src_row"].transform("size")
+    files = rows.groupby("order_id")["_src_file"].transform("nunique")
+    shown = {
+        "multi_line_orders": in_file > 1,
+        **{case: removed for case in CLAIMS if case.startswith("status_")},
+        "zero_value_line": rows["line_net_value"] == 0,
+        "missing_username": rows["customer_key"].isna(),
+        "duplicate_row": rows.duplicated(line, keep=False),
+        "overlap_window": files > 1,
+        "midnight_spanning": time == "23:58",
+        "month_end_2330": (time == "23:30") & stamp.dt.is_month_end,
+        "completed_with_partial_return": ~removed & (rows["returned_quantity"] > 0),
+        "order_level_voucher": rows["platform_voucher_value"] > 0,
+        "peak_11_11": day.between("11-09", "11-13"),
+        "peak_12_12": day.between("12-10", "12-14"),
+        "peak_june_school": day.between("06-01", "06-15"),
+    }
+    frame = pd.DataFrame(shown).fillna(False).astype(bool)
+    return frame.groupby(rows["order_id"]).any()
 
 
 def _cases(
