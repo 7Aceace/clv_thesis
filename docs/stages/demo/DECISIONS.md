@@ -177,7 +177,7 @@ Note of 24 December 2026. Ayes reviewed `0c642a8` (pull request 67, comment of 2
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ayes | pending initials | | |
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 67, [comment of 24 December 2026](https://github.com/7Aceace/clv_thesis/pull/67#issuecomment-8023788395), on the text at `d721b77`) | 24 Dec 2026 | none |
 | Andre | pending initials (entered on 24 December 2026 for `4908240` at Andre's request, third review; set back to pending at Andre's request the same day, comment of 06:13 UTC, because the text changes after Ayes's review) | | |
 | Ecie | pending initials | | |
 

@@ -203,4 +203,16 @@ Andre reviewed `2b5f5e4` (pull request 67, comment of 24 December 2026, 06:23 UT
 - **Docstring.** `app._step_stage2` still said that the page reads `stage2/<id>.json` "only" and shows "every value". It now says that the page takes its Stage 2 figures from that file, that the fields left out are named in UI-18, and that the sidebar reads Stage 1 in synthetic mode.
 - **Windows.** Andre ran `tests/demo` on Windows at `4df8e9f`: 223 passed, 4 failed, the four of issue 77.
 
-Still open: UI-18 is Proposed, with all three initials pending. Andre initials once this sentence is corrected, Ayes after reviewing, then Ecie.
+## Ayes's initials, 24 December 2026
+
+Ayes checked `d721b77` (pull request 67, comment of 24 December 2026, 06:39 UTC) and cleared the request for changes:
+
+- All eight points of the fourth review are fixed, and so is the sentence Andre raised.
+- The UI-18 tests pass: 45, with ruff and lint-imports clean, run at `2b5f5e4`, since `d721b77` changes wording only. The UI-5, UI-10 and UI-17 tests also pass: 60.
+- On the `0c642a8` code, 8 cases of the new tests fail. With the session's dataset, the lock and the two `recorded_report` checks removed, 6 fail. Both match the numbers above.
+- Back from Stage 2 returns to the upload page, the independence tiles are marked only when the check passed, and the customer table reopens at its first rows.
+- The "leaves out only" list matches the report's fields.
+
+Ayes initials UI-18, Section 2.2 and the FX-1 wording as they read at `d721b77`, with no objections, and asked Ecie to enter the initials. They are in Section 9, with a link to that comment. CI passed on `d721b77`.
+
+Still open: UI-18 is Proposed. Andre initials the text at `d721b77`, then Ecie. With three sets of initials UI-18 is Closed, and the pull request may merge (D1, item 5) by `redefense-lock`, Wednesday 6 January 2027, 12:00.
