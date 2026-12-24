@@ -36,6 +36,7 @@ MADE_FIELDS = frozenset(
 TERMINAL_ROWS = 5
 CELL_WIDTH = 24
 WIDTH_SAMPLE, MAX_WIDTH = 200, 40
+_ROWS = ("before", "after")  # the two tables that a preview shows at the same place
 _MARK = PatternFill("solid", fgColor="FFFFE699")
 _BOLD = Font(bold=True)
 
@@ -73,13 +74,14 @@ def terminal_text(trace: Trace, width: int = 120) -> str:
             f" content {trace.output_digest}",
         ]
     change = "removed" if all(c.change == "removed" for c in trace.counts) else "changed"
-    lines += ["", f"{'':<12}{'before':>12}{change:>12}{'after':>12}  recorded by the run"]
+    wide = max([12, *(len(c.name) + 1 for c in trace.counts)])
+    lines += ["", f"{'':<{wide}}{'before':>12}{change:>12}{'after':>12}  recorded by the run"]
     for c in trace.counts:
         numbers = f"{c.before:>12,}{c.removed:>12,}{c.after:>12,}"
-        lines.append(f"{c.name:<12}{numbers}  {_match(c.match)}")
+        lines.append(f"{c.name:<{wide}}{numbers}  {_match(c.match)}")
     start = _first_removed(trace.tables)
     for table in sorted(trace.tables, key=lambda t: t.name != "removed"):
-        lines += ["", *_table_text(table, width, 0 if table.name == "removed" else start)]
+        lines += ["", *_table_text(table, width, start if table.name in _ROWS else 0)]
     if trace.withheld is not None:
         limit = f" ({trace.withheld.cutoff})" if trace.withheld.cutoff else ""
         rows = ", ".join(f"{name} {n:,}" for name, n in trace.withheld.rows.items())

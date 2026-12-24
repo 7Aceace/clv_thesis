@@ -18,7 +18,15 @@ from clvpipe.trace.model import Trace
 
 MIN_WIDTH = 80
 STEPS: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
+    "export": ("show what the synthetic export plants and what is read (RD-2)", cleaning.export),
+    "read": ("show the rows of the export as its files hold them (RD-2)", cleaning.read),
+    "canonical": ("show each cell beside the field made from it (RD-2)", cleaning.canonical),
+    "hash": ("show each username beside its customer key (RD-2)", cleaning.hashed),
     "r1": ("show the rows before and after cleaning rule R1 (RD-1)", cleaning.r1),
+    "r2": ("show the rows before and after cleaning rule R2 (RD-2)", cleaning.r2),
+    "r3": ("show the rows before and after cleaning rule R3 (RD-2)", cleaning.r3),
+    "r4": ("show the rows before and after cleaning rule R4 (RD-2)", cleaning.r4),
+    "r5": ("show the rows before and after cleaning rule R5 (RD-2)", cleaning.r5),
 }
 
 
