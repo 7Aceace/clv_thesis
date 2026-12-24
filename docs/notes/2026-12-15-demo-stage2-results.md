@@ -1,6 +1,6 @@
 # 2026-12-15 DEMO-UI Stage 2 results page (UI-18, proposed)
 
-Stage: demo   Driver: Ecie   Reviewer: Andre   Branch: `feature/demo-stage2` (from `feature/demo-ui` at `f73f46f`)   PR: not opened; it waits for UI-18   Tag: none (after the frontend lock `defense-50`; see Timing)
+Stage: demo   Driver: Ecie   Reviewer: Andre   Branch: `feature/demo-stage2` (from `feature/demo-ui` at `f73f46f`)   PR: 67 (base `main` since 23 December 2026; "not opened" until it was)   Tag: none (after the frontend lock `defense-50`; see Timing)
 
 ## What changed, in plain words
 
@@ -77,7 +77,7 @@ No pipeline code changes. The import contracts are unchanged: the demo package a
 
 ## Decision
 
-UI-18 is **Proposed** in `docs/stages/demo/DECISIONS.md`, Section 2 (row), Section 2.2 (changes to UI-1, UI-5, UI-6 and UI-8; UI-4 unchanged) and Section 9 (sign-off and the proposed FX-1 wording for conditions 3 and 5). The code waits on this branch, not pushed, until the decision has three sets of initials.
+UI-18 is **Proposed** in `docs/stages/demo/DECISIONS.md`, Section 2 (row), Section 2.2 (changes to UI-1, UI-5, UI-6 and UI-8, and since 24 December 2026 the look of UI-14 and UI-17; UI-4 unchanged) and Section 9 (sign-off and the proposed FX-1 wording for conditions 3 and 5). The code is on this branch, pushed as pull request 67, and merges only once the decision has three sets of initials (D1, item 5). It said "not pushed" until the branch was pushed.
 
 ## Timing
 
@@ -89,9 +89,9 @@ Proposed on Tuesday 15 December 2026, before the frontend lock at 22:00 that day
 |---|---|
 | `src/clvpipe/demo/stage2view.py` | New: `write_stage2_extract`, `newest_report_run`, `recorded_report`, `check_copy`, `copy_names`, `read_copy` |
 | `src/clvpipe/demo/__main__.py` | `stage2-extract` subcommand, through `extract(..., command="stage2-extract")` |
-| `src/clvpipe/demo/app.py` | The Stage 2 results page (`_step_stage2`, `_stage2_panel`, `STAGE2_CARDS`), its link on step 1 and the results page, step 6 in `main`; "Later stages" text |
+| `src/clvpipe/demo/app.py` | The Stage 2 results page (`_step_stage2`, `_stage2_panel`, `STAGE2_CARDS`), opened from "Proceed to Stage 2" and the Results report sidebar (the link on step 1 was dropped in the first look round, item 4), step 6 in `main`; "Later stages" text |
 | `tests/demo/test_ui_5_viewer.py` | The page text it checks includes each tile's ⓘ text (field names moved there) |
-| `tests/demo/test_ui_18_stage2_results.py` | New: 24 tests on a made-up Stage 2 run and report; no model is fitted |
+| `tests/demo/test_ui_18_stage2_results.py` | New: a made-up Stage 2 run and report; no model is fitted. 24 tests when first written; 45 since 24 December 2026, counting each parameter (sections below) |
 | `docs/stages/demo/DECISIONS.md` | UI-18 row, Section 2.2, Section 9 |
 | `docs/stages/demo/HANDOVER.md` | Code-map rows of `stage2view.py`, `__main__.py` and the UI-18 test |
 
@@ -99,7 +99,7 @@ Proposed on Tuesday 15 December 2026, before the frontend lock at 22:00 that day
 
 On 15 December 2026, in WSL, in a throwaway clone of `~/clv_dev` with the demo package and tests of this branch: `ruff format`, `ruff check`, `lint-imports` (4 kept, 0 broken), `pytest -q -m "not local_data and not public_data" tests/demo`: 189 passed (after the role fix), 190 after the look changes, 191 after the second and third rounds, 193 after the fourth (a test of `stage2_best` and one of the page without a dataset choice) and after the fifth (the customer pager tests now step with Next and expect 10 rows a page), 194 after the column names on 16 December 2026 (a test of `heading`; the tests that read a table by column name use the shown names), 194 after the sixth round (the pager test also finds the customers source in its info mark; the split is read from the "Reporting customers" tile) (second round: a new test of the stepper line; the nav test now checks the Stage 2 lock and the Proceed button; `test_ui_5_viewer.py` reads the tiles' ⓘ text).
 
-First try on Ecie's laptop, 15 December 2026, with the recorded public reports: `synthetic` was copied; `online_retail_ii` and `pakistan` were refused, because the roles were first written as "public" while the configs say benchmark and comparison. Fixed by taking the roles from `public.PUBLIC_ROLES`, with a test that pins each dataset's role. The copy refuses a report whose top-level keys differ from `build_report`'s, so a report recorded by an older version of `stage2/report.py` would be refused, not shown wrongly. The first try should be a public dataset.
+First try on Ecie's laptop, 15 December 2026, with the recorded public reports: `synthetic` was copied; `online_retail_ii` and `pakistan` were refused, because the roles were first written as "public" while the configs say benchmark and comparison. Fixed by taking the roles from `public.PUBLIC_ROLES`, with a test that pins each dataset's role. The copy refuses a report whose top-level keys differ from `build_report`'s. That does not refuse every report of an older `stage2/report.py`: a report recorded before S2.4b (13 December 2026, `871d1c2`) has the same top-level keys and is copied and shown, with `n/a` for the scores it lacks, so its classification table marks nothing (item 7, list 7). Corrected on 24 December 2026 (Ayes, pull request 67): it said such a report "would be refused, not shown wrongly". The first try should be a public dataset.
 
 ## Fix of 22 December 2026, after the defense
 
@@ -143,3 +143,53 @@ Andre reviewed `4908240` (pull request 67, comment of 24 December 2026) and appr
 - **Initials.** Andre accepts UI-18, the changes in Section 2.2 and the FX-1 wording in Section 9, with no objections, and asked Ecie to enter the initials. They are in Section 9, dated 24 December 2026. Ayes initials next, then Ecie.
 - **Windows.** Andre ran `tests/demo` on Windows: 210 passed and 4 failed, all from platform assumptions in the tests, not from this change. Three tests (in `test_ui_10`, `test_ui_11` and `test_ui_18`) expect mode `0600`, which Windows does not apply, and `test_ui_4_default_data_folder_refused` sets `HOME`, which `Path.home()` ignores on Windows. CI runs on Linux, where all pass.
 - **Known limit, for a separate issue.** "Owner-only" is not enforced on a Windows custodian laptop, where files inherit the folder's permissions. This holds for the Stage 2 copy here and for the seller extract and upload already on `main`, so point 3 above leans on a protection Windows does not give. Until it is handled, a custodian on Windows keeps the demo folder where only their own account can open it, for example on the Linux side of WSL.
+
+## Fourth review, 24 December 2026
+
+Ayes reviewed `0c642a8` (pull request 67, comment of 24 December 2026), requested changes and held the initials. Each point was checked against the code before it was fixed.
+
+Text (DECISIONS Sections 2, 2.2 and 9):
+
+- **1. UI-14 and UI-17.** Both are Closed, and the Pipeline run page of this branch no longer matches them: each step's value is blue with its field in an ⓘ mark, where `main` puts the field on a second line, and the source lines after R5 and under the sample tables are ⓘ marks. Section 2.2 now has a look row for each, with the text now and the proposed reading; the holds are unchanged.
+- **2. Which table marks which score.** The look row said that the error tables mark the highest balanced accuracy and the lowest MAE. The error tables mark the lowest MAE, and the classification table the highest balanced accuracy. Corrected.
+- **3. "Each report value".** `accuracy`, `f1` and `independence_check.reason` were not shown. The classification table now shows Accuracy and F1 (`app.STAGE2_CLASS_COLUMNS`), and the Checks card has an "independence reason" tile. A few fields are still not shown, since they are IDs or repeat a shown value. The UI-18 row now names them in place of "each report value".
+- **4. The FX-1 wording.** In synthetic mode the sidebar of the Stage 2 page calls `source.newest_report`, which reads the main file and Stage 1 report of `synthetic`, and shows its refusal when the newest Stage 1 run failed. The wording now says so. It said the page reads `stage2/<id>.json` "only".
+
+Code (`src/clvpipe/demo/app.py`):
+
+- **5. Back after an upload.** "Back to step 1" on the Stage 2 page set `step = 1`, the synthetic build page, after an upload too. It now uses `_ingest_step()`, as the Results and Pipeline run pages do.
+- **6. The independence mark.** The "Pearson r" and "independence passed" tiles were green whatever the check said, so a failed check ("no") or a missing one ("n/a") looked like a passed gate. `stage2_mark` now marks them only when `independence_check.passed` is true; the headline model is always marked, and "gate passed" is green only when the gate passed, as before.
+- **7. The customer pager.** The page number is a plain session key (`customer_page_<split>`), set by "Previous" and "Next", so it outlived its page: the table reopened at rows 21 to 30. On `main` it was a widget, which Streamlit drops with its page. `main()` now drops every `customer_page_*` key when the step changes (`shown_step`), so the table opens at row 1, and keeps them while the page stays open.
+- **8. Rules with no test.** The Stage 2 lock is now set in one place: the Pipeline run page locks Stage 2 when a new run starts, a build or an upload. It was set by the build and upload buttons, which only open that page.
+
+Tests (`tests/demo/test_ui_18_stage2_results.py`), written first; 8 failed on `0c642a8` and all pass now:
+
+- `test_ui_18_back_opens_step_1_of_the_session` (synthetic opens step 1, an upload step 4);
+- `test_ui_18_a_new_run_locks_stage_2_again` (a build and a public upload, each stopped at once by a test stub, so nothing is written);
+- `test_ui_18_the_customer_page_starts_again_when_the_page_changes`;
+- `test_ui_18_independence_is_marked_only_when_it_passed` (passed true, false and missing);
+- `test_ui_18_the_page_shows_accuracy_f1_and_the_independence_reason`.
+
+These pass on `0c642a8` too, since they test rules that already held:
+
+- `test_ui_18_after_an_upload_the_page_shows_the_uploaded_dataset_not_synthetic`;
+- `test_ui_18_extract_refuses_a_report_of_another_shape_or_run` (an extra key, a missing key, another run ID).
+
+With the session's dataset, the lock and the two checks of `recorded_report` taken out together, as Ayes did, 6 tests fail: the session-dataset test, both re-lock tests and all three refusal tests. The made-up report gains `f1` and an independence reason, as `stage2/report.py` writes them.
+
+Documents:
+
+- `app.py` docstring: "Back to step 1" is right above the title. The Stage 2 page opens from "Proceed to Stage 2" and the sidebar, not from step 1. The sidebar has no "not built yet" lines. A new run locks Stage 2 again, and the sidebar reads Stage 1 in synthetic mode. The comments on the dataset tag and the step values said "dark orange" for what is blue since the seventh round.
+- `HANDOVER.md`: "Back to step 1" is above the title, and the UI-18 test row covers the new tests.
+- `BACKEND_FRONTEND_MAP.md`: the `stage2 report` row says the recorded report reaches the Stage 2 page once this pull request merges, with a dated note.
+- This note: the PR line, "not pushed", the test count and the claim on older reports (Checks, "First try") are corrected where they stand.
+
+Checks, 24 December 2026, WSL, in the worktree of this branch:
+
+- `ruff format --check .` (232 files) and `ruff check .` pass.
+- `lint-imports`: 6 kept, 0 broken.
+- `test_ui_18_stage2_results.py`: 45 passed.
+- `pytest -q -m "not local_data" tests/demo tests/trace`: 354 passed.
+- No file under `src/clvpipe/core`, `stage1`, `stage2` or `config` changes.
+
+Still open: UI-18 is Proposed. Andre is asked to confirm his initials for the changed text, then Ayes initials, then Ecie.
