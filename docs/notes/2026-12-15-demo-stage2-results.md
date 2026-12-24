@@ -221,4 +221,6 @@ Andre checked `d721b77` (pull request 67, comment of 24 December 2026, 06:42 UTC
 
 Andre accepts UI-18, the changes in Section 2.2 and the FX-1 wording as they read at `d721b77`, with no objections, and asked Ecie to enter the initials. They are in Section 9, with a link to that comment. If any of that text changes again, Andre is asked to confirm before his initials are kept.
 
-Still open: UI-18 is Proposed, with Ayes's and Andre's initials. Ecie initials last. With three sets of initials UI-18 is Closed, and the pull request may merge (D1, item 5) by `redefense-lock`, Wednesday 6 January 2027, 12:00.
+## Ecie's initials, 24 December 2026
+
+Ecie, the proposer, initials UI-18, the changes in Section 2.2 and the FX-1 wording last, on the same text as Ayes and Andre (`d721b77`), with no objections. Section 9 now holds three sets of initials. The status changes that follow from it (UI-18 Closed, the FX-1 wording in `FREEZE_EXCEPTION.md`, and the "proposed" labels) are a separate commit, so the initialled text itself stays as it read at `d721b77`. The pull request may merge after it (D1, item 5), by `redefense-lock`, Wednesday 6 January 2027, 12:00.
