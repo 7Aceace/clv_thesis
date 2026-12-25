@@ -25,14 +25,17 @@ happens inside the log handler, in the pipeline's own thread, so the pipeline wa
 screen and the screen never runs ahead of the pipeline. A run takes longer by the waits; the
 work it does and the run row it writes are unchanged. Only the records of the thread that
 opened `listening` count: two browser sessions share the logger, and a run in one never ticks,
-holds or counts on the other's page.
+holds or counts on the other's page. They share its level too, so the level is lowered while
+any run listens and put back only when the last one ends: a run that ends first never stops
+the lines of the other, whose page would then tick no further step and could mark "Failed"
+under an earlier step than the one that failed (issue 79).
 
 The cleaning step also shows its five rules as sub-steps, each waiting, running, done or
 failed: each rule logs its own line when it ends (`clean._record`), and a rule is held running
 for `MIN_RULE_SECONDS` so it can be read. The rules of one run add up to the hold of the step,
 so a run is about as long.
 
-Basis: UI-3; UI-5; UI-14; UI-17; UI-21 (1) and (2); 3.3.5; `stage1/pipeline.py` (`run`,
+Basis: UI-3; UI-5; UI-14; UI-17 (2); UI-21 (1) and (2); 3.3.5; `stage1/pipeline.py` (`run`,
 `_clean`); `stage1/clean.py`; `stage1/canonical.py`; `stage1/occasions.py`.
 """
 
@@ -312,23 +315,49 @@ def _is_count(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+class _Open:
+    """The runs listening now, for the whole process, and the level found before the first.
+
+    Two browser sessions running at once share the `clvpipe.stage1` logger and its level. The
+    first `listening` block to open saves the level and lowers it, and only the last to close
+    puts it back, so a run that ends never cuts off the lines of a run still going on.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.handlers: list[_Handler] = []
+        self.level = logging.NOTSET
+
+
+_OPEN = _Open()
+
+
 @contextmanager
 def listening(progress: Progress, changed: Callable[[], None]) -> Iterator[None]:
     """Feed the log records of Stage 1 to `progress` while the block runs, then stop.
 
     Only the records logged in the thread that opens the block count, so a run in another
     browser session at the same time changes nothing here (`_Handler`). The logger's level is
-    lowered to INFO for the block only and restored after, so nothing else changes; the
-    handler is removed even when the run raises.
+    lowered to INFO while any run listens and put back when the last one ends (`_Open`), so
+    nothing else changes and a run that ends first never stops the lines of another (issue
+    79); the handler is removed even when the run raises.
+
+    Basis: UI-14; UI-17 (2); UI-21 (2).
     """
     logger = logging.getLogger(LISTENED)
     handler = _Handler(progress, changed, threading.get_ident())
-    level = logger.level
-    logger.addHandler(handler)
-    if logger.getEffectiveLevel() > logging.INFO:
-        logger.setLevel(logging.INFO)
+    with _OPEN.lock:
+        if not _OPEN.handlers:
+            _OPEN.level = logger.level
+            if logger.getEffectiveLevel() > logging.INFO:
+                logger.setLevel(logging.INFO)
+        _OPEN.handlers.append(handler)
+        logger.addHandler(handler)
     try:
         yield
     finally:
-        logger.removeHandler(handler)
-        logger.setLevel(level)
+        with _OPEN.lock:
+            logger.removeHandler(handler)
+            _OPEN.handlers.remove(handler)
+            if not _OPEN.handlers:
+                logger.setLevel(_OPEN.level)
