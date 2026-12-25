@@ -1,6 +1,6 @@
 # Demo runbook: every step, in the terminal and in the UI
 
-Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace r1` works on the branch `feature/rd-1-trace-core`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
+Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace export`, `read`, `canonical`, `hash` and `r1` to `r5` are on `main`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
 
 Three rules for the day:
 
