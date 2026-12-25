@@ -78,7 +78,8 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
 | 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | exists |
-| 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
+| 16 | `python -m clvpipe trace <step> --dataset synthetic`, for `export`, `read`, `canonical`, `hash` and `r2` to `r5` | seconds | Live | exists |
+| 17 | The same for every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
 

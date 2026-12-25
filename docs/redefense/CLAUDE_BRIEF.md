@@ -61,7 +61,7 @@ yet committed shows too. If a later backend tag exists, compare with that one.
 
 ## 3. One prompt per work package
 
-### RD-1 trace core (Ayes): built
+### ✓ RD-1 trace core (Ayes): merged, pull request 72
 
 `src/clvpipe/trace/` is on `main` (pull request 72). Read `docs/redefense/RD-1_PLAN.md` before any package that builds on it. To review it, use the review prompt at the end of this section.
 
@@ -75,7 +75,7 @@ A later step reuses these and never replaces them:
 | `trace.checks.require_same_rows`, `require_recorded` | The two checks, both exit code 4 |
 | `STEPS` in `trace/commands.py` | One new line for each new step |
 
-### RD-2 cleaning steps (Ayes)
+### ✓ RD-2 cleaning steps (Ayes): merged, pull request 76
 
 ```text
 Work package RD-2. RD-1 is on main. Extend src/clvpipe/trace/cleaning.py with the steps read,
@@ -187,7 +187,7 @@ output; the profiler is off after an error; the temporary folders are gone.
 
 ### RD-6a run page and "Data trace" page, Stage 1 (Ecie)
 
-Part 1, merged first. It needs no trace file:
+✓ Part 1 is merged (pull request 78). Its prompt, for reference:
 
 ```text
 Work package RD-6a part 1, PLAN Section 3.6. Pull request 67 and UI-21 are on main. Read the UI-21
