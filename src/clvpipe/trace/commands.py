@@ -70,3 +70,7 @@ def _command(step: str) -> Callable[[argparse.Namespace], int]:
 COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("trace", step): CommandSpec(help=text, run=_command(step)) for step, (text, _) in STEPS.items()
 }
+
+# The Stage 1 steps in the order of `STEPS`. The viewer writes and lists these after a Stage 1 run
+# (UI-21), so a step of Stage 2 stays out of this tuple.
+STAGE1_STEPS: tuple[str, ...] = tuple(STEPS)
