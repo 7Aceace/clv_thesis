@@ -340,7 +340,8 @@ def listening(progress: Progress, changed: Callable[[], None]) -> Iterator[None]
     browser session at the same time changes nothing here (`_Handler`). The logger's level is
     lowered to INFO while any run listens and put back when the last one ends (`_Open`), so
     nothing else changes and a run that ends first never stops the lines of another (issue
-    79); the handler is removed even when the run raises.
+    79); the handler is removed even when the run raises, by a new list of handlers, so a
+    line another run is logging at that moment still reaches that run's handler.
 
     Basis: UI-14; UI-17 (2); UI-21 (2).
     """
@@ -357,7 +358,10 @@ def listening(progress: Progress, changed: Callable[[], None]) -> Iterator[None]
         yield
     finally:
         with _OPEN.lock:
-            logger.removeHandler(handler)
+            # A new list, not `removeHandler`: another run's log call may be walking the old
+            # list, waiting inside this run's handler, and a list that shrinks in place under
+            # it skips that run's own handler for the line (Ayes, pull request 81).
+            logger.handlers = [h for h in logger.handlers if h is not handler]
             _OPEN.handlers.remove(handler)
             if not _OPEN.handlers:
                 logger.setLevel(_OPEN.level)
