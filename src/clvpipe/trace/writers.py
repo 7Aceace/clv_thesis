@@ -1,8 +1,9 @@
 """Writes one trace three ways: terminal text, a JSON file and an Excel file.
 
-All three read the same `Trace`, so they cannot hold different numbers. The files are built
-beside their final names and moved into place together: when one cannot be moved, the other goes
-back to what it was. Text that the terminal masks is refused in the files.
+All three read the same `Trace`, so they cannot hold different numbers. A step with a chart adds
+a PNG file. The files are built beside their final names and moved into place together: when one
+cannot be moved, the others go back to what they were. Text that the terminal masks is refused in
+the files.
 """
 
 from __future__ import annotations
@@ -33,7 +34,13 @@ MADE_KEYS = frozenset({"customer_key"})
 MADE_FIELDS = frozenset(
     {"source_run_id", "source_commit", "trace_commit", "input_digest", "output_digest"}
 )
+MADE_TEXT = re.compile(r"sha256:[0-9a-f]{12}(?![0-9a-f])")  # the cut hash of a file, in a note
+# The decimals of a number are no mobile number, although an average can look like one. They pass
+# the mask of the terminal as other characters, which `_printable` lets no source text hold.
+_DECIMALS = {ord(str(d)): chr(0xE000 + d) for d in range(10)}
+_DIGITS = {0xE000 + d: str(d) for d in range(10)}
 TERMINAL_ROWS = 5
+WHOLE_TABLES = frozenset({"windows", "months", "pairs", "picked", "five"})  # printed in full
 CELL_WIDTH = 24
 WIDTH_SAMPLE, MAX_WIDTH = 200, 40
 _ROWS = ("before", "after")  # the two tables that a preview shows at the same place
@@ -43,10 +50,11 @@ _BOLD = Font(bold=True)
 
 @dataclass(frozen=True)
 class Files:
-    """The two files of one trace."""
+    """The files of one trace; `png` is the chart of a step that has one."""
 
     json: Path
     xlsx: Path
+    png: Path | None = None
 
 
 def terminal_text(trace: Trace, width: int = 120) -> str:
@@ -88,14 +96,14 @@ def terminal_text(trace: Trace, width: int = 120) -> str:
         lines += ["", f"{trace.withheld.reason}{limit}. Rows not shown: {rows}."]
     if trace.notes:
         lines += ["", *trace.notes]
-    return redact("\n".join(lines) + "\n")
+    return redact("\n".join(lines) + "\n").translate(_DIGITS)
 
 
-def write_files(trace: Trace, folder: Path) -> Files:
-    """Write `<step>.json` and `<step>.xlsx` into `folder` and return their paths.
+def write_files(trace: Trace, folder: Path, *, chart: bytes | None = None) -> Files:
+    """Write `<step>.json`, `<step>.xlsx` and any chart into `folder` and return their paths.
 
     A 64-character hash, or text that the terminal masks, is refused before the folder is made.
-    On any failure both files stay as they were, and a folder made here is removed.
+    On any failure every file stays as it was, and a folder made here is removed.
 
     Basis: 3.2.12; 3.3.1; Table 3.13; SD-33; SD-89.
     """
@@ -103,14 +111,18 @@ def write_files(trace: Trace, folder: Path) -> Files:
     if HEX64.search(data.decode("utf-8")):
         raise IntegrityFailure("trace_output", f"{trace.step} holds a 64-character hash")
     _refuse_private_text(trace)
-    files = Files(folder / f"{trace.step}.json", folder / f"{trace.step}.xlsx")
-    parts = {f: f.with_name(f".{f.name}.part") for f in (files.xlsx, files.json)}
+    png = None if chart is None else folder / f"{trace.step}.png"
+    files = Files(folder / f"{trace.step}.json", folder / f"{trace.step}.xlsx", png)
+    written = [f for f in (files.xlsx, files.json, png) if f is not None]
+    parts = {f: f.with_name(f".{f.name}.part") for f in written}
     made = [f for f in (folder, *folder.parents) if not f.exists()]
     try:
         folder.mkdir(parents=True, exist_ok=True)
         try:
             _workbook(trace).save(parts[files.xlsx])
             parts[files.json].write_bytes(data)
+            if png is not None:
+                parts[png].write_bytes(chart)
             _move_together(parts)
         finally:
             for part in parts.values():
@@ -119,8 +131,8 @@ def write_files(trace: Trace, folder: Path) -> Files:
         _remove_empty(made)
         if isinstance(exc, PermissionError):
             raise TraceRefused(
-                f"{files.xlsx.name} or {files.json.name} cannot be replaced."
-                " Close it in Excel, then run the command again."
+                f"{' or '.join(f.name for f in written)} cannot be replaced."
+                " Close the file, then run the command again."
             ) from exc
         raise
     return files
@@ -149,12 +161,12 @@ def _move_together(parts: dict[Path, Path]) -> None:
         except OSError:
             names = " and ".join(file.name for file in parts)
             raise TraceRefused(
-                f"{names} may now show different runs. Close both, then run the command again."
+                f"{names} may now show different runs. Close them, then run the command again."
             ) from exc
         raise
     finally:
         for copy in old.values():
-            with suppress(OSError):  # a copy left behind changes neither file
+            with suppress(OSError):  # a copy left behind changes no file
                 copy.unlink(missing_ok=True)
 
 
@@ -171,8 +183,8 @@ def _refuse_private_text(trace: Trace) -> None:
     """Refuse text that `core.logs.redact` masks in the terminal, and say where it is.
 
     The values are searched before they become JSON, because JSON doubles the backslashes of a
-    Windows path and the pattern then misses it. A number is searched as the terminal prints it,
-    so a cell of 12 digits that starts with 639 is refused like a mobile number.
+    Windows path and the pattern then misses it. A number is searched without its decimals, so a
+    cell of 12 digits that starts with 639 is refused like a mobile number.
 
     Basis: 3.3.1; SD-33; SD-63; SD-68.
     """
@@ -190,13 +202,17 @@ def _places(trace: Trace) -> Iterator[tuple[str, list[str]]]:
     """Yield each part of the trace with its text."""
     for name, value in asdict(replace(trace, tables=())).items():
         if name not in MADE_FIELDS:
-            yield name, _strings(value)
+            yield name, [MADE_TEXT.sub("", text) for text in _strings(value)]
     for table in trace.tables:
         yield f"a column name of {table.name}", list(table.columns)
         for i, column in enumerate(table.columns):
             if column not in MADE_KEYS:
                 cells = (row[i] for row in table.rows)
-                yield f"{table.name}.{column}", [str(v) for v in cells if v is not None]
+                yield f"{table.name}.{column}", [_searched(v) for v in cells if v is not None]
+
+
+def _searched(value: Cell) -> str:
+    return str(value).partition(".")[0] if isinstance(value, float) else str(value)
 
 
 def _strings(value: object) -> list[str]:
@@ -221,6 +237,9 @@ def _match(match: bool | None) -> str:
 def _printable(value: Cell) -> str:
     text = "" if value is None else str(value)
     text = "".join(ch if ch.isprintable() else "?" for ch in text)
+    if isinstance(value, float):
+        whole, point, decimals = text.partition(".")
+        text = whole + point + decimals.translate(_DECIMALS)
     return text if len(text) <= CELL_WIDTH else text[: CELL_WIDTH - 1] + "~"
 
 
@@ -239,13 +258,14 @@ def _first_removed(tables: tuple[Table, ...]) -> int:
 
 
 def _table_text(table: Table, width: int, start: int) -> list[str]:
-    """Return a few rows of a table, with as many columns as the terminal holds.
+    """Return a few rows of a table, or all of a short one, with the columns that fit.
 
     A column that is empty in the rows shown is left out of the terminal only.
 
     Basis: docs/redefense/RD-1_PLAN.md.
     """
-    rows = table.rows[start : start + TERMINAL_ROWS]
+    whole = table.name in WHOLE_TABLES
+    rows = table.rows if whole else table.rows[start : start + TERMINAL_ROWS]
     place = f", from row {start + 1:,}" if start and rows else ""
     lines = [f"{table.name}: {len(rows):,} of {table.rows_total:,} rows{place}"]
     if not rows:

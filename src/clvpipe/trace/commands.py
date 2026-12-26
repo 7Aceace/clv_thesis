@@ -1,6 +1,7 @@
 """The commands of the trace: `python -m clvpipe trace <step> --dataset <id>`.
 
-`STEPS` maps a step to the function that shows it. A new step is one entry there.
+`STEPS` maps a step to the function that shows it. A new step is one entry there. `CHARTS` maps
+a step to the function that draws its chart.
 """
 
 from __future__ import annotations
@@ -8,12 +9,13 @@ from __future__ import annotations
 import argparse
 import shutil
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from clvpipe.core import config, paths
 from clvpipe.core.cli import CommandSpec
 from clvpipe.core.config import DatasetConfig
-from clvpipe.trace import cleaning, source, writers
+from clvpipe.trace import cleaning, features, source, writers
 from clvpipe.trace.model import Trace
 
 MIN_WIDTH = 80
@@ -27,23 +29,32 @@ STEPS: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
     "r3": ("show the rows before and after cleaning rule R3 (RD-2)", cleaning.r3),
     "r4": ("show the rows before and after cleaning rule R4 (RD-2)", cleaning.r4),
     "r5": ("show the rows before and after cleaning rule R5 (RD-2)", cleaning.r5),
+    "occasions": ("show the lines grouped into orders and occasions (RD-3)", features.grouped),
+    "splits": ("show the windows, and the rows kept and sealed (RD-3)", features.split),
+    "sealed": ("show the check of the sealed file (RD-3)", features.sealed),
+    "peak": ("show the orders per month and the peak window (RD-3)", features.peak),
+    "rfmt": ("show five customers beside their occasions (RD-3)", features.rfmt),
+    "journey": ("follow six rows from the export to the features (RD-3)", features.journey),
 }
+CHARTS: dict[str, Callable[[Trace], bytes | None]] = {"peak": features.peak_chart}
 
 
 def run_step(
-    cfg: DatasetConfig, step: str, *, config_dir: Path | None = None
+    cfg: DatasetConfig, step: str, *, config_dir: Path | None = None, seed: int | None = None
 ) -> tuple[Trace, writers.Files]:
-    """Show one step of the newest Stage 1 run and write its two files.
+    """Show one step of the newest Stage 1 run and write its files.
 
     The files go to `reports/trace/<Stage 1 run ID>` in the dataset's folder. No run row is
-    written, because a trace changes nothing that a run recorded.
+    written, because a trace changes nothing that a run recorded. `seed` changes the rows that
+    `journey` picks.
 
     Basis: 3.2.11; SD-126; docs/redefense/RD-1_PLAN.md.
     """
-    loaded = source.load(cfg, config_dir)
+    loaded = replace(source.load(cfg, config_dir), seed=seed)
     trace = STEPS[step][1](loaded)
+    chart = CHARTS[step](trace) if step in CHARTS else None
     folder = paths.reports_dir(cfg) / "trace" / loaded.run_id
-    return trace, writers.write_files(trace, folder)
+    return trace, writers.write_files(trace, folder, chart=chart)
 
 
 def _short(path: Path) -> str:
@@ -57,11 +68,13 @@ def _short(path: Path) -> str:
 def _command(step: str) -> Callable[[argparse.Namespace], int]:
     def run(args: argparse.Namespace) -> int:
         cfg = config.load_dataset_config(args.dataset, args.config_dir)
-        trace, files = run_step(cfg, step, config_dir=args.config_dir)
+        trace, files = run_step(cfg, step, config_dir=args.config_dir, seed=args.seed)
         width = max(MIN_WIDTH, shutil.get_terminal_size((120, 24)).columns)
         print(writers.terminal_text(trace, width))
         print(f"Excel: {_short(files.xlsx)}")
         print(f"JSON:  {_short(files.json)}")
+        if files.png is not None:
+            print(f"Chart: {_short(files.png)}")
         return 0
 
     return run

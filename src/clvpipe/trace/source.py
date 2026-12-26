@@ -33,8 +33,8 @@ class Source:
 
     `ledger` maps a rule to its rows in, removed and out. `files` maps each export file, in
     `_src_file` order, to the SHA-256 of the bytes that the loader read. `config_dir` is the
-    folder of the configuration, for a step that reads the export again. `memo` keeps work that
-    several steps share.
+    folder of the configuration, for a step that reads the export again. `seed` is the one the
+    command was given, for a step that picks rows. `memo` keeps work that several steps share.
 
     Basis: 3.2.11; Table 3.12.
     """
@@ -48,6 +48,7 @@ class Source:
     policy: policy.Policy
     files: Mapping[str, str]
     config_dir: Path | None = None
+    seed: int | None = None
     memo: dict[str, object] = field(default_factory=dict, compare=False)
 
 

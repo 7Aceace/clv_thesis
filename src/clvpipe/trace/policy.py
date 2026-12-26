@@ -7,6 +7,7 @@ Stage 2 has written its freeze row, because the raw export holds the reporting h
 
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
 from collections.abc import Sequence
@@ -36,6 +37,13 @@ LOCAL_LABELS = {  # the only text a seller table may hold beside the key
     "model": frozenset({"pareto_nbd", "bg_nbd", "mbg_nbd", "gamma_gamma"}),
     "horizon": frozenset({"holdout", "30_days", "90_days", "12_months"}),
 }
+MONTH_NAMES = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)  # fmt: skip
+YEAR = re.compile(r"y[0-9]{4}")  # the column of one year in the table of months
+_PAIR = re.compile(r"(0[1-9]|1[0-2])-(0[1-9]|1[0-2])")
+_AVERAGE = re.compile(r"[0-9]+(/[0-9]+)?")
 _KEY = re.compile(r"[0-9a-f]{64}")
 
 
@@ -140,6 +148,40 @@ def make_local_table(name: str, frame: pd.DataFrame, *, conn: sqlite3.Connection
         if not all(_is_allowed(str(column), value) for value in cells(frame[column])):
             raise ValueError(f"{column} holds a value that SD-127 does not allow")
     return _table(name, frame.sort_values("customer_key", kind="mergesort"), len(frame))
+
+
+def make_peak_table(name: str, frame: pd.DataFrame) -> Table:
+    """Return the orders per month, or the average of each pair of months, for any dataset.
+
+    A seller dataset may give both: they hold counts of the reporting calibration and no row of
+    the export. Only the tables `months` and `pairs` with their own columns are made, and a value
+    that is not a month, a pair, a count or an average is refused. An error names neither.
+
+    Basis: 3.2.5; SD-127; docs/redefense/RD-3_PLAN.md Section 10.
+    """
+    if name not in ("months", "pairs"):
+        raise ValueError("this is not a peak table")
+    for column in frame.columns:
+        if not all(_is_peak_value(name, str(column), value) for value in cells(frame[column])):
+            raise ValueError(f"the peak table {name} holds a column or a value that is not allowed")
+    return _table(name, frame, len(frame))
+
+
+def _is_peak_value(name: str, column: str, value: Cell) -> bool:
+    text = value if isinstance(value, str) else ""
+    number = isinstance(value, int | float) and not isinstance(value, bool)
+    if name == "months":
+        if column == "month":
+            return text in MONTH_NAMES
+        whole = isinstance(value, int) and number and value >= 0
+        return YEAR.fullmatch(column) is not None and (value is None or whole)
+    if column == "pair":
+        return _PAIR.fullmatch(text) is not None
+    if column == "average":
+        return _AVERAGE.fullmatch(text) is not None
+    if column == "average_decimal":
+        return number and math.isfinite(value)
+    return column == "chosen" and value in (None, "yes")
 
 
 def _is_allowed(column: str, value: Cell) -> bool:
