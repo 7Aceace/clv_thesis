@@ -10,7 +10,12 @@ the builder's own `syn_voucher` order of three lines, a seller voucher of PHP 10
 of its lines; the real pipeline then removes it under R4 (`occasions.apply_r4_orders`). A run
 that fails is made by a test patch that raises, never by a change to pipeline code.
 
-Basis: UI-5; UI-17; UI-21 (1) and (2); 3.3.5; `demo/progress.py`; `stage1/canonical.py`;
+Two runs at once, as two browser tabs, are two threads that each open `progress.listening`
+(issue 79): the page draws `Progress.states` and `Progress.rule_states`, so those are what the
+two-run tests check. The page tests record each row the page draws, while the run goes on and
+after it, by wrapping `streamlit.markdown`.
+
+Basis: UI-5; UI-14; UI-17; UI-21 (1) and (2); 3.3.5; `demo/progress.py`; `stage1/canonical.py`;
 `stage1/clean.py`; `stage1/occasions.py`.
 """
 
@@ -19,11 +24,15 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+import queue
+import re
 import threading
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
+import streamlit
 from streamlit import config as st_config
 from streamlit.testing.v1 import AppTest
 
@@ -148,6 +157,171 @@ def test_ui_21_another_runs_lines_change_nothing() -> None:
 
 
 # ---------------------------------------------------------------------------------------------
+# Two runs at once, where one ends while the other still runs (issue 79)
+
+START_LEVEL = logging.WARNING
+
+
+@pytest.fixture
+def start_level() -> Iterator[logging.Logger]:
+    """`clvpipe.stage1` at WARNING before the runs, so INFO lines arrive only while it is
+    lowered, whatever level another test left it at."""
+    logger = logging.getLogger(progress.LISTENED)
+    saved = logger.level
+    logger.setLevel(START_LEVEL)
+    try:
+        yield logger
+    finally:
+        logger.setLevel(saved)
+
+
+class _OtherRun:
+    """Run B, as a second browser tab: it listens in a thread of its own and does each job it is
+    handed in that thread, one at a time, so its log lines come from its own thread."""
+
+    def __init__(self, p: progress.Progress) -> None:
+        self.p = p
+        self._jobs: queue.Queue[Callable[[], None] | None] = queue.Queue()
+        self._done: queue.Queue[None] = queue.Queue()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self) -> None:
+        try:
+            with progress.listening(self.p, lambda: None):
+                self._done.put(None)
+                while (job := self._jobs.get()) is not None:
+                    job()
+                    self._done.put(None)
+        except RuntimeError:
+            self.p.failed = True  # as `app._step_run` marks a run that raised
+        self._done.put(None)
+
+    def open(self) -> None:
+        self._thread.start()
+        self._done.get(timeout=10)
+
+    def do(self, job: Callable[[], None]) -> None:
+        self._jobs.put(job)
+        self._done.get(timeout=10)
+
+    def close(self) -> None:
+        self._jobs.put(None)
+        self._done.get(timeout=10)
+        self._thread.join(timeout=10)
+
+    def fail(self) -> None:
+        def refuse() -> None:
+            raise RuntimeError("made-up failure at R5")
+
+        self._jobs.put(refuse)
+        self._done.get(timeout=10)
+        self._thread.join(timeout=10)
+
+
+def _log_rule(rule: str, removed: int, rows_in: int) -> None:
+    logging.getLogger(progress.RULE_LINE[0]).info(progress.RULE_LINE[1], rule, removed, rows_in)
+
+
+def _log_hash() -> None:
+    logging.getLogger(progress.HASH_LINE[0]).info(progress.HASH_LINE[1], 1797, 30)
+
+
+def _quick() -> progress.Progress:
+    return progress.Progress(min_seconds=0.0, min_rule_seconds=0.0)
+
+
+def test_ui_21_a_run_keeps_its_lines_when_another_run_ends_first(start_level) -> None:
+    b = _quick()
+    other = _OtherRun(b)
+    with progress.listening(_quick(), lambda: None):
+        other.open()
+    # A has ended; B still runs, and its next rule line counts and ticks R1.
+    other.do(lambda: b.end(0))
+    other.do(_log_hash)
+    other.do(lambda: _log_rule("R1_unattributed", 1, 1797))
+    other.close()
+    assert b.counts == {"R1_unattributed": (1, 1797)}
+    assert b.rules == 1
+    assert b.hash_state() == "done"
+
+
+@pytest.mark.parametrize("first", ["A", "B"])
+def test_ui_21_the_level_is_back_to_its_start_after_both_runs(start_level, first) -> None:
+    other = _OtherRun(_quick())
+    seen: list[int] = []  # the level while both run, then while the one left still runs
+    with progress.listening(_quick(), lambda: None):
+        other.open()
+        seen.append(start_level.getEffectiveLevel())
+        if first == "B":
+            other.close()
+            seen.append(start_level.getEffectiveLevel())
+    if first == "A":
+        seen.append(start_level.getEffectiveLevel())
+        other.close()
+    assert seen == [logging.INFO, logging.INFO]
+    assert start_level.level == START_LEVEL
+    assert not any(isinstance(h, progress._Handler) for h in start_level.handlers)
+
+
+def test_ui_21_a_run_that_fails_after_another_ended_marks_the_step_that_failed(
+    start_level,
+) -> None:
+    b = _quick()
+    other = _OtherRun(b)
+    with progress.listening(_quick(), lambda: None):
+        other.open()
+    other.do(lambda: b.end(0))
+    other.do(_log_hash)
+    counts = {"R1_unattributed": (1, 1797), "R2_status": (117, 1796)}
+    counts |= {"R3_duplicate": (61, 1679), R4: (1, 1618)}
+    for rule, (removed, rows_in) in counts.items():
+        other.do(
+            lambda rule=rule, removed=removed, rows_in=rows_in: _log_rule(rule, removed, rows_in)
+        )
+    other.fail()
+    # Ayes's repro on 9616f0f showed "Hash usernames: Failed" with R1 to R5 waiting.
+    assert b.failed
+    assert b.states() == ["done", "done", "failed", "waiting", "waiting", "waiting"]
+    assert b.hash_state() == "done"
+    assert b.rule_states() == ["done"] * 4 + ["failed"]
+    assert b.counts == counts
+
+
+def test_ui_21_a_line_is_not_lost_when_another_run_ends_while_it_is_logged(start_level) -> None:
+    """A ends while B's log call is between A's handler and B's: B's line still arrives.
+
+    A filter on A's handler runs in B's thread, during B's walk of the logger's handlers, and
+    waits there until A has ended. Taken off in place, the list B is walking shrinks under it
+    and B's own handler is skipped (Ayes, pull request 81). No sleep, so no timing decides it.
+    """
+    opened = threading.Event()
+    b_logging = threading.Event()
+
+    def run_a() -> None:
+        with progress.listening(_quick(), lambda: None):
+            opened.set()
+            b_logging.wait(timeout=10)
+
+    thread = threading.Thread(target=run_a, daemon=True)
+    thread.start()
+    assert opened.wait(timeout=10)
+    (a_handler,) = [h for h in start_level.handlers if isinstance(h, progress._Handler)]
+
+    def end_a(_record: logging.LogRecord) -> bool:
+        b_logging.set()
+        thread.join(timeout=10)
+        return True
+
+    a_handler.addFilter(end_a)
+    b = _quick()
+    b.done = 2
+    with progress.listening(b, lambda: None):
+        _log_rule("R1_unattributed", 1, 1797)
+    assert not thread.is_alive()
+    assert b.counts == {"R1_unattributed": (1, 1797)}
+
+
+# ---------------------------------------------------------------------------------------------
 # The page, through AppTest
 
 
@@ -191,7 +365,8 @@ def _run_page(base: Path, seed: int, patches: dict[tuple[object, str], object]) 
     """Press the build button with `seed` and return the page, its redraws and the log lines.
 
     `snapshots` holds, for each redraw of the live steps, the hash sub-step's state and the
-    five rule states, in the order the page drew them.
+    five rule states, in the order the page drew them. `live` holds each markdown block the
+    page drew during the run, before it read the report (`progress.report_counts`), in order.
     """
     data = base / "demo-data"
     data.mkdir()
@@ -202,6 +377,19 @@ def _run_page(base: Path, seed: int, patches: dict[tuple[object, str], object]) 
         state = hash_state(self)
         snapshots.append((state, tuple(self.rule_states())))
         return state
+
+    live: list[str] = []
+    reported: list[bool] = []
+    markdown, report_counts = streamlit.markdown, progress.report_counts
+
+    def drawn(body: object, *args: object, **kwargs: object) -> object:
+        if not reported:
+            live.append(str(body))
+        return markdown(body, *args, **kwargs)
+
+    def read_report(report: dict) -> object:
+        reported.append(True)
+        return report_counts(report)
 
     lines = _Lines()
     logger = logging.getLogger(progress.LISTENED)
@@ -216,13 +404,17 @@ def _run_page(base: Path, seed: int, patches: dict[tuple[object, str], object]) 
             patch.delenv("CLV_CUSTODIAN", raising=False)
             patch.setattr(registry, "git_state", lambda: FAKE)
             patch.setattr(progress.Progress, "hash_state", spy)
+            patch.setattr(streamlit, "markdown", drawn)
+            patch.setattr(progress, "report_counts", read_report)
             for (target, name), value in patches.items():
                 patch.setattr(target, name, value)
             at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+            live.clear()  # the build page, before the button is pressed
             at.number_input(key="seed").set_value(seed)
             at.button(key="build").click().run()
             text = _markdown(at)
             snapshots_of_run = list(snapshots)
+            live_of_run = list(live)
             # A rerun of the page: a new session that opens the Pipeline run page with no
             # pending work, so it draws from the report only (UI-21 (2)).
             again = AppTest.from_file(APP, default_timeout=TIMEOUT)
@@ -240,6 +432,7 @@ def _run_page(base: Path, seed: int, patches: dict[tuple[object, str], object]) 
         again=again,
         again_text=_markdown(again),
         snapshots=snapshots_of_run,
+        live=live_of_run,
         lines=lines,
         report=report,
     )
@@ -249,15 +442,27 @@ def _markdown(at: AppTest) -> str:
     return "\n".join(str(e.value) for e in at.markdown)
 
 
+def _name_span(name: str) -> str:
+    return f'<span class="cid-rule-name">{name}</span>'
+
+
 def _row(at: AppTest, name: str) -> str:
     """The markdown block of one sub-step row of the run page, by its name."""
-    found = [
-        str(e.value)
-        for e in at.markdown
-        if f'<span class="cid-rule-name">{name}</span>' in str(e.value)
-    ]
+    found = [str(e.value) for e in at.markdown if _name_span(name) in str(e.value)]
     assert len(found) == 1, name
     return found[0]
+
+
+def _live_rows(page: SimpleNamespace, name: str) -> list[str]:
+    """Each block the page drew for one sub-step row while the run went on, in order."""
+    return [body for body in page.live if _name_span(name) in body]
+
+
+def _state_of(row: str) -> str:
+    """The state a drawn sub-step row shows, from its class `cid-rule-<state>`."""
+    found = re.search(r'class="cid-rule cid-rule-(\w+)', row)
+    assert found is not None, row
+    return found.group(1)
 
 
 def _removed(removed: int, rows_in: int) -> str:
@@ -288,6 +493,18 @@ def test_ui_21_the_hash_ticks_before_r1(seeded) -> None:
     # Drawn ticked while R1 still runs, and never unticked after.
     assert seeded.snapshots[hash_done[0]][1][0] == "running"
     assert hash_done == list(range(hash_done[0], len(seeded.snapshots)))
+    # The row the page drew, not only the state it was given (Ayes, pull request 78): waiting
+    # before the build ends, then running, then done for good, and first drawn done in a
+    # redraw where R1 still runs.
+    drawn = [_state_of(row) for row in _live_rows(seeded, app.HASH_LABEL)]
+    assert drawn[0] == "waiting"
+    first = drawn.index("done")
+    assert "running" in drawn[:first]
+    assert set(drawn[:first]) <= {"waiting", "running"}
+    assert drawn[first:] == ["done"] * (len(drawn) - first)
+    after = seeded.live[seeded.live.index(_live_rows(seeded, app.HASH_LABEL)[first]) :]
+    r1 = next(body for body in after if _name_span("R1_unattributed") in body)
+    assert _state_of(r1) == "running"
     row = _row(seeded.at, app.HASH_LABEL)
     assert app.HASH_WORDS in row
     assert "cid-rule-done" in row
@@ -306,6 +523,21 @@ def test_ui_21_counts_equal_the_cleaning_ledger(seeded) -> None:
     assert seeded.report["extras"]["r4_orders_removed"] == 0
     assert "whole orders" not in seeded.text
     assert "whole orders" not in seeded.again_text
+
+
+def test_ui_21_a_succeeded_run_draws_the_counts_while_it_goes_on(seeded) -> None:
+    """Every rule row drawn done during the run shows the count its own line logged, before
+    the report replaces it (Ayes, pull request 78: no test covered the live counts)."""
+    assert not seeded.at.exception
+    assert seeded.report is not None
+    for rule in progress.RULES:
+        done = [row for row in _live_rows(seeded, rule) if _state_of(row) == "done"]
+        assert done, rule
+        for row in done:
+            assert _removed(*seeded.lines.rules[rule]) in row, rule
+        for row in _live_rows(seeded, rule):
+            if _state_of(row) != "done":
+                assert "cid-rule-count" not in row, rule
 
 
 def test_ui_21_a_run_that_fails_while_reading_never_ticks_the_hash(tmp_path) -> None:
