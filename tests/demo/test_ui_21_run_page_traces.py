@@ -206,8 +206,36 @@ def test_ui_21_a_step_with_no_trace_command_shows_no_text(own) -> None:
     assert tracepage.NO_FILE not in text
     assert "python -m clvpipe trace r3" not in text
     assert "R3_duplicate" in text  # the row itself is there
-    # The rows with no trace command at all: the splits, the report and the checks.
-    assert not set(tracepage.RUN_STEPS) & {"clean", "report", "checks"}
+    # The rows with no trace command at all: the cleaning step, the splits, the report and the
+    # checks.
+    assert not set(tracepage.RUN_STEPS) & {"clean", "splits", "report", "checks"}
+
+
+def test_ui_21_no_row_opens_a_step_the_group_has_not_placed(own) -> None:
+    # UI-21 (3) names the rows of the build, reading, hash and rule steps only.
+    rules = ("r1", "r2", "r3", "r4", "r5")
+    assert {
+        "build": ("export",),
+        "read": ("read", "canonical"),
+        "hash": ("hash",),
+        **{rule: (step,) for rule, step in zip(progress.RULES, rules, strict=True)},
+    } == tracepage.RUN_STEPS
+    # A later Stage 1 step, such as RD-3's, is neither written after a run nor opened on the
+    # run page until it has a row; its file still shows on the Data trace page.
+    future = replace(read_trace(own.folder / "r5.json"), step="occasions", title="Made-up step")
+    write_trace(own.folder / "occasions.json", future)
+    steps = {**commands.STEPS, "occasions": ("made up by the test", commands.STEPS["r5"][1])}
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(commands, "STEPS", steps)
+        assert "occasions" not in tracepage.stage1_steps()
+        assert tracepage.stage1_steps() == ROW_STEPS
+    at = _rerun(own, {(commands, "STEPS"): steps})
+    assert not at.exception
+    assert _labels(at) == _opened(ROW_STEPS)
+    assert "Made-up step" not in screen_text(at)
+    with folders(own):
+        listed = [p.name for p in tracepage.trace_files(own.cfg, own.run_id)]
+    assert "occasions.json" in listed
 
 
 def test_ui_21_a_step_with_a_command_and_no_file_reads_no_trace_file(own) -> None:

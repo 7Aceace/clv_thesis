@@ -69,15 +69,16 @@ RUN_LINE = (
     "Run {run_id} of {dataset}, the newest succeeded Stage 1 run. Its trace files are in"
     " reports/trace/{run_id}/ of the dataset's folder."
 )
-# The rows of the Pipeline run page and the trace steps each opens (UI-21 (3)): the build or
-# upload row, the reading row, the "Hash usernames" sub-step, each rule row, and the splits row,
-# under which the Stage 1 steps of RD-3 open once they are in `commands.STEPS`.
+# The rows of the Pipeline run page and the trace steps each opens, as UI-21 (3) names them:
+# the build or upload row, the reading row, the "Hash usernames" sub-step and each rule row.
+# UI-21 (3) says only that the later Stage 1 steps of RD-3 open "under the step they belong to",
+# so they get a row here once the group has said which; until then they are not written after
+# a run and show on the Data trace page only, when the terminal wrote them.
 RUN_STEPS: dict[str, tuple[str, ...]] = {
     "build": ("export",),
     "read": ("read", "canonical"),
     "hash": ("hash",),
     **{rule: (f"r{n}",) for n, rule in enumerate(RULES, start=1)},
-    "splits": ("occasions", "splits", "sealed", "peak", "rfmt"),
 }
 CARD_STEPS = tuple(RUN_STEPS[rule][0] for rule in RULES)  # r1 to r5, in the order of the rules
 
