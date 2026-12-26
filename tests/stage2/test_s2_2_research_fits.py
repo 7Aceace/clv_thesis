@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -335,6 +336,72 @@ def test_t2_11_near_tie_prefers_converged_start(
     assert result["params"] == starts[expected_index]
     assert result["loglik"] == scores[expected_index]
     assert result["converged"] is (expected_index == 1)
+
+
+def _mbg_starts_with(monkeypatch, scores, gradients) -> list[dict[str, float]]:
+    """Patch MAP so start `r = i + 1` ends at its start with the given LL and gradient."""
+    starts = [{**research.DEFAULT_STARTS["mbg_nbd"], "r": float(index + 1)} for index in range(5)]
+    monkeypatch.setattr(
+        research, "_build_model", lambda model, data: (SimpleNamespace(model=None), ())
+    )
+
+    def find_map(*, initvals, **kwargs):
+        return _FakeDataTree(
+            posterior=_Group(
+                {
+                    name: SimpleNamespace(values=np.asarray([[value]]))
+                    for name, value in initvals.items()
+                }
+            ),
+            optimizer_result=_Group(
+                success=SimpleNamespace(values=np.asarray(True)),
+                status=SimpleNamespace(values=np.asarray(0)),
+                message=SimpleNamespace(values=np.asarray("done")),
+            ),
+        )
+
+    monkeypatch.setattr(research.pm, "find_MAP", find_map)
+    monkeypatch.setattr(
+        research, "_loglik", lambda model, params, data: scores[int(params["r"]) - 1]
+    )
+    monkeypatch.setattr(
+        research, "_max_log_gradient", lambda model, params, data: gradients[int(params["r"]) - 1]
+    )
+    return starts
+
+
+@pytest.mark.parametrize(
+    ("first_gradient", "first_blocks"),
+    [
+        (4e7, False),  # issue 66: Ecie's MBG/NBD case, LL +4929 with gradient 4e7
+        (math.inf, False),
+        (research.MAP_DEGENERATE_GRADIENT, False),
+        (1.0, True),  # not degenerate: still sets the window, as D2.12 requires
+    ],
+)
+def test_t2_11_degenerate_start_cannot_set_near_tie_window(
+    monkeypatch, first_gradient, first_blocks
+) -> None:
+    scores = [4929.0, -1200.0, -1250.0, -1300.0, -1350.0]
+    starts = _mbg_starts_with(monkeypatch, scores, [first_gradient, 1e-6, 1.0, 1.0, 1.0])
+
+    result = research.fit_research_map("mbg_nbd", _calibration(), starts)
+
+    expected_index = 0 if first_blocks else 1
+    assert result["params"] == starts[expected_index]
+    assert result["loglik"] == scores[expected_index]
+    assert result["converged"] is not first_blocks
+    assert len(result["starts"]) == 5
+
+
+def test_t2_11_all_degenerate_starts_keep_best_finite(monkeypatch) -> None:
+    scores = [4929.0, 10.0, 5.0, 1.0, 0.5]
+    starts = _mbg_starts_with(monkeypatch, scores, [4e7] * 5)
+
+    result = research.fit_research_map("mbg_nbd", _calibration(), starts)
+
+    assert result["params"] == starts[0]
+    assert result["converged"] is False
 
 
 def test_t2_10_netcdf_and_fit_registry_point_to_each_other(world) -> None:

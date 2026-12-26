@@ -30,6 +30,9 @@ if TYPE_CHECKING:
 MBG_NBD_THRESHOLD = 0.40
 GAMMA_GAMMA_THRESHOLD = 0.3
 MAP_GRADIENT_THRESHOLD = 1e-4
+# Proposed D2.12 amendment (issue 66): a start whose gradient is non-finite or at least this
+# large is far from any stationary point, so it cannot set the near-tie window.
+MAP_DEGENERATE_GRADIENT = 1e2
 MODELS = ("pareto_nbd", "bg_nbd", "mbg_nbd", "gamma_gamma")
 PARAMETERS = {
     "pareto_nbd": ("r", "alpha", "s", "beta"),
@@ -282,7 +285,7 @@ def fit_research_map(
             "fallback": fallback,
         }
     attempts: list[dict[str, object]] = []
-    finite: list[tuple[float, dict[str, float], bool, object]] = []
+    finite: list[tuple[float, dict[str, float], bool, object, float]] = []
     for start in starts:
         initvals = dict(start)
         if model == "gamma_gamma":
@@ -332,7 +335,7 @@ def fit_research_map(
                 }
             )
             if usable:
-                finite.append((float(loglik), params, success, idata))
+                finite.append((float(loglik), params, success, idata, gradient))
         except (FloatingPointError, OverflowError, RuntimeError, ValueError) as exc:
             attempts.append(
                 {
@@ -358,11 +361,18 @@ def fit_research_map(
             "fallback": "all five optimizer starts failed to produce a finite likelihood",
         }
 
-    best_index, converged = fit._select_best_start(
-        [fit_result[0] for fit_result in finite],
-        [fit_result[2] for fit_result in finite],
+    # Degenerate starts may not set the near-tie window (proposed D2.12 amendment, issue 66).
+    # If every finite start is degenerate, all of them stay candidates, as before.
+    candidates = [
+        index
+        for index, fit_result in enumerate(finite)
+        if math.isfinite(fit_result[4]) and fit_result[4] < MAP_DEGENERATE_GRADIENT
+    ] or list(range(len(finite)))
+    chosen, converged = fit._select_best_start(
+        [finite[index][0] for index in candidates],
+        [finite[index][2] for index in candidates],
     )
-    best_loglik, best_params, _, inference_data = finite[best_index]
+    best_loglik, best_params, _, inference_data, _ = finite[candidates[chosen]]
     fallback = (
         None
         if converged
