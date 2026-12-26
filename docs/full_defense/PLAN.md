@@ -1,6 +1,8 @@
 # Plan for the 100 percent defense: Stage 3 and Stage 4
 
-Status: **Proposed**, 23 December 2026. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The rules, tests and gates come from the Stage 3 and Stage 4 specifications of the kit (documents 13 and 16). This file changes only their dates, and it proposes a second driver for four increments.
+Status: **Proposed**, 23 December 2026. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The rules, tests and gates come from the Stage 3 and Stage 4 specifications of the kit (documents 13 and 16). This file changes their dates. It also proposes a second driver for four increments, a first package F-0 that the specifications do not have, a rule for a dataset without a spend model (F6) and two starts earlier than the specifications allow (F7).
+
+Changed 25 December 2026: the paths that F4 opens (Section 3.1), the two early starts of F7 (Section 3.2) and the contents of F-0 (Section 4).
 
 The redefense comes first. Until the lock of Wednesday 6 January 2027, 12:00, this work takes no time from `docs/redefense/PLAN.md`.
 
@@ -37,12 +39,41 @@ These are documents, so they may merge before the lock. The first three hold up 
 | F1 | The date to request | 29 January; 22 January is the internal finish | Wed 23 Dec |
 | F2 | **The seller exports stay longer.** Gate G4 needs one production run for each seller, and that run starts from a raw export. SD-128 says so and is Closed. Its deletion day needs G4 to be held first (Stage 1 `DECISIONS.md`, Section 25.4, asked by Andre): this plan moves G4 from 14 March to Wednesday 20 January | Delete on the first Saturday after the 100 percent defense | Wed 23 Dec, with SD-128: agreed by all three |
 | F3 | **The sellers' permission** covers the new defense date, and the new results: segments, suggested actions and budget ceilings | Ayes reads the signed NDAs. If they stop at the redefense, each seller signs an extension | Sat 26 Dec |
-| F4 | When Stage 3 and 4 may merge | A new SC record opens the paths of this work after `redefense-lock`: `stage2/` (S2.7), `stage3/`, `stage4/`, their tests, and the closed files named under "Prerequisites" in Section 4. Before that the branches exist and nothing merges | Sat 9 Jan |
+| F4 | When Stage 3 and 4 may merge | A new SC record reopens merging after the redefense and opens the paths of Section 3.1. SC-1 lets nothing merge after Thursday 7 January, 18:00. Before the record the branches exist and nothing of Stage 3 or 4 merges | Sat 9 Jan |
 | F5 | D3.1 to D3.11 and D4.1 to D4.12 | Accept the recommended defaults of the specifications; discuss only the ones a member marks | D3: Wed 30 Dec. D4.1 to D4.4 and D4.9: Sat 9 Jan. The rest: Tue 12 Jan |
 | F6 | A dataset without a spend model has no CLV, so configurations E to H cannot run on it. The specification does not cover this case | Run A to D, report E to H as "not available" with the reason, and let the vote use A to D | With D3 |
-| F7 | A second driver, and two earlier starts | S3.1 starts before G2. S4.1 to S4.4 start before G3, on the file of F-0. Andre takes S3.3, S3.5 and S4.7; Ayes takes S4.5 | Wed 30 Dec |
+| F7 | A second driver, and two earlier starts | S3.1 starts before G2. S4.1 to S4.4 start before G3, on the file of F-0 (Section 3.2). Andre takes S3.3, S3.5 and S4.7; Ayes takes S4.5 | Wed 30 Dec |
 
 **Three questions for the sellers.** Ask now, because answers take days: does the shop have Chat Broadcast, how many days back do its Shopee filters reach, and what profit margin may the dashboard use? Owner: Ayes.
+
+### 3.1 What F4 opens
+
+| Path | For | Limit |
+|---|---|---|
+| `src/clvpipe/stage3/`, `stage4/`, `tests/stage3/`, `tests/stage4/`, `tests/integration/` | S3.1 to S4.7 | |
+| `src/clvpipe/stage2/`, `tests/stage2/` | S2.7 | A new file and its entry in `stage2/commands.py`. The four Stage 2 files that the gate hashes (`__init__.py`, `fit.py`, `gate.py`, `likelihoods.py`) do not change |
+| `src/clvpipe/core/`, `tests/stage1/` | F-0 only | The list under Section 4. `schema/stage1.sql` does not change |
+| `tests/synthetic/` | F-0 | A new builder for the made-up clusters. The existing builders do not change |
+| `src/clvpipe/__main__.py` | Every increment with a command | Only to register commands |
+| `src/clvpipe/trace/`, `tests/trace/` | Every increment | Its own steps. SD-126 and SD-127 still hold |
+| `pyproject.toml` | Any increment | Only import contracts, added or tightened, as in the fourth amendment of SC-1 |
+| `config/calendar/ph_retail_calendar.yaml`, `.streamlit/config.toml` | S4.1, S4.6 | New files |
+| `docs/` | All | |
+
+Everything else stays closed, `stage1/`, the other files of `config/`, `environment.yml`, `conda-lock.yml`, `src/clvpipe/demo/` and `.github/` among it.
+
+**Seller data in `trace` needs its own decision.** SD-127 lists what may be shown for `ato` and `joenel` (Stage 1 `DECISIONS.md`, Section 25.3). Segments, actions and budget ceilings are not on that list. F3 asks the sellers for permission; it does not change the list.
+
+### 3.2 F7: the two early starts
+
+| Start | The specification says | Why the plan departs | If it is not initialled |
+|---|---|---|---|
+| S3.1 before G2 | S3.1 depends on G2 (document 13, Section 3) | It reads the deployment forecast of S2.6, which is on `main`. G2 adds S2.7, the intervals, which Stage 3 does not read | S3.1 waits for Wednesday 13 January. S3.1 to S3.4 then miss checkpoint 1, and 22 January is at risk. 29 January holds |
+| S4.1 to S4.4 before G3 | S4.1 depends on G3 (document 16, Section 3), and S4.2 to S4.4 follow S4.1 | They are built on the made-up clusters of F-0. S4.5 still waits for G3 | S4.1 waits for Saturday 16 January. G4 moves about a week, to about 27 January, which leaves no day for defects |
+
+If both are refused, G3 moves to about 20 January and G4 to about 31 January, after the date of Section 1. These dates are estimates: they shift the dates of Section 5 and keep each duration.
+
+F7 is a departure from the specifications, so it is recorded with three sets of initials in the decision records of Stage 3 and Stage 4 (`docs/stages/stage3/DECISIONS.md` and `docs/stages/stage4/DECISIONS.md`, both new) before the first early merge.
 
 ## 4. Work packages
 
@@ -51,7 +82,7 @@ One branch and one pull request each, tests first. The author never reviews thei
 | ID | What | Driver | Reviewer | Tests |
 |---|---|---|---|---|
 | S2.7 | MCMC fit of the frozen model, R-hat, ESS, credible intervals | Andre | Ayes | T2.27 |
-| F-0 | `stage3.sql`, `stage4.sql`, and a small synthetic main file that already holds clusters. With it Ecie builds Stage 4 without waiting for Stage 3 | Ayes | Ecie | Schema tests |
+| F-0 | Every change to `core/` for Stages 3 and 4 (list below), and a small synthetic main file that already holds clusters. With it Ecie builds Stage 4 without waiting for Stage 3 | Ayes | Ecie | Schema tests; the new option and the production file |
 | S3.1 | The two feature spaces, Yeo-Johnson, the single-purchase cohort | Ayes | Andre | T3.01 to T3.03 |
 | S3.2 | K-Means with elbow, silhouette and gap statistic; Ward | Ayes | Andre | T3.04 to T3.06 |
 | S3.3 | Gaussian mixture, DBSCAN, HDBSCAN fallback | Andre | Ayes | T3.07, T3.08 |
@@ -110,7 +141,13 @@ A pull request merges only when everything in its row is true. Its branch may st
 **What the check of the code and the specifications found:**
 
 - **F-0 ends the CDNOW gate pass.** The gate hashes every Python and SQL file of `src/clvpipe/core/` (`relevant_files` in `stage2/gate.py`). Two new schema files change that hash, so `stage2 deploy` and any new fit refuse to run until the gate passes again. Therefore F-0 merges after the redefense only, S2.7 waits for F-0, and each laptop that fits repeats `stage1 run --dataset cdnow` and then `stage2 gate --dataset cdnow`. Reading the recorded runs needs no new pass.
-- **All changes to `core/` go into F-0,** so the gate is repeated once: `schema/stage3.sql`, `schema/stage4.sql`, the path of `<id>_production.sqlite`, and `joblib` in the recorded library versions. F4 names these files, `config/calendar/ph_retail_calendar.yaml` and `.streamlit/config.toml`.
+- **All changes to `core/` go into F-0,** so the gate is repeated once:
+  - `schema/stage3.sql` and `schema/stage4.sql`, complete. A later change to either needs another gate pass, and a file built with the earlier script is refused until it is rebuilt.
+  - the path of `<id>_production.sqlite` in `paths.py`, and a function in `db.py` that creates and opens it. `open_main` opens only the main file.
+  - `joblib` in the recorded library versions.
+  - the option `--purpose` in `cli.py`. The Stage 3 walkthrough (document 14, Section 3) runs `stage3 run --purpose calibration` and `--purpose deployment`, and the command line has no such option today.
+- **`schema/stage1.sql` does not change.** It allows a file to be only `main` or `sealed`, and it fixes the kinds of artifact. So the production file registers as `main`, and Stages 3 and 4 use the existing kinds. A change to this script would refuse every Stage 1 file that exists.
+- **No change to `stage1/` is planned.** `stage4/production.py` is to call the public Stage 1 functions for cleaning and occasions, without the split. This is not tried. If S4.5 does need a `stage1/` change, it needs its own SC entry and a new gate pass.
 - **S2.7 goes into a new file,** not into `fit.py`, `gate.py` or `likelihoods.py`. The gate hashes these three as well.
 - **S4.1 needs the calendar one step early.** Its figure CC(c), the share of orders inside a sale window, uses the windows of D4.3, which the kit delivers in S4.2. The calendar file, `window_type` and their test T4.05 therefore move into S4.1. The lift table and the dating stay in S4.2.
 - **S4.1 also needs D4.9** for the flags "substantial" and "reachable". S4.1 fills the first. S4.4 fills the second, because it comes from the filter overlap.
@@ -155,7 +192,7 @@ A number is a pull request, in merge order. Its row is the day it is done, and "
 
 | ID | Features | Start | Done | Latest | Done when |
 |---|---|---|---|---|---|
-| F-0 | Schemas of Stage 3 and 4; the made-up clusters | Sat 26 Dec | **Sat 9 Jan** | Thu 14 Jan | Both schemas apply to a synthetic main file |
+| F-0 | Schemas of Stage 3 and 4 and the other `core/` changes; the made-up clusters | Sat 26 Dec | **Sat 9 Jan** | Thu 14 Jan | Both schemas apply to a synthetic main file; the production file opens; `--purpose` is accepted |
 | S2.7 | Credible intervals of the frozen model | Sat 9 Jan | **Tue 12 Jan** | Sun 17 Jan | T2.27 passes; R-hat and ESS recorded for each fit |
 | **G2** | Stage 2 complete | Wed 13 Jan | **Wed 13 Jan** | Mon 18 Jan | Andre signs; tag `s2-g2` |
 | S3.1 | RFM space, RFM and CLV space, Yeo-Johnson, single-purchase cohort | Sun 27 Dec | **Sat 9 Jan** | Thu 14 Jan | T3.01 to T3.03 pass |
