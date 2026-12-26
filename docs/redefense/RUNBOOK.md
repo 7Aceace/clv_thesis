@@ -78,6 +78,7 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
 | 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
+| 15b | `python -m clvpipe trace <step> --dataset synthetic`: `export`, `read`, `canonical`, `hash`, `r2` to `r5`, `occasions`, `splits`, `sealed`, `peak`, `rfmt`, `journey` | seconds each | Live | RD-2 and RD-3 |
 | 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
@@ -196,11 +197,42 @@ Seed 11, run on 24 December. Each step starts with the rows that the step before
 | `trace r4` | 1,618 | 1 | 1,617 | 1 line at 0; no order at 0 or less |
 | `trace r5` | 1,617 | 19 | 1,598 | 14 in 2021-06, 5 in 2025-01 |
 
+### What the steps after R5 print
+
+Seed 11, run on 26 December.
+
+| Command | Input | Output | Also shown |
+|---|---|---|---|
+| `trace occasions` | 1,598 lines | 1,004 occasions | 1,023 orders in between; 37 orders become 18 occasions |
+| `trace splits` | 1,004 occasions | 699 kept, 305 sealed | Orders 715 and 308, lines 1,101 and 497; customers 195, and 63 who first buy in the holdout; selection customers 118, and 77; the three windows; the average of each pair of months |
+| `trace sealed` | the same | the same | The recorded hash, the check of the file now, and "not frozen" or the freeze time |
+| `trace peak` | 715 orders | 715 counted | The table of `PANEL_COMMENTS.md`, Section 3, and `peak.png` |
+| `trace rfmt` | 699 occasions | 195 customers | Five customers beside their occasions; the selection split, 403 occasions and 118 customers |
+| `trace journey` | 6 rows | 1 kept | One row removed by each rule and one kept, up to the buyer's features. `--seed 3` picks other rows |
+
+The middle column of `splits` and `sealed` is the rows that the main file does not hold. The trace subtracts and does not open the sealed file.
+
+`trace peak`, shortened:
+
+```text
+month      y2021  y2022  y2023
+October    15     15     18
+November   48     53     52
+December   49     55     59
+
+pair   average  average_decimal  chosen
+10-11  69       69.0
+11-12  219/2    109.5            yes
+12-01  67       67.0
+```
+
+Online Retail II and Pakistan have no peak window, because no complete calendar year lies inside their reporting calibration. `trace peak` says so, and its chart marks no month.
+
 ### Checks the panel asked for (17 December)
 
 | Comment | Today | From RD-2 and RD-3 |
 |---|---|---|
-| PC-2, check the sealed holdout | `python -m clvpipe stage1 check --dataset synthetic` prints `ok sealed_hash: the sealed file matches sha256:` and 12 characters. On a copy with one byte added it prints `FAILED sealed_hash` and stops with exit code 4 | `trace sealed` |
+| PC-2, check the sealed holdout | `python -m clvpipe stage1 check --dataset synthetic` prints `ok sealed_hash: the sealed file matches sha256:` and 12 characters. On a copy with one byte added it prints `FAILED sealed_hash` and stops with exit code 4 | `trace sealed` gives the same check, with the rows kept and sealed and the freeze time |
 | PC-3, check the synthetic export | Open `public/synthetic/raw/fixtures/manifest.json` in the data folder. Seed 11: 1,116 orders, 887 rows in the first file and 910 in the second, 1,797 together, the number that Stage 1 reads | `trace export` |
 | PC-4 and PC-11, the peak window | `stage1 report` names the window, `11-12` | `trace peak`: the orders per month and the chart (`PANEL_COMMENTS.md`, Section 3) |
 
