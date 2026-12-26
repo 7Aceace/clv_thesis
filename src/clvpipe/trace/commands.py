@@ -31,16 +31,26 @@ STEPS: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
 
 
 def run_step(
-    cfg: DatasetConfig, step: str, *, config_dir: Path | None = None
+    cfg: DatasetConfig,
+    step: str,
+    *,
+    config_dir: Path | None = None,
+    loaded: source.Source | None = None,
 ) -> tuple[Trace, writers.Files]:
     """Show one step of the newest Stage 1 run and write its two files.
 
     The files go to `reports/trace/<Stage 1 run ID>` in the dataset's folder. No run row is
-    written, because a trace changes nothing that a run recorded.
+    written, because a trace changes nothing that a run recorded. `loaded`, when given, is the
+    source that `source.load` returned for this dataset, so a caller that shows several steps
+    loads it once; the viewer does so after a run (UI-21 (3)). A source of another dataset is
+    refused.
 
-    Basis: 3.2.11; SD-126; docs/redefense/RD-1_PLAN.md.
+    Basis: 3.2.11; SD-126; UI-21 (3); docs/redefense/RD-1_PLAN.md.
     """
-    loaded = source.load(cfg, config_dir)
+    if loaded is None:
+        loaded = source.load(cfg, config_dir)
+    elif loaded.cfg.dataset_id != cfg.dataset_id:
+        raise ValueError("the loaded source is of another dataset")
     trace = STEPS[step][1](loaded)
     folder = paths.reports_dir(cfg) / "trace" / loaded.run_id
     return trace, writers.write_files(trace, folder)

@@ -62,8 +62,17 @@ nothing is computed here. In synthetic mode its sidebar also reads the main file
 report of `synthetic` to mark the steps done (`source.newest_report`), as on the Results report,
 and when the newest Stage 1 run failed, that refusal shows on this page.
 
-Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-18; SD-117 to SD-119;
-Figure 3.8 (layout only); 3.3.3.
+After a succeeded synthetic run, once its log lines are no longer listened to, the Pipeline run
+page writes the trace file of each Stage 1 step of that run (`tracepage.write_run_traces`), and
+each row opens the trace files of the run that belong to it, drawn by the renderer of the Data
+trace page; a trace that fails leaves the run succeeded and shows its reason and command. The
+before-and-after card names the rules that removed an order when the run's R1 to R5 trace files
+allow it (UI-21 (3) to (6)). A sixth page, "Data trace", lists the trace files of the newest
+succeeded run of the session's dataset and draws the one opened, with no button that writes a
+trace (UI-19); it opens from "Open data trace" on the Pipeline run page and from the sidebar.
+
+Basis: FX-1 option b, conditions 5 and 8 as amended; UI-1 to UI-19; UI-21; SD-117 to SD-119;
+SD-126; Figure 3.8 (layout only); 3.3.3.
 """
 
 from __future__ import annotations
@@ -78,7 +87,7 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from clvpipe.core.errors import ClvError
-from clvpipe.demo import figures, local, public, source, stage2view
+from clvpipe.demo import figures, local, public, source, stage2view, tracepage
 from clvpipe.demo.progress import R4_RULE, Progress, listening, report_counts
 from clvpipe.demo.progress import RULES as RULE_NAMES
 from clvpipe.demo.progress import STEPS as PROGRESS_STEPS
@@ -192,6 +201,15 @@ NO_STAGE2 = (
     "No Stage 2 copy of {dataset} in this data folder. The custodian writes one with python -m"
     " clvpipe.demo stage2-extract --dataset {dataset} --to <this data folder>."
 )
+TRACE_TITLE = "Data trace"
+STEP_TRACE = "Data trace of the newest run"
+TRACE_TEXT = (
+    "Each step of the newest succeeded Stage 1 run, from its trace file: the function, the exact"
+    " command, the counts against the recorded run, and the rows before, removed and after."
+)
+OPEN_TRACE = "Open data trace"
+BACK_TO_RUN = "\u2190 Back to Pipeline run"
+TRACE_WRITING = "Writing the trace file of each Stage 1 step of this run."
 # The fill of a marked tile or table cell, a light tint of the banner's orange, and the marked
 # column's heading in the banner's orange (asked by Ecie on 15 Dec 2026).
 # Every mark, of a tile, a cell, a row or a column, takes the green of a passed gate; the
@@ -785,6 +803,11 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-step-err {{font-size: 16px; line-height: 1.5; margin: 2px 0 1rem 0;}}
 .cid-step-err-title {{color: #b91c1c; font-weight: 600;}}
 .cid-step-err-text {{color: {INK};}}
+.cid-trace-title {{font-size: 17px; font-weight: 700; color: {INK}; margin-bottom: 4px;}}
+.cid-trace-line {{font-size: 14px; line-height: 1.5; color: {MUTED};}}
+.cid-trace-table {{font-size: 14px; font-weight: 600; color: {INK}; margin-top: 8px;}}
+.cid-trace-none {{padding-left: 24px; font-size: 14px; color: {MUTED};}}
+.cid-trace-failed {{padding-left: 24px; font-size: 14px; color: #b91c1c;}}
 .st-key-step_error_clean {{padding-left: calc(4% + 16px);}}
 div.stButton > button {{min-height: 46px; border-radius: 8px; font-size: 15px;}}
 div.stButton > button[kind="primary"] {{background: {BUTTON}; border: 1px solid {BUTTON};
@@ -1060,6 +1083,7 @@ def _step_rows(
     hash_state: str | None = None,
     counts: dict[str, tuple[int, int]] | None = None,
     r4_line: str | None = None,
+    openings: Callable[[str], None] | None = None,
 ) -> None:
     """The six steps, one row each, drawn the same way while the run goes on and after it.
 
@@ -1078,7 +1102,10 @@ def _step_rows(
     `error`, after a failed run, is the title and the refusal: they are shown as plain text
     under the failed step, or under the rules when cleaning failed (`_step_error`).
 
-    Basis: UI-5; UI-14; UI-17; UI-21 (1) and (2).
+    `openings`, after a succeeded run, draws under each row, the hash sub-step and each rule row
+    the trace files of the run that belong to it (`tracepage.step_openings`), by the row's key.
+
+    Basis: UI-5; UI-14; UI-17; UI-21 (1) to (3).
     """
     for i, (label, state) in enumerate(zip(_step_labels(), states, strict=True)):
         line, field = details[i] if details is not None else (None, None)
@@ -1101,10 +1128,14 @@ def _step_rows(
                 f'<div class="cid-row-badge"><span class="{css}">{word}</span></div>',
                 unsafe_allow_html=True,
             )
+        if openings is not None:
+            openings(PROGRESS_STEPS[i][0])
         if PROGRESS_STEPS[i][0] == "read":
             _hash_row(hash_state or state)
+            if openings is not None:
+                openings("hash")
         if PROGRESS_STEPS[i][0] == "clean":
-            _rule_rows(rules or ["waiting"] * len(RULE_NAMES), counts, r4_line)
+            _rule_rows(rules or ["waiting"] * len(RULE_NAMES), counts, r4_line, openings)
             if error is not None and state == "failed":
                 with st.container(key="step_error_clean"):
                     _step_error(*error)
@@ -1162,6 +1193,7 @@ def _rule_rows(
     states: list[str],
     counts: dict[str, tuple[int, int]] | None = None,
     r4_line: str | None = None,
+    openings: Callable[[str], None] | None = None,
 ) -> None:
     """The five rules under the cleaning step, one row each, indented: name, words, state.
 
@@ -1173,14 +1205,16 @@ def _rule_rows(
     of its log line, or the report's `cleaning_ledger` after a succeeded run); a rule with no
     count shows none. Under R4, `r4_line`, when given, is its second line on the whole orders it
     removes. The counts are integers, written with a thousands comma, and no other value
-    reaches the HTML.
+    reaches the HTML. `openings`, when given, draws each rule's trace files under its row.
 
-    Basis: UI-17; UI-21 (2).
+    Basis: UI-17; UI-21 (2) and (3).
     """
     for rule, state in zip(RULE_NAMES, states, strict=True):
         count = (counts or {}).get(rule) if state == "done" else None
         more = r4_line if rule == R4_RULE else None
         _sub_row(rule, RULE_WORDS[rule], state, last=rule == RULE_NAMES[-1], count=count, more=more)
+        if openings is not None:
+            openings(rule)
 
 
 def _hash_row(state: str) -> None:
@@ -1278,7 +1312,8 @@ def _done_steps(report: dict[str, object]) -> None:
     """The six steps of a succeeded run, each done, with its value and field (UI-5).
 
     Each rule's count and R4's second line come from the report only (`report_counts`), so a
-    rerun of the page shows what the end of the live run showed (UI-21 (2)).
+    rerun of the page shows what the end of the live run showed (UI-21 (2)). Each row opens
+    the trace files of the report's run that belong to it (`_trace_openings`, UI-21 (3)).
     """
     counts, orders = report_counts(report)
     _step_rows(
@@ -1288,10 +1323,62 @@ def _done_steps(report: dict[str, object]) -> None:
         hash_state="done",
         counts=counts,
         r4_line=_r4_line(orders, from_report=True),
+        openings=_trace_openings(report),
     )
 
 
-def _sample_card() -> None:
+def _trace_dataset() -> str | None:
+    """The dataset of the session: `synthetic`, or the dataset uploaded in this session."""
+    if _mode() == "upload":
+        return st.session_state.get("uploaded") or None
+    return source.DATASET_ID
+
+
+def _trace_openings(report: dict[str, object]) -> Callable[[str], None] | None:
+    """The trace files under each row of the run page, for the run of `report`.
+
+    `report` is the report of the newest succeeded run of the session's dataset (UI-5), so its
+    run ID is the only one whose files are drawn. A trace that failed when the viewer wrote it
+    after that run shows its reason, kept in the session for that run (UI-21 (3)).
+    """
+    dataset = _trace_dataset()
+    run = report.get("run")
+    run_id = run.get("run_id") if isinstance(run, dict) else None
+    if dataset is None or not isinstance(run_id, str):
+        return None
+    try:
+        cfg = tracepage.session_config(dataset)
+    except Exception as exc:  # noqa: BLE001
+        st.error(_refusal(exc))
+        return None
+    kept = st.session_state.get("trace_failed")
+    failed = kept[1] if kept is not None and kept[0] == (dataset, run_id) else {}
+
+    def openings(row: str) -> None:
+        tracepage.step_openings(cfg, run_id, row, failed)
+
+    return openings
+
+
+def _write_traces(run_id: str) -> None:
+    """After a succeeded synthetic run, write the trace file of each of its Stage 1 steps.
+
+    Called once the run's log lines are no longer listened to, so the trace's own replay of the
+    rules ticks nothing on the page. A trace that fails is kept, with its reason, for the rows
+    of that run; the run stays succeeded (UI-21 (3); SD-126 point 7).
+    """
+    steps = tracepage.stage1_steps()
+    with st.spinner(TRACE_WRITING):
+        try:
+            cfg = source.dataset_config(source.DATASET_ID)
+            written = tracepage.write_run_traces(cfg, steps)
+        except Exception as exc:  # noqa: BLE001
+            written = dict.fromkeys(steps, _refusal(exc))
+    failed = {step: reason for step, reason in written.items() if reason is not None}
+    st.session_state["trace_failed"] = ((source.DATASET_ID, run_id), failed)
+
+
+def _sample_card(report: dict[str, object]) -> None:
     """The "Before and after Stage 1" card under the steps of a succeeded synthetic or public run.
 
     Five consecutive rows of the export the newest run read, from a place chosen at random once
@@ -1307,7 +1394,10 @@ def _sample_card() -> None:
     the workbook up to those rows; the sample is kept in the session until another pick or run,
     so a rerun does not read the workbook again.
 
-    Basis: UI-5; UI-7; UI-11; UI-13; UI-16.
+    An order the card marks "removed by R1 to R5" is named by the rules that removed it, when
+    the run's R1 to R5 trace files allow it (`_card_rows`, UI-21 (5) and (6)).
+
+    Basis: UI-5; UI-7; UI-11; UI-13; UI-16; UI-21 (5) and (6).
     """
     dataset = None
     if _mode() == "upload":
@@ -1333,7 +1423,7 @@ def _sample_card() -> None:
             f"source: {sample.file}{sheet}, rows {sample.first_row} to {last}, the export run"
             f" {sample.run_id} read",
         )
-        _table(pd.DataFrame(sample.raw), raw=True)
+        _table(pd.DataFrame(_card_rows(sample, dataset, report)), raw=True)
         cutoff = ""
         if sample.cutoff is not None:
             cutoff = (
@@ -1368,6 +1458,40 @@ def _sample_card() -> None:
                 st.rerun()
 
 
+def _card_rows(
+    sample: source.Sample, dataset: str | None, report: dict[str, object]
+) -> list[dict[str, str]]:
+    """The sample's export rows, with the rules named where the run's trace files allow it.
+
+    Only a row marked `source.REMOVED` changes, and only when `tracepage.removed_by` finds its
+    order in the removed tables of the run's five R1 to R5 trace files, all whole and matching
+    the report's `cleaning_ledger`; otherwise it keeps "removed by R1 to R5". A kept order and
+    one dated after the cutoff keep their words. The sample itself is not changed.
+
+    Basis: UI-21 (5) and (6); UI-13; UI-16.
+    """
+    rows = [dict(row) for row in sample.raw]
+    if not any(row.get(source.AFTER_COLUMN) == source.REMOVED for row in rows):
+        return rows
+    columns = source.SYNTHETIC_SAMPLE if dataset is None else public.PUBLIC_SAMPLES[dataset]
+    ledger = report.get("cleaning_ledger")
+    try:
+        cfg = tracepage.session_config(dataset or source.DATASET_ID)
+        named = tracepage.removed_by(
+            cfg,
+            sample.run_id,
+            ledger if isinstance(ledger, list) else [],
+            [row[columns.order] for row in rows],
+        )
+    except Exception:  # noqa: BLE001  # the card then keeps its words (UI-21 (6))
+        named = None
+    for row in rows:
+        rules = (named or {}).get(row[columns.order].strip())
+        if row.get(source.AFTER_COLUMN) == source.REMOVED and rules:
+            row[source.AFTER_COLUMN] = tracepage.removed_words(rules)
+    return rows
+
+
 def _sample(dataset: str | None, pick: int) -> source.Sample | None:
     """The synthetic sample, read each time, or a public one, kept for its dataset and pick."""
     if dataset is None:
@@ -1394,10 +1518,15 @@ def _back_wait() -> None:
 
 
 def _run_actions(*, can_open: bool) -> None:
-    """The bottom-right button of the Pipeline run page: "Open results report" after a run."""
+    """The bottom-right buttons of the Pipeline run page after a run: "Open data trace" and
+    "Open results report"."""
     if not can_open:
         return
-    _gap, action = st.columns([3, 1.3])
+    _gap, trace, action = st.columns([1.7, 1.3, 1.3])
+    with trace:
+        if st.button(OPEN_TRACE, key="open_trace", use_container_width=True):
+            st.session_state["step"] = 7
+            st.rerun()
     with action:
         if st.button(OPEN_REPORT, key="open_results", type="primary", use_container_width=True):
             st.session_state["step"] = 2
@@ -1417,9 +1546,11 @@ def _step_run() -> None:
     running step failed and shows its reason under that step (`_step_error`); a refusal before
     the export was written marks step 1, "Ingest file", failed.
     Opened without pending work, the page shows the steps of the newest succeeded run of the
-    mode, or says there is none.
+    mode, or says there is none. After a succeeded synthetic run, and once the `listening`
+    block has closed, the trace file of each Stage 1 step is written (`_write_traces`), and each
+    row opens the trace files of the run (UI-21 (3)).
 
-    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; UI-21 (2); 3.3.5.
+    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; UI-21 (2) and (3); SD-126 point 7; 3.3.5.
     """
     banner, lead = _page_banner()
     slot = _chrome(banner, lead=lead)
@@ -1442,7 +1573,7 @@ def _step_run() -> None:
                 ) or source.DATASET_ID
                 _card_title(RUN_CARD_TITLE, RUN_DONE_TEXT.format(dataset=html.escape(str(shown))))
                 _done_steps(report)
-            _sample_card()
+            _sample_card(report)
         _run_actions(can_open=report is not None)
         return
     _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), back=_back_wait)
@@ -1501,6 +1632,8 @@ def _step_run() -> None:
         return
     progress.end(len(PROGRESS_STEPS) - 1)  # the post-run checks, held like every step
     show()
+    if not upload:  # the listening block has closed: the trace replays no line onto the page
+        _write_traces(outcome.run_id)
     name = pending["dataset"] if upload else source.DATASET_ID
     done = f"Stage 1 run {outcome.run_id} of {name} {outcome.status}."
     report, _view = _mode_view()
@@ -1511,7 +1644,7 @@ def _step_run() -> None:
                 f'<div class="cid-run-done">{html.escape(done, quote=False)}</div>',
                 unsafe_allow_html=True,
             )
-        _sample_card()
+        _sample_card(report)
     else:
         st.success(done)
     _head(
@@ -1931,6 +2064,9 @@ def _sidebar(
                 ):
                     st.session_state["step"] = step
                     st.rerun()
+        if st.button(TRACE_TITLE, key="nav_trace", type="tertiary"):
+            st.session_state["step"] = 7
+            st.rerun()
         if report is not None:
             with st.container(key="side_run"):
                 run_id = figures.shown(figures.value_at(report, "run.run_id"))
@@ -2292,6 +2428,41 @@ def _step_stage2() -> None:
     _stage2_panel(report, source=source)
 
 
+def _step_trace() -> None:
+    """The Data trace page: the trace files of the newest succeeded run of the session's dataset.
+
+    The dataset is the session's: `synthetic` after a build, the uploaded dataset after an
+    upload; there is no choice. Every file is drawn by `tracepage.render_trace`, the code that
+    draws the opened steps of the Pipeline run page; a seller dataset shows counts only. There
+    is no button that writes a trace.
+
+    Basis: UI-19; UI-21 (3); SD-126; SD-127 point 8.
+    """
+
+    def back() -> None:
+        if st.button(BACK_TO_RUN, key="back_trace", type="tertiary"):
+            st.session_state["step"] = 5
+            st.rerun()
+
+    banner, lead = _page_banner()
+    dataset = _trace_dataset()
+    tag = RESULTS_TAG if dataset == source.DATASET_ID else (dataset or "")
+    _head(
+        _chrome(banner, lead=lead), STEP_TRACE, TRACE_TITLE, None, back=back, tag=html.escape(tag)
+    )
+    if dataset is None:
+        st.info(NO_UPLOAD)
+        return
+    try:
+        cfg = tracepage.session_config(dataset)
+    except Exception as exc:  # noqa: BLE001
+        st.error(_refusal(exc))
+        return
+    with st.container(key="data_trace"):
+        _card_title(TRACE_TITLE, TRACE_TEXT)
+        tracepage.data_trace_page(cfg)
+
+
 def upload_choices() -> tuple[str, ...]:
     """The datasets the upload page offers: on a custodian start the seller ones first, then
     on every start the public ones Stage 1 can run now (UI-11, UI-15; `public.WAITING`)."""
@@ -2439,7 +2610,9 @@ def main() -> None:
 
 def _page(step: int) -> None:
     """Draw the page of `step`."""
-    if step == 6:
+    if step == 7:
+        _step_trace()
+    elif step == 6:
         _step_stage2()
     elif step == 5:
         _step_run()
