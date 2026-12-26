@@ -953,3 +953,30 @@ Point 8 of Section 25.3 and point 6 of Section 25.4 were added after the sign-of
 | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (Google Chat, 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
 | Andre | Andre | Andre | 23 Dec 2026 | none |
+
+### 25.7 Amendment of SD-127 point 1: a live Stage 2 run of a seller (proposed, 24 December 2026)
+
+Proposed by Ecie on 24 December 2026, with UI-23 (`docs/stages/demo/DECISIONS.md`, pull request of `docs/ui-23-live-stage2`). SD-127 is Closed, and its initialled text stays as it is. This section proposes a new reading of point 1 only. No new SD number is taken, because nothing else in SD-127 changes; the plan's D8 to D10 (Ayes, by Monday 28 December) keep the next free numbers.
+
+Point 1 now reads: "The figures come from the recorded run, never from a live run."
+
+Proposed reading:
+
+> The figures that the group cites, in the deck, in the manuscript and when it states a result, come from the recorded run. A live Stage 2 run of `ato` or `joenel` may also be shown, on the terms of UI-23: in a seller live folder of UI-23, point (10), from a seller upload made in the same running viewer, on a custodian laptop under the conditions of point 3, with the guard before every step, and beside the recorded run, field by field. It is a demo run and is never cited (UI-8).
+
+Terms of the amendment:
+
+1. **NDA check.** Point 5 applies. Ayes checks from the signed NDA text that a live Stage 2 run of each seller's data in front of the panel is covered, and records here the date and the clause. Until then this amendment does not hold, even with three sets of initials, as point 7 held the per-customer rows. Ecie reported on 24 December 2026 that the signed NDAs cover it; the clause is to be entered by Ayes from the signed text. Clause: [to be entered by Ayes]. Date checked: [date].
+2. **No more than Section 25.3 allows.** A live run shows the aggregate report and the pipeline's log lines only. No per-customer row of a live run is shown; the rows of Section 25.3 come from the recorded run, as before.
+3. **If the two differ.** Only the recorded figures are cited. The test on Ayes's custodian laptop on Monday 4 January 2027 (UI-23, point (10)) compares the live report with the recorded one. The test passes when the headline model, the tier, the convergence flags, the customer counts, the independence check, the MBG/NBD trigger and the hiatus months are equal, and every parameter, score and TP, FP, TN and FN of a model that converged in both runs, and of each baseline, is equal at the four decimal places that the page shows (`app.stage2_text`, as `stage2/report.py` writes them in its Markdown; four decimal places confirmed by Ayes, pull request 75, comment of 25 December 2026). Every figure with decimals, those of the independence check and the trigger included, is compared at those four decimal places. A difference in a model that did not converge in both runs, and in the baseline comparison when that model is the headline, is written down and does not fail the test. A convergence flag can change with the order of the customers alone (seen by Ayes on made-up data); that fails the test. Run IDs, times and commits always differ, and the seller live folder has its own key, which changes the order of the customers, so fitted figures can differ, mostly for a model that did not converge; the page says that live figures can differ. If the test fails, the sellers stay on the recorded copy.
+4. **Deletion.** The demo folder's copies of the export, main file, sealed file and key are deleted with the exports (point 4; SD-128). The two seller live folders of UI-23, point (10), `~/clv-redefense-seller-live-test` and `~/clv-redefense-seller-live`, with their secrets folders, are added to the list of Section 25.4, point 3.
+5. **Who runs it.** Only the custodian, by hand, never in a Claude session (Real Data Protocol; redefense runbook, Section 8). Each live seller run, rehearsals included, is logged as SD-124 part 8 says, and is never a recorded run (SD-124 part 7).
+6. **Real Data Protocol review.** The live-mode code gets a Real Data Protocol review (SD-118) before its first run on `ato` or `joenel`. Ayes does it: the redefense runbook names Andre for these reviews "unless the group names another member", and Andre reviews the package code. The seller part of the code is opened as a pull request of its own by Sunday 3 January 2027 at the latest, the review is finished before the test of term 3, and the test runs on the reviewed commit.
+7. **SD-118 in the live mode.** SD-118 says that the sealed file of an upload run is never opened. In the live mode, a `stage2` process that the viewer starts after the upload reads it through `stage2.holdout`, as every `stage2` command does; the viewer's own process never opens it. Its rule "if the live run refuses, the presenter shows the recorded report, and nothing is debugged in front of the panel" holds for every live Stage 2 step: the page says that the reason is in the terminal.
+8. **Lines read anew.** Point 1 of Section 25.3 and the line of the redefense plan, Section 4.1, "Results come from the recorded run, never from a live run", and of the redefense runbook, item 2 of its opening list, "never from a live run", hold for every figure the group cites. A live run is shown and never cited. The plan and the runbook change with the code pull request.
+
+| Member | Point 1 as amended | NDA check (Ayes) | Date | Objections (IDs) |
+|---|---|---|---|---|
+| Ayes | | | | |
+| Ecie | | not applicable | | |
+| Andre | | not applicable | | |
