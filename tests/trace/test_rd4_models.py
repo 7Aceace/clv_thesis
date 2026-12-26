@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import json
 import math
+from contextlib import closing
 from types import SimpleNamespace
 
 import openpyxl
@@ -44,7 +45,7 @@ import pytest
 from helpers import stage2_rows as rows
 from helpers.gate import make_world
 
-from clvpipe.core import cli, guard, hashing, paths, sealed
+from clvpipe.core import cli, db, guard, hashing, paths, sealed
 from clvpipe.core.errors import CustodianRefused, IntegrityFailure
 from clvpipe.stage2 import gate, holdout, reporting, research, selection, validation
 from clvpipe.trace import commands, policy, source, writers
@@ -696,6 +697,64 @@ def test_rd4_a_step_receives_what_the_step_before_passed_on(stage2_run):
     )
 
 
+@pytest.mark.parametrize("step", STEPS)
+def test_rd4_the_terminal_shows_the_content_codes_that_link_the_steps(ready, step):
+    trace, _ = commands.run_step(ready(step), step)
+    lines = [line.strip() for line in writers.terminal_text(trace).splitlines()]
+    came_from, goes_to = trace.previous_step or "the start", trace.next_step or "the end"
+    assert trace.input_digest and trace.output_digest
+    assert f"Input      from {came_from}, content {trace.input_digest}" in lines
+    assert f"Output     to {goes_to}, content {trace.output_digest}" in lines
+
+
+@pytest.mark.parametrize(("step", "upto"), [("fit", "fit"), ("validate", "validate")])
+def test_rd4_only_the_map_fits_are_shown(stage2_run, step, upto):
+    """Stage 2 scores and freezes the MAP fits only, so another method changes no trace."""
+    cfg = stage2_run(upto)
+    before, _ = commands.run_step(cfg, step)
+    with closing(db.connect(paths.main_path(cfg), readonly=False)) as conn:
+        fit_id = conn.execute(
+            "INSERT INTO model_fit (split_id, model, method, label, converged, loglik,"
+            " n_customers, starts, gate_run_id, run_id)"
+            " SELECT split_id, model, 'mcmc', label, converged, loglik, n_customers, starts,"
+            " gate_run_id, run_id FROM model_fit WHERE split_id = 'selection' AND model = 'bg_nbd'"
+        ).lastrowid
+        conn.execute(
+            "INSERT INTO model_param (fit_id, param, estimate, run_id)"
+            " SELECT fit_id, 'r', 9.9, run_id FROM model_fit WHERE fit_id = ?",
+            (fit_id,),
+        )
+    assert commands.run_step(cfg, step)[0] == before
+
+
+@pytest.mark.parametrize(
+    ("rule", "delete", "problem"),
+    [
+        (
+            "DROP TRIGGER model_fit_no_delete",
+            "DELETE FROM model_fit WHERE split_id = 'selection' AND model = 'bg_nbd'",
+            "a fit that the freeze names",
+        ),
+        (
+            "DROP TRIGGER model_trigger_no_delete",
+            "DELETE FROM model_trigger",
+            "the MBG/NBD trigger",
+        ),
+    ],
+    ids=["candidate", "trigger"],
+)
+def test_rd4_freeze_stops_when_a_row_it_needs_is_gone(stage2_run, rule, delete, problem):
+    cfg = stage2_run("freeze")
+    with closing(db.connect(paths.main_path(cfg), readonly=False)) as conn:
+        conn.execute("PRAGMA foreign_keys = OFF")
+        conn.execute(rule)  # the schema forbids the edit below
+        assert conn.execute(delete).rowcount == 1
+    with pytest.raises(IntegrityFailure, match=problem) as found:
+        commands.run_step(cfg, "freeze")
+    assert found.value.exit_code == 4
+    assert not (paths.reports_dir(cfg) / "trace").exists()
+
+
 def test_rd4_a_cut_forecast_table_says_so(stage2_run, monkeypatch):
     monkeypatch.setattr(policy, "ROW_LIMIT", 4)
     trace, _ = commands.run_step(stage2_run("validate"), "validate")
@@ -735,6 +794,7 @@ def test_rd4_short_note_has_no_empty_count_header(stage2_run):
     trace, files = commands.run_step(stage2_run("stage1", kind="short"), "validate")
     text = writers.terminal_text(trace)
     assert "recorded by the run" not in text and "before" not in text
+    assert "  Input " not in text and "  Output " not in text  # it passes nothing on
     assert trace.notes[0] in text
     book = openpyxl.load_workbook(files.xlsx)
     assert book.sheetnames == ["summary"]

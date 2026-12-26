@@ -120,14 +120,15 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
         fits = _frame(
             conn,
             "SELECT split_id, model, converged, loglik, n_customers, starts FROM model_fit"
-            " WHERE run_id = ? AND label = 'research' ORDER BY fit_id",
+            " WHERE run_id = ? AND label = 'research' AND method = 'map' ORDER BY fit_id",
             run.run_id,
         )
         params = _frame(
             conn,
             "SELECT f.split_id, f.model, p.param, p.estimate"
             " FROM model_param p JOIN model_fit f USING (fit_id)"
-            " WHERE f.run_id = ? AND f.label = 'research' ORDER BY p.fit_id, p.rowid",
+            " WHERE f.run_id = ? AND f.label = 'research' AND f.method = 'map'"
+            " ORDER BY p.fit_id, p.rowid",
             run.run_id,
         )
         trigger = _frame(
@@ -266,17 +267,21 @@ def freeze(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
             received = _scores_digest(conn, _run(conn, str(frozen.evidence["metric_run_id"])))
         rows = []
         for entry in frozen.evidence["candidates"]:
-            model, converged, starts = conn.execute(
+            model, converged, starts = _one(
+                conn,
                 "SELECT model, converged, starts FROM model_fit WHERE fit_id = ?",
-                (entry["fit_id"],),
-            ).fetchone()
+                entry["fit_id"],
+                "a fit that the freeze names is not in the main file",
+            )
             mae = entry.get("mae") if tier == "long" else scores.get(entry["fit_id"])
             status = _status(converged, starts)
             rows.append((model, entry["fit_id"], bool(converged), mae, status))
-        share, threshold, enabled = conn.execute(
+        share, threshold, enabled = _one(
+            conn,
             "SELECT share_x0, threshold, enabled FROM model_trigger WHERE run_id = ?",
-            (fitted.run_id,),
-        ).fetchone()
+            fitted.run_id,
+            "the MBG/NBD trigger of the frozen fits is not in the main file",
+        )
     if not enabled:
         notes.append(
             f"MBG/NBD was not fitted: {share:.1%} of the customers have no repeat purchase, and"
@@ -284,6 +289,9 @@ def freeze(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
         )
     candidates = _rows(("model", "fit_id", "converged", "mae", "status"), rows)
     choice = _rows(("selected_model", "selected_fit_id", "rule"), [(*chosen, frozen.rule)])
+    # One code for both tables: the one row of the choice stands beside the first candidate, and
+    # its columns are empty beside the others.
+    output = frame_digest(pd.concat([candidates, choice], axis=1))
     return _trace(
         cfg,
         "freeze",
@@ -296,7 +304,7 @@ def freeze(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
         ),
         basis="Section 3.2.6; D2.9; D2.12" + ("; H-23; T11" if tier == "short" else ""),
         chain=("validate" if tier == "long" else "fit", "report"),
-        digests=(received, frame_digest(pd.concat([candidates, choice], axis=1))),
+        digests=(received, output),
         tables=[
             policy.make_score_table("candidates", candidates),
             policy.make_score_table("choice", choice),
@@ -419,6 +427,17 @@ def _unfrozen(conn: sqlite3.Connection, cfg: DatasetConfig, tier: str) -> TraceR
 # What the tables hold
 
 
+def _one(conn: sqlite3.Connection, sql: str, value: object, problem: str) -> tuple:
+    """Return the one row that the freeze relies on, or stop with `problem` when it is gone.
+
+    Basis: Table 3.13; T7.
+    """
+    row = conn.execute(sql, (value,)).fetchone()
+    if row is None:
+        raise IntegrityFailure("trace_freeze", problem)
+    return row
+
+
 def _frame(conn: sqlite3.Connection, sql: str, *values: object) -> pd.DataFrame:
     """Return a query's rows as stored: a whole number beside a NULL stays a whole number."""
     found = conn.execute(sql, values)
@@ -474,7 +493,9 @@ def _metrics(conn: sqlite3.Connection, run: Run, fitted: Run) -> pd.DataFrame:
     """Return the scores of one validation run, with each fit that it skipped and why.
 
     The database does not store the reason. `stage2.validation` skips a fit that did not
-    converge when its parameters are unusable, or else when its forecast is invalid.
+    converge when its parameters are unusable, or else when its forecast is invalid. Only
+    persistence has no fit: `validation_metric` allows no other row without one, and one row of
+    each predictor in a run, so no score replaces another here.
 
     Basis: Stage 2 SPEC 4.4; D2.12; H-22; T5.
     """
@@ -488,7 +509,8 @@ def _metrics(conn: sqlite3.Connection, run: Run, fitted: Run) -> pd.DataFrame:
     }
     fits = conn.execute(
         "SELECT fit_id, model, converged FROM model_fit WHERE run_id = ? AND label = 'research'"
-        " AND split_id = 'selection' AND model <> 'gamma_gamma' ORDER BY fit_id",
+        " AND method = 'map' AND split_id = 'selection' AND model <> 'gamma_gamma'"
+        " ORDER BY fit_id",
         (fitted.run_id,),
     ).fetchall()
     if set(scores) - {None} - {fit_id for fit_id, _, _ in fits} or None not in scores:
@@ -581,7 +603,8 @@ def _fits_digest(conn: sqlite3.Connection, run: Run) -> str:
             conn,
             "SELECT f.fit_id, f.split_id, f.model, f.converged, f.loglik, f.n_customers, p.param,"
             " p.estimate FROM model_fit f LEFT JOIN model_param p USING (fit_id)"
-            " WHERE f.run_id = ? AND f.label = 'research' ORDER BY f.fit_id, p.param",
+            " WHERE f.run_id = ? AND f.label = 'research' AND f.method = 'map'"
+            " ORDER BY f.fit_id, p.param",
             run.run_id,
         )
     )

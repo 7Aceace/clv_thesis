@@ -76,6 +76,11 @@ def terminal_text(trace: Trace, width: int = 120) -> str:
         change = "removed" if all(c.change == "removed" for c in trace.counts) else "changed"
         wide = max([12, *(len(c.name) + 1 for c in trace.counts)])
         lines += ["", f"{'':<{wide}}{'before':>12}{change:>12}{'after':>12}  recorded by the run"]
+    elif trace.input_digest:  # a step that removes no rows still shows what links it to the next
+        lines += [
+            f"  Input      from {came_from}, content {trace.input_digest}",
+            f"  Output     to {goes_to}, content {trace.output_digest}",
+        ]
     for c in trace.counts:
         numbers = f"{c.before:>12,}{c.removed:>12,}{c.after:>12,}"
         lines.append(f"{c.name:<{wide}}{numbers}  {_match(c.match)}")
