@@ -36,6 +36,26 @@ LOCAL_LABELS = {  # the only text a seller table may hold beside the key
     "model": frozenset({"pareto_nbd", "bg_nbd", "mbg_nbd", "gamma_gamma"}),
     "horizon": frozenset({"holdout", "30_days", "90_days", "12_months"}),
 }
+SCORE_LABELS = {  # the only text these columns of a score table may hold
+    "model": LOCAL_LABELS["model"],
+    "selected_model": LOCAL_LABELS["model"],
+    "predictor": LOCAL_LABELS["model"] | {"persistence", "hiatus"},
+    "split_id": LOCAL_LABELS["split_id"],
+    "method": frozenset({"map", "mle", "mcmc", "btydplus"}),
+    "param": frozenset({"r", "alpha", "s", "beta", "a", "b", "p", "q", "gamma", "log_lik"}),
+    "tolerance_kind": frozenset({"relative", "absolute"}),
+}
+SCORE_SENTENCES = frozenset({"status", "reason", "rule"})
+SCORE_COLUMNS = (
+    frozenset(SCORE_LABELS)
+    | SCORE_SENTENCES
+    | {
+        "attempt", "ci_high", "ci_low", "converged", "difference", "enabled", "estimate", "fit_id",
+        "fn", "fp", "hiatus_months", "loglik", "mae", "n_customers", "n_new_excluded", "n_scored",
+        "passed", "pearson_r", "published", "rmse", "selected_fit_id", "share_x0", "spearman",
+        "start", "success", "threshold", "tn", "tolerance", "tp",
+    }
+)  # fmt: skip
 _KEY = re.compile(r"[0-9a-f]{64}")
 
 
@@ -140,6 +160,38 @@ def make_local_table(name: str, frame: pd.DataFrame, *, conn: sqlite3.Connection
         if not all(_is_allowed(str(column), value) for value in cells(frame[column])):
             raise ValueError(f"{column} holds a value that SD-127 does not allow")
     return _table(name, frame.sort_values("customer_key", kind="mergesort"), len(frame))
+
+
+def make_score_table(name: str, frame: pd.DataFrame) -> Table:
+    """Return a table that names no customer: fits, scores, gate checks or the choice.
+
+    Every dataset may show it, before and after its freeze. A column that is not in
+    `SCORE_COLUMNS` is refused, and so is text that is not a label of `SCORE_LABELS` or a
+    sentence without a customer key. An error names an allowed column, never another one and
+    never a value. The rows keep their order.
+
+    Basis: SD-116; SD-126; SD-127; Table 3.12.
+    """
+    other = set(frame.columns) - SCORE_COLUMNS
+    if other:
+        raise ValueError(
+            f"a score table does not allow {len(other)} columns of this table; it allows"
+            f" {', '.join(sorted(SCORE_COLUMNS))}"
+        )
+    for column in frame.columns:
+        if not all(_is_score(str(column), value) for value in cells(frame[column])):
+            raise ValueError(f"{column} holds a value that a score table does not allow")
+    return _table(name, frame, len(frame))
+
+
+def _is_score(column: str, value: Cell) -> bool:
+    if value is None:
+        return True
+    if column in SCORE_LABELS:
+        return value in SCORE_LABELS[column]
+    if column in SCORE_SENTENCES:
+        return isinstance(value, str) and _KEY.search(value) is None
+    return isinstance(value, int | float)
 
 
 def _is_allowed(column: str, value: Cell) -> bool:
