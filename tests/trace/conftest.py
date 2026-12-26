@@ -18,7 +18,13 @@ from clvpipe.core.config import DatasetConfig
 from clvpipe.stage1 import pipeline
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
-ROLES = {"synthetic": "synthetic", "public": "comparison", "local": "local"}
+# "short" keeps the first workbook only: 24 complete months with seed 11, so the short tier.
+ROLES = {
+    "synthetic": "synthetic",
+    "public": "comparison",
+    "short": "comparison",
+    "local": "local",
+}
 
 
 def _config(kind: str, data: Path) -> DatasetConfig:
@@ -30,12 +36,12 @@ def _config(kind: str, data: Path) -> DatasetConfig:
     folder = "local" if kind == "local" else "public"
     fields.update(dataset_id=f"{kind}_t", role=ROLES[kind])
     fields["files"] = [{"path": f"{folder}/{kind}_t/raw/", "sha256": None}]
-    if kind == "public":
+    if ROLES[kind] == "comparison":
         from clvpipe.core.hashing import sha256_file
 
-        raw = data / "public" / "public_t" / "raw"
+        raw = data / "public" / f"{kind}_t" / "raw"
         fields["files"] = [
-            {"path": f"public/public_t/raw/{p.name}", "sha256": sha256_file(p)}
+            {"path": f"public/{kind}_t/raw/{p.name}", "sha256": sha256_file(p)}
             for p in sorted(raw.glob("*.xlsx"))
         ]
     elif kind == "local":
@@ -60,6 +66,8 @@ def _built(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str, int], tup
             target = data / group / f"{kind}_t"
             target.parent.mkdir(exist_ok=True)
             folder.parent.rename(target)
+            if kind == "short":
+                (target / "raw" / "shopee_like_b.xlsx").unlink()
         with pytest.MonkeyPatch.context() as patch:
             patch.setenv("CLV_DATA_DIR", str(data))
             patch.setenv("CLV_SECRETS_DIR", str(secrets))

@@ -14,13 +14,17 @@ What these tests fix, so the code can be written against them (docs/redefense/PL
               starts:       split_id, model, attempt, param, start, loglik, success
               trigger:      model, share_x0, threshold, enabled
               independence: split_id, n_customers, pearson_r, ci_low, ci_high, passed, reason
-    validate  metrics:      predictor, mae, rmse, spearman, n_scored, n_new_excluded
+    validate  metrics:      predictor, mae, rmse, spearman, n_scored, n_new_excluded, status
               forecast:     model, customer_key, expected_txn, actual
               classification: predictor, threshold, hiatus_months, tp, fp, tn, fn
     freeze    candidates:   model, fit_id, converged, mae, status
               choice:       selected_model, selected_fit_id, rule
 
-`status` is "candidate" or begins with "excluded", followed by the reason.
+`status` is "candidate" or begins with "excluded", followed by the reason. In `metrics` it can
+also be "baseline", or begin with "skipped" for a fit that the run gave no score.
+
+A short-tier dataset has no selection split. Its `validate` is a note file, and its `freeze` has
+no model until `stage2 report` has run (H-23, T11).
 
 The actual is `y` of `holdout_actual` in the main file, split `selection`, as
 `stage2.validation` reads it; `clvpipe.stage2.holdout` is never imported. The forecast table is
@@ -41,9 +45,9 @@ from helpers import stage2_rows as rows
 from helpers.gate import make_world
 
 from clvpipe.core import cli, guard, hashing, paths, sealed
-from clvpipe.core.errors import CustodianRefused
+from clvpipe.core.errors import CustodianRefused, IntegrityFailure
 from clvpipe.stage2 import gate, holdout, reporting, research, selection, validation
-from clvpipe.trace import commands, writers
+from clvpipe.trace import commands, policy, source, writers
 from clvpipe.trace.model import Table, Trace, TraceRefused
 
 HEX64 = writers.HEX64
@@ -90,19 +94,33 @@ def stage2_run(stage1_run, monkeypatch):
     """Return a factory: a Stage 1 run (seed 11), then Stage 2 rows up to `upto`."""
     monkeypatch.setattr(gate, "require_gate", lambda **kw: SimpleNamespace(run_id=rows.GATE_RUN))
 
-    def make(upto="freeze", *, kind="synthetic", not_converged=(), independence=True):
+    def make(
+        upto="freeze",
+        *,
+        kind="synthetic",
+        not_converged=(),
+        independence=True,
+        params=None,
+        also=(),
+    ):
         cfg = stage1_run(kind=kind, seed=11)
         if kind == "local":
             guard._confirmed.add(cfg.dataset_id)  # as the custodian's own terminal gives
         if upto == "stage1":
             return cfg
         ids = rows.write_fits(
-            cfg, not_converged=frozenset(not_converged), independence=independence
+            cfg,
+            not_converged=frozenset(not_converged),
+            independence=independence,
+            splits=("reporting",) if kind == "short" else ("selection", "reporting"),
+            params=params,
         )
-        if upto in ("validate", "freeze"):
-            rows.write_validation(cfg, ids)
-        if upto == "freeze":
+        if upto in ("validate", "freeze") and kind != "short":
+            rows.write_validation(cfg, ids, also=also)
+        if upto in ("freeze", "report"):
             selection.select_and_freeze(cfg)
+        if upto == "report":
+            rows.write_reporting(cfg, ids)
         return cfg
 
     return make
@@ -535,4 +553,248 @@ def test_rd4_a_seller_trace_needs_the_custodian(stage2_run, step):
     guard._confirmed.discard(cfg.dataset_id)
     with pytest.raises(CustodianRefused):
         commands.run_step(cfg, step)
+    assert not (paths.reports_dir(cfg) / "trace").exists()
+
+
+# The two kinds of step
+
+
+def test_rd4_the_stage1_steps_are_named_in_order():
+    names = ("export", "read", "canonical", "hash", "r1", "r2", "r3", "r4", "r5")
+    assert names == commands.STAGE1_STEPS
+    assert not set(STEPS) & set(commands.STAGE1_STEPS)
+    assert set(commands.STEPS) == {*commands.STAGE1_STEPS, *STEPS}
+
+
+@pytest.mark.parametrize("step", STEPS)
+def test_rd4_stage2_steps_never_load_the_export(ready, monkeypatch, step):
+    def loaded(*args, **kwargs):
+        raise AssertionError("a Stage 2 trace read the raw export")
+
+    cfg = ready(step)
+    monkeypatch.setattr(source, "load", loaded)
+    commands.run_step(cfg, step)
+
+
+def test_rd4_the_gate_is_refused_for_another_dataset(stage1_run):
+    with pytest.raises(TraceRefused, match="trace gate --dataset cdnow"):
+        commands.run_step(stage1_run(seed=11), "gate")
+
+
+def test_rd4_a_step_that_never_runs_on_cdnow_is_refused(gate_world):
+    for step in DATASET_STEPS:
+        with pytest.raises(TraceRefused, match="cdnow"):
+            commands.run_step(gate_world.cfg, step)
+
+
+# Fits that failed, scores and reruns
+
+
+def test_rd4_a_start_with_no_loglik_is_empty(stage2_run):
+    cfg = stage2_run("fit", params={("selection", "bg_nbd"): {}})
+    trace, _ = commands.run_step(cfg, "fit")
+    place = ("selection", "bg_nbd")
+    starts = [r for r in records(table(trace, "starts")) if (r["split_id"], r["model"]) == place]
+    assert len({r["attempt"] for r in starts}) == 5
+    assert {r["loglik"] for r in starts} == {None}
+    assert {r["param"]: r["start"] for r in starts if r["attempt"] == 0} == rows.attempts("bg_nbd")[
+        0
+    ]["start"]
+    (bad,) = [r for r in records(table(trace, "fits")) if (r["split_id"], r["model"]) == place]
+    assert bad["loglik"] is None
+    assert rows.NO_START in bad["status"]
+    assert place not in {(r["split_id"], r["model"]) for r in records(table(trace, "params"))}
+
+
+def test_rd4_an_infinite_parameter_is_empty_and_noted(stage2_run):
+    other = {**rows.MODELS["bg_nbd"], "a": math.inf}
+    trace, _ = commands.run_step(stage2_run("fit", params={("selection", "bg_nbd"): other}), "fit")
+    empty = [r for r in records(table(trace, "params")) if r["estimate"] is None]
+    assert [(r["split_id"], r["model"], r["param"]) for r in empty] == [
+        ("selection", "bg_nbd", "a")
+    ]
+    assert any("not finite" in note for note in trace.notes)
+
+
+def test_rd4_validate_marks_a_scored_fit_that_did_not_converge(stage2_run):
+    cfg = stage2_run("validate", not_converged=[("selection", "bg_nbd")], also=["bg_nbd"])
+    trace, _ = commands.run_step(cfg, "validate")
+    shown = {r["predictor"]: r for r in records(table(trace, "metrics"))}
+    assert (shown["bg_nbd"]["mae"], shown["bg_nbd"]["rmse"]) == rows.SELECTION["bg_nbd"]
+    assert shown["bg_nbd"]["status"] == "excluded: did not converge"
+    assert shown["pareto_nbd"]["status"] == "candidate"
+    assert shown["persistence"]["status"] == "baseline"
+
+
+@pytest.mark.parametrize(
+    ("params", "reason"),
+    [({}, "no usable fit parameters"), (rows.MODELS["bg_nbd"], "its forecast was invalid")],
+    ids=["no_parameters", "invalid_forecast"],
+)
+def test_rd4_validate_lists_a_skipped_fit_and_why(stage2_run, params, reason):
+    cfg = stage2_run("validate", params={("selection", "bg_nbd"): params})
+    trace, _ = commands.run_step(cfg, "validate")
+    shown = {r["predictor"]: r for r in records(table(trace, "metrics"))}
+    skipped = shown.pop("bg_nbd")
+    assert skipped.pop("status") == f"skipped: {reason}"
+    assert skipped.pop("predictor") == "bg_nbd"
+    assert set(skipped.values()) == {None}
+    assert set(shown) == {"pareto_nbd", "persistence"}
+
+
+def test_rd4_a_converged_fit_without_a_score_stops_the_trace(stage2_run, monkeypatch):
+    monkeypatch.setattr(rows, "SELECTION", {"pareto_nbd": rows.SELECTION["pareto_nbd"]})
+    cfg = stage2_run("validate")
+    with pytest.raises(IntegrityFailure, match="bg_nbd"):
+        commands.run_step(cfg, "validate")
+
+
+def test_rd4_validate_shows_forecasts_that_an_earlier_run_saved(stage2_run):
+    """A second `stage2 validate` adds scores and reuses the forecasts of the same fits."""
+    cfg = stage2_run("fit")
+    with rows.main(cfg) as conn:
+        ids = {
+            (s, m): i for i, s, m in conn.execute("SELECT fit_id, split_id, model FROM model_fit")
+        }
+    rows.write_validation(cfg, ids)
+    newest = rows.write_validation(cfg, ids, shift=0.5, forecasts=False)
+    trace, _ = commands.run_step(cfg, "validate")
+    assert trace.source_run_id == newest
+    check_forecast(cfg, trace)
+    shown = {r["predictor"]: r["mae"] for r in records(table(trace, "metrics"))}
+    assert shown["pareto_nbd"] == rows.SELECTION["pareto_nbd"][0] + 0.5
+
+
+def test_rd4_scores_of_older_fits_are_refused(stage2_run):
+    cfg = stage2_run("validate")
+    rows.write_fits(cfg)
+    with pytest.raises(TraceRefused, match="stage2 validate"):
+        commands.run_step(cfg, "validate")
+
+
+def test_rd4_after_the_freeze_the_frozen_runs_are_shown(stage2_run):
+    cfg = stage2_run("freeze")
+    with rows.main(cfg) as conn:
+        evidence = json.loads(conn.execute("SELECT evidence FROM freeze").fetchone()[0])
+    rows.write_validation(cfg, rows.write_fits(cfg), shift=0.5)
+    assert commands.run_step(cfg, "fit")[0].source_run_id == evidence["fit_run_id"]
+    trace, _ = commands.run_step(cfg, "validate")
+    assert trace.source_run_id == evidence["metric_run_id"]
+    shown = {r["predictor"]: r["mae"] for r in records(table(trace, "metrics"))}
+    assert shown["pareto_nbd"] == rows.SELECTION["pareto_nbd"][0]
+    assert table(trace, "forecast").rows_total == 2 * rows.N_FORECAST
+
+
+def test_rd4_a_step_receives_what_the_step_before_passed_on(stage2_run):
+    cfg = stage2_run("freeze")
+    fit, validate, freeze = (commands.run_step(cfg, step)[0] for step in DATASET_STEPS)
+    assert (fit.next_step, validate.next_step) == (validate.step, freeze.step)
+    assert (validate.previous_step, freeze.previous_step) == (fit.step, validate.step)
+    assert (fit.output_digest, validate.output_digest) == (
+        validate.input_digest,
+        freeze.input_digest,
+    )
+
+
+def test_rd4_a_cut_forecast_table_says_so(stage2_run, monkeypatch):
+    monkeypatch.setattr(policy, "ROW_LIMIT", 4)
+    trace, _ = commands.run_step(stage2_run("validate"), "validate")
+    found = table(trace, "forecast")
+    assert (len(found.rows), found.rows_total) == (4, 2 * rows.N_FORECAST)
+    assert any("first 4 rows are kept of 10" in note for note in trace.notes)
+
+
+def test_rd4_freeze_says_why_mbg_nbd_was_not_fitted(stage2_run):
+    trace, _ = commands.run_step(stage2_run("freeze"), "freeze")
+    (note,) = [n for n in trace.notes if n.startswith("MBG/NBD")]
+    assert "25.4%" in note and "40%" in note
+
+
+# The short tier: no selection split, and a model only after `stage2 report`
+
+
+def test_rd4_short_validate_writes_a_note_file(stage2_run):
+    cfg = stage2_run("stage1", kind="short")
+    trace, files = commands.run_step(cfg, "validate")
+    with rows.main(cfg) as conn:
+        run_id, commit = conn.execute(
+            "SELECT s.run_id, r.git_commit FROM split s JOIN run r USING (run_id)"
+            " WHERE s.split_id = 'reporting'"
+        ).fetchone()
+    assert (trace.source_run_id, trace.source_commit) == (run_id, commit)
+    assert files.json == paths.reports_dir(cfg) / "trace" / run_id / "validate.json"
+    assert files.xlsx.exists()
+    assert (trace.step, trace.counts, trace.tables, trace.withheld) == ("validate", (), (), None)
+    (note,) = trace.notes
+    assert "no selection split" in note
+    assert f"python -m clvpipe stage2 report --dataset {cfg.dataset_id}" in note
+    assert Trace.from_json(files.json.read_bytes()) == trace
+
+
+def test_rd4_short_note_has_no_empty_count_header(stage2_run):
+    trace, files = commands.run_step(stage2_run("stage1", kind="short"), "validate")
+    text = writers.terminal_text(trace)
+    assert "recorded by the run" not in text and "before" not in text
+    assert trace.notes[0] in text
+    book = openpyxl.load_workbook(files.xlsx)
+    assert book.sheetnames == ["summary"]
+    first = [row[0] for row in book["summary"].iter_rows(values_only=True)]
+    assert "count" not in first and "note" in first
+
+
+def test_rd4_short_validate_exits_0_on_the_command_line(stage2_run, monkeypatch, capsys):
+    cfg = stage2_run("fit", kind="short")
+    monkeypatch.setattr(commands.config, "load_dataset_config", lambda *args: cfg)
+    code = cli.main(["trace", "validate", "--dataset", cfg.dataset_id], commands.COMMANDS)
+    assert code == 0
+    assert "no selection split" in capsys.readouterr().out
+
+
+def test_rd4_short_freeze_before_the_choice(stage2_run):
+    cfg = stage2_run("freeze", kind="short")
+    trace, _ = commands.run_step(cfg, "freeze")
+    shown = records(table(trace, "candidates"))
+    assert {r["model"]: (r["mae"], r["status"]) for r in shown} == {
+        "pareto_nbd": (None, "candidate"),
+        "bg_nbd": (None, "candidate"),
+    }
+    (choice,) = records(table(trace, "choice"))
+    assert (choice["selected_model"], choice["selected_fit_id"]) == (None, None)
+    assert choice["rule"] == selection.RULES["short"]
+    (note,) = [n for n in trace.notes if "no model has been chosen yet" in n.lower()]
+    assert f"python -m clvpipe stage2 report --dataset {cfg.dataset_id}" in note
+
+
+def test_rd4_short_freeze_after_the_choice(stage2_run):
+    cfg = stage2_run("report", kind="short")
+    trace, _ = commands.run_step(cfg, "freeze")
+    with rows.main(cfg) as conn:
+        chosen = conn.execute(
+            "SELECT selected_model, selected_fit_id FROM freeze_choice"
+        ).fetchone()
+    assert chosen[0] == "bg_nbd"
+    (choice,) = records(table(trace, "choice"))
+    assert (choice["selected_model"], choice["selected_fit_id"]) == chosen
+    shown = {r["model"]: r["mae"] for r in records(table(trace, "candidates"))}
+    assert shown == {model: mae for model, (mae, _) in rows.REPORTING.items()}
+    assert "no model has been chosen yet" not in " ".join(trace.notes).lower()
+
+
+def test_rd4_short_freeze_shows_only_the_scores_of_the_choice_run(stage2_run):
+    cfg = stage2_run("report", kind="short")
+    with rows.main(cfg) as conn:
+        ids = {
+            (s, m): i for i, s, m in conn.execute("SELECT fit_id, split_id, model FROM model_fit")
+        }
+    rows.write_reporting(cfg, ids, shift=0.5, choose=False)
+    trace, _ = commands.run_step(cfg, "freeze")
+    shown = {r["model"]: r["mae"] for r in records(table(trace, "candidates"))}
+    assert shown == {model: mae for model, (mae, _) in rows.REPORTING.items()}
+
+
+def test_rd4_short_freeze_refuses_before_stage2_freeze(stage2_run):
+    cfg = stage2_run("fit", kind="short")
+    with pytest.raises(TraceRefused, match="stage2 freeze") as found:
+        commands.run_step(cfg, "freeze")
+    assert "stage2 validate" not in str(found.value)
     assert not (paths.reports_dir(cfg) / "trace").exists()
