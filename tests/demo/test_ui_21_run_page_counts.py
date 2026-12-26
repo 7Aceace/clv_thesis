@@ -21,14 +21,12 @@ Basis: UI-5; UI-14; UI-17; UI-21 (1) and (2); 3.3.5; `demo/progress.py`; `stage1
 
 from __future__ import annotations
 
-import contextlib
 import inspect
 import json
 import logging
 import queue
 import re
 import threading
-import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -290,41 +288,36 @@ def test_ui_21_a_run_that_fails_after_another_ended_marks_the_step_that_failed(
 
 
 def test_ui_21_a_line_is_not_lost_when_another_run_ends_while_it_is_logged(start_level) -> None:
-    """A holds its hash line while B logs a rule line, then A fails: B's line still arrives.
+    """A ends while B's log call is between A's handler and B's: B's line still arrives.
 
-    B's log call waits inside A's handler, which A's hold keeps busy, while it walks the
-    logger's list of handlers; A then ends and takes its handler off that list. Taken off in
-    place, the list B is walking shrinks under it and B's own handler is skipped (Ayes, pull
-    request 81, comment of 25 December 2026).
+    A filter on A's handler runs in B's thread, during B's walk of the logger's handlers, and
+    waits there until A has ended. Taken off in place, the list B is walking shrinks under it
+    and B's own handler is skipped (Ayes, pull request 81). No sleep, so no timing decides it.
     """
-    holding = threading.Event()
-
-    def hold(_seconds: float) -> None:
-        holding.set()
-        time.sleep(0.2)  # long enough for B to be waiting inside A's handler
-
-    a = progress.Progress(min_seconds=5.0, min_rule_seconds=0.0, sleep=hold)
-    a.done = 1
     opened = threading.Event()
-    go = threading.Event()
+    b_logging = threading.Event()
 
     def run_a() -> None:
-        with contextlib.suppress(RuntimeError), progress.listening(a, lambda: None):
+        with progress.listening(_quick(), lambda: None):
             opened.set()
-            go.wait(timeout=10)
-            _log_hash()
-            raise RuntimeError("made-up failure after a held line")
+            b_logging.wait(timeout=10)
 
     thread = threading.Thread(target=run_a, daemon=True)
     thread.start()
     assert opened.wait(timeout=10)
+    (a_handler,) = [h for h in start_level.handlers if isinstance(h, progress._Handler)]
+
+    def end_a(_record: logging.LogRecord) -> bool:
+        b_logging.set()
+        thread.join(timeout=10)
+        return True
+
+    a_handler.addFilter(end_a)
     b = _quick()
     b.done = 2
     with progress.listening(b, lambda: None):
-        go.set()
-        assert holding.wait(timeout=10)
         _log_rule("R1_unattributed", 1, 1797)
-        thread.join(timeout=10)
+    assert not thread.is_alive()
     assert b.counts == {"R1_unattributed": (1, 1797)}
 
 
