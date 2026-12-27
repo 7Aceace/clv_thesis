@@ -78,6 +78,7 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
 | 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
+| 15b | `python -m clvpipe trace gate --dataset cdnow`, then `trace fit`, `validate` and `freeze` with `--dataset synthetic` | not timed yet | Live | RD-4, pull request 85 |
 | 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
@@ -241,6 +242,23 @@ With seed 7, Gamma-Gamma converges on neither split and BG/NBD on neither split,
 
 **Prepare this answer.** On the synthetic data the simple baseline has the lower error: persistence has MAE 1.0000 and the chosen model 1.2331. The report says so itself. The panel will ask. The answer has two parts: synthetic data tests the software and not the model, and the real comparison is in the recorded runs, which the group must know by heart.
 
+### The four `trace` commands from the gate to the freeze
+
+They read the recorded tables only: they fit nothing, compute no score and do not read the raw export.
+
+| Command | Runs on | Needs first | Tables |
+|---|---|---|---|
+| `trace gate` | `cdnow` only | `stage2 gate` | `checks` |
+| `trace fit` | Every dataset except `cdnow` and `orii_bench` | `stage2 fit` | `fits`, `params`, `starts`, `trigger`, `independence` |
+| `trace validate` | The same | `stage2 validate` | `metrics`, `classification`, `forecast` |
+| `trace freeze` | The same | `stage2 freeze` | `candidates`, `choice` |
+
+- **Before the step has run,** the command stops with exit code 3, names the command to run and writes no file.
+- **Before the freeze,** `trace validate` on a public or seller dataset shows the scores, and only the number of the customer forecasts. After the freeze it shows each forecast beside the actual. Synthetic data shows both at any time.
+- **After the freeze,** `trace fit` and `trace validate` show the runs that the freeze names, even when a newer run exists.
+- **The files** go to `reports/trace/<run ID>/` of the run that the trace shows. For these commands that is a Stage 2 run, not the Stage 1 run. The one exception is the short-tier note of `trace validate` (Section 7).
+- **The link between the steps:** the `Output` line of one command and the `Input` line of the next hold the same content code, from `trace fit` to `trace freeze`.
+
 ## 6. Order of the demo
 
 Each step takes the same five moves: say the function, point at its input and the step that made it, run the command, open the Excel file, show the same numbers in the UI. Then say "this output is the input of the next step".
@@ -263,10 +281,12 @@ If the UI stops, continue in the terminal. If the terminal stops, open the Excel
 
 ## 7. Online Retail II and Pakistan
 
-The same commands work with `--dataset online_retail_ii` and `--dataset pakistan`. They were not run while writing this file, because the public files were not available on that machine. The first dry run adds their counts here. Two known differences:
+The same commands work with `--dataset online_retail_ii` and `--dataset pakistan`. They were not run while writing this file, because the public files were not available on that machine. The first dry run adds their counts here. Known differences:
 
-- Online Retail II is in the short tier. It has no selection origin and no seasonality step, and the model is chosen and scored on the same months. The report marks this.
-- Its raw file has 1,067,371 rows, more than one Excel sheet can hold, so the trace writes at most 50,000 rows a sheet and gives the full count.
+- Both are in the short tier: Online Retail II has 24 complete months and Pakistan 25. They have no selection origin and no seasonality step, and the model is chosen and scored on the same months. The report marks this.
+- `stage2 validate` does not run on them. `trace validate` writes a note that says so and ends with exit code 0. The note is in the folder of the Stage 1 run that built the splits.
+- `trace freeze` shows the candidates and the rule. Before `stage2 report` it says that no model has been chosen yet. After it, it shows the choice and the scores of that run.
+- The raw file of Online Retail II has 1,067,371 rows, more than one Excel sheet can hold, so the trace writes at most 50,000 rows a sheet and gives the full count.
 
 ## 8. Seller results
 

@@ -73,9 +73,14 @@ def terminal_text(trace: Trace, width: int = 120) -> str:
             f"  Output     {first.after:,} {first.name} to {goes_to},"
             f" content {trace.output_digest}",
         ]
-    change = "removed" if all(c.change == "removed" for c in trace.counts) else "changed"
-    wide = max([12, *(len(c.name) + 1 for c in trace.counts)])
-    lines += ["", f"{'':<{wide}}{'before':>12}{change:>12}{'after':>12}  recorded by the run"]
+        change = "removed" if all(c.change == "removed" for c in trace.counts) else "changed"
+        wide = max([12, *(len(c.name) + 1 for c in trace.counts)])
+        lines += ["", f"{'':<{wide}}{'before':>12}{change:>12}{'after':>12}  recorded by the run"]
+    elif trace.input_digest:  # a step that removes no rows still shows what links it to the next
+        lines += [
+            f"  Input      from {came_from}, content {trace.input_digest}",
+            f"  Output     to {goes_to}, content {trace.output_digest}",
+        ]
     for c in trace.counts:
         numbers = f"{c.before:>12,}{c.removed:>12,}{c.after:>12,}"
         lines.append(f"{c.name:<{wide}}{numbers}  {_match(c.match)}")
@@ -304,12 +309,12 @@ def _summary(trace: Trace) -> list[list[Cell]]:
         ["trace commit", trace.trace_commit + _dirty(trace)],
         ["input content", trace.input_digest],
         ["output content", trace.output_digest],
-        [],
-        ["count", "before", "changed", "after", "change", "recorded by the run"],
     ]
-    rows += [
-        [c.name, c.before, c.removed, c.after, c.change, _match(c.match)] for c in trace.counts
-    ]
+    if trace.counts:
+        rows += [[], ["count", "before", "changed", "after", "change", "recorded by the run"]]
+        rows += [
+            [c.name, c.before, c.removed, c.after, c.change, _match(c.match)] for c in trace.counts
+        ]
     if trace.tables:
         rows += [[], ["table", "rows in all", "rows in this file"]]
         rows += [[t.name, t.rows_total, len(t.rows)] for t in trace.tables]
