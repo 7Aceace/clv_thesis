@@ -1,6 +1,6 @@
 # Redefense plan: 8 January 2027
 
-Status: **Proposed**, 22 December 2026, on `main` since 23 December (pull request 70). Checked against GitHub on Sunday 27 December, 11:20; Section 2.1 holds the state. **✓ marks what is done:** merged on `main`, or Closed in its record. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened on 23 December, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of Ecie's review with its answer.
+Status: **Proposed**, 22 December 2026, on `main` since 23 December (pull request 70). Checked against GitHub on Sunday 27 December, 11:30; Section 2.1 holds the state. **✓ marks what is done:** merged on `main`, or Closed in its record. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened on 23 December, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of Ecie's review with its answer.
 
 | Read this | For |
 |---|---|
@@ -34,7 +34,7 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 
 So the pipeline is built. What is missing is the evidence layer, which shows each step.
 
-### 2.1 Progress on Sunday 27 December, 11:20
+### 2.1 Progress on Sunday 27 December, 11:30
 
 **Ahead of schedule.** 4 of the 17 rows of Section 5 are merged: RD-1, RD-2, RD-4 and RD-6a part 1. Two more are built and have no conflict with `main`: RD-3 has Andre's approval in a comment, and RD-6a part 2 waits for Ayes's second check.
 
@@ -45,8 +45,8 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 | ✓ **85** RD-4, `gate`, `fit`, `validate`, `freeze` | Andre | Ecie | **Merged** on 27 December, 10:16, `d35051d` | Done |
 | **84** RD-3, orders to customers | Ayes | **Andre** | Andre approved it in a comment on `bcb5a71`. Only documents changed since. Ecie's initials are in, so Section 25.8 is **Closed**, `8accdfe`. CI is green | Andre approves on GitHub and merges. **Merges next** |
 | **86** RD-6a part 2, the traces on the run page | Ecie | **Ayes** | Ecie merged `main` in, `42707d2`, and reports 1,738 tests passed. CI is green | After 84, Ecie merges `main` in once more: `commands.py` conflicts. Then Ayes checks it and merges it. **Merges after 84** |
-| **75** UI-23, live Stage 2 (documents) | Ecie | **Ayes and Andre** | UI-23 is **Closed**. The clause of each seller's NDA is in Section 25.7, and Ayes answered yes to Andre's three questions on 27 December | Ecie fills in Andre's row and initials last. After 84, Ecie merges `main` in and keeps both sections, 25.7 before 25.8. Then it merges |
-| **80** scope of Stage 3 and 4 (documents) | Ayes | **Ecie and Andre** | Every point of both reviews is in, `321ac46`, with two new decisions, F8 and F9. CI is green | Ecie and Andre check `321ac46` and approve |
+| **75** UI-23, live Stage 2 (documents) | Ecie | **Ayes and Andre** | UI-23 is **Closed**, and so is Section 25.7 since 27 December: all three initials and the clause of each NDA are in, `9de0f25` | Ayes and Andre approve, and one of them merges. If 84 merges first, Ecie merges `main` in and keeps 25.7 before 25.8 |
+| **80** scope of Stage 3 and 4 (documents) | Ayes | **Ecie and Andre** | Every point of both reviews is in, `321ac46`, with two new decisions, F8 and F9. **Ecie approves** (comment of 27 December). CI is green | Andre checks `321ac46`, approves and merges |
 | **83** RD-4, step names | Andre | Not needed | Closed on 26 December. 85 replaces it | None |
 | **68** degenerate starts | Andre | None asked yet | A draft until after 8 January (D7) | None before the lock |
 | This plan, `docs/redefense-progress-dec-24` | Ayes | **Ecie** (proposed) | No pull request yet | Ayes opens it |
@@ -55,7 +55,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 
 **`trace peak` is allowed on `ato` and `joenel`** since 27 December, when Section 25.8 was Closed. The custodian runs it by hand, on the code that holds 84. No seller month or chart goes into the manuscript or the repository unless D9 allows it.
 
-**The NDAs of both sellers are signed** (Ayes, from the signed text, 27 December): `ato` on 8 December 2026, `joenel` on 25 November 2026. They cover the redefense, the orders per month and a live Stage 2 run. There is no update of 18 December. Five lines of the repository still give 8 December for both sellers. Ecie corrects them in a small documents pull request after 75.
+**The NDAs of both sellers are signed** (Ayes, from the signed text, 27 December): `ato` on 8 December 2026, `joenel` on 25 November 2026. They cover the redefense, the orders per month, a live Stage 2 run and the 100 percent defense, with segments, suggested actions and budget ceilings. There is no update of 18 December. Five lines of the repository still give 8 December for both sellers. Ecie corrects them in a small documents pull request after 75.
 
 **Done**
 
@@ -71,7 +71,8 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 | ✓ **78** RD-6a part 1, hashing and rule counts on the run page | Merged on 25 December, 09:33, `f1be210` |
 | ✓ **81** fix of issue 79, two runs at once | Merged on 26 December, 13:58, `f59ffa0` |
 | ✓ **85** RD-4, the gate to the freeze | Merged on 27 December, 10:16, `d35051d` |
-| ✓ UI-23, a live Stage 2 run | Closed on 27 December. The sellers' part waits for the last two initials in Section 25.7 |
+| ✓ UI-23, a live Stage 2 run | Closed on 27 December. Section 25.7, for the sellers' part, is Closed the same day |
+| ✓ F3, the sellers' permission for the 100 percent defense | Confirmed by Ayes on 27 December: the signed NDAs cover it |
 | ✓ Section 25.8, the sellers' orders per month and PNG files | Closed on 27 December, with all three sets of initials, `8accdfe`. It reaches `main` with 84 |
 | ✓ Recorded runs of `cdnow`, `synthetic`, `online_retail_ii` and `pakistan` | Reported by Andre on 26 December |
 | ✓ Recorded runs of `ato` and `joenel`, Stage 1 and Stage 2 | Reported by Ayes on 27 December. Andre has them |
@@ -111,7 +112,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 | What runs live | `fit`, `validate`, `freeze` and `report`. The CDNOW gate comes first, in the terminal. `seasonality` and `deploy` are shown with `trace`, from the finished run |
 | Synthetic and public data | Ecie builds it and Andre reviews it, after RD-6. It merges by Monday 4 January, 18:00, or is cut |
 | `ato` and `joenel` | A pull request of its own, open by Sunday 3 January. Ayes does the Real Data Protocol review, then the test on the custodian laptop on Monday 4 January, by 18:00. If any part is missing or fails, the sellers stay on the recorded results |
-| Before the sellers' part | Section 25.7 of the Stage 1 `DECISIONS.md` is Closed. The clause of each signed NDA is in it since 27 December. The initials of Andre and Ecie are left |
+| Before the sellers' part | Section 25.7 of the Stage 1 `DECISIONS.md` is Closed. ✓ Done on 27 December, with the clause of each signed NDA |
 | What the group cites | The recorded results only. A live run is never cited |
 
 ### 2.2 Early items for Stage 3 and 4
@@ -121,7 +122,7 @@ These four cannot wait until after the redefense, because other people or the re
 | What | Holds up | Who, by |
 |---|---|---|
 | Ask both sellers: does the shop have Chat Broadcast, how many days back do its Shopee filters reach, and which profit margin may the dashboard use | S4.3, S4.4, S4.6 | Ayes, was due Thu 24 Dec |
-| Check that the signed NDAs also cover the date of the 100 percent defense, segments, suggested actions and budget ceilings (F3). Both are signed, and Ayes confirmed the redefense results, the orders per month (84) and a live Stage 2 run (75). No record yet for these four | Every seller run of Stage 3 and 4 | Ayes, was due Sat 26 Dec |
+| Check that the signed NDAs also cover the date of the 100 percent defense, segments, suggested actions and budget ceilings (F3). Both are signed, and Ayes confirmed the redefense results, the orders per month (84) and a live Stage 2 run (75). Ayes confirmed these four on 27 December | Every seller run of Stage 3 and 4 | ✓ Done by Ayes, 27 Dec |
 | Run the recorded runs up to `stage2 deploy` for `online_retail_ii`, `pakistan`, `ato` and `joenel` | S3.1 on real data | ✓ Reported done by Andre (26 Dec) and Ayes (27 Dec). The log line of each `stage2 deploy` is still to come |
 | Initial D3.1 to D3.11, F6, F7 and F8 | S3.1 | All three, Wed 30 Dec |
 
@@ -415,7 +416,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | **Thu 24** | ✓ RD-2 built and merged (76). ✓ 67 and UI-21 checked; UI-21 and UI-22 initialled. **No record yet:** the adviser and PC-5; the three questions to the sellers | ✓ 67, 73 and 74 merged. ✓ UI-18, UI-21 and UI-22 Closed. ✓ RD-2 approved. ✓ RD-6a part 1 built (78) | ✓ 67, 73, 74, 76 and 78 reviewed. ✓ Tests for RD-4 written. **Left:** confirm the panel comments for the runs | ✓ 67, 74, 73 and 76 merged |
 | Fri 25 | Off. ✓ 78 checked | Off. ✓ 78 merged; 81 opened | Off. ✓ 75 reviewed | ✓ RD-6a part 1 on `main` |
 | ✓ **Sat 26** | ✓ 81 reviewed and merged. ✓ RD-3 built (84). ✓ 86 reviewed. ✓ 75 checked again | ✓ 81 merged. ✓ RD-6a part 2 built (86). ✓ 85 approved. ✓ UI-23 changed (75) | ✓ Recorded runs of `cdnow`, `synthetic`, `online_retail_ii` and `pakistan`. ✓ RD-4 built and changed (85). ✓ 84 reviewed. ✓ 83 closed | ✓ The panel sees hashing and rule counts during a run. RD-4 is approved |
-| **Sun 27** | ✓ Recorded runs of `ato` and `joenel`, with Andre. ✓ Andre's two points on 84. ✓ UI-23 initialled. ✓ NDA answers for 75. ✓ Changes to 80. ✓ Section 25.8 Closed. **Left:** open the plan's pull request; **approve 75** (Ecie's) once its rows are filled in | ✓ Nine changes to 86. ✓ UI-23 Closed. ✓ Section 25.8 initialled. ✓ `main` into 86. **Left:** Andre's row and Ecie's own in Section 25.7 (75); **check 80** (Ayes's); `main` into 86 again, after 84; **review the plan's pull request** (Ayes's) | ✓ 85 merged. ✓ UI-23 initialled. ✓ 80 answered. **Left:** **merge 84** (Ayes's); **check 80** (Ayes's); `orii_bench`; the gate tables; start RD-5 | ✓ Recorded runs of the sellers. ✓ RD-4 on `main`. **Left:** 84 merged |
+| **Sun 27** | ✓ Recorded runs of `ato` and `joenel`, with Andre. ✓ Andre's two points on 84. ✓ UI-23 initialled. ✓ NDA answers for 75. ✓ Changes to 80. ✓ Section 25.8 Closed. **Left:** open the plan's pull request; **approve 75** (Ecie's) | ✓ Nine changes to 86. ✓ UI-23 Closed. ✓ Section 25.8 initialled. ✓ `main` into 86. ✓ Section 25.7 Closed (75). ✓ 80 approved. **Left:** `main` into 86 again, after 84; **review the plan's pull request** (Ayes's) | ✓ 85 merged. ✓ UI-23 initialled. ✓ 80 answered. **Left:** **merge 84** (Ayes's); **approve 75** (Ecie's); **check 80** (Ayes's); `orii_bench`; the gate tables; start RD-5 | ✓ Recorded runs of the sellers. ✓ RD-4 on `main`. **Left:** 84 merged |
 | **Mon 28** | **Check 86 again** (Ecie's) and merge it; email the snippets (PC-14); ask both sellers about D9; D8 to D10 | RD-6b; the correction of the NDA dates, after 75 | **Review RD-6b** when ready; RD-5 | R1 to R5 visible in the UI; RD-3 on `main`; D8 to D10 initialled; pull requests 75 and 80 merged |
 | **Tue 29** | **Review RD-5** (Andre's) | RD-6b ready for review; start RD-10 | RD-5 merged; start RD-9 | All `trace` commands except RD-9 on `main`; the peak chart exists |
 | **Wed 30, light** | First dry run, terminal | RD-6b merged; first dry run, UI | Review RD-6b; first dry run, timings; RD-9 | One list of defects, each with an owner. D3.1 to D3.11 and F6 to F8 initialled |
@@ -437,7 +438,7 @@ Recorded on 27 December, from the answers to Ecie and Andre. The redefense still
 | **Wed 30 Dec** | F8, the trace of Stage 3 and 4, is initialled. It widens SD-126 and amends UI-6 and UI-19 | All three |
 | **Wed 6 Jan, 12:00** | The draft of F-0 is on its branch. No branch exists yet. Ecie reviews it on 9 January. Its latest date to merge stays Thursday 14 January | Ayes |
 | **Sat 9 Jan** | The entry that amends SD-122 (the `--allow-dirty` help text) is initialled, before F-0 merges | All three |
-| **Tue 12 Jan** | F9, the sellers' results at the 100 percent defense: after the sellers' permission (F3), a decision widens SD-127 | All three |
+| **Tue 12 Jan** | F9, the sellers' results at the 100 percent defense: a decision widens SD-127. The sellers' permission (F3) is confirmed | All three |
 | **Sat 16 Jan** | The tests of S4.1 to S4.4 run again on the clusters of G3, and every failure is fixed before S4.5 merges | Ecie |
 
 ### UI milestones
@@ -496,8 +497,8 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | 20 | Defect fixes, one pull request each | Who fixes it | Another member | A dry run that found them | Mon 4, 18:00 |
 | 21 | **RD-8** final runbook | Andre | **Ecie** | 20 | Tue 5 |
 | 22 | Tag `redefense-lock` | Andre | All three check | CI green; the check below | **Wed 6, 12:00** |
-| | **#75** UI-23, live Stage 2, documents only | Ecie | **Ayes and Andre** | Andre's row and then Ecie's in Section 25.7; `main` merged in by Ecie after 84. Its code comes in pull requests of its own: Andre reviews both, and Ayes does the Real Data Protocol review of the sellers' part | Mon 28 |
-| | **#80** scope of Stage 3 and 4, documents only | Ayes | **Ecie and Andre** | The approval of both on `321ac46`. Every change they asked for is in | Mon 28 |
+| | **#75** UI-23, live Stage 2, documents only | Ecie | **Ayes and Andre** | The approval of both. All initials are in. If 84 merges first, `main` merged in by Ecie. Its code comes in pull requests of its own: Andre reviews both, and Ayes does the Real Data Protocol review of the sellers' part | Mon 28 |
+| | **#80** scope of Stage 3 and 4, documents only | Ayes | **Ecie and Andre** | Andre's approval on `321ac46`. Ecie has approved | Mon 28 |
 | | **#83** RD-4, step names | Andre | Not needed | **Closed** on 26 December, replaced by 85 | Not merged |
 | | This plan, `docs/redefense-progress-dec-24` | Ayes | **Ecie** (proposed) | Ayes opens the pull request | Sun 27 |
 | | **#68** degenerate starts | Andre | None asked yet | Stays a draft until after 8 January (D7) |  |
