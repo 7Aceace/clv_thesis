@@ -4,7 +4,7 @@ Status: **Proposed**, 23 December 2026. It becomes the plan once Ayes, Ecie and 
 
 Changed 25 December 2026: the paths that F4 opens (Section 3.1), the two early starts of F7 (Section 3.2) and the contents of F-0 (Section 4).
 
-Changed 27 December 2026, after the two reviews of pull request 80: the closed test files and `scripts/` (Section 3.1), a condition on F7 (Section 3.2), the contents of F-0 (Section 4) and a new decision, F8. Changed again the same day, after their second check: F8 also amends UI-6 and UI-19, the production tables have their own names, S4.2 reads one named fit, and each run records the seller answers (Section 4).
+Changed 27 December 2026, after the two reviews of pull request 80: the closed test files and `scripts/` (Section 3.1), a condition on F7 (Section 3.2), the contents of F-0 (Section 4) and a new decision, F8. Changed again the same day, after their second check: F8 also amends UI-6 and UI-19, the production tables have their own names, S4.2 reads one named fit, and each run records the seller answers (Section 4). A new decision, F9, covers the sellers' results at the 100 percent defense (Section 3.2).
 
 The redefense comes first. Until the lock of Wednesday 6 January 2027, 12:00, this work takes no time from `docs/redefense/PLAN.md`.
 
@@ -45,7 +45,8 @@ These are documents, so they may merge before the lock. The first three hold up 
 | F5 | D3.1 to D3.11 and D4.1 to D4.12 | Accept the recommended defaults of the specifications; discuss only the ones a member marks | D3: Wed 30 Dec. D4.1 to D4.4 and D4.9: Sat 9 Jan. The rest: Tue 12 Jan |
 | F6 | A dataset without a spend model has no CLV, so configurations E to H cannot run on it. The specification does not cover this case | Run A to D, report E to H as "not available" with the reason, and let the vote use A to D | With D3 |
 | F7 | A second driver, and two earlier starts | S3.1 starts before G2. S4.1 to S4.4 start before G3, on the file of F-0 (Section 3.2). Andre takes S3.3, S3.5 and S4.7; Ayes takes S4.5 | Wed 30 Dec |
-| F8 | **The trace of Stage 3 and 4.** SD-126 covers the steps of Stage 1 and Stage 2 only | A new decision widens SD-126 to the steps of Stage 3 and 4, for public and synthetic data. The same decision amends UI-6 and UI-19 (`docs/stages/demo/DECISIONS.md`): UI-6 says "Segments are not shown", and the "Data trace" page may then show the Stage 3 and 4 traces of public and synthetic data. Nothing of Stage 3 or 4 is shown for `ato` or `joenel`, and SD-127 does not change. So the panel sees no seller segment, action or budget ceiling on 29 January, unless F3 covers them and a separate decision widens SD-127 first | Wed 30 Dec |
+| F8 | **The trace of Stage 3 and 4.** SD-126 covers the steps of Stage 1 and Stage 2 only | A new decision widens SD-126 to the steps of Stage 3 and 4, for public and synthetic data. The same decision amends UI-6 and UI-19 (`docs/stages/demo/DECISIONS.md`): UI-6 says "Segments are not shown", and the "Data trace" page may then show the Stage 3 and 4 traces of public and synthetic data. Nothing of Stage 3 or 4 is shown for `ato` or `joenel`, and SD-127 does not change. So the panel sees no seller segment, action or budget ceiling on 29 January, unless F3 covers them and F9 widens SD-127 first | Wed 30 Dec |
+| F9 | **The sellers' results at the 100 percent defense.** SD-127 covers the redefense only | After F3, a new decision widens SD-127 to the 100 percent defense: what SD-127 lists today, and the segments, suggested actions and budget ceilings. Its entry sets the terms. The results of a seller who does not permit it are not shown | Tue 12 Jan |
 
 **Three questions for the sellers.** Ask now, because answers take days: does the shop have Chat Broadcast, how many days back do its Shopee filters reach, and what profit margin may the dashboard use? Owner: Ayes. The answers go into `<id>_seller.yaml` in the dataset folder, outside the repository, and Stage 4 reads them there. `config/datasets/` stays closed, and no margin is committed to Git.
 
@@ -66,7 +67,7 @@ These are documents, so they may merge before the lock. The first three hold up 
 
 Everything else stays closed, `stage1/`, the other files of `config/`, `environment.yml`, `conda-lock.yml`, `src/clvpipe/demo/` and `.github/` among it.
 
-**Seller data in `trace` needs its own decision.** SD-127 lists what may be shown for `ato` and `joenel` (Stage 1 `DECISIONS.md`, Section 25.3). Segments, actions and budget ceilings are not on that list. F3 asks the sellers for permission; it does not change the list, and neither does F8.
+**Seller data in `trace` needs its own decision.** SD-127 lists what may be shown for `ato` and `joenel` (Stage 1 `DECISIONS.md`, Section 25.3). Segments, actions and budget ceilings are not on that list. F3 asks the sellers for permission; it does not change the list, and neither does F8. F9 records what the panel may see on 29 January.
 
 ### 3.2 F7: the two early starts
 
@@ -95,7 +96,7 @@ One branch and one pull request each, tests first. The author never reviews thei
 | S3.4 | Three validity indices, Table 3.9, the vote | Ayes | Andre | T3.09 to T3.11 |
 | S3.5 | Bootstrap Jaccard stability | Andre | Ayes | T3.12 to T3.14 |
 | S3.6 | Benchmarks and the Stage 3 report | Ayes | Andre | T3.15 to T3.18 |
-| S4.1 | Segment profiles and names; the windows of the Philippine retail calendar | Ecie | Ayes | T4.01 to T4.05 |
+| S4.1 | Segment profiles and names; the windows of the Philippine retail calendar | Ecie | Ayes | T4.01 to T4.05; one with the rows of two fits |
 | S4.2 | The seasonality-lift table, its labels and the dating rule | Ecie | Ayes | T4.06 to T4.08; one with the rows of two fits |
 | S4.3 | Rules: intent, budget ceiling, time window, channel | Ecie | Ayes | T4.09 to T4.12 |
 | S4.4 | Shopee filter translation | Ecie | Andre | T4.13, T4.14 |
@@ -289,7 +290,7 @@ A number is a pull request, in merge order. Its row is the day it is done, and "
 
 ## 8. Sign-off
 
-Initials mean the member accepts the dates of Section 1, the decisions F1 to F8 and the work packages.
+Initials mean the member accepts the dates of Section 1, the decisions F1 to F9 and the work packages.
 
 | Member | Initials | Date | Objections |
 |---|---|---|---|
