@@ -78,6 +78,8 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
 | 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
+| 15b | `python -m clvpipe trace <step> --dataset synthetic`: `export`, `read`, `canonical`, `hash`, `r2` to `r5`, `occasions`, `splits`, `sealed`, `peak`, `rfmt`, `journey` | seconds each | Live | RD-2 and RD-3 |
+| 15c | `python -m clvpipe trace gate --dataset cdnow`, then `trace fit`, `validate` and `freeze` with `--dataset synthetic` | not timed yet | Live | RD-4, pull request 85 |
 | 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
@@ -196,11 +198,44 @@ Seed 11, run on 24 December. Each step starts with the rows that the step before
 | `trace r4` | 1,618 | 1 | 1,617 | 1 line at 0; no order at 0 or less |
 | `trace r5` | 1,617 | 19 | 1,598 | 14 in 2021-06, 5 in 2025-01 |
 
+### What the steps after R5 print
+
+Seed 11, run on 26 December.
+
+| Command | Input | Output | Also shown |
+|---|---|---|---|
+| `trace occasions` | 1,598 lines | 1,004 occasions | 1,023 orders in between; 37 orders become 18 occasions |
+| `trace splits` | 1,004 occasions | 699 kept, 305 sealed | Orders 715 and 308, lines 1,101 and 497; customers 195, and 63 who first buy in the holdout; selection customers 118, and 77; the three windows; the average of each pair of months |
+| `trace sealed` | the same | the same | The recorded hash, the check of the file now, and "not frozen" or the freeze time |
+| `trace peak` | 715 orders | 715 counted | The table of `PANEL_COMMENTS.md`, Section 3, and `peak.png` |
+| `trace rfmt` | 699 occasions | 195 customers | Five customers beside their occasions; the selection split, 403 occasions and 118 customers |
+| `trace journey` | 6 rows | 1 kept | One row removed by each rule and one kept, up to the buyer's features. `--seed 3` picks other rows |
+
+The middle column of `splits` and `sealed` is the rows that the main file does not hold. The trace subtracts and does not open the sealed file.
+
+`trace peak`, shortened:
+
+```text
+month      y2021  y2022  y2023
+October    15     15     18
+November   48     53     52
+December   49     55     59
+
+pair   average  average_decimal  chosen
+10-11  69       69.0
+11-12  219/2    109.5            yes
+12-01  67       67.0
+```
+
+Online Retail II and Pakistan have no peak window, because no complete calendar year lies inside their reporting calibration. `trace peak` says so, and its chart marks no month.
+
+**`trace peak` on `ato` and `joenel`:** allowed since 27 December, when Section 25.8 of the Stage 1 `DECISIONS.md` was Closed. The custodian runs it by hand, in a plain terminal. No seller month or chart goes into the manuscript or the repository unless D9 allows it.
+
 ### Checks the panel asked for (17 December)
 
 | Comment | Today | From RD-2 and RD-3 |
 |---|---|---|
-| PC-2, check the sealed holdout | `python -m clvpipe stage1 check --dataset synthetic` prints `ok sealed_hash: the sealed file matches sha256:` and 12 characters. On a copy with one byte added it prints `FAILED sealed_hash` and stops with exit code 4 | `trace sealed` |
+| PC-2, check the sealed holdout | `python -m clvpipe stage1 check --dataset synthetic` prints `ok sealed_hash: the sealed file matches sha256:` and 12 characters. On a copy with one byte added it prints `FAILED sealed_hash` and stops with exit code 4 | `trace sealed` gives the same check, with the rows kept and sealed and the freeze time |
 | PC-3, check the synthetic export | Open `public/synthetic/raw/fixtures/manifest.json` in the data folder. Seed 11: 1,116 orders, 887 rows in the first file and 910 in the second, 1,797 together, the number that Stage 1 reads | `trace export` |
 | PC-4 and PC-11, the peak window | `stage1 report` names the window, `11-12` | `trace peak`: the orders per month and the chart (`PANEL_COMMENTS.md`, Section 3) |
 
@@ -241,6 +276,23 @@ With seed 7, Gamma-Gamma converges on neither split and BG/NBD on neither split,
 
 **Prepare this answer.** On the synthetic data the simple baseline has the lower error: persistence has MAE 1.0000 and the chosen model 1.2331. The report says so itself. The panel will ask. The answer has two parts: synthetic data tests the software and not the model, and the real comparison is in the recorded runs, which the group must know by heart.
 
+### The four `trace` commands from the gate to the freeze
+
+They read the recorded tables only: they fit nothing, compute no score and do not read the raw export.
+
+| Command | Runs on | Needs first | Tables |
+|---|---|---|---|
+| `trace gate` | `cdnow` only | `stage2 gate` | `checks` |
+| `trace fit` | Every dataset except `cdnow` and `orii_bench` | `stage2 fit` | `fits`, `params`, `starts`, `trigger`, `independence` |
+| `trace validate` | The same | `stage2 validate` | `metrics`, `classification`, `forecast` |
+| `trace freeze` | The same | `stage2 freeze` | `candidates`, `choice` |
+
+- **Before the step has run,** the command stops with exit code 3, names the command to run and writes no file.
+- **Before the freeze,** `trace validate` on a public or seller dataset shows the scores, and only the number of the customer forecasts. After the freeze it shows each forecast beside the actual. Synthetic data shows both at any time.
+- **After the freeze,** `trace fit` and `trace validate` show the runs that the freeze names, even when a newer run exists.
+- **The files** go to `reports/trace/<run ID>/` of the run that the trace shows. For these commands that is a Stage 2 run, not the Stage 1 run. The one exception is the short-tier note of `trace validate` (Section 7).
+- **The link between the steps:** the `Output` line of one command and the `Input` line of the next hold the same content code, from `trace rfmt` to `trace freeze`.
+
 ## 6. Order of the demo
 
 Each step takes the same five moves: say the function, point at its input and the step that made it, run the command, open the Excel file, show the same numbers in the UI. Then say "this output is the input of the next step".
@@ -263,10 +315,12 @@ If the UI stops, continue in the terminal. If the terminal stops, open the Excel
 
 ## 7. Online Retail II and Pakistan
 
-The same commands work with `--dataset online_retail_ii` and `--dataset pakistan`. They were not run while writing this file, because the public files were not available on that machine. The first dry run adds their counts here. Two known differences:
+The same commands work with `--dataset online_retail_ii` and `--dataset pakistan`. They were not run while writing this file, because the public files were not available on that machine. The first dry run adds their counts here. Known differences:
 
-- Online Retail II is in the short tier. It has no selection origin and no seasonality step, and the model is chosen and scored on the same months. The report marks this.
-- Its raw file has 1,067,371 rows, more than one Excel sheet can hold, so the trace writes at most 50,000 rows a sheet and gives the full count.
+- Both are in the short tier: Online Retail II has 24 complete months and Pakistan 25. They have no selection origin and no seasonality step, and the model is chosen and scored on the same months. The report marks this.
+- `stage2 validate` does not run on them. `trace validate` writes a note that says so and ends with exit code 0. The note is in the folder of the Stage 1 run that built the splits.
+- `trace freeze` shows the candidates and the rule. Before `stage2 report` it says that no model has been chosen yet. After it, it shows the choice and the scores of that run.
+- The raw file of Online Retail II has 1,067,371 rows, more than one Excel sheet can hold, so the trace writes at most 50,000 rows a sheet and gives the full count.
 
 ## 8. Seller results
 

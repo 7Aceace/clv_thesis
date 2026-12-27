@@ -7,6 +7,7 @@ Stage 2 has written its freeze row, because the raw export holds the reporting h
 
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
 from collections.abc import Sequence
@@ -36,6 +37,33 @@ LOCAL_LABELS = {  # the only text a seller table may hold beside the key
     "model": frozenset({"pareto_nbd", "bg_nbd", "mbg_nbd", "gamma_gamma"}),
     "horizon": frozenset({"holdout", "30_days", "90_days", "12_months"}),
 }
+MONTH_NAMES = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)  # fmt: skip
+YEAR = re.compile(r"y[0-9]{4}")  # the column of one year in the table of months
+_PAIR = re.compile(r"(0[1-9]|1[0-2])-(0[1-9]|1[0-2])")
+_AVERAGE = re.compile(r"[0-9]+(/[0-9]+)?")
+SCORE_LABELS = {  # the only text these columns of a score table may hold
+    "model": LOCAL_LABELS["model"],
+    "selected_model": LOCAL_LABELS["model"],
+    "predictor": LOCAL_LABELS["model"] | {"persistence", "hiatus"},
+    "split_id": LOCAL_LABELS["split_id"],
+    "method": frozenset({"map", "mle", "mcmc", "btydplus"}),
+    "param": frozenset({"r", "alpha", "s", "beta", "a", "b", "p", "q", "gamma", "log_lik"}),
+    "tolerance_kind": frozenset({"relative", "absolute"}),
+}
+SCORE_SENTENCES = frozenset({"status", "reason", "rule"})
+SCORE_COLUMNS = (
+    frozenset(SCORE_LABELS)
+    | SCORE_SENTENCES
+    | {
+        "attempt", "ci_high", "ci_low", "converged", "difference", "enabled", "estimate", "fit_id",
+        "fn", "fp", "hiatus_months", "loglik", "mae", "n_customers", "n_new_excluded", "n_scored",
+        "passed", "pearson_r", "published", "rmse", "selected_fit_id", "share_x0", "spearman",
+        "start", "success", "threshold", "tn", "tolerance", "tp",
+    }
+)  # fmt: skip
 _KEY = re.compile(r"[0-9a-f]{64}")
 
 
@@ -140,6 +168,72 @@ def make_local_table(name: str, frame: pd.DataFrame, *, conn: sqlite3.Connection
         if not all(_is_allowed(str(column), value) for value in cells(frame[column])):
             raise ValueError(f"{column} holds a value that SD-127 does not allow")
     return _table(name, frame.sort_values("customer_key", kind="mergesort"), len(frame))
+
+
+def make_peak_table(name: str, frame: pd.DataFrame) -> Table:
+    """Return the orders per month, or the average of each pair of months, for any dataset.
+
+    A seller dataset may give both: they hold counts of the reporting calibration and no row of
+    the export. Only the tables `months` and `pairs` with their own columns are made, and a value
+    that is not a month, a pair, a count or an average is refused. An error names neither.
+
+    Basis: 3.2.5; SD-127; docs/redefense/RD-3_PLAN.md Section 10.
+    """
+    if name not in ("months", "pairs"):
+        raise ValueError("this is not a peak table")
+    for column in frame.columns:
+        if not all(_is_peak_value(name, str(column), value) for value in cells(frame[column])):
+            raise ValueError(f"the peak table {name} holds a column or a value that is not allowed")
+    return _table(name, frame, len(frame))
+
+
+def _is_peak_value(name: str, column: str, value: Cell) -> bool:
+    text = value if isinstance(value, str) else ""
+    number = isinstance(value, int | float) and not isinstance(value, bool)
+    if name == "months":
+        if column == "month":
+            return text in MONTH_NAMES
+        whole = isinstance(value, int) and number and value >= 0
+        return YEAR.fullmatch(column) is not None and (value is None or whole)
+    if column == "pair":
+        return _PAIR.fullmatch(text) is not None
+    if column == "average":
+        return _AVERAGE.fullmatch(text) is not None
+    if column == "average_decimal":
+        return number and math.isfinite(value)
+    return column == "chosen" and value in (None, "yes")
+
+
+def make_score_table(name: str, frame: pd.DataFrame) -> Table:
+    """Return a table that names no customer: fits, scores, gate checks or the choice.
+
+    Every dataset may show it, before and after its freeze. A column that is not in
+    `SCORE_COLUMNS` is refused, and so is text that is not a label of `SCORE_LABELS` or a
+    sentence without a customer key. An error names an allowed column, never another one and
+    never a value. The rows keep their order.
+
+    Basis: SD-116; SD-126; SD-127; Table 3.12.
+    """
+    other = set(frame.columns) - SCORE_COLUMNS
+    if other:
+        raise ValueError(
+            f"a score table does not allow {len(other)} columns of this table; it allows"
+            f" {', '.join(sorted(SCORE_COLUMNS))}"
+        )
+    for column in frame.columns:
+        if not all(_is_score(str(column), value) for value in cells(frame[column])):
+            raise ValueError(f"{column} holds a value that a score table does not allow")
+    return _table(name, frame, len(frame))
+
+
+def _is_score(column: str, value: Cell) -> bool:
+    if value is None:
+        return True
+    if column in SCORE_LABELS:
+        return value in SCORE_LABELS[column]
+    if column in SCORE_SENTENCES:
+        return isinstance(value, str) and _KEY.search(value) is None
+    return isinstance(value, int | float)
 
 
 def _is_allowed(column: str, value: Cell) -> bool:

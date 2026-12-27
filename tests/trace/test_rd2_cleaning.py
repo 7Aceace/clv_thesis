@@ -560,7 +560,7 @@ def test_rd2_a_benchmark_cut_has_no_r5(data_dirs, make_cfg, fake_git):
     loaded = hand_made(cfg)
     assert counts(commands.STEPS["canonical"][1](loaded))["rows"] == (2, 1, 1)
     assert counts(commands.STEPS["hash"][1](loaded))["rows"] == (1, 0, 1)
-    assert commands.STEPS["r4"][1](loaded).next_step is None
+    assert commands.STEPS["r4"][1](loaded).next_step == "occasions"
     with pytest.raises(TraceRefused, match="R5"):
         commands.STEPS["r5"][1](loaded)
 
