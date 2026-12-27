@@ -324,14 +324,16 @@ def peak_chart(trace: Trace) -> bytes | None:
             continue
         drawn = axes.bar(places, heights, width=0.6, color=colour, label=label, zorder=2)
         if wanted:
-            axes.bar_label(drawn, padding=2, color=INK, fontsize=9)
+            # upright, so that the labels of two neighbouring bars stay apart over many months
+            axes.bar_label(drawn, padding=2, color=INK, fontsize=8, rotation=90)
     if pair:
         axes.legend(frameon=False, loc="upper left", labelcolor=INK, fontsize=9)
     ticks = [i for i, (number, _, _) in enumerate(bars) if number % 3 == 1]
     axes.set_xticks(
         ticks, [f"{policy.MONTH_NAMES[bars[i][0] - 1][:3]}\n{bars[i][1]}" for i in ticks]
     )
-    axes.set_ylim(0, max([1, *(height for _, _, height in bars)]) * 1.2)
+    # the room above the tallest bar holds its upright label below the legend
+    axes.set_ylim(0, max([1, *(height for _, _, height in bars)]) * 1.45)
     axes.yaxis.get_major_locator().set_params(integer=True)
     axes.set_ylabel("Orders", color=MUTED)
     of = "" if trace.role == "local" else f" ({trace.dataset})"
@@ -433,6 +435,8 @@ def rfmt(source: Source) -> Trace:
             f" and t_cal from the first to the end of the calibration. {UNITS}",
             f"m_x_amt is the average value of the occasions after the first, in"
             f" {source.cfg.currency}. It is 0 when there are none.",
+            "The Output line counts the customers of the reporting split, and its content code"
+            " covers the customers of every split.",
         ],
     )
 

@@ -31,13 +31,14 @@ Every step works the rows out again with the pipeline's own functions. It then c
 | `src/clvpipe/trace/commands.py`, `source.py` | Changed | Six lines in `STEPS`, the chart, and the seed for `journey` |
 | `tests/trace/test_rd3_features.py` | Created | The tests |
 | `tests/trace/test_rd2_cleaning.py` | Changed | One assertion: the next step of `r4` without R5 |
-| `docs/redefense/RUNBOOK.md` | Changed | The output of the six steps |
+| `docs/redefense/RUNBOOK.md` | Changed | The output of the six steps, and when `peak` may run on a seller dataset |
+| `docs/stages/stage1/DECISIONS.md` | Changed | The `trace peak` row of Section 25.3, PNG files in SD-128 point 6, and their sign-off in Section 25.8 |
 
 ## Decisions and constraints
 
-- **Sellers' orders per month (Ayes, 26 December).** `trace peak` shows `ato` and `joenel` the orders per month of the reporting calibration, the pair averages and the chart, read as "Counts of each Stage 1 step" in SD-127. The months show when a seller's data starts and how much is sold in each month. `trace r5` keeps its total only, as agreed in PR 76. **Ecie and Andre are asked to accept this reading before the first run on a seller dataset.** A seller's figure goes into the manuscript only under D9.
+- **Sellers' orders per month (Ayes, 26 December).** `trace peak` shows `ato` and `joenel` the orders per month of the reporting calibration, the pair averages and the chart, read as "Counts of each Stage 1 step" in SD-127. The months show when a seller's data starts and how much is sold in each month. `trace r5` keeps its total only, as agreed in PR 76. Andre accepts it on conditions (pull request 84), and Ecie is asked to. Section 25.8 of the Stage 1 `DECISIONS.md` records them. **No `trace peak` runs on a seller dataset until the NDA check for monthly order totals is done and Section 25.8 has its initials.** A seller's figure goes into the manuscript or the repository only under D9.
 - The chart of a seller does not name the dataset, so it can be captioned as the seller prefers (3.3.4).
-- `peak.png` of a seller is a trace file. It is deleted with the exports, although SD-128 point 6 names only JSON and Excel, and it is never downloaded from the viewer (SD-127 point 8).
+- `peak.png` of a seller is a trace file. It is deleted with the exports (SD-128 point 6, with PNG named as Section 25.8 proposes), and it is never downloaded from the viewer (SD-127 point 8).
 - The other steps give a seller counts only, and `rfmt` gives one row per customer through `make_local_table`. `journey` refuses a dataset that gives counts only.
 - The trace never opens the sealed file (SD-126 point 1). `sealed` calls `integrity.check_main`, which hashes the file as bytes (SD-112). The other five steps work when the file is not there.
 - `splits` and `sealed` print the number of sealed rows for a public dataset before its freeze, as the brief asks. The numbers go into the trace and never into a log line (SD-7).
@@ -50,6 +51,8 @@ Every step works the rows out again with the pipeline's own functions. It then c
 ## For the reviewer
 
 - An average such as 31,054.09227272727 holds digits that read as a mobile number, and the check of RD-1 refused the whole trace. It now searches a number without its decimals. A number of 12 digits that starts with 639 is still refused.
+- Known limit: a number still passes the mask when an export file name carries it as `sha256:` and 12 digits, or in private-use characters. Windows does not allow the first name, and a seller dataset prints no file name.
+- The labels of the marked bars stand upright, so that they stay apart over 64 months.
 - `peak` names `splits` as its previous step, but its content code covers the orders and that of `splits` the occasions. A note in the trace says so.
 - `rfmt` names `fit` as its next step, and its content code covers `customer_key, split_id, x, t_x, t_cal, m_x_amt` of `customer_calib`, sorted by split and key. RD-4 needs the same columns and order if `trace fit` is to show the same code.
 - `features.py` uses `splits._cell` and `splits._pair_text`, as `cleaning.py` uses `clean._source_order`. The other choice is a second version of the stored format.

@@ -19,6 +19,7 @@ from helpers.files import write_xlsx
 from helpers.frames import freeze
 from helpers.runs import write_key
 from matplotlib import image
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 
 from clvpipe.core import guard, hashing, paths, registry
 from clvpipe.core.errors import IntegrityFailure
@@ -421,6 +422,39 @@ def test_rd3_the_chart_marks_the_months_that_are_averaged(shown, pair, average, 
         orange = (abs(picture - [0xF4 / 255, 0x72 / 255, 0x30 / 255]) < 0.01).all(axis=2)
         row = orange[int(len(orange) * 0.85)]  # a line of the picture just above the axis
         assert (row[1:] & ~row[:-1]).sum() == bars
+
+
+def test_rd3_the_labels_stay_apart_over_64_months(shown, monkeypatch):
+    """July 2020 to October 2025, with close counts in the two months of the peak window."""
+    drawn = []
+
+    class Kept(features.Figure):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            drawn.append(self)
+
+    monkeypatch.setattr(features, "Figure", Kept)
+    trace = shown().traces["peak"]
+    months, pairs = trace.tables
+    calibration = {divmod(2020 * 12 + 6 + i, 12) for i in range(64)}  # (year, month - 1)
+    counts = {10: 1499, 11: 1521}
+    rows = tuple(
+        (name, *(counts.get(n, 700) if (y, n) in calibration else None for y in range(2020, 2026)))
+        for n, name in enumerate(policy.MONTH_NAMES)
+    )
+    months = replace(months, columns=("month", *(f"y{y}" for y in range(2020, 2026))), rows=rows)
+    pairs = replace(pairs, rows=(("11-12", "3020", 3020.0, "yes"),), rows_total=1)
+    assert features.peak_chart(replace(trace, tables=(months, pairs))) is not None
+    canvas = FigureCanvasAgg(drawn[0])
+    canvas.draw()
+    renderer = canvas.get_renderer()
+    axes = drawn[0].axes[0]
+    boxes = [text.get_window_extent(renderer) for text in axes.texts]
+    legend = axes.get_legend().get_window_extent(renderer)
+    assert len(boxes) == 8
+    assert not any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[i + 1 :])
+    assert not any(box.overlaps(legend) for box in boxes)
+    assert all(box.y1 <= axes.get_window_extent(renderer).y1 for box in boxes)
 
 
 def test_rd3_only_peak_has_a_chart(shown):
