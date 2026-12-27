@@ -4,7 +4,7 @@ Status: **Proposed**, 23 December 2026. It becomes the plan once Ayes, Ecie and 
 
 Changed 25 December 2026: the paths that F4 opens (Section 3.1), the two early starts of F7 (Section 3.2) and the contents of F-0 (Section 4).
 
-Changed 27 December 2026, after the two reviews of pull request 80: the closed test files and `scripts/` (Section 3.1), a condition on F7 (Section 3.2), the contents of F-0 (Section 4) and a new decision, F8.
+Changed 27 December 2026, after the two reviews of pull request 80: the closed test files and `scripts/` (Section 3.1), a condition on F7 (Section 3.2), the contents of F-0 (Section 4) and a new decision, F8. Changed again the same day, after their second check: F8 also amends UI-6 and UI-19, the production tables have their own names, S4.2 reads one named fit, and each run records the seller answers (Section 4).
 
 The redefense comes first. Until the lock of Wednesday 6 January 2027, 12:00, this work takes no time from `docs/redefense/PLAN.md`.
 
@@ -45,7 +45,7 @@ These are documents, so they may merge before the lock. The first three hold up 
 | F5 | D3.1 to D3.11 and D4.1 to D4.12 | Accept the recommended defaults of the specifications; discuss only the ones a member marks | D3: Wed 30 Dec. D4.1 to D4.4 and D4.9: Sat 9 Jan. The rest: Tue 12 Jan |
 | F6 | A dataset without a spend model has no CLV, so configurations E to H cannot run on it. The specification does not cover this case | Run A to D, report E to H as "not available" with the reason, and let the vote use A to D | With D3 |
 | F7 | A second driver, and two earlier starts | S3.1 starts before G2. S4.1 to S4.4 start before G3, on the file of F-0 (Section 3.2). Andre takes S3.3, S3.5 and S4.7; Ayes takes S4.5 | Wed 30 Dec |
-| F8 | **The trace of Stage 3 and 4.** SD-126 covers the steps of Stage 1 and Stage 2 only | A new decision widens SD-126 to the steps of Stage 3 and 4, for public and synthetic data. Nothing of Stage 3 or 4 is shown for `ato` or `joenel`, and SD-127 does not change | Wed 30 Dec |
+| F8 | **The trace of Stage 3 and 4.** SD-126 covers the steps of Stage 1 and Stage 2 only | A new decision widens SD-126 to the steps of Stage 3 and 4, for public and synthetic data. The same decision amends UI-6 and UI-19 (`docs/stages/demo/DECISIONS.md`): UI-6 says "Segments are not shown", and the "Data trace" page may then show the Stage 3 and 4 traces of public and synthetic data. Nothing of Stage 3 or 4 is shown for `ato` or `joenel`, and SD-127 does not change. So the panel sees no seller segment, action or budget ceiling on 29 January, unless F3 covers them and a separate decision widens SD-127 first | Wed 30 Dec |
 
 **Three questions for the sellers.** Ask now, because answers take days: does the shop have Chat Broadcast, how many days back do its Shopee filters reach, and what profit margin may the dashboard use? Owner: Ayes. The answers go into `<id>_seller.yaml` in the dataset folder, outside the repository, and Stage 4 reads them there. `config/datasets/` stays closed, and no margin is committed to Git.
 
@@ -66,7 +66,7 @@ These are documents, so they may merge before the lock. The first three hold up 
 
 Everything else stays closed, `stage1/`, the other files of `config/`, `environment.yml`, `conda-lock.yml`, `src/clvpipe/demo/` and `.github/` among it.
 
-**Seller data in `trace` needs its own decision.** SD-127 lists what may be shown for `ato` and `joenel` (Stage 1 `DECISIONS.md`, Section 25.3). Segments, actions and budget ceilings are not on that list. F3 asks the sellers for permission; it does not change the list.
+**Seller data in `trace` needs its own decision.** SD-127 lists what may be shown for `ato` and `joenel` (Stage 1 `DECISIONS.md`, Section 25.3). Segments, actions and budget ceilings are not on that list. F3 asks the sellers for permission; it does not change the list, and neither does F8.
 
 ### 3.2 F7: the two early starts
 
@@ -96,14 +96,14 @@ One branch and one pull request each, tests first. The author never reviews thei
 | S3.5 | Bootstrap Jaccard stability | Andre | Ayes | T3.12 to T3.14 |
 | S3.6 | Benchmarks and the Stage 3 report | Ayes | Andre | T3.15 to T3.18 |
 | S4.1 | Segment profiles and names; the windows of the Philippine retail calendar | Ecie | Ayes | T4.01 to T4.05 |
-| S4.2 | The seasonality-lift table, its labels and the dating rule | Ecie | Ayes | T4.06 to T4.08 |
+| S4.2 | The seasonality-lift table, its labels and the dating rule | Ecie | Ayes | T4.06 to T4.08; one with the rows of two fits |
 | S4.3 | Rules: intent, budget ceiling, time window, channel | Ecie | Ayes | T4.09 to T4.12 |
 | S4.4 | Shopee filter translation | Ecie | Andre | T4.13, T4.14 |
-| S4.5 | Locked configuration and the production run | Ayes | Ecie | T4.15 to T4.17 |
+| S4.5 | Locked configuration and the production run | Ayes | Ecie | T4.15 to T4.17; one for the hash of the seller answers |
 | S4.6 | The dashboard, four tabs | Ecie | Ayes | T4.18 |
 | S4.7 | Every figure on screen equals SQL; the timing test | Andre | Ecie | T4.19, T4.20 |
 
-**The panel can follow every step here too.** Each increment adds its own `trace` steps, in the same pull request and in the file format of RD-1. The "Data trace" page of RD-6a shows any trace file without new code, so the terminal, Excel and the UI are covered from the first merge.
+**The panel can follow every step here too.** Each increment adds its own `trace` steps, in the same pull request and in the file format of RD-1. The "Data trace" page of RD-6a shows any trace file without new code, so the terminal, Excel and the UI are covered from the first merge. The page may show them only once F8 has amended UI-6 and UI-19, and for public and synthetic data only.
 
 ### Prerequisites
 
@@ -151,6 +151,7 @@ A pull request merges only when everything in its row is true. Its branch may st
   - `schema/stage3.sql` and `schema/stage4.sql`, complete, with their copies `docs/stages/stage3/schema.sql` and `docs/stages/stage4/schema.sql` and a test that each copy matches. A later change to either script needs another gate pass, and a main file that holds the earlier script is refused.
   - a reset in `db.py` for such a file. It drops the Stage 3 and 4 tables and their `schema_version` rows only, leaves every Stage 1 and 2 table as it is, and refuses when a locked configuration is stored. Without it, a frozen file could only be set aside and every run repeated from Stage 1. After a lock that is still the cost.
   - the path of `<id>_production.sqlite` in `paths.py`, and a function in `db.py` that creates and opens it. `open_main` opens only the main file. The production file gets `stage1.sql` and `stage4.sql`, not `stage2.sql`: the Stage 2 `forecast` table refuses a deployment row without a freeze row, which an upload does not have. So `stage4.sql` holds the production forecasts, segments and actions in tables that reference no Stage 2 or Stage 3 table. A test writes one full made-up production run.
+  - names that keep the two sets of Stage 4 tables apart. There is one script for each stage, so both files hold both sets. The main file uses `segment`, `seasonality_lift`, `action`, `filter_translation` and `locked_config`. The production file uses only the tables whose names start with `production_`. A row written into the wrong set of the production file fails when its table references a Stage 3 table ("no such table"), but a production row written into the main file would not fail. So a test checks that the production run leaves the main file unchanged and writes no Stage 4 table without the prefix.
   - in `registry.py`, `run_context` takes the file it writes to. Today it always opens the main file, so a recorded run could not write into the production file.
   - the path of `<id>_seller.yaml` in `paths.py` (Section 3).
   - `joblib` in the recorded library versions, and in the package list of `tests/stage1/test_t1_03_run_ledger.py`.
@@ -162,6 +163,8 @@ A pull request merges only when everything in its row is true. Its branch may st
 - **S2.7 goes into a new file,** not into `fit.py`, `gate.py` or `likelihoods.py`. The gate hashes these three as well, with `stage2/__init__.py`.
 - **S2.7 also has the R check.** The Stage 2 checklist and Stage 2 SPEC 4.9 ask for the BTYDplus comparison on Online Retail II, and `scripts/btydplus_check.R` accepts only the CDNOW sample. So Section 3.1 opens `scripts/` for S2.7.
 - **S3.1 reads one named fit.** `forecast` is append-only, so the intervals of S2.7 are new rows under a fit of their own. In both runs, S3.1 reads only the rows of the MAP fit that the recorded run used, and a test has both present.
+- **S4.2 follows the same rule.** S2.7 also fits the frozen model on the reporting calibration (document 10, Section 4.9), so its rows can sit beside the holdout forecast. S4.2 reads only the rows of the MAP fit that the recorded `stage2 report` run used, and a test has both present. S4.1 reads the forecast rows for its profiles in the same way.
+- **The seller answers are recorded with the run.** `<id>_seller.yaml` is outside Git, and its margin changes the budget ceilings. Each Stage 4 run that reads it puts its values and its SHA-256 into the run's resolved configuration. The `run` table keeps only the hash of that configuration, which shows that a value changed but not which one. So the locked configuration holds the values and the SHA-256 of the file, as it holds the hash of the calendar file (document 16, Section 4.6).
 - **S4.1 and S4.2 keep their holdout reads in a module of their own,** which `trace` does not import. `trace` may not reach `stage2.holdout`, directly or through another module (`pyproject.toml`).
 - **S4.1 needs the calendar one step early.** Its figure CC(c), the share of orders inside a sale window, uses the windows of D4.3, which the kit delivers in S4.2. The calendar file, `window_type` and their test T4.05 therefore move into S4.1. The lift table and the dating stay in S4.2.
 - **S4.1 also needs D4.9** for the flags "substantial" and "reachable". S4.1 fills the first. S4.4 fills the second, because it comes from the filter overlap.
@@ -202,7 +205,7 @@ A number is a pull request, in merge order. Its row is the day it is done, and "
 
 ### Dates by ID
 
-"Done" means merged into `main`: tests pass, the checklist is ticked, the increment note exists and the `trace` steps of that ID run. A pull request opens and is reviewed on its "Done" day.
+"Done" means merged into `main`: tests pass, the checklist is ticked, the increment note exists and the `trace` steps of that ID run. A pull request opens and is reviewed on its "Done" day. The draft of F-0 is on its branch before the lock of Wednesday 6 January, 12:00, so that Ecie can review it on Saturday 9 January. If it slips, its "Latest" date holds.
 
 | ID | Features | Start | Done | Latest | Done when |
 |---|---|---|---|---|---|
