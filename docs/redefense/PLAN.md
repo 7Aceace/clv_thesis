@@ -44,7 +44,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 |---|---|---|---|---|
 | ✓ **85** RD-4, `gate`, `fit`, `validate`, `freeze` | Andre | Ecie | **Merged** on 27 December, 10:16, `d35051d` | Done |
 | **84** RD-3, orders to customers | Ayes | **Andre** | Andre approved it in a comment on `bcb5a71`. Only documents changed since. Ecie's initials are in, so Section 25.8 is **Closed**, `8accdfe`. CI is green | Andre approves on GitHub and merges. **Merges next** |
-| **86** RD-6a part 2, the traces on the run page | Ecie | **Ayes** | Ecie merged `main` in, `42707d2`, and reports 1,738 tests passed. CI still ran at 11:20 | After 84, Ecie merges `main` in once more: `commands.py` conflicts. Then Ayes checks it and merges it. **Merges after 84** |
+| **86** RD-6a part 2, the traces on the run page | Ecie | **Ayes** | Ecie merged `main` in, `42707d2`, and reports 1,738 tests passed. CI is green | After 84, Ecie merges `main` in once more: `commands.py` conflicts. Then Ayes checks it and merges it. **Merges after 84** |
 | **75** UI-23, live Stage 2 (documents) | Ecie | **Ayes and Andre** | UI-23 is **Closed**. The clause of each seller's NDA is in Section 25.7, and Ayes answered yes to Andre's three questions on 27 December | Ecie fills in Andre's row and initials last. After 84, Ecie merges `main` in and keeps both sections, 25.7 before 25.8. Then it merges |
 | **80** scope of Stage 3 and 4 (documents) | Ayes | **Ecie and Andre** | Every point of both reviews is in, `321ac46`, with two new decisions, F8 and F9. CI is green | Ecie and Andre check `321ac46` and approve |
 | **83** RD-4, step names | Andre | Not needed | Closed on 26 December. 85 replaces it | None |
