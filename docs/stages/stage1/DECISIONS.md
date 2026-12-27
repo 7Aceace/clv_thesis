@@ -954,7 +954,7 @@ Point 8 of Section 25.3 and point 6 of Section 25.4 were added after the sign-of
 | Ecie | Ecie, filled in by Ayes at Ecie's request (Google Chat, 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
 | Andre | Andre | Andre | 23 Dec 2026 | none |
 
-### 25.7 Amendment of SD-127 point 1: a live Stage 2 run of a seller (proposed, 24 December 2026)
+### 25.7 Amendment of SD-127 point 1: a live Stage 2 run of a seller (24 December 2026)
 
 Proposed by Ecie on 24 December 2026, with UI-23 (`docs/stages/demo/DECISIONS.md`, pull request of `docs/ui-23-live-stage2`). SD-127 is Closed, and its initialled text stays as it is. This section proposes a new reading of point 1 only. No new SD number is taken, because nothing else in SD-127 changes; the plan's D8 to D10 (Ayes, by Monday 28 December) keep the next free numbers.
 
@@ -978,5 +978,7 @@ Terms of the amendment:
 | Member | Point 1 as amended | NDA check (Ayes) | Date | Objections (IDs) |
 |---|---|---|---|---|
 | Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 75, [comment of 27 December 2026](https://github.com/7Aceace/clv_thesis/pull/75#issuecomment-8107854917)) | Ayes, filled in by Ecie at Ayes's request (the clause and date of term 1) | 27 Dec 2026 | none |
-| Ecie | | not applicable | | |
-| Andre | | not applicable | | |
+| Ecie | Ecie (proposer, last, on the text at `2239cbf`) | not applicable | 27 Dec 2026 | none |
+| Andre | Andre, filled in by Ecie at Andre's request (pull request 75, [comment of 27 December 2026](https://github.com/7Aceace/clv_thesis/pull/75#issuecomment-8110223968)) | not applicable | 27 Dec 2026 | none |
+
+Initialled by all three on 27 December 2026, with the NDA check of term 1 recorded: this amendment is **Closed**, and point 1 reads as proposed above.
