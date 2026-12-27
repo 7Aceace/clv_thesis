@@ -968,6 +968,6 @@ Initials mean the member accepts the addition of that column.
 
 | Member | `trace peak` row of Section 25.3 | PNG files in SD-128 point 6 | Date | Objections |
 |---|---|---|---|---|
-| Ayes | | | | |
+| Ayes | Ayes | Ayes | 27 Dec 2026 | none |
 | Ecie | | | | |
 | Andre | | | | |
