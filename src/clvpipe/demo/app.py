@@ -725,6 +725,43 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .st-key-run_steps [data-testid="stCaptionContainer"] * {{margin: 0 !important;}}
 .st-key-run_steps [data-testid="stCaptionContainer"] p {{font-size: 15px; line-height: 22px;}}
 .st-key-run_steps [data-testid="stCaptionContainer"] {{min-height: 22px;}}
+/* An opened trace under a row is spaced as on the Data trace page: the rules above space the
+   rows, not what a row opens (UI-21 (3); review of pull request 86, 26 Dec 2026). */
+.st-key-run_steps [data-testid="stExpander"] [data-testid="stVerticalBlock"] {{gap: 1rem;}}
+.st-key-run_steps [data-testid="stExpander"] [data-testid="stHorizontalBlock"] {{
+  border-bottom: 0; padding: 0;}}
+/* A row that opens something ends where its text ends, so what it opens sits clear of it, and
+   the line that closes a step moves under the last thing the step opens: R5 still closes the
+   cleaning step (UI-17 look; UI-21 (3); Ecie, 27 Dec 2026). */
+.st-key-run_steps [data-testid="stLayoutWrapper"]:has(+ [class*="st-key-trace_open_"])
+  > [data-testid="stHorizontalBlock"] {{border-bottom: 0 !important; padding-bottom: 0 !important;}}
+.st-key-run_steps [data-testid="stLayoutWrapper"]:has(+ [class*="st-key-trace_open_"])
+  [data-testid="stMarkdownContainer"] {{margin-bottom: 0 !important;}}
+.st-key-run_steps [data-testid="stLayoutWrapper"]:has(+ [class*="st-key-trace_open_"])
+  .cid-rule-last {{padding-bottom: 0 !important;}}
+.st-key-run_steps [class*="st-key-trace_open_"] {{margin: 6px 0 8px 0;}}
+.st-key-run_steps [class*="st-key-trace_open_"]:has(+ [data-testid="stLayoutWrapper"] .cid-row-dot)
+  {{border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 0;}}
+.st-key-run_steps .cid-trace-none, .st-key-run_steps .cid-trace-failed {{padding-top: 14px;
+  padding-bottom: 8px;}}
+/* The file index of the Data trace page: one row per file, the open one marked as the sidebar
+   marks a link (Ecie, 27 Dec 2026). */
+.st-key-data_trace [data-testid="stColumn"]:has([class*="st-key-trace_file_"])
+  [data-testid="stVerticalBlock"] {{gap: 4px;}}
+[class*="st-key-trace_file_"], [class*="st-key-trace_file_"] [data-testid="stButton"],
+[class*="st-key-trace_file_"] button {{width: 100% !important;}}
+[class*="st-key-trace_file_"] button {{justify-content: flex-start; min-height: 0 !important;
+  height: auto !important; padding: 6px 12px !important; border: 0 !important;
+  border-radius: 6px; background: none !important; color: {MUTED} !important;
+  box-shadow: none !important;}}
+[class*="st-key-trace_file_"] button > div {{width: 100%; justify-content: flex-start;}}
+[class*="st-key-trace_file_"] button p {{font-size: 14px; line-height: 22px; margin: 0;
+  text-align: left; text-decoration: none !important;}}
+[class*="st-key-trace_file_"] button:hover {{background: {SIDE_HOVER} !important;
+  color: {INK} !important;}}
+[class*="st-key-trace_file_"] button[data-testid="stBaseButton-primary"] {{
+  background: {SIDE_HOVER} !important; color: {INK} !important;}}
+[class*="st-key-trace_file_"] button[data-testid="stBaseButton-primary"] p {{font-weight: 600;}}
 .cid-row-dot {{margin-top: -2px;}}
 .cid-row-badge {{text-align: right; margin-top: 1px;}}
 .cid-state {{font-size: 15px; font-weight: 700;}}
@@ -1245,7 +1282,12 @@ def _sub_row(
         text = REMOVED_TEXT.format(removed=f"{int(removed):,}", rows_in=f"{int(rows_in):,}")
         shown = f'<span class="cid-rule-count">{text}</span>'
     second = "" if more is None else f'<div class="cid-rule-more">{html.escape(more)}</div>'
-    _dot, cell, badge = st.columns([0.04, 0.82, 0.14], gap="small", vertical_alignment="center")
+    dot, cell, badge = st.columns([0.04, 0.82, 0.14], gap="small", vertical_alignment="center")
+    with dot:
+        # The column is drawn empty on purpose: with no element in it, a step's dot that an
+        # earlier pass drew in the same place stayed beside the rule (seen beside R2; Ecie,
+        # 27 Dec 2026).
+        st.empty()
     with cell:
         st.markdown(
             f'<div class="cid-rule cid-rule-{state}{end}">'
@@ -1339,8 +1381,10 @@ def _trace_openings(report: dict[str, object]) -> Callable[[str], None] | None:
 
     `report` is the report of the newest succeeded run of the session's dataset (UI-5), so its
     run ID is the only one whose files are drawn. A trace that failed when the viewer wrote it
-    after that run shows its reason, kept in the session for that run (UI-21 (3)).
+    after that run shows its reason, kept in the session for that run (UI-21 (3)). UI-21 (3)
+    gives `export` to the Build row, so after an upload the first row, Upload, opens nothing.
     """
+    upload = _mode() == "upload"
     dataset = _trace_dataset()
     run = report.get("run")
     run_id = run.get("run_id") if isinstance(run, dict) else None
@@ -1355,6 +1399,8 @@ def _trace_openings(report: dict[str, object]) -> Callable[[str], None] | None:
     failed = kept[1] if kept is not None and kept[0] == (dataset, run_id) else {}
 
     def openings(row: str) -> None:
+        if upload and row == "build":  # the Upload row shares the key of the Build row
+            return
         tracepage.step_openings(cfg, run_id, row, failed)
 
     return openings
@@ -1572,7 +1618,14 @@ def _step_run() -> None:
                     st.session_state.get("uploaded") if _mode() == "upload" else None
                 ) or source.DATASET_ID
                 _card_title(RUN_CARD_TITLE, RUN_DONE_TEXT.format(dataset=html.escape(str(shown))))
-                _done_steps(report)
+                # The rows sit where the live run drew them: in one slot, then two empty ones.
+                # Laid out otherwise, the first rerun after a run (opening a trace) matched the
+                # new rows to the old slots, and the greyed page showed the traces side by side
+                # until the rerun ended (Ecie, 27 Dec 2026).
+                with st.empty().container():
+                    _done_steps(report)
+                for _ in range(2):
+                    st.empty()
             _sample_card(report)
         _run_actions(can_open=report is not None)
         return
@@ -2434,9 +2487,10 @@ def _step_trace() -> None:
     The dataset is the session's: `synthetic` after a build, the uploaded dataset after an
     upload; there is no choice. Every file is drawn by `tracepage.render_trace`, the code that
     draws the opened steps of the Pipeline run page; a seller dataset shows counts only. There
-    is no button that writes a trace.
+    is no button that writes a trace. An error, such as a main file that is locked or is no
+    database, shows its type only, as on the run page.
 
-    Basis: UI-19; UI-21 (3); SD-126; SD-127 point 8.
+    Basis: UI-5; UI-19; UI-21 (3); SD-126; SD-127 point 8.
     """
 
     def back() -> None:
@@ -2460,7 +2514,10 @@ def _step_trace() -> None:
         return
     with st.container(key="data_trace"):
         _card_title(TRACE_TITLE, TRACE_TEXT)
-        tracepage.data_trace_page(cfg)
+        try:
+            tracepage.data_trace_page(cfg)
+        except Exception as exc:  # noqa: BLE001  # a main file that is locked or no database
+            st.error(_refusal(exc))
 
 
 def upload_choices() -> tuple[str, ...]:

@@ -24,6 +24,7 @@ Basis: UI-19; UI-21 (3) to (6); SD-126; SD-127 point 8; docs/redefense/PLAN.md S
 from __future__ import annotations
 
 import html
+import re
 import sqlite3
 from collections.abc import Iterable, Mapping, Sequence
 from contextlib import closing
@@ -48,6 +49,8 @@ from clvpipe.trace.writers import HEX64
 TRACE_PAGE_ROWS = 20
 LOCAL_ROLE = "local"
 NO_FILE = "No trace file of this run"
+FOLDER_UNREADABLE = "The trace folder of this run cannot be read."
+STEP_NAME = re.compile(r"[a-z][a-z0-9_]*")  # how `trace/commands.py` names a step
 OPEN_LABEL = "Trace of {step}"
 EXCEL_LABEL = "Download the Excel file"
 NO_EXCEL = "No Excel file beside this trace file."
@@ -153,13 +156,22 @@ def trace_folder(cfg: DatasetConfig, run_id: str) -> Path:
 def trace_files(cfg: DatasetConfig, run_id: str) -> list[Path]:
     """The trace files of a run: the steps of `commands.STEPS` in its order, then any other.
 
+    A folder that cannot be read is refused with `FOLDER_UNREADABLE`, which names no path.
+
     Basis: UI-19.
     """
     folder = trace_folder(cfg, run_id)
     if not folder.is_dir():
         return []
     order = list(commands.STEPS)
-    found = [p for p in folder.glob("*.json") if p.is_file() and not p.name.startswith(".")]
+    try:
+        found = [
+            p
+            for p in folder.iterdir()
+            if p.suffix == ".json" and not p.name.startswith(".") and p.is_file()
+        ]
+    except OSError as exc:  # a folder that cannot be read: its path is never shown
+        raise TraceFileRefused(FOLDER_UNREADABLE) from exc
     return sorted(
         found, key=lambda p: (order.index(p.stem) if p.stem in order else len(order), p.stem)
     )
@@ -168,10 +180,11 @@ def trace_files(cfg: DatasetConfig, run_id: str) -> list[Path]:
 def load_trace(path: Path, cfg: DatasetConfig, run_id: str) -> Trace:
     """Read one trace file, or refuse it with the reason the page shows.
 
-    Refused: a file that cannot be read; one that holds a 64-character hash, which no trace
-    writes; one that does not follow the format (`Trace.from_json`, which also refuses counts
-    that do not add up and a match that does not follow from them); one whose step is not its
-    file name; one of another dataset or role; and one of another run than `run_id`, the newest
+    Refused: a file that cannot be read, or is nested too deeply to be read; one that holds a
+    64-character hash, which no trace writes; one that does not follow the format
+    (`Trace.from_json`, which also refuses counts that do not add up and a match that does not
+    follow from them); one whose step is not its file name, or whose step before or after is not
+    a step name; one of another dataset or role; and one of another run than `run_id`, the newest
     succeeded run. A file holds no hash of itself, so a cell changed by hand in a file that
     still follows the format is not found.
 
@@ -189,8 +202,13 @@ def load_trace(path: Path, cfg: DatasetConfig, run_id: str) -> Trace:
         trace = Trace.from_json(raw)
     except TraceFormatError as exc:
         raise TraceFileRefused(f"{path.name}: {exc.message}") from exc
+    except RecursionError as exc:
+        raise TraceFileRefused(f"{path.name} is nested too deeply to be read.") from exc
     if trace.step != path.stem:
         raise TraceFileRefused(f"{path.name} holds the step {trace.step}, not {path.stem}.")
+    for neighbour in (trace.previous_step, trace.next_step):
+        if neighbour is not None and not STEP_NAME.fullmatch(neighbour):
+            raise TraceFileRefused(f"{path.name} names a step that is not a step name.")
     if (trace.dataset, trace.role) != (cfg.dataset_id, cfg.role):
         raise TraceFileRefused(
             f"{path.name} is a trace of {trace.dataset} ({trace.role}), not of"
@@ -207,7 +225,10 @@ def load_trace(path: Path, cfg: DatasetConfig, run_id: str) -> Trace:
 def excel_file(path: Path) -> Path | None:
     """The Excel file that `run_step` writes beside a trace file, when it is there."""
     xlsx = path.with_suffix(".xlsx")
-    return xlsx if xlsx.is_file() else None
+    try:
+        return xlsx if xlsx.is_file() else None
+    except OSError:
+        return None
 
 
 # ---------------------------------------------------------------------------------------------
@@ -289,7 +310,7 @@ def render_trace(
     st.table(counts_frame(trace), hide_index=True, border="horizontal")
     if not counts_only:
         for table in trace.tables:
-            _table(table, f"{key}_{table.name}")
+            _table(table, f"{key}_{table.name}", run_id)
     if trace.withheld is not None:
         cutoff = f" ({trace.withheld.cutoff})" if trace.withheld.cutoff else ""
         rows = ", ".join(f"{name} {n:,}" for name, n in trace.withheld.rows.items())
@@ -302,9 +323,14 @@ def render_trace(
     if xlsx is None:
         _line(NO_EXCEL)
         return
+    try:
+        data = xlsx.read_bytes()
+    except OSError:  # its path is never shown
+        _line(f"{xlsx.name} cannot be read.")
+        return
     st.download_button(
         EXCEL_LABEL,
-        data=xlsx.read_bytes(),
+        data=data,
         file_name=f"{trace.dataset}_{trace.step}.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         key=f"t_{key}_excel",
@@ -328,9 +354,12 @@ def _neighbours(trace: Trace, path: Path, key: str, *, links: bool) -> None:
                 st.rerun()
 
 
-def _table(table: Table, key: str) -> None:
-    """One table a page at a time, with "Previous" and "Next"; removed rows coloured."""
-    state = f"t_{key}_page"
+def _table(table: Table, key: str, run_id: str) -> None:
+    """One table a page at a time, with "Previous" and "Next"; removed rows coloured.
+
+    The page shown is kept per run, so the trace of a new run opens at its first page.
+    """
+    state = f"t_{key}_{run_id}_page"
     pages = max(1, -(-len(table.rows) // TRACE_PAGE_ROWS))
     page = min(int(st.session_state.get(state, 0)), pages - 1)
     frame = page_rows(table, page)
@@ -422,9 +451,11 @@ def step_openings(
 ) -> None:
     """Under one row of the run page, each trace file of the run that belongs to it.
 
-    A step with no trace command shows nothing. A step whose trace failed after the run shows
-    the reason and its terminal command; one with no file reads `NO_FILE`; any other opens to
-    the file, drawn by `render_trace`.
+    A step with no trace command shows nothing. A step with a file of the run opens to the file,
+    drawn by `render_trace`, even when the viewer failed to write it and the terminal wrote it
+    since. A step with no file shows the reason the viewer did not write it and its terminal
+    command, or else reads `NO_FILE`. Whether each expander is open is kept in the session under
+    a key of the run and step, so it stays open when the page is drawn again in another place.
 
     Basis: UI-21 (3) and (4); UI-19.
     """
@@ -432,15 +463,22 @@ def step_openings(
         if step not in commands.STEPS:
             continue
         path = trace_folder(cfg, run_id) / f"{step}.json"
+        try:
+            there = path.is_file()
+        except OSError:  # a folder that cannot be read: its path is never shown
+            _line(FOLDER_UNREADABLE, "cid-trace-failed")
+            continue
         reason = failed.get(step)
-        if reason is not None:
-            _line(NOT_WRITTEN.format(step=step, reason=reason), "cid-trace-failed")
-            st.code(_command(cfg, step), language="bash")
-        if not path.is_file():
+        if not there:
             if reason is None:
                 _line(NO_FILE, "cid-trace-none")
+            else:
+                _line(NOT_WRITTEN.format(step=step, reason=reason), "cid-trace-failed")
+                st.code(_command(cfg, step), language="bash")
             continue
-        with st.expander(OPEN_LABEL.format(step=step)):
+        with st.expander(
+            OPEN_LABEL.format(step=step), key=f"trace_open_{run_id}_{step}", on_change="rerun"
+        ):
             render_trace(path, cfg, run_id, key=f"run_{step}")
 
 
@@ -522,7 +560,11 @@ def data_trace_page(cfg: DatasetConfig) -> None:
         st.info(NO_RUN.format(dataset=cfg.dataset_id))
         return
     _line(RUN_LINE.format(run_id=run_id, dataset=cfg.dataset_id))
-    files = trace_files(cfg, run_id)
+    try:
+        files = trace_files(cfg, run_id)
+    except TraceFileRefused as exc:
+        st.error(exc.reason)
+        return
     if not files:
         st.info(NO_FILES.format(run_id=run_id))
         st.code(_command(cfg, "<step>"), language="bash")

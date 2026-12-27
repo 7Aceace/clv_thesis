@@ -39,7 +39,7 @@ from streamlit.testing.v1 import AppTest
 
 from clvpipe.core import paths
 from clvpipe.core.errors import IntegrityFailure
-from clvpipe.demo import progress, source, tracepage
+from clvpipe.demo import progress, public, source, tracepage
 from clvpipe.trace import commands
 from clvpipe.trace import source as trace_source
 from clvpipe.trace.model import Table, Withheld
@@ -264,10 +264,75 @@ def test_ui_21_a_failed_trace_leaves_the_run_succeeded(failed) -> None:
     assert tracepage.NO_FILE not in failed.text
 
 
+def test_ui_21_a_trace_written_later_replaces_the_failure_note(failed) -> None:
+    # Runs after the test above, on the same session: the terminal now writes the r2 trace.
+    with folders(failed), local_server():
+        commands.run_step(failed.cfg, "r2")
+        failed.at.run()
+    assert not failed.at.exception
+    text = screen_text(failed.at)
+    assert "r2 rows: made up by the test" not in text
+    assert "was not written" not in text
+    assert _labels(failed.at) == _opened(ROW_STEPS)
+
+
 def test_ui_21_only_a_synthetic_run_gets_its_traces_written(own) -> None:
-    public = own.cfg.model_copy(update={"role": "comparison"})
+    comparison = own.cfg.model_copy(update={"role": "comparison"})
     with folders(own), pytest.raises(source.DemoRefused, match="synthetic run only"):
-        tracepage.write_run_traces(public, tracepage.stage1_steps())
+        tracepage.write_run_traces(comparison, tracepage.stage1_steps())
+
+
+def _report(run: SimpleNamespace) -> dict:
+    import json
+
+    with folders(run):
+        report = paths.reports_dir(run.cfg) / "stage1_run.json"
+    return json.loads(report.read_text(encoding="utf-8"))
+
+
+def test_ui_21_an_upload_writes_no_trace_and_its_upload_row_opens_nothing(own) -> None:
+    """A public upload in the viewer: no trace is written, and the Upload row opens nothing.
+
+    The upload itself is a stand-in that returns the run, so the test needs no published file.
+    UI-21 (3) gives `export` to the Build row only; the rows that have a trace command and no
+    file of the run read "No trace file of this run".
+    """
+    report = _report(own)
+    touched: list[str] = []
+
+    def upload(dataset, files, on_written=None):
+        if on_written is not None:
+            on_written()
+        return SimpleNamespace(run_id=own.run_id, status="succeeded")
+
+    def never(name):
+        def call(*_args, **_kwargs):
+            touched.append(name)
+            raise AssertionError(f"{name} called after an upload")
+
+        return call
+
+    pending = {"kind": "upload", "dataset": "online_retail_ii", "files": [("made_up.xlsx", b"")]}
+    with folders(own) as patch, local_server():
+        patch.setattr(public, "ingest_public", upload)
+        patch.setattr(public, "public_view", lambda _dataset: {"report": report})
+        patch.setattr(public, "sample_rows", lambda *_args, **_kwargs: None)
+        patch.setattr(trace_source, "load", never("load"))
+        patch.setattr(commands, "run_step", never("run_step"))
+        at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+        for key, value in {
+            "step": 5, "pending": pending, "mode": "upload", "upload_public": True
+        }.items():  # fmt: skip
+            at.session_state[key] = value
+        at.run()
+        live = screen_text(at)
+        at.run()  # the same page again, drawn from the report
+        again = screen_text(at)
+    assert not at.exception
+    assert touched == []
+    for text in (live, again):
+        assert text.count(tracepage.NO_FILE) == len(ROW_STEPS) - 1
+        assert "trace export" not in text
 
 
 def _seller_openings(run_id: str) -> None:

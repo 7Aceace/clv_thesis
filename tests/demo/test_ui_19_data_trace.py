@@ -12,6 +12,7 @@ Basis: UI-19; UI-21 (3); SD-126; SD-127 point 8; plan Section 3.4.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from contextlib import closing
 from dataclasses import replace
@@ -34,7 +35,8 @@ from helpers.traces import (
 )
 from streamlit.testing.v1 import AppTest
 
-from clvpipe.core import paths
+from clvpipe.core import config, paths
+from clvpipe.core.errors import CustodianRefused
 from clvpipe.demo import source, tracepage
 from clvpipe.trace import commands
 from clvpipe.trace.model import Withheld
@@ -42,6 +44,10 @@ from clvpipe.trace.model import Withheld
 APP = str(Path(source.__file__).with_name("app.py"))
 TIMEOUT = 300
 TRACE_STEP = 7  # the page number of the Data trace page in `app._page`
+# A file the test makes unreadable stays readable to root, and Windows has no such mode.
+POSIX_USER = pytest.mark.skipif(
+    os.name != "posix" or os.geteuid() == 0, reason="needs file modes and a user who is not root"
+)
 
 
 @pytest.fixture(scope="module")
@@ -345,3 +351,113 @@ def test_ui_19_the_renderer_refuses_a_file_of_another_role(own) -> None:
     assert not at.exception
     assert any("is a trace of synthetic (local)" in plain(e.value) for e in at.error)
     assert not at.table
+
+
+# ---------------------------------------------------------------------------------------------
+# Review of pull request 86: a new run, a broken main file, the guard, and files that crash
+
+
+def _shown_run(files: dict[str, str]) -> None:
+    """One trace file of the run the session names, drawn as the run page draws `r2`."""
+    from pathlib import Path
+
+    import streamlit as st
+
+    from clvpipe.core import config
+    from clvpipe.demo import tracepage
+
+    run_id = st.session_state.get("shown_run", next(iter(files)))
+    cfg = config.load_dataset_config("synthetic")
+    tracepage.render_trace(Path(files[run_id]), cfg, run_id, key="run_r2")
+
+
+def test_ui_19_a_new_run_opens_each_table_at_its_first_page(own) -> None:
+    second = "f" * 32
+    trace = read_trace(own.folder / "r2.json")
+    with folders(own):
+        folder = tracepage.trace_folder(own.cfg, second)
+    folder.mkdir(parents=True)
+    write_trace(folder / "r2.json", replace(trace, source_run_id=second))
+    before = next(t for t in trace.tables if t.name == "before")
+    assert len(before.rows) > tracepage.TRACE_PAGE_ROWS
+    files = {own.run_id: str(own.folder / "r2.json"), second: str(folder / "r2.json")}
+    with folders(own), local_server():
+        at = AppTest.from_function(_shown_run, args=(files,), default_timeout=TIMEOUT).run()
+        at.button(key="t_run_r2_before_next").click().run()
+        assert "before: rows 21 to 40" in screen_text(at)
+        at.session_state["shown_run"] = second
+        at.run()
+    assert not at.exception
+    text = screen_text(at)
+    assert second in text
+    assert "before: rows 1 to 20" in text
+
+
+def test_ui_19_a_main_file_that_is_no_database_shows_only_the_error_type(own) -> None:
+    with folders(own):
+        main = paths.main_path(own.cfg)
+    main.write_bytes(b"not a database " * 200)
+    at = _page(own)
+    assert not at.exception
+    assert any("DatabaseError" in plain(e.value) for e in at.error)
+    assert str(own.data) not in screen_text(at)
+
+
+def test_ui_19_a_seller_dataset_meets_the_custodian_guard(monkeypatch) -> None:
+    seller = config.load_dataset_config("synthetic").model_copy(
+        update={"dataset_id": "seller_t", "role": "local"}
+    )
+    monkeypatch.setattr(config, "load_dataset_config", lambda *_args, **_kwargs: seller)
+    monkeypatch.delenv("CLV_CUSTODIAN", raising=False)
+    with pytest.raises(CustodianRefused, match="CLV_CUSTODIAN is not set to 1"):
+        tracepage.session_config("seller_t")
+
+
+@POSIX_USER
+def test_ui_19_an_unreadable_excel_file_is_refused_without_its_path(own) -> None:
+    xlsx = own.folder / "r1.xlsx"
+    xlsx.chmod(0)
+    try:
+        at = _page(own, "r1")
+    finally:
+        xlsx.chmod(0o600)
+    assert not at.exception
+    assert not at.get("download_button")
+    text = screen_text(at)
+    assert "r1.xlsx cannot be read" in text
+    assert str(own.data) not in text
+
+
+@POSIX_USER
+def test_ui_19_an_unreadable_trace_folder_is_refused_without_its_path(own) -> None:
+    own.folder.chmod(0)
+    try:
+        at = _page(own)
+    finally:
+        own.folder.chmod(0o700)
+    assert not at.exception
+    assert any(tracepage.FOLDER_UNREADABLE in plain(e.value) for e in at.error)
+    assert str(own.data) not in screen_text(at)
+
+
+@pytest.mark.parametrize("field", ["previous_step", "next_step"])
+def test_ui_19_a_neighbour_that_is_no_step_name_is_refused(own, field) -> None:
+    path = own.folder / "r2.json"
+    data = _json(path)
+    data[field] = "r1/x"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with folders(own), pytest.raises(tracepage.TraceFileRefused, match="is not a step name"):
+        tracepage.load_trace(path, own.cfg, own.run_id)
+    at = _page(own, "r2")
+    assert not at.exception
+    assert any("is not a step name" in plain(e.value) for e in at.error)
+
+
+def test_ui_19_a_file_nested_too_deeply_is_refused(own) -> None:
+    path = own.folder / "r1.json"
+    path.write_text("[" * 200_000 + "]" * 200_000, encoding="utf-8")
+    with folders(own), pytest.raises(tracepage.TraceFileRefused, match="nested too deeply"):
+        tracepage.load_trace(path, own.cfg, own.run_id)
+    at = _page(own, "r1")
+    assert not at.exception
+    assert any("nested too deeply" in plain(e.value) for e in at.error)
