@@ -4,7 +4,7 @@ Status: **Proposed**, 23 December 2026. It becomes the plan once Ayes, Ecie and 
 
 Changed 25 December 2026: the paths that F4 opens (Section 3.1), the two early starts of F7 (Section 3.2) and the contents of F-0 (Section 4).
 
-Changed 27 December 2026, after the two reviews of pull request 80: the closed test files and `scripts/` (Section 3.1), a condition on F7 (Section 3.2), the contents of F-0 (Section 4) and a new decision, F8. Changed again the same day, after their second check: F8 also amends UI-6 and UI-19, the production tables have their own names, S4.2 reads one named fit, and each run records the seller answers (Section 4). A new decision, F9, covers the sellers' results at the 100 percent defense (Section 3.2).
+Changed 27 December 2026, after the two reviews of pull request 80: the closed test files and `scripts/` (Section 3.1), a condition on F7 (Section 3.2), the contents of F-0 (Section 4) and a new decision, F8. Changed again the same day, after their second check: F8 also amends UI-6 and UI-19, the production tables have their own names, S4.2 reads one named fit, and each run records the seller answers (Section 4). A new decision, F9, covers the sellers' results at the 100 percent defense (Section 3).
 
 The redefense comes first. Until the lock of Wednesday 6 January 2027, 12:00, this work takes no time from `docs/redefense/PLAN.md`.
 
