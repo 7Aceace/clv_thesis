@@ -206,10 +206,10 @@ def test_ui_19_the_page_lists_the_newest_runs_files_and_has_no_run_button(run) -
     files = [
         b.key.removeprefix("trace_file_") for b in at.button if str(b.key).startswith("trace_file_")
     ]
-    assert files == list(commands.STEPS)
+    assert files == list(commands.STAGE1_STEPS)
     with folders(run):
         listed = tracepage.trace_files(run.cfg, run.run_id)
-    assert listed == [run.folder / f"{s}.json" for s in commands.STEPS]
+    assert listed == [run.folder / f"{s}.json" for s in commands.STAGE1_STEPS]
     assert not any("Run this step" in str(b.label) for b in at.button)
     assert run.run_id in screen_text(at)
 

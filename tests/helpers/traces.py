@@ -72,7 +72,7 @@ def finished_run(base: Path, seed: int = 7, *, traces: bool = True) -> SimpleNam
         run.run_id = outcome.run_id
         run.folder = paths.reports_dir(cfg) / "trace" / outcome.run_id
         if traces:
-            for step in commands.STEPS:
+            for step in commands.STAGE1_STEPS:
                 commands.run_step(cfg, step)
     return run
 
