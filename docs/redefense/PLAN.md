@@ -1,6 +1,6 @@
 # Redefense plan: 8 January 2027
 
-Status: **Proposed**, 22 December 2026, on `main` since 23 December (pull request 70). Checked against GitHub on Saturday 26 December, 20:10; Section 2.1 holds the state. **✓ marks what is done:** merged on `main`, or Closed in its record. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened on 23 December, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of Ecie's review with its answer.
+Status: **Proposed**, 22 December 2026, on `main` since 23 December (pull request 70). Checked against GitHub on Sunday 27 December, 08:45; Section 2.1 holds the state. **✓ marks what is done:** merged on `main`, or Closed in its record. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened on 23 December, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of Ecie's review with its answer.
 
 | Read this | For |
 |---|---|
@@ -30,28 +30,38 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 - `stage2 validate`, `report`, `deploy` and `deploy-report` print a run ID or a status, not the figures. The figures sit in the database and in the report files.
 - By the group's own audit (`docs/stages/demo/BACKEND_FRONTEND_MAP.md`), the viewer covers 2 of 12 commands fully, 2 partly and 8 not at all. The count is from before pull request 67. RD-6a part 2 updates it.
 - **The panel's 15 comments of 17 December are listed** in `PANEL_COMMENTS.md`, each with an owner, a date and the package that answers it. None asks for a change to a rule, formula or model. They add three `trace` commands, filter and sort controls (RD-10), the documentation (RD-11), a package for the panel (RD-12) and three decisions (D8 to D10).
-- The recorded runs are half repeated. Andre reports `cdnow`, `synthetic`, `online_retail_ii` and `pakistan` done on 26 December on `backend-lock-4` (pull request 85, issue 66). There is no record yet of `orii_bench`, `ato` and `joenel`.
+- **The recorded runs of `ato` and `joenel` are done,** Stage 1 and Stage 2, and are with Andre (reported by Ayes on 27 December). Andre reports `cdnow`, `synthetic`, `online_retail_ii` and `pakistan` done on 26 December on `backend-lock-4` (pull request 85, issue 66). Only `orii_bench` has no record yet. Section 2.1 lists what still confirms the seller runs.
 
 So the pipeline is built. What is missing is the evidence layer, which shows each step.
 
-### 2.1 Progress on Saturday 26 December, 20:10
+### 2.1 Progress on Sunday 27 December, 08:45
 
-**Ahead of schedule.** 3 of the 17 rows of Section 5 are merged: RD-1, RD-2 and RD-6a part 1. Three more are built and in review: RD-3, RD-4 and RD-6a part 2.
+**Ahead of schedule.** 3 of the 17 rows of Section 5 are merged: RD-1, RD-2 and RD-6a part 1. Three more are built: RD-4 is approved, and RD-3 and RD-6a part 2 are reviewed once.
 
 **Pull requests: who reviews what.** The reviewer approves and squash-merges. The author never approves their own.
 
-| Pull request | Author | Reviewer | State on 26 December | Next step |
+| Pull request | Author | Reviewer | State on 27 December | Next step |
 |---|---|---|---|---|
-| **85** RD-4, `gate`, `fit`, `validate`, `freeze` | Andre | **Ecie** | Reviewed. CI is green. Ecie asks for the increment note, lines in the runbook and `main` merged in | Andre makes the changes, then Ecie approves. **Merges first** |
-| **86** RD-6a part 2, the traces on the run page | Ecie | **Ayes** | Waits for the review. CI is green | Ayes reviews. Merges second |
-| **84** RD-3, orders to customers | Ayes | **Andre** | Waits for the review. CI is green | Andre reviews. Ecie and Andre also say if `trace peak` may show the sellers' orders per month. Merges third |
-| **75** UI-23, live Stage 2 (documents) | Ecie | **Ayes and Andre** | All changes are in, `c6e8ad3`. No initials yet | Ayes and Andre initial, Ecie last. Ayes enters the NDA clause |
+| **85** RD-4, `gate`, `fit`, `validate`, `freeze` | Andre | **Ecie** | **Approved** by Ecie on 26 December, 23:09, at `1968e7b`. CI is green, no conflict with `main` | **Merge it now.** Ecie |
+| **86** RD-6a part 2, the traces on the run page | Ecie | **Ayes** | Ayes asked for nine changes. Ecie pushed all nine on 27 December, `f662c51`. CI is green | After 85, Ecie merges `main` in. Ayes checks it again and merges it second |
+| **84** RD-3, orders to customers | Ayes | **Andre** | Andre found no bug, and asks for two things: the terms for the sellers' orders per month, and month labels that do not overlap on the chart | Ayes makes the changes (list below). Ecie says if the same terms are fine. Merges third |
+| **75** UI-23, live Stage 2 (documents) | Ecie | **Ayes and Andre** | The last changes of Ayes and Andre are in, `769f385`. No initials yet | Ayes and Andre initial Section 15, Ecie last. Ayes enters the NDA clause |
 | **80** scope of Stage 3 and 4 (documents) | Ayes | **Ecie and Andre** | Ecie answered yes, with changes | Ayes makes the changes; Andre answers by Mon 28 |
-| **83** RD-4, step names | Andre | **Ecie** | Replaced by 85. Both agreed | Andre closes it. Do not merge it |
+| **83** RD-4, step names | Andre | Not needed | Closed on 26 December. 85 replaces it | None |
 | **68** degenerate starts | Andre | None asked yet | A draft until after 8 January (D7) | None before the lock |
 | This plan, `docs/redefense-progress-dec-24` | Ayes | **Ecie** (proposed) | No pull request yet | Ayes opens it |
 
-**85, 86 and 84 change the same file,** `trace/commands.py`, and conflict there. So they merge one at a time: after each merge, the author of the next one merges `main` and solves that file, and the reviewer checks it again. 85 goes first, because it brings the list of Stage 1 steps that the other two need.
+**85, 86 and 84 change the same file,** `trace/commands.py`, and conflict there. So they merge one at a time: after each merge, the author of the next one merges `main` and solves that file, and the reviewer checks it again. 85 goes first, because it brings the list of Stage 1 steps that the other two need. 84 also conflicts with 85 in `trace/policy.py` and `RUNBOOK.md`.
+
+**What 84 needs before Andre approves it:**
+
+1. Ayes reads both signed NDAs and says if they cover the orders per month. If not, `trace peak` withholds both tables and the chart for a seller.
+2. Section 25.3 of the Stage 1 `DECISIONS.md` gets a row for it, with three sets of initials. The row says that `r5` still shows only its total.
+3. SD-128 point 6 names PNG files too.
+4. The labels of `peak.png` stay apart on about 64 months.
+5. After 85 merges: `main` merged in, the six steps of RD-3 added to `_STAGE1`, the test of the step order widened, and the columns of `rfmt` and `fit` in one order, so that both print the same content code.
+
+**No seller run of `trace peak` before point 1 is answered** (Andre, pull request 84).
 
 **Done**
 
@@ -67,30 +77,33 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 | ✓ **78** RD-6a part 1, hashing and rule counts on the run page | Merged on 25 December, 09:33, `f1be210` |
 | ✓ **81** fix of issue 79, two runs at once | Merged on 26 December, 13:58, `f59ffa0` |
 | ✓ Recorded runs of `cdnow`, `synthetic`, `online_retail_ii` and `pakistan` | Reported by Andre on 26 December |
+| ✓ Recorded runs of `ato` and `joenel`, Stage 1 and Stage 2 | Reported by Ayes on 27 December. Andre has them |
 
 **Open, without a pull request**
 
 | Item | State | Who |
 |---|---|---|
-| Recorded runs of `ato` and `joenel` | No record yet | Ayes, by Sun 27 |
+| The log line of each `ato` and `joenel` run | Date, commit or tag, run ID and exit code, up to `stage2 deploy`. **No figures** (SD-124, part 8) | Ayes |
+| The CDNOW gate tables of Ayes and Andre agree row by row | No record yet. The recorded runs count from then on (SD-124, part 1) | Ayes and Andre |
+| The check runs of `ato` and `joenel` | Their counts are compared with the recorded runs in person. No figure goes into the repository, a chat or an issue (SD-124, part 2) | Andre and Ecie |
 | Recorded run of `orii_bench`, Stage 1 only | No record yet | Andre, by Sun 27 |
 | Under which row of the run page each step of RD-3 opens | Question 0 of pull request 86 | All three |
 | D8 to D10 | Write the three records | Ayes, by Mon 28 |
-| **RD-5** report, seasonality, deploy | Starts on RD-4 | Andre, by Tue 29 |
+| **RD-5** report, seasonality, deploy | Can start: RD-4 is approved | Andre, by Tue 29 |
 | **RD-6b** path view | Starts on RD-6a part 2 | Ecie, by Wed 30 |
 | **Issue 82**, one run's pause slows another run | Two tabs only. No wrong state | Ecie |
 | **Issue 77**, Windows | On Windows the viewer's seller files are not limited to their owner, and 4 viewer tests fail there. Seller files stay on the Linux side of WSL. Proposed: option 1 of the issue, a document and a test marker | All; Ecie or Andre |
 | **G1** and **G2-D** evidence | Both packs are on `main`. Neither gate is signed. G2-D needs initials on decisions 1 to 4, after the check of the order of the `ato` runs, and the `joenel` deploy run ID | Andre signs G1; Ayes |
 
-**No record yet for these.** They were due on 24 December or are needed before the seller runs. They get no ✓ until the group has a record:
+**No record yet for these.** They were due on 24 December or belong to the seller runs. They get no ✓ until the group has a record:
 
 | What | Needed for | Who |
 |---|---|---|
 | The adviser knows the new date and the results per customer, and was asked what is wrong with the UREC part (PC-5) | PC-5 | Ayes |
 | The three questions to both sellers (Section 2.2) | S4.3, S4.4, S4.6 | Ayes |
 | Andre's line that the panel's comments change nothing in Stage 1. Andre has done runs already, so one sentence closes it | The record of the runs | Andre |
-| The 6 early `ato` files moved out of `raw/`, so that all three laptops load the same 77 | The `ato` run | Each member |
-| The count of the `joenel` files | The `joenel` run | Ayes |
+| The 6 early `ato` files moved out of `raw/`, so that all three laptops load the same 77 | The `ato` runs. Ayes says if the recorded run loaded 77 | Each member |
+| The count of the `joenel` files | The `joenel` runs | Ayes |
 
 **What UI-22 allows.** Layout, colours and fixed wording of the viewer may change with one approval and a row in Section 14 of the demo `DECISIONS.md`, and no sooner than 12 hours after the link is posted in the group chat. It does not cover what a seller dataset shows, where a figure comes from, or a statement that a decision requires on screen.
 
@@ -106,13 +119,13 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 
 ### 2.2 Early items for Stage 3 and 4
 
-These four cannot wait until after the redefense, because other people or the runs of 26 December decide them. They take no build time.
+These four cannot wait until after the redefense, because other people or the recorded runs decide them. They take no build time.
 
 | What | Holds up | Who, by |
 |---|---|---|
 | Ask both sellers: does the shop have Chat Broadcast, how many days back do its Shopee filters reach, and which profit margin may the dashboard use | S4.3, S4.4, S4.6 | Ayes, was due Thu 24 Dec |
-| Check that the NDAs also cover the new defense date, segments, suggested actions and budget ceilings. The check of 23 December covered the redefense results only | Every seller run of Stage 3 and 4 | Ayes, Sat 26 Dec |
-| Run the recorded runs up to `stage2 deploy` for `online_retail_ii`, `pakistan`, `ato` and `joenel` | S3.1 on real data | Ayes and Andre, Sat 26 and Sun 27 Dec |
+| Check that the NDAs also cover the new defense date, segments, suggested actions and budget ceilings. The check of 23 December covered the redefense results only. One reading of both NDAs also answers UI-23 (75) and the orders per month (84) | Every seller run of Stage 3 and 4 | Ayes, was due Sat 26 Dec |
+| Run the recorded runs up to `stage2 deploy` for `online_retail_ii`, `pakistan`, `ato` and `joenel` | S3.1 on real data | ✓ Reported done by Andre (26 Dec) and Ayes (27 Dec). The log line of each `stage2 deploy` is still to come |
 | Initial D3.1 to D3.11, F6 and F7 | S3.1 | All three, Wed 30 Dec |
 
 **Nothing of Stage 3 or 4 merges before `redefense-lock`.** Its first package, F-0, changes `src/clvpipe/core/`. That would end the CDNOW gate pass that the recorded runs need.
@@ -341,7 +354,7 @@ All four are closed: the initials stand in each record. Two terms were added the
 | Check | Owner | State |
 |---|---|---|
 | Nothing is deleted yet | Each member, own laptop | Andre and Ecie: done. Ayes: `ato` done, `joenel` open |
-| All three laptops load the same 77 `ato` files. Ayes's earlier recorded run (13 December, `~/clv-local-demo`) loaded 83, the viewer runs 77. The 6 others are January to June 2020, before the declared start, and move out of `raw/` without being deleted | Each member | Open, before the runs of 26 December |
+| All three laptops load the same 77 `ato` files. Ayes's earlier recorded run (13 December, `~/clv-local-demo`) loaded 83, the viewer runs 77. The 6 others are January to June 2020, before the declared start, and move out of `raw/` without being deleted | Each member | No record yet |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text | ✓ Done: yes, 23 Dec |
 | The adviser is told of the new date and of the results per customer | Ayes | Open, was due Thu 24 Dec. No record yet |
 | The date of the 100 percent defense is set; it fixes the deletion day | All three | Open |
@@ -394,7 +407,7 @@ RD-2 to RD-5 touch different files, so they can run in parallel after RD-1. Each
 
 ## 6. Schedule
 
-> Changed 26 December, 20:10: RD-3, RD-4 and RD-6a part 2 are in review, and every review names its reviewer. A ✓ marks a finished day or task. RD-2 and RD-6a part 1 are merged early, so Ayes starts RD-3 and Ecie starts RD-6a part 2 on Saturday. UI-23 has its dates of 3 and 4 January. Changed 23 December: Wednesday to Monday. RD-6d takes Sunday 3 January, and RD-7 moves to Monday 4 January. RD-10 to RD-12 are added for the panel's comments.
+> Changed 27 December, 08:45: the recorded runs of `ato` and `joenel` are done, 85 is approved, and 84 and 86 are reviewed. A ✓ marks a finished day or task. RD-2 and RD-6a part 1 are merged early, so Ayes starts RD-3 and Ecie starts RD-6a part 2 on Saturday. UI-23 has its dates of 3 and 4 January. Changed 23 December: Wednesday to Monday. RD-6d takes Sunday 3 January, and RD-7 moves to Monday 4 January. RD-10 to RD-12 are added for the panel's comments.
 
 No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 December and Friday 1 January. Wednesday 30 December is Rizal Day, a public holiday that is not on the group's list of days off, so it is planned as a light day.
 
@@ -404,9 +417,9 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | ✓ **Wed 23** | Done: 69 and 70 merged; the panel comments listed; 36 checked. 63 and 62 merged; 41 closed. RD-1 opened as 72, and the two fixes from Andre's review pushed | Done: the FX-1 rows; `main` into 62, 63 and 36; Ayes's three changes in 63; UI-19, UI-6 and UI-10. 33 closed. | Done: `backend-lock-4`; D11; 69, 70 and 36 approved and merged. 72 reviewed twice, approved and merged at 21:58 | 40, 59, 71, 69, 70, 36, 63 and 62 merged; 33 and 41 closed. 72 (RD-1) merged that night |
 | **Thu 24** | ✓ RD-2 built and merged (76). ✓ 67 and UI-21 checked; UI-21 and UI-22 initialled. **No record yet:** the adviser and PC-5; the three questions to the sellers | ✓ 67, 73 and 74 merged. ✓ UI-18, UI-21 and UI-22 Closed. ✓ RD-2 approved. ✓ RD-6a part 1 built (78) | ✓ 67, 73, 74, 76 and 78 reviewed. ✓ Tests for RD-4 written. **Left:** confirm the panel comments for the runs | ✓ 67, 74, 73 and 76 merged |
 | Fri 25 | Off. ✓ 78 checked | Off. ✓ 78 merged; 81 opened | Off. ✓ 75 reviewed | ✓ RD-6a part 1 on `main` |
-| **Sat 26** | ✓ 81 reviewed and merged. ✓ RD-3 built (84). **Left:** recorded runs of `ato` and `joenel`; the NDA check of Section 2.2, with the clause for UI-23 | ✓ 81 merged. ✓ RD-6a part 2 built (86). ✓ 85 reviewed. ✓ UI-23 changed (75) | ✓ Recorded runs of `cdnow`, `synthetic`, `online_retail_ii` and `pakistan`. ✓ RD-4 built (85). **Left:** `orii_bench` | ✓ The panel sees hashing and rule counts during a run. RD-3, RD-4 and RD-6a part 2 are in review |
-| **Sun 27** | Recorded runs of `ato` and `joenel` end; **review 86** (Ecie's); the changes to 80 | **Approve and merge 85** (Andre's); **review the plan's pull request** (Ayes's); start RD-6b | The changes to 85; **review 84** (Ayes's); `orii_bench`; answer 80; start RD-5 | ✓ Hash and R1 to R5 on `main`. **Left:** 85 merged; the recorded runs are complete |
-| **Mon 28** | Merge 86 after 85; `main` into 84; email the snippets (PC-14); ask both sellers about D9; D8 to D10 | `main` into 86; RD-6b | **Review RD-6b** when ready; merge 84 after 86; RD-5 | R1 to R5 visible in the UI; D8 to D10 initialled; UI-23 and pull request 80 decided |
+| ✓ **Sat 26** | ✓ 81 reviewed and merged. ✓ RD-3 built (84). ✓ 86 reviewed. ✓ 75 checked again | ✓ 81 merged. ✓ RD-6a part 2 built (86). ✓ 85 approved. ✓ UI-23 changed (75) | ✓ Recorded runs of `cdnow`, `synthetic`, `online_retail_ii` and `pakistan`. ✓ RD-4 built and changed (85). ✓ 84 reviewed. ✓ 83 closed | ✓ The panel sees hashing and rule counts during a run. RD-4 is approved |
+| **Sun 27** | ✓ Recorded runs of `ato` and `joenel`, with Andre. **Left:** the NDA reading (75, 84, Stage 3 and 4); the changes to 84; **check 86 again** (Ecie's); initial 75; the changes to 80 | ✓ Nine changes to 86. **Left:** **merge 85** (Andre's), then `main` into 86; answer 84; **review the plan's pull request** (Ayes's); start RD-6b | `orii_bench`; the gate tables; initial 75; answer 80; start RD-5 | ✓ Recorded runs of the sellers. **Left:** 85 and 86 merged |
+| **Mon 28** | `main` into 84; email the snippets (PC-14); ask both sellers about D9; D8 to D10 | RD-6b | **Approve and merge 84** (Ayes's); **review RD-6b** when ready; RD-5 | R1 to R5 visible in the UI; RD-3 on `main`; D8 to D10 initialled; UI-23 and pull request 80 decided |
 | **Tue 29** | **Review RD-5** (Andre's) | RD-6b ready for review; start RD-10 | RD-5 merged; start RD-9 | All `trace` commands except RD-9 on `main`; the peak chart exists |
 | **Wed 30, light** | First dry run, terminal | RD-6b merged; first dry run, UI | Review RD-6b; first dry run, timings; RD-9 | One list of defects, each with an owner. D3.1 to D3.11, F6 and F7 initialled |
 | Thu 31, Fri 1 Jan | Off | Off | Off | |
@@ -425,7 +438,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | ✓ Wed 23 Dec | PR 36, **merged** | Stage 1 running, its report, the CDNOW gate | Done |
 | ✓ Thu 24 Dec | PR 67, **merged** | Stage 2 results, from the recorded run | Done |
 | ✓ Fri 25 Dec | RD-6a, part 1 (78), **merged** | Hashing as a step, and the count of each rule, while Stage 1 runs | Done, a day early |
-| Mon 28 Dec | RD-6a, part 2 | Under each step of the run: before, removed and after, with the Excel button | In review (86): Ayes, after 85 |
+| Mon 28 Dec | RD-6a, part 2 | Under each step of the run: before, removed and after, with the Excel button | 85 merged, then Ayes's second check of 86 |
 | Wed 30 Dec | RD-6b | The whole path on one screen. The calls fill in when RD-9 merges | RD-6a |
 | Sat 2 Jan | RD-6c | Every Stage 2 step | RD-4, RD-5 |
 | Sat 2 Jan | RD-10 | Filter and sort on the customer tables, spend and CLV included | RD-6c; D8 for the sellers |
@@ -438,7 +451,7 @@ From Saturday 26 December there are 9 working days before the lock, the light We
 
 ## 7. Merge sequence
 
-> Changed 26 December, 20:10: the table names the author and the reviewer of every pull request. 81 is merged, and 83 to 86 are new. ✓ marks a finished row, and there the reviewer is the member who approved it.
+> Changed 27 December, 08:45: 85 is approved and merges next, and 83 is closed. The table names the author and the reviewer of every pull request. ✓ marks a finished row, and there the reviewer is the member who approved it.
 
 Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never rebase; one approval; green CI; the reviewer squash-merges. After each merge, the next branch in the table merges `main` before its review ends.
 
@@ -461,9 +474,9 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | ✓ 11 | **#76** RD-2 cleaning rules | Ayes | Ecie | **Merged** on 24 December, 17:19, `c6e89ba` | Done |
 | ✓ 12 | **#78** RD-6a part 1, run page counts and hash sub-step | Ecie | Andre | **Merged** on 25 December, 09:33, `f1be210` | Done |
 | ✓ 12a | **#81** fix of issue 79 | Ecie | Ayes | **Merged** on 26 December, 13:58, `f59ffa0` | Done |
-| 13 | **#85** RD-4 gate, fit, validate, freeze | Andre | **Ecie** | Andre's changes and Ecie's approval | **Next**: Sun 27 |
-| 12b | **#86** RD-6a part 2, traces on the run page, Data trace page | Ecie | **Ayes** | Ayes's review; 13; then `main` merged in | Mon 28 |
-| 14 | **#84** RD-3 occasions, splits, features | Ayes | **Andre** | Andre's review; 13 and 12b; then `main` merged in; Ecie and Andre on the sellers' orders per month | Mon 28 or Tue 29 |
+| 13 | **#85** RD-4 gate, fit, validate, freeze | Andre | **Ecie** | Nothing: Ecie approved it on 26 December | **Next**: Sun 27 |
+| 12b | **#86** RD-6a part 2, traces on the run page, Data trace page | Ecie | **Ayes** | 13; then `main` merged in; Ayes's second check | Sun 27 or Mon 28 |
+| 14 | **#84** RD-3 occasions, splits, features | Ayes | **Andre** | The five points of Section 2.1; 13 and 12b; Andre's approval | Mon 28 or Tue 29 |
 | 15 | **RD-5** report, seasonality, deploy | Andre | **Ayes** | 13 | Tue 29 |
 | 16 | **RD-6b** path view | Ecie | **Andre** | 12b | Wed 30 |
 | 17 | **RD-9** function calls | Andre | **Ayes** | 14, 15 | Sat 2 Jan |
@@ -476,13 +489,13 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | 22 | Tag `redefense-lock` | Andre | All three check | CI green; the check below | **Wed 6, 12:00** |
 | | **#75** UI-23, live Stage 2, documents only | Ecie | **Ayes and Andre** | Three sets of initials; for the sellers also Section 25.7 with the NDA clause. Its code comes in pull requests of its own: Andre reviews both, and Ayes does the Real Data Protocol review of the sellers' part | Mon 28 |
 | | **#80** scope of Stage 3 and 4, documents only | Ayes | **Ecie and Andre** | The changes Ecie asked for; Andre's answers | Mon 28 |
-| | **#83** RD-4, step names | Andre | Not needed | Replaced by 85. Andre closes it | Not merged |
+| | **#83** RD-4, step names | Andre | Not needed | **Closed** on 26 December, replaced by 85 | Not merged |
 | | This plan, `docs/redefense-progress-dec-24` | Ayes | **Ecie** (proposed) | Ayes opens the pull request | Sun 27 |
 | | **#68** degenerate starts | Andre | None asked yet | Stays a draft until after 8 January (D7) |  |
 
 - **Why this order.** From RD-1 on, each package needs the one named in its row. 85, 86 and 84 merge one at a time, because all three change `trace/commands.py` (Section 2.1).
 - **The two earlier conflicts are solved:** 71 with 62, and 63 with 70. Ecie kept both sides, in number order.
-- **`main` in the open branches.** 84 and 86 hold the current `main`. 75, 80 and 85 lack 81 and merge with `main` without a conflict. 68 waits until after 8 January.
+- **`main` in the open branches.** 75, 84, 85 and 86 hold the current `main`. 80 lacks two merges and joins `main` without a conflict. 68 waits until after 8 January.
 - **59 merged before 69.** SC-1 lets nothing merge until 69 is on `main`, so it was a departure. All three accept it, and the text of 69 records it.
 - **Never delete `feature/demo-ui`.** The demo records cite commits that exist only there, `f73f46f` among them (Andre, pull request 36).
 - **67 is merged,** so the steps for its conflict with 36 are no longer needed and are taken out of this section.
@@ -495,7 +508,7 @@ git diff --stat backend-lock-4 HEAD -- src/clvpipe/__init__.py src/clvpipe/core 
 
 If it prints a file, repeat the gate and every recorded run on the new tag.
 
-**The recorded runs use `backend-lock-4`** (D11; Stage 1 `DECISIONS.md`, Section 22.6), to which all three said yes on 23 December. The pipeline is the same as on `backend-lock-3`. Build the environment from `conda-lock.yml` on every laptop, because the gate hashes the library versions. The runs are repeated on 26 and 27 December. The CDNOW gate runs first on the laptops of Ayes and Andre, and the two tables must agree. Before each recorded freeze other than `synthetic`, whoever runs it posts the dataset and the tag in the group chat and waits for both "H-29 confirmed" lines. The panel comments are listed in `PANEL_COMMENTS.md`, and none changes Stage 1.
+**The recorded runs use `backend-lock-4`** (D11; Stage 1 `DECISIONS.md`, Section 22.6), to which all three said yes on 23 December. The pipeline is the same as on `backend-lock-3`. Build the environment from `conda-lock.yml` on every laptop, because the gate hashes the library versions. The runs were repeated by 27 December, all but `orii_bench`. The CDNOW gate runs first on the laptops of Ayes and Andre, and the two tables must agree. Before each recorded freeze other than `synthetic`, whoever runs it posts the dataset and the tag in the group chat and waits for both "H-29 confirmed" lines. The panel comments are listed in `PANEL_COMMENTS.md`, and none changes Stage 1.
 
 ## 8. If time runs short
 

@@ -104,7 +104,7 @@ A pull request merges only when everything in its row is true. Its branch may st
 
 1. The three seller questions of Section 3. They hold up S4.3, S4.4 and S4.6. Ayes, Thu 24 Dec.
 2. The sellers' permission (F3). It holds up every seller run. Ayes, Sat 26 Dec.
-3. The recorded runs of Sat 26 Dec go up to `stage2 deploy` for `online_retail_ii`, `pakistan`, `ato` and `joenel`. They hold up the real data of S3.1. Ayes and Andre.
+3. The recorded runs of Sat 26 Dec go up to `stage2 deploy` for `online_retail_ii`, `pakistan`, `ato` and `joenel`. They hold up the real data of S3.1. Ayes and Andre. ✓ Reported done by Andre on 26 December and by Ayes on 27 December.
 4. The D3 decisions, F6 and F7. They hold up S3.1. All, Wed 30 Dec.
 
 **What the check of the code and the specifications found:**
