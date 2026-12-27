@@ -931,7 +931,7 @@ Point 5, and `~/clv-practice` in point 3, are Andre's additions of 23 December 2
 | Which `ato` folder the earlier recorded run loaded, 77 or 83 files | Ayes, by the count of source files that the run recorded | Done: **83 files.** It is the run of 13 December 2026, 13:40, in `~/clv-local-demo`, where Ayes's recorded runs are, and not in `~/thesis-data`. The viewer runs of 16 and 17 December in `~/clv-demo-data` loaded 77. So the R1 to R5 counts of the two differ, and the new recorded run replaces the old one with 77 files |
 | The NDAs allow the results to be shown | Ayes | Done: yes, reported on 23 December 2026 |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text, without quoting it here | Done: yes, confirmed by Ayes on 23 December 2026. Point 2 still limits the deletion day to the last day that the NDAs cover |
-| The NDAs cover showing the monthly order totals of both sellers to the panel (Section 25.8) | Ayes, from the signed text, without quoting it here | Open, before the first `trace peak` on a seller dataset |
+| The NDAs cover showing the monthly order totals of both sellers to the panel (Section 25.8) | Ayes, from the signed text, without quoting it here | Done: yes, confirmed by Ayes on 27 December 2026 |
 | Gate G4 is held before the deletion day of point 2 (Stage 3 and 4 plan; asked by Andre) | Ayes, who drafts that plan | Open. The kit still dates G4 on 14 March 2027 |
 | The adviser is told of the new dates, of the results per customer and of the later deletion | Ayes | Open, due Thursday 24 December |
 | The date of the 100 percent defense, which sets the deletion day | All three | Open |
