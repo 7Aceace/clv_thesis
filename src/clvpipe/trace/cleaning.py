@@ -33,12 +33,16 @@ BAD_LINE, BAD_ORDER = "line at 0 or less", "order at 0 or less"
 
 @dataclass(frozen=True)
 class Part:
-    """One table to show: its rows, what dates them and which of them the step removes."""
+    """One table to show: its rows, what dates them and which of them the step removes.
+
+    `as_is` keeps the order of its columns; otherwise the place in the export comes first.
+    """
 
     name: str
     frame: pd.DataFrame
     day: str | pd.Series | None = DAY
     removed: np.ndarray | None = None
+    as_is: bool = False
 
 
 @dataclass(frozen=True)
@@ -133,7 +137,7 @@ def _tables(
     source: Source, step: RuleStep
 ) -> tuple[tuple[Table, ...], Withheld | None, tuple[str, ...]]:
     """Return the tables before, removed and after, what is withheld, and the notes."""
-    return _show(source, _parts(step))
+    return show(source, _parts(step))
 
 
 def _parts(step: RuleStep) -> list[Part]:
@@ -144,12 +148,13 @@ def _parts(step: RuleStep) -> list[Part]:
     ]
 
 
-def _show(
-    source: Source, parts: Sequence[Part], *, money: bool = True
+def show(
+    source: Source, parts: Sequence[Part], *, money: bool = True, files: bool = True
 ) -> tuple[tuple[Table, ...], Withheld | None, tuple[str, ...]]:
     """Return the tables that may be shown, what is withheld, and the notes.
 
-    `money` says that the tables hold money in minor units, which a note then explains.
+    `money` says that the tables hold money in minor units, and `files` that they name the export
+    files by number. A note then explains each.
 
     Basis: 3.2.5; C-25; SD-117; SD-126.
     """
@@ -158,8 +163,9 @@ def _show(
         return (), Withheld(rule.reason, None, {p.name: len(p.frame) for p in parts}), ()
     tables, hidden = [], {}
     for part in parts:
+        frame = part.frame if part.as_is else _source_first(part.frame)
         table, hidden[part.name] = policy.make_table(
-            rule, part.name, _source_first(part.frame), day=part.day, removed=part.removed
+            rule, part.name, frame, day=part.day, removed=part.removed
         )
         tables.append(table)
     withheld = None
@@ -169,7 +175,8 @@ def _show(
     if money:
         exp = source.cfg.minor_unit_exp
         notes.append(f"Money is in minor units: {10**exp} is {source.cfg.currency} 1.")
-    notes += [f"_src_file {i} is {name}." for i, name in enumerate(source.files)]
+    if files:
+        notes += [f"_src_file {i} is {name}." for i, name in enumerate(source.files)]
     notes += [
         f"{t.name}: the first {len(t.rows):,} rows are kept of {t.rows_total - hidden[t.name]:,}."
         for t in tables
@@ -189,7 +196,7 @@ def _source_first(frame: pd.DataFrame) -> pd.DataFrame:
     return frame[[*clean.SOURCE_ORDER, *rest]]
 
 
-def _trace(
+def make_trace(
     source: Source,
     step: str,
     title: str,
@@ -258,7 +265,7 @@ def export(source: Source) -> Trace:
     raw = read_raw(source)
     found = planted.compare(source, joined(source))
     parts = [Part("planted", found.items, None), Part("cases", found.cases, None)]
-    return _trace(
+    return make_trace(
         source,
         "export",
         "Export: what the builder planted and what Stage 1 reads",
@@ -270,7 +277,7 @@ def export(source: Source) -> Trace:
             Count("rows", len(source.frame), 0, len(source.frame), change="none"),
             Count("orders", found.orders, 0, found.orders, change="none"),
         ],
-        shown=_show(source, parts, money=False),
+        shown=show(source, parts, money=False),
         notes=[
             f"The builder used seed {found.seed}. The export does not hold it, so it is not"
             " checked.",
@@ -298,7 +305,7 @@ def read(source: Source) -> Trace:
     days = raw.frame[clean.SOURCE_ORDER].merge(
         source.frame[[*clean.SOURCE_ORDER, DAY]], on=clean.SOURCE_ORDER, how="left"
     )[DAY]
-    return _trace(
+    return make_trace(
         source,
         "read",
         "Read: the rows of the export, before any change",
@@ -307,7 +314,7 @@ def read(source: Source) -> Trace:
         chain=("export" if source.cfg.role == "synthetic" else None, "canonical"),
         digests=(frame_digest(raw.frame), frame_digest(kept)),
         counts=counts,
-        shown=_show(source, [Part("after", kept, days.loc[~raw.blank])], money=False),
+        shown=show(source, [Part("after", kept, days.loc[~raw.blank])], money=False),
         notes=["Only the columns that the column map names are read. Blank rows are skipped."],
     )
 
@@ -329,7 +336,7 @@ def canonical(source: Source) -> Trace:
     before = int((~raw.blank).sum())
     outside = before - len(source.frame)
     cut = Count("rows", before, outside, len(source.frame), None, "removed" if outside else "none")
-    return _trace(
+    return make_trace(
         source,
         "canonical",
         "Canonical: each cell of the export and the field made from it",
@@ -341,7 +348,7 @@ def canonical(source: Source) -> Trace:
             frame_digest(source.frame),
         ),
         counts=[cut],
-        shown=_show(source, [Part("fields", rows[columns]), Part("after", source.frame)]),
+        shown=show(source, [Part("fields", rows[columns]), Part("after", source.frame)]),
         notes=notes,
     )
 
@@ -376,7 +383,7 @@ def hashed(source: Source) -> Trace:
     spellings = len(pd.DataFrame({"raw": printed, "name": named["normalized"]}).drop_duplicates())
     several = int((named.groupby("normalized")["_src_file"].nunique() > 1).sum())
     digest = frame_digest(source.frame)
-    return _trace(
+    return make_trace(
         source,
         "hash",
         "Hash: each username and the customer key it becomes",
@@ -394,7 +401,7 @@ def hashed(source: Source) -> Trace:
                 "names in several files", len(pairs), len(pairs) - several, several, change="none"
             ),
         ],
-        shown=_show(source, [Part("names", names, rows[DAY])], money=False),
+        shown=show(source, [Part("names", names, rows[DAY])], money=False),
         notes=[
             "The loader hashes while it makes the canonical rows. A row with an empty name gets no"
             " key, and R1 removes it.",
@@ -417,7 +424,7 @@ def r2(source: Source) -> Trace:
     )[LABEL]
     labels = labels.fillna("").map(intake.status_label)
     before, removed = labels.value_counts(), labels[step.mask].value_counts()
-    return _trace(
+    return make_trace(
         source,
         "r2",
         "R2: remove rows that are not a completed purchase",
@@ -443,14 +450,14 @@ def r3(source: Source) -> Trace:
     """
     rule = "R3_duplicate"
     step = replay(source)[rule]
-    kept = _first_copies(step)
+    kept = first_copies(step)
     same = (kept["_src_file"] == step.before["_src_file"]).to_numpy(dtype=bool)
     within, total = int((step.mask & same).sum()), len(step.before)
     copies = {f"kept{name}": kept[name] for name in clean.SOURCE_ORDER}
     copies["copy"] = pd.Series(np.where(same, SAME_FILE, OTHER_FILE), index=kept.index)
     before, removed, after = _parts(step)
     removed = Part("removed", _with(step.before, copies).loc[step.mask])
-    return _trace(
+    return make_trace(
         source,
         "r3",
         "R3: remove lines that repeat a line already read",
@@ -463,7 +470,7 @@ def r3(source: Source) -> Trace:
             _less(SAME_FILE, total, within),
             _less(OTHER_FILE, total - within, int(step.mask.sum()) - within),
         ],
-        shown=_show(source, [before, removed, after]),
+        shown=show(source, [before, removed, after]),
     )
 
 
@@ -473,8 +480,8 @@ def r4(source: Source) -> Trace:
     Basis: Section 3.2.3; Table 3.1; Stage 1 SPEC Section 4.5 (R4); H-10; SD-4; SD-71.
     """
     rule = "R4_non_positive"
-    lines, cleaned = replay(source)[rule], _clean_orders(source)
-    removed = ~_is_in(lines.before, cleaned.kept)
+    lines, cleaned = replay(source)[rule], clean_orders(source)
+    removed = ~is_in(lines.before, cleaned.kept)
     of_orders = removed & ~lines.mask
     step = RuleStep(lines.before, removed)
     unnumbered = cleaned.kept.drop(columns="line_no")
@@ -486,7 +493,7 @@ def r4(source: Source) -> Trace:
     before, gone, _ = _parts(RuleStep(_with(step.before, {"why": why.replace("", None)}), removed))
     n_lines = int(lines.mask.sum())
     n_orders = lines.before["order_id"].nunique()
-    return _trace(
+    return make_trace(
         source,
         "r4",
         "R4: remove lines and orders worth 0 or less",
@@ -497,7 +504,7 @@ def r4(source: Source) -> Trace:
             "occasions.apply_r4_orders",
         ),
         basis="Section 3.2.3; Table 3.1 (R4)",
-        chain=("r3", "r5" if source.cfg.r5 else None),
+        chain=("r3", "r5" if source.cfg.r5 else "occasions"),
         digests=(frame_digest(step.before), frame_digest(cleaned.kept)),
         counts=[
             count,
@@ -505,7 +512,7 @@ def r4(source: Source) -> Trace:
             _less("lines of orders at 0 or less", count.before - n_lines, int(of_orders.sum())),
             _less("orders", n_orders, n_orders - len(cleaned.kept_orders)),
         ],
-        shown=_show(
+        shown=show(
             source,
             [
                 before,
@@ -534,11 +541,11 @@ def r5(source: Source) -> Trace:
     if not cfg.r5:
         raise TraceRefused(f"{cfg.dataset_id} has no rule R5, so there is nothing to show.")
     replay(source)  # the counts of R1 to R3 must agree before R5 is shown
-    cleaned = _clean_orders(source)
+    cleaned = clean_orders(source)
     coverage = months.coverage(cfg, months.observed_dates(source.frame))
     complete = months.complete_months(coverage, cfg.timezone)
-    after = clean.apply_r5(cleaned.kept, list(cleaned.ledger), complete)
-    step = RuleStep(cleaned.kept, ~_is_in(cleaned.kept, after))
+    after = after_r5(source)
+    step = RuleStep(cleaned.kept, ~is_in(cleaned.kept, after))
     require_same_rows("trace r5", step.after, "apply_r5", after)
     if rule not in source.ledger:
         raise IntegrityFailure("trace_counts", f"the run's ledger has no entry {rule}")
@@ -551,7 +558,7 @@ def r5(source: Source) -> Trace:
     by_month = step.removed[DAY].str.slice(0, 7).value_counts().sort_index()
     months_removed = [_less(str(m), int(n), int(n)) for m, n in by_month.items()]
     total_only = source.policy.kind == "counts_only"
-    return _trace(
+    return make_trace(
         source,
         "r5",
         "R5: remove rows outside the complete months",
@@ -578,7 +585,7 @@ class CleanOrders:
     ledger: tuple[clean.LedgerEntry, ...]
 
 
-def _clean_orders(source: Source) -> CleanOrders:
+def clean_orders(source: Source) -> CleanOrders:
     """Apply R1 to R4 with the pipeline's functions, in the order of `stage1.pipeline`.
 
     Basis: SD-71; SD-72.
@@ -594,7 +601,24 @@ def _clean_orders(source: Source) -> CleanOrders:
     return result
 
 
-def _first_copies(step: RuleStep) -> pd.DataFrame:
+def after_r5(source: Source) -> pd.DataFrame:
+    """Return the lines that every rule keeps; without rule R5, those that R4 keeps.
+
+    Basis: SD-71; D1.4; D1.16.
+    """
+    if "after_r5" in source.memo:
+        return source.memo["after_r5"]  # type: ignore[return-value]
+    cfg, cleaned = source.cfg, clean_orders(source)
+    lines = cleaned.kept
+    if cfg.r5:
+        coverage = months.coverage(cfg, months.observed_dates(source.frame))
+        complete = months.complete_months(coverage, cfg.timezone)
+        lines = clean.apply_r5(lines, list(cleaned.ledger), complete)
+    source.memo["after_r5"] = lines
+    return lines
+
+
+def first_copies(step: RuleStep) -> pd.DataFrame:
     """Return, for each row R3 read, the source position of the first equal line.
 
     The groups must remove the rows that `r3_duplicate` removes, or the trace stops.
@@ -611,7 +635,7 @@ def _first_copies(step: RuleStep) -> pd.DataFrame:
     return kept.set_axis(step.before.index)
 
 
-def _is_in(rows: pd.DataFrame, others: pd.DataFrame) -> np.ndarray:
+def is_in(rows: pd.DataFrame, others: pd.DataFrame) -> np.ndarray:
     """Return which rows are among the others, by their position in the export."""
 
     def places(frame: pd.DataFrame) -> pd.MultiIndex:
