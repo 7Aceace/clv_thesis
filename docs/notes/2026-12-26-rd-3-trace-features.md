@@ -54,6 +54,18 @@ Every step works the rows out again with the pipeline's own functions. It then c
 - Known limit: a number still passes the mask when an export file name carries it as `sha256:` and 12 digits, or in private-use characters. Windows does not allow the first name, and a seller dataset prints no file name.
 - The labels of the marked bars stand upright, so that they stay apart over 64 months.
 - `peak` names `splits` as its previous step, but its content code covers the orders and that of `splits` the occasions. A note in the trace says so.
-- `rfmt` names `fit` as its next step, and its content code covers `customer_key, split_id, x, t_x, t_cal, m_x_amt` of `customer_calib`, sorted by split and key. RD-4 needs the same columns and order if `trace fit` is to show the same code.
+- `rfmt` names `fit` as its next step. Its output code covers `split_id, customer_key, x, t_x, t_cal, m_x_amt` of `customer_calib`, sorted by split and key, as `trace fit` reads them, so both show the same code. `test_rd4_fit_starts_from_what_rfmt_passes_on` holds this for synthetic, short-tier and seller-like data.
 - `features.py` uses `splits._cell` and `splits._pair_text`, as `cleaning.py` uses `clean._source_order`. The other choice is a second version of the stored format.
 - The equality of `line_item` covers the count check that the brief names. The count is still shown as "recorded by the run".
+
+## `main` merged in after pull request 85, 27 December 2026
+
+| Where | Result |
+|---|---|
+| `src/clvpipe/trace/commands.py` | The six steps are in `_STAGE1`, so `STAGE1_STEPS` names them. `run_step` loads the source with its `seed` for a Stage 1 step only, takes the folder from `trace.source_run_id`, and writes the chart |
+| `src/clvpipe/trace/policy.py` | Both table makers stay: `make_peak_table` and `make_score_table` |
+| `src/clvpipe/trace/features.py` | The output code of `rfmt` uses the order of columns that `trace fit` reads |
+| `tests/trace/test_rd4_models.py` | `test_rd4_the_stage1_steps_are_named_in_order` names the six steps, and the test of the shared code is new |
+| `docs/redefense/RUNBOOK.md` | Both rows of the run order stay, as 15b and 15c |
+
+Pull request 86 adds `loaded` to `run_step` on the same lines. Whichever merges second keeps both `loaded` and `seed`, inside the Stage 1 branch.

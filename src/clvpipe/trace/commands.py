@@ -1,7 +1,9 @@
 """The commands of the trace: `python -m clvpipe trace <step> --dataset <id>`.
 
-`STEPS` maps a step to the function that shows it. A new step is one entry there. `CHARTS` maps
-a step to the function that draws its chart.
+`STEPS` maps a step to the function that shows it. A Stage 1 step receives the canonical frame of
+the recorded run, so a new one is an entry in `_STAGE1`. A Stage 2 step reads the main file itself
+and never the raw export, so a new one is an entry in `_STAGE2`.
+`CHARTS` maps a step to the function that draws its chart.
 """
 
 from __future__ import annotations
@@ -15,11 +17,11 @@ from pathlib import Path
 from clvpipe.core import config, paths
 from clvpipe.core.cli import CommandSpec
 from clvpipe.core.config import DatasetConfig
-from clvpipe.trace import cleaning, features, source, writers
+from clvpipe.trace import cleaning, features, models, source, writers
 from clvpipe.trace.model import Trace
 
 MIN_WIDTH = 80
-STEPS: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
+_STAGE1: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
     "export": ("show what the synthetic export plants and what is read (RD-2)", cleaning.export),
     "read": ("show the rows of the export as its files hold them (RD-2)", cleaning.read),
     "canonical": ("show each cell beside the field made from it (RD-2)", cleaning.canonical),
@@ -36,24 +38,35 @@ STEPS: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
     "rfmt": ("show five customers beside their occasions (RD-3)", features.rfmt),
     "journey": ("follow six rows from the export to the features (RD-3)", features.journey),
 }
+_STAGE2: dict[str, tuple[str, Callable[[DatasetConfig, Path | None], Trace]]] = {
+    "gate": ("show the 30 checks of the CDNOW gate (RD-4)", models.gate),
+    "fit": ("show every model fit, its starts and its parameters (RD-4)", models.fit),
+    "validate": ("show the forecasts beside the actuals and the scores (RD-4)", models.validate),
+    "freeze": ("show the candidates, the rule and the frozen choice (RD-4)", models.freeze),
+}
+STAGE1_STEPS = tuple(_STAGE1)  # in the order of the pipeline, for the viewer
+STEPS: dict[str, tuple[str, Callable[..., Trace]]] = {**_STAGE1, **_STAGE2}
 CHARTS: dict[str, Callable[[Trace], bytes | None]] = {"peak": features.peak_chart}
 
 
 def run_step(
     cfg: DatasetConfig, step: str, *, config_dir: Path | None = None, seed: int | None = None
 ) -> tuple[Trace, writers.Files]:
-    """Show one step of the newest Stage 1 run and write its files.
+    """Show one step of a recorded run and write its files.
 
-    The files go to `reports/trace/<Stage 1 run ID>` in the dataset's folder. No run row is
-    written, because a trace changes nothing that a run recorded. `seed` changes the rows that
-    `journey` picks.
+    The files go to `reports/trace/<run ID>` in the dataset's folder, under the run that the
+    trace shows. No run row is written, because a trace changes nothing that a run recorded.
+    `seed` changes the rows that `journey` picks.
 
     Basis: 3.2.11; SD-126; docs/redefense/RD-1_PLAN.md.
     """
-    loaded = replace(source.load(cfg, config_dir), seed=seed)
-    trace = STEPS[step][1](loaded)
+    show = STEPS[step][1]
+    if step in STAGE1_STEPS:
+        trace = show(replace(source.load(cfg, config_dir), seed=seed))
+    else:
+        trace = show(cfg, config_dir)
     chart = CHARTS[step](trace) if step in CHARTS else None
-    folder = paths.reports_dir(cfg) / "trace" / loaded.run_id
+    folder = paths.reports_dir(cfg) / "trace" / trace.source_run_id
     return trace, writers.write_files(trace, folder, chart=chart)
 
 

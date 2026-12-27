@@ -383,6 +383,8 @@ def rfmt(source: Source) -> Trace:
         divided = _divide(source, conn)
         features = _features(source, conn, divided)
         everyone = features[["customer_key", "split_id", *FIGURES[1:]]]
+        # the columns that `trace fit` reads, in its order, so that both show the same content code
+        passed_on = features[["split_id", *FIGURES]]
         if source.policy.kind == "counts_only":
             table = policy.make_local_table("customers", everyone, conn=conn)
     main = divided.main
@@ -427,7 +429,7 @@ def rfmt(source: Source) -> Trace:
         functions=("features.rfm_t",),
         basis="Section 3.2.3 (Equations 24 to 27)",
         chain=("splits", "fit"),
-        digests=(frame_digest(main.occasions), frame_digest(everyone)),
+        digests=(frame_digest(main.occasions), frame_digest(passed_on)),
         counts=sorted(counts, key=lambda c: c.name != "rows"),
         shown=shown,
         notes=[
