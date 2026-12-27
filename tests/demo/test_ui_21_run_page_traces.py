@@ -199,7 +199,8 @@ def test_ui_21_no_64_character_key_on_the_run_page(built) -> None:
 
 def test_ui_21_a_step_with_no_trace_command_shows_no_text(own) -> None:
     steps = {k: v for k, v in commands.STEPS.items() if k != "r3"}
-    at = _rerun(own, {(commands, "STEPS"): steps})
+    stage1 = tuple(s for s in commands.STAGE1_STEPS if s != "r3")
+    at = _rerun(own, {(commands, "STEPS"): steps, (commands, "STAGE1_STEPS"): stage1})
     assert not at.exception
     assert _labels(at) == _opened(s for s in ROW_STEPS if s != "r3")
     text = screen_text(at)
@@ -225,17 +226,37 @@ def test_ui_21_no_row_opens_a_step_the_group_has_not_placed(own) -> None:
     future = replace(read_trace(own.folder / "r5.json"), step="occasions", title="Made-up step")
     write_trace(own.folder / "occasions.json", future)
     steps = {**commands.STEPS, "occasions": ("made up by the test", commands.STEPS["r5"][1])}
+    stage1 = (*commands.STAGE1_STEPS, "occasions")
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(commands, "STEPS", steps)
+        patch.setattr(commands, "STAGE1_STEPS", stage1)
         assert "occasions" not in tracepage.stage1_steps()
         assert tracepage.stage1_steps() == ROW_STEPS
-    at = _rerun(own, {(commands, "STEPS"): steps})
+    at = _rerun(own, {(commands, "STEPS"): steps, (commands, "STAGE1_STEPS"): stage1})
     assert not at.exception
     assert _labels(at) == _opened(ROW_STEPS)
     assert "Made-up step" not in screen_text(at)
     with folders(own):
         listed = [p.name for p in tracepage.trace_files(own.cfg, own.run_id)]
     assert "occasions.json" in listed
+
+
+def test_ui_21_the_run_page_takes_its_steps_from_stage1_steps(own) -> None:
+    # The run page writes and opens the steps of `commands.STAGE1_STEPS` that have a row, in
+    # that order. A Stage 2 step is in `commands.STEPS` too, but never in a Stage 1 run.
+    assert set(commands.STEPS) - set(commands.STAGE1_STEPS)  # the Stage 2 steps of RD-4
+    stage2 = next(s for s in commands.STEPS if s not in commands.STAGE1_STEPS)
+    placed = {**tracepage.RUN_STEPS, "build": ("export", stage2)}
+    backwards = tuple(reversed(commands.STAGE1_STEPS))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tracepage, "RUN_STEPS", placed)
+        assert tracepage.stage1_steps() == ROW_STEPS
+        patch.setattr(commands, "STAGE1_STEPS", backwards)
+        assert tracepage.stage1_steps() == tuple(reversed(ROW_STEPS))
+    at = _rerun(own, {(tracepage, "RUN_STEPS"): placed})
+    assert not at.exception
+    assert _labels(at) == _opened(ROW_STEPS)
+    assert tracepage.NO_FILE not in screen_text(at)
 
 
 def test_ui_21_a_step_with_a_command_and_no_file_reads_no_trace_file(own) -> None:

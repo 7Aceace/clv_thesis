@@ -406,15 +406,18 @@ def _command(cfg: DatasetConfig, step: str) -> str:
 
 
 def stage1_steps() -> tuple[str, ...]:
-    """The trace steps the run page opens, in the order of `commands.STEPS`.
+    """The trace steps the run page opens: the steps of `commands.STAGE1_STEPS` that have a row
+    in `RUN_STEPS`, in the order of the pipeline.
 
     These are the steps the viewer writes after a synthetic run. A step of `RUN_STEPS` that is
-    not in `commands.STEPS` yet has no command, so it is neither written nor shown.
+    not in `commands.STAGE1_STEPS` has no Stage 1 command, so it is neither written nor shown;
+    a Stage 2 step of `commands.STEPS` never runs on a Stage 1 run. A Stage 1 step with no row
+    is not written either; its file, written in the terminal, shows on the Data trace page.
 
     Basis: UI-21 (3); SD-126 point 7.
     """
     named = {step for steps in RUN_STEPS.values() for step in steps}
-    return tuple(step for step in commands.STEPS if step in named)
+    return tuple(step for step in commands.STAGE1_STEPS if step in named)
 
 
 def write_run_traces(
@@ -451,7 +454,7 @@ def step_openings(
 ) -> None:
     """Under one row of the run page, each trace file of the run that belongs to it.
 
-    A step with no trace command shows nothing. A step with a file of the run opens to the file,
+    A step with no Stage 1 trace command (`commands.STAGE1_STEPS`) shows nothing. A step with a file of the run opens to the file,
     drawn by `render_trace`, even when the viewer failed to write it and the terminal wrote it
     since. A step with no file shows the reason the viewer did not write it and its terminal
     command, or else reads `NO_FILE`. Whether each expander is open is kept in the session under
@@ -460,7 +463,7 @@ def step_openings(
     Basis: UI-21 (3) and (4); UI-19.
     """
     for step in RUN_STEPS.get(row, ()):
-        if step not in commands.STEPS:
+        if step not in commands.STAGE1_STEPS:
             continue
         path = trace_folder(cfg, run_id) / f"{step}.json"
         try:
