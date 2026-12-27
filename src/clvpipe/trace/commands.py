@@ -3,6 +3,7 @@
 `STEPS` maps a step to the function that shows it. A Stage 1 step receives the canonical frame of
 the recorded run, so a new one is an entry in `_STAGE1`. A Stage 2 step reads the main file itself
 and never the raw export, so a new one is an entry in `_STAGE2`.
+`CHARTS` maps a step to the function that draws its chart.
 """
 
 from __future__ import annotations
@@ -10,12 +11,13 @@ from __future__ import annotations
 import argparse
 import shutil
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from clvpipe.core import config, paths
 from clvpipe.core.cli import CommandSpec
 from clvpipe.core.config import DatasetConfig
-from clvpipe.trace import cleaning, models, source, writers
+from clvpipe.trace import cleaning, features, models, source, writers
 from clvpipe.trace.model import Trace
 
 MIN_WIDTH = 80
@@ -29,6 +31,12 @@ _STAGE1: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
     "r3": ("show the rows before and after cleaning rule R3 (RD-2)", cleaning.r3),
     "r4": ("show the rows before and after cleaning rule R4 (RD-2)", cleaning.r4),
     "r5": ("show the rows before and after cleaning rule R5 (RD-2)", cleaning.r5),
+    "occasions": ("show the lines grouped into orders and occasions (RD-3)", features.grouped),
+    "splits": ("show the windows, and the rows kept and sealed (RD-3)", features.split),
+    "sealed": ("show the check of the sealed file (RD-3)", features.sealed),
+    "peak": ("show the orders per month and the peak window (RD-3)", features.peak),
+    "rfmt": ("show five customers beside their occasions (RD-3)", features.rfmt),
+    "journey": ("follow six rows from the export to the features (RD-3)", features.journey),
 }
 _STAGE2: dict[str, tuple[str, Callable[[DatasetConfig, Path | None], Trace]]] = {
     "gate": ("show the 30 checks of the CDNOW gate (RD-4)", models.gate),
@@ -38,6 +46,7 @@ _STAGE2: dict[str, tuple[str, Callable[[DatasetConfig, Path | None], Trace]]] = 
 }
 STAGE1_STEPS = tuple(_STAGE1)  # in the order of the pipeline, for the viewer
 STEPS: dict[str, tuple[str, Callable[..., Trace]]] = {**_STAGE1, **_STAGE2}
+CHARTS: dict[str, Callable[[Trace], bytes | None]] = {"peak": features.peak_chart}
 
 
 def run_step(
@@ -46,14 +55,16 @@ def run_step(
     *,
     config_dir: Path | None = None,
     loaded: source.Source | None = None,
+    seed: int | None = None,
 ) -> tuple[Trace, writers.Files]:
-    """Show one step of a recorded run and write its two files.
+    """Show one step of a recorded run and write its files.
 
     The files go to `reports/trace/<run ID>` in the dataset's folder, under the run that the
     trace shows. No run row is written, because a trace changes nothing that a run recorded.
     `loaded`, when given, is the source that `source.load` returned for this dataset, so a
     caller that shows several Stage 1 steps loads it once; the viewer does so after a run
     (UI-21 (3)). A source of another dataset is refused. A Stage 2 step reads its own run.
+    `seed` changes the rows that `journey` picks.
 
     Basis: 3.2.11; SD-126; UI-21 (3); docs/redefense/RD-1_PLAN.md.
     """
@@ -63,11 +74,12 @@ def run_step(
             loaded = source.load(cfg, config_dir)
         elif loaded.cfg.dataset_id != cfg.dataset_id:
             raise ValueError("the loaded source is of another dataset")
-        trace = show(loaded)
+        trace = show(replace(loaded, seed=seed))
     else:
         trace = show(cfg, config_dir)
+    chart = CHARTS[step](trace) if step in CHARTS else None
     folder = paths.reports_dir(cfg) / "trace" / trace.source_run_id
-    return trace, writers.write_files(trace, folder)
+    return trace, writers.write_files(trace, folder, chart=chart)
 
 
 def _short(path: Path) -> str:
@@ -81,11 +93,13 @@ def _short(path: Path) -> str:
 def _command(step: str) -> Callable[[argparse.Namespace], int]:
     def run(args: argparse.Namespace) -> int:
         cfg = config.load_dataset_config(args.dataset, args.config_dir)
-        trace, files = run_step(cfg, step, config_dir=args.config_dir)
+        trace, files = run_step(cfg, step, config_dir=args.config_dir, seed=args.seed)
         width = max(MIN_WIDTH, shutil.get_terminal_size((120, 24)).columns)
         print(writers.terminal_text(trace, width))
         print(f"Excel: {_short(files.xlsx)}")
         print(f"JSON:  {_short(files.json)}")
+        if files.png is not None:
+            print(f"Chart: {_short(files.png)}")
         return 0
 
     return run

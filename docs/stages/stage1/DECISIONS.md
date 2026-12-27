@@ -891,6 +891,7 @@ Points 5 (the full key) and 6 are Andre's additions of 23 December 2026.
 | One row per customer: hash prefix, forecast beside the actual, only after the freeze | Yes | No |
 | One row per customer: hash prefix, expected purchases for 30 days, 90 days and 12 months, `p_alive`, spend and CLV, with the label of SD-126; and their totals | Yes | No |
 | A row of the raw export, a username, name, phone, address, order ID or province | Never | Never (SD-117, SD-118) |
+| The orders per month of the reporting calibration, the average of each pair of months and the chart (`trace peak`). `trace r5` still shows only its total. Added on 27 December 2026 with three sets of initials, Section 25.8 | Yes | No |
 
 1. The figures come from the recorded run, never from a live run.
 2. Customers are listed by hash prefix and never ranked by an amount (UI-10).
@@ -914,7 +915,7 @@ Point 5 has Andre's wording of 23 December 2026. The earlier text only stopped t
 3. The deletion covers every folder that holds a seller's data on each laptop, including: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-practice`, `~/clv-local-demo` and `~/clv_local_demo` (Ayes), `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
 4. Where SD-119 names a checkout of `defense-50`, read `redefense-lock`. Its other conditions stay.
 5. SD-119 deletes the exports after the defense, which took place on 17 December 2026. The members kept them from 17 to 23 December without a decision that allowed it. That is a departure from SD-119, recorded here. From 23 December this decision covers the exports.
-6. The trace files of a seller dataset (`reports/trace/<run_id>/`, JSON and Excel) are deleted on the day of point 2 with everything else, those in the folder of a recorded run included. The recorded run itself still follows D1.12. (Added on 23 December 2026 with three sets of initials, Section 25.6.)
+6. The trace files of a seller dataset (`reports/trace/<run_id>/`, JSON, Excel and PNG) are deleted on the day of point 2 with everything else, those in the folder of a recorded run included. The recorded run itself still follows D1.12. (Added on 23 December 2026 with three sets of initials, Section 25.6. PNG was added on 27 December 2026 with three sets of initials, Section 25.8.)
 
 Point 6 answers Ecie's question of 23 December 2026 (pull request 70). Ayes proposed it.
 
@@ -930,6 +931,7 @@ Point 5, and `~/clv-practice` in point 3, are Andre's additions of 23 December 2
 | Which `ato` folder the earlier recorded run loaded, 77 or 83 files | Ayes, by the count of source files that the run recorded | Done: **83 files.** It is the run of 13 December 2026, 13:40, in `~/clv-local-demo`, where Ayes's recorded runs are, and not in `~/thesis-data`. The viewer runs of 16 and 17 December in `~/clv-demo-data` loaded 77. So the R1 to R5 counts of the two differ, and the new recorded run replaces the old one with 77 files |
 | The NDAs allow the results to be shown | Ayes | Done: yes, reported on 23 December 2026 |
 | The NDAs cover 8 January 2027, both sellers, the forecast, spend and CLV per customer, and keeping the exports until the deletion day | Ayes, from the signed text, without quoting it here | Done: yes, confirmed by Ayes on 23 December 2026. Point 2 still limits the deletion day to the last day that the NDAs cover |
+| The NDAs cover showing the monthly order totals of both sellers to the panel (Section 25.8) | Ayes, from the signed text, without quoting it here | Done: yes, confirmed by Ayes on 27 December 2026 |
 | Gate G4 is held before the deletion day of point 2 (Stage 3 and 4 plan; asked by Andre) | Ayes, who drafts that plan | Open. The kit still dates G4 on 14 March 2027 |
 | The adviser is told of the new dates, of the results per customer and of the later deletion | Ayes | Open, due Thursday 24 December |
 | The date of the 100 percent defense, which sets the deletion day | All three | Open |
@@ -953,3 +955,48 @@ Point 8 of Section 25.3 and point 6 of Section 25.4 were added after the sign-of
 | Ayes | Ayes | Ayes | 23 Dec 2026 | none |
 | Ecie | Ecie, filled in by Ayes at Ecie's request (Google Chat, 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
 | Andre | Andre | Andre | 23 Dec 2026 | none |
+
+### 25.7 Amendment of SD-127 point 1: a live Stage 2 run of a seller (24 December 2026)
+
+Proposed by Ecie on 24 December 2026, with UI-23 (`docs/stages/demo/DECISIONS.md`, pull request of `docs/ui-23-live-stage2`). SD-127 is Closed, and its initialled text stays as it is. This section proposes a new reading of point 1 only. No new SD number is taken, because nothing else in SD-127 changes; the plan's D8 to D10 (Ayes, by Monday 28 December) keep the next free numbers.
+
+Point 1 now reads: "The figures come from the recorded run, never from a live run."
+
+Proposed reading:
+
+> The figures that the group cites, in the deck, in the manuscript and when it states a result, come from the recorded run. A live Stage 2 run of `ato` or `joenel` may also be shown, on the terms of UI-23: in a seller live folder of UI-23, point (10), from a seller upload made in the same running viewer, on a custodian laptop under the conditions of point 3, with the guard before every step, and beside the recorded run, field by field. It is a demo run and is never cited (UI-8).
+
+Terms of the amendment:
+
+1. **NDA check.** Point 5 applies. Ayes checks from the signed NDA text that a live Stage 2 run of each seller's data in front of the panel is covered, and records here the date and the clause. Until then this amendment does not hold, even with three sets of initials, as point 7 held the per-customer rows. Ecie reported on 24 December 2026 that the signed NDAs cover it; the clause is to be entered by Ayes from the signed text. Clause: `ato`, clauses 2 and 3 of the NDA & Research Informed Consent signed on 8 December 2026; `joenel`, clauses 2 and 3 of the NDA & Research Informed Consent signed on 25 November 2026 (entered by Ecie at Ayes's request, pull request 75, [comment of 27 December 2026](https://github.com/7Aceace/clv_thesis/pull/75#issuecomment-8109879155), with the seller of each NDA as Ayes clarified the same day). Date checked: 27 December 2026 (Ayes, [comment of 27 December 2026](https://github.com/7Aceace/clv_thesis/pull/75#issuecomment-8107854917)).
+2. **No more than Section 25.3 allows.** A live run shows the aggregate report and the pipeline's log lines only. No per-customer row of a live run is shown; the rows of Section 25.3 come from the recorded run, as before.
+3. **If the two differ.** Only the recorded figures are cited. The test on Ayes's custodian laptop on Monday 4 January 2027 (UI-23, point (10)) compares the live report with the recorded one. The test passes when the headline model, the tier, the convergence flags, the customer counts, the independence check, the MBG/NBD trigger and the hiatus months are equal, and every parameter, score and TP, FP, TN and FN of a model that converged in both runs, and of each baseline, is equal at the four decimal places that the page shows (`app.stage2_text`, as `stage2/report.py` writes them in its Markdown; four decimal places confirmed by Ayes, pull request 75, comment of 25 December 2026). Every figure with decimals, those of the independence check and the trigger included, is compared at those four decimal places. A difference in a model that did not converge in both runs, and in the baseline comparison when that model is the headline, is written down and does not fail the test. A convergence flag can change with the order of the customers alone (seen by Ayes on made-up data); that fails the test. Run IDs, times and commits always differ, and the seller live folder has its own key, which changes the order of the customers, so fitted figures can differ, mostly for a model that did not converge; the page says that live figures can differ. If the test fails, the sellers stay on the recorded copy.
+4. **Deletion.** The demo folder's copies of the export, main file, sealed file and key are deleted with the exports (point 4; SD-128). The two seller live folders of UI-23, point (10), `~/clv-redefense-seller-live-test` and `~/clv-redefense-seller-live`, with their secrets folders, are added to the list of Section 25.4, point 3.
+5. **Who runs it.** Only the custodian, by hand, never in a Claude session (Real Data Protocol; redefense runbook, Section 8). Each live seller run, rehearsals included, is logged as SD-124 part 8 says, and is never a recorded run (SD-124 part 7).
+6. **Real Data Protocol review.** The live-mode code gets a Real Data Protocol review (SD-118) before its first run on `ato` or `joenel`. Ayes does it: the redefense runbook names Andre for these reviews "unless the group names another member", and Andre reviews the package code. The seller part of the code is opened as a pull request of its own by Sunday 3 January 2027 at the latest, the review is finished before the test of term 3, and the test runs on the reviewed commit.
+7. **SD-118 in the live mode.** SD-118 says that the sealed file of an upload run is never opened. In the live mode, a `stage2` process that the viewer starts after the upload reads it through `stage2.holdout`, as every `stage2` command does; the viewer's own process never opens it. Its rule "if the live run refuses, the presenter shows the recorded report, and nothing is debugged in front of the panel" holds for every live Stage 2 step: the page says that the reason is in the terminal.
+8. **Lines read anew.** Point 1 of Section 25.3 and the line of the redefense plan, Section 4.1, "Results come from the recorded run, never from a live run", and of the redefense runbook, item 2 of its opening list, "never from a live run", hold for every figure the group cites. A live run is shown and never cited. The plan and the runbook change with the code pull request.
+
+| Member | Point 1 as amended | NDA check (Ayes) | Date | Objections (IDs) |
+|---|---|---|---|---|
+| Ayes | Ayes, filled in by Ecie at Ayes's request (pull request 75, [comment of 27 December 2026](https://github.com/7Aceace/clv_thesis/pull/75#issuecomment-8107854917)) | Ayes, filled in by Ecie at Ayes's request (the clause and date of term 1) | 27 Dec 2026 | none |
+| Ecie | Ecie (proposer, last, on the text at `2239cbf`) | not applicable | 27 Dec 2026 | none |
+| Andre | Andre, filled in by Ecie at Andre's request (pull request 75, [comment of 27 December 2026](https://github.com/7Aceace/clv_thesis/pull/75#issuecomment-8110223968)) | not applicable | 27 Dec 2026 | none |
+
+Initialled by all three on 27 December 2026, with the NDA check of term 1 recorded: this amendment is **Closed**, and point 1 reads as proposed above.
+
+### 25.8 Seller months in `trace peak` (27 December 2026)
+
+Proposed from Andre's review of pull request 84. Section 25.7 is proposed in pull request 75. This section adds the `trace peak` row of Section 25.3 and the PNG files of point 6 of Section 25.4. Each addition holds only with three sets of initials in its column. Both columns have them since 27 December 2026, so both additions hold and this section is **Closed**.
+
+- No `trace peak` runs on `ato` or `joenel` until the NDA check for monthly order totals (Section 25.4) is done and both columns have three sets of initials. The other trace steps do not wait.
+- No seller month or chart goes into the manuscript or the repository unless D9 allows it.
+- If the NDAs do not cover monthly order totals, `peak` withholds both tables and the chart for a seller dataset, and the code changes before any such run.
+
+Initials mean the member accepts the addition of that column.
+
+| Member | `trace peak` row of Section 25.3 | PNG files in SD-128 point 6 | Date | Objections |
+|---|---|---|---|---|
+| Ayes | Ayes | Ayes | 27 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes at Ecie's request (pull request 84, comment of 27 December 2026) | Ecie, entered by Ayes at Ecie's request (same) | 27 Dec 2026 | none |
+| Andre | Andre, entered by Ayes at Andre's request (pull request 84, comment of 27 December 2026) | Andre, entered by Ayes at Andre's request (same) | 27 Dec 2026 | none |
