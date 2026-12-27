@@ -454,10 +454,10 @@ def step_openings(
 ) -> None:
     """Under one row of the run page, each trace file of the run that belongs to it.
 
-    A step with no Stage 1 trace command (`commands.STAGE1_STEPS`) shows nothing. A step with a file of the run opens to the file,
-    drawn by `render_trace`, even when the viewer failed to write it and the terminal wrote it
-    since. A step with no file shows the reason the viewer did not write it and its terminal
-    command, or else reads `NO_FILE`. Whether each expander is open is kept in the session under
+    A step with no Stage 1 trace command (`commands.STAGE1_STEPS`) shows nothing. A step with a
+    file of the run opens to the file, drawn by `render_trace`, even when the viewer failed to
+    write it and the terminal wrote it since. A step with no file shows the reason the viewer
+    did not write it and its terminal command, or else reads `NO_FILE`. Whether each expander is open is kept in the session under
     a key of the run and step, so it stays open when the page is drawn again in another place.
 
     Basis: UI-21 (3) and (4); UI-19.
