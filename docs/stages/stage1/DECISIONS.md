@@ -970,4 +970,4 @@ Initials mean the member accepts the addition of that column.
 |---|---|---|---|---|
 | Ayes | Ayes | Ayes | 27 Dec 2026 | none |
 | Ecie | | | | |
-| Andre | | | | |
+| Andre | Andre, entered by Ayes at Andre's request (pull request 84, comment of 27 December 2026) | Andre, entered by Ayes at Andre's request (same) | 27 Dec 2026 | none |
