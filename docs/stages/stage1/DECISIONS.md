@@ -891,7 +891,7 @@ Points 5 (the full key) and 6 are Andre's additions of 23 December 2026.
 | One row per customer: hash prefix, forecast beside the actual, only after the freeze | Yes | No |
 | One row per customer: hash prefix, expected purchases for 30 days, 90 days and 12 months, `p_alive`, spend and CLV, with the label of SD-126; and their totals | Yes | No |
 | A row of the raw export, a username, name, phone, address, order ID or province | Never | Never (SD-117, SD-118) |
-| The orders per month of the reporting calibration, the average of each pair of months and the chart (`trace peak`). `trace r5` still shows only its total. Proposed on 27 December 2026 and holds only with the initials of Section 25.8 | Yes | No |
+| The orders per month of the reporting calibration, the average of each pair of months and the chart (`trace peak`). `trace r5` still shows only its total. Added on 27 December 2026 with three sets of initials, Section 25.8 | Yes | No |
 
 1. The figures come from the recorded run, never from a live run.
 2. Customers are listed by hash prefix and never ranked by an amount (UI-10).
@@ -915,7 +915,7 @@ Point 5 has Andre's wording of 23 December 2026. The earlier text only stopped t
 3. The deletion covers every folder that holds a seller's data on each laptop, including: the raw export under `~/thesis-data/local/`, `~/clv-demo-data`, `~/clv-practice`, `~/clv-local-demo` and `~/clv_local_demo` (Ayes), `~/clv-redefense-seller`, `~/clv-local-run`, every `set_aside/` folder of a seller, the keys of the demo and check folders, the Windows `Zone.Identifier` files beside the exports, and the USB copy. What happens to the recorded runs and their key on Ayes's laptop follows D1.12, not this decision.
 4. Where SD-119 names a checkout of `defense-50`, read `redefense-lock`. Its other conditions stay.
 5. SD-119 deletes the exports after the defense, which took place on 17 December 2026. The members kept them from 17 to 23 December without a decision that allowed it. That is a departure from SD-119, recorded here. From 23 December this decision covers the exports.
-6. The trace files of a seller dataset (`reports/trace/<run_id>/`, JSON, Excel and PNG) are deleted on the day of point 2 with everything else, those in the folder of a recorded run included. The recorded run itself still follows D1.12. (Added on 23 December 2026 with three sets of initials, Section 25.6. PNG was proposed on 27 December 2026, Section 25.8.)
+6. The trace files of a seller dataset (`reports/trace/<run_id>/`, JSON, Excel and PNG) are deleted on the day of point 2 with everything else, those in the folder of a recorded run included. The recorded run itself still follows D1.12. (Added on 23 December 2026 with three sets of initials, Section 25.6. PNG was added on 27 December 2026 with three sets of initials, Section 25.8.)
 
 Point 6 answers Ecie's question of 23 December 2026 (pull request 70). Ayes proposed it.
 
@@ -956,9 +956,9 @@ Point 8 of Section 25.3 and point 6 of Section 25.4 were added after the sign-of
 | Ecie | Ecie, filled in by Ayes at Ecie's request (Google Chat, 23 December 2026) | Ecie, filled in by Ayes at Ecie's request (same) | 23 Dec 2026 | none |
 | Andre | Andre | Andre | 23 Dec 2026 | none |
 
-### 25.8 Seller months in `trace peak` (proposed, 27 December 2026)
+### 25.8 Seller months in `trace peak` (27 December 2026)
 
-Proposed from Andre's review of pull request 84. Section 25.7 is proposed in pull request 75. This section adds the `trace peak` row of Section 25.3 and the PNG files of point 6 of Section 25.4. Each addition holds only with three sets of initials in its column.
+Proposed from Andre's review of pull request 84. Section 25.7 is proposed in pull request 75. This section adds the `trace peak` row of Section 25.3 and the PNG files of point 6 of Section 25.4. Each addition holds only with three sets of initials in its column. Both columns have them since 27 December 2026, so both additions hold and this section is **Closed**.
 
 - No `trace peak` runs on `ato` or `joenel` until the NDA check for monthly order totals (Section 25.4) is done and both columns have three sets of initials. The other trace steps do not wait.
 - No seller month or chart goes into the manuscript or the repository unless D9 allows it.
@@ -969,5 +969,5 @@ Initials mean the member accepts the addition of that column.
 | Member | `trace peak` row of Section 25.3 | PNG files in SD-128 point 6 | Date | Objections |
 |---|---|---|---|---|
 | Ayes | Ayes | Ayes | 27 Dec 2026 | none |
-| Ecie | | | | |
+| Ecie | Ecie, entered by Ayes at Ecie's request (pull request 84, comment of 27 December 2026) | Ecie, entered by Ayes at Ecie's request (same) | 27 Dec 2026 | none |
 | Andre | Andre, entered by Ayes at Andre's request (pull request 84, comment of 27 December 2026) | Andre, entered by Ayes at Andre's request (same) | 27 Dec 2026 | none |
