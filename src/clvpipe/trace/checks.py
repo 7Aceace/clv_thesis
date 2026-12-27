@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
+from collections.abc import Sequence
 
 import pandas as pd
 
@@ -51,4 +53,31 @@ def require_recorded(step: str, count: Count) -> None:
             "trace_counts",
             f"{step} {count.name}: {count.before}, {count.removed}, {count.after} now,"
             f" {', '.join(map(str, count.recorded or ()))} in the run",
+        )
+
+
+def require_main(
+    conn: sqlite3.Connection, table: str, frame: pd.DataFrame, key: Sequence[str]
+) -> None:
+    """Refuse when a table of the main file does not hold exactly the replayed rows.
+
+    `key` names the columns that identify a row. The values are compared one by one and not by
+    digest, because a whole number that is sometimes missing reads back as another type. The
+    error gives counts only.
+
+    Basis: Table 3.12; Table 3.13; SD-126.
+    """
+    # The table and column names come from the schema and this package, never from input.
+    columns = [row[1] for row in conn.execute(f"PRAGMA table_info({table})") if row[1] != "run_id"]
+    stored = conn.execute(
+        f"SELECT {', '.join(columns)} FROM {table} ORDER BY {', '.join(key)}"  # noqa: S608
+    ).fetchall()
+    ordered = frame.sort_values(list(key))
+    replayed = list(zip(*(cells(ordered[name]) for name in columns), strict=True))
+    if stored != replayed:
+        differ = sum(a != b for a, b in zip(stored, replayed, strict=False))
+        raise IntegrityFailure(
+            "trace_main",
+            f"{table} of the main file holds {len(stored)} rows and the replay gives"
+            f" {len(replayed)}; {differ} rows at the same place differ",
         )

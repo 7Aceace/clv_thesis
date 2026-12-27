@@ -561,10 +561,21 @@ def test_rd4_a_seller_trace_needs_the_custodian(stage2_run, step):
 
 
 def test_rd4_the_stage1_steps_are_named_in_order():
-    names = ("export", "read", "canonical", "hash", "r1", "r2", "r3", "r4", "r5")
-    assert names == commands.STAGE1_STEPS
+    cleaning = ("export", "read", "canonical", "hash", "r1", "r2", "r3", "r4", "r5")
+    customers = ("occasions", "splits", "sealed", "peak", "rfmt", "journey")
+    assert cleaning + customers == commands.STAGE1_STEPS
     assert not set(STEPS) & set(commands.STAGE1_STEPS)
     assert set(commands.STEPS) == {*commands.STAGE1_STEPS, *STEPS}
+
+
+@pytest.mark.parametrize("kind", ["synthetic", "short", "local"])
+def test_rd4_fit_starts_from_what_rfmt_passes_on(stage2_run, kind):
+    """The panel sees one content code on the Output line of `rfmt` and the Input line of `fit`."""
+    cfg = stage2_run("fit", kind=kind)
+    before, _ = commands.run_step(cfg, "rfmt")
+    trace, _ = commands.run_step(cfg, "fit")
+    assert (before.next_step, trace.previous_step) == ("fit", "rfmt")
+    assert before.output_digest == trace.input_digest
 
 
 @pytest.mark.parametrize("step", STEPS)
