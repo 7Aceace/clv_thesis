@@ -337,7 +337,7 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   converged point within `1e-6 * abs(best finite LL)` of the best finite point; if none qualifies,
   keep the best finite point and mark it non-converged. Gate MAP uses the gradient threshold,
   MLE uses the L-BFGS-B success flag, and research MAP requires optimizer success as well as
-  its gradient check (proposed D2.12 amendment, group sign-off pending).
+  its gradient check (D2.12 amendment, agreed on 28 December 2026).
 - S2.2 generates one default MAP start and four seeded log-scale perturbations per model/window.
   Trigger and independence rows commit before optimization begins, so they remain available if a
   later fit fails. The starting values and 0.5 log-scale spread are implementation choices.
