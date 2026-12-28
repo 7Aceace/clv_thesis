@@ -5,7 +5,7 @@ the sealed file. Once a dataset is frozen, `fit` and `validate` show the runs th
 names. Before that they show the newest run, which must have succeeded on the current data.
 
 The model libraries take seconds to load, so `stage2.gate` and `stage2.validation` are imported
-only where they are used.
+only where they are used. `trace.results` shares the functions without an underscore.
 """
 
 from __future__ import annotations
@@ -80,8 +80,8 @@ def gate(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     except GateRefused as exc:
         raise TraceRefused(str(exc)) from exc
     with closing(db.open_main(cfg, readonly=True)) as conn:
-        run = _run(conn, found.run_id)
-        checks = _frame(
+        run = read_run(conn, found.run_id)
+        checks = read_frame(
             conn,
             "SELECT f.model, f.method, c.param, c.published, c.estimate, c.difference,"
             " c.tolerance, c.tolerance_kind, c.passed"
@@ -89,13 +89,13 @@ def gate(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
             " WHERE c.run_id = ? ORDER BY c.fit_id, c.rowid",
             run.run_id,
         )
-        read = _frame(
+        read = read_frame(
             conn,
             "SELECT x, t_x, t_cal FROM customer_calib WHERE split_id = 'gate'"
             " ORDER BY x, t_x, t_cal",
         )
     checks["passed"] = _truth(checks["passed"])
-    return _trace(
+    return make_trace(
         cfg,
         "gate",
         "Gate: the group's estimates beside the published CDNOW values",
@@ -115,15 +115,15 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     Basis: 3.2.4; Table 3.6; Table 3.12 (`model_fit`, `model_param`); D2.3; D2.4; D2.12.
     """
     with closing(db.open_main(cfg, readonly=True)) as conn:
-        tier = _tier(conn, cfg)
-        run = _fit_run(conn, cfg, _frozen(conn))
-        fits = _frame(
+        tier = require_tier(conn, cfg)
+        run = _fit_run(conn, cfg, read_freeze(conn))
+        fits = read_frame(
             conn,
             "SELECT split_id, model, converged, loglik, n_customers, starts FROM model_fit"
             " WHERE run_id = ? AND label = 'research' AND method = 'map' ORDER BY fit_id",
             run.run_id,
         )
-        params = _frame(
+        params = read_frame(
             conn,
             "SELECT f.split_id, f.model, p.param, p.estimate"
             " FROM model_param p JOIN model_fit f USING (fit_id)"
@@ -131,18 +131,18 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
             " ORDER BY p.fit_id, p.rowid",
             run.run_id,
         )
-        trigger = _frame(
+        trigger = read_frame(
             conn,
             "SELECT model, share_x0, threshold, enabled FROM model_trigger WHERE run_id = ?",
             run.run_id,
         )
-        independence = _frame(
+        independence = read_frame(
             conn,
             "SELECT split_id, n_customers, pearson_r, ci_low, ci_high, passed, reason"
             " FROM independence_check WHERE run_id = ? ORDER BY check_id",
             run.run_id,
         )
-        read = _frame(
+        read = read_frame(
             conn,
             "SELECT split_id, customer_key, x, t_x, t_cal, m_x_amt FROM customer_calib"
             " WHERE split_id IN ('selection', 'reporting') ORDER BY split_id, customer_key",
@@ -160,7 +160,7 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     if not finite.all():
         params["estimate"] = params["estimate"].where(finite, None)
         notes.append(f"params: {int((~finite).sum())} estimates are empty: they are not finite.")
-    return _trace(
+    return make_trace(
         cfg,
         "fit",
         "Fit: every model, with its parameters and its five starts",
@@ -194,18 +194,13 @@ def validate(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     Basis: 3.2.6; Stage 2 SPEC 4.4; Table 3.12 (`validation_metric`); H-23; SD-126; SD-127; UI-19.
     """
     with closing(db.open_main(cfg, readonly=True)) as conn:
-        if _tier(conn, cfg) == "short":
+        if require_tier(conn, cfg) == "short":
             return _no_selection(conn, cfg)
-        frozen = _frozen(conn)
+        frozen = read_freeze(conn)
         fitted = _fit_run(conn, cfg, frozen, then=("validate",))
         run = _metric_run(conn, cfg, frozen, fitted)
-        metrics = _metrics(conn, run, fitted)
-        classification = _frame(
-            conn,
-            "SELECT predictor, threshold, hiatus_months, tp, fp, tn, fn FROM classification_metric"
-            " WHERE run_id = ? AND split_id = 'selection' ORDER BY metric_id",
-            run.run_id,
-        )
+        metrics = score_rows(conn, run, fitted, "selection")
+        classification = class_rows(conn, run, "selection")
         tables = [
             policy.make_score_table("metrics", metrics),
             policy.make_score_table("classification", classification),
@@ -213,17 +208,13 @@ def validate(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
         forecast = _forecast(conn, fitted)
         withheld, notes = None, []
         if cfg.role == "synthetic" or frozen is not None:
-            shown = _customer_table(cfg, conn, forecast)
+            shown = customer_table(cfg, conn, "forecast", forecast)
             tables.append(shown)
-            if len(shown.rows) < shown.rows_total:
-                notes.append(
-                    f"forecast: the first {len(shown.rows):,} rows are kept of"
-                    f" {shown.rows_total:,}."
-                )
+            notes = cut_notes([shown])
         else:
             withheld = Withheld(HIDDEN, None, {"forecast": len(forecast)})
         digests = _fits_digest(conn, fitted), _scores_digest(conn, run)
-    return _trace(
+    return make_trace(
         cfg,
         "validate",
         "Validate: the forecasts beside what the customers did",
@@ -253,18 +244,18 @@ def freeze(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     Basis: 3.2.5; 3.2.6; Table 3.12 (`freeze`, `freeze_choice`); D2.9; D2.12; H-23; T7; T11.
     """
     with closing(db.open_main(cfg, readonly=True)) as conn:
-        tier = _tier(conn, cfg)
-        frozen = _frozen(conn)
+        tier = require_tier(conn, cfg)
+        frozen = read_freeze(conn)
         if frozen is None:
-            raise _unfrozen(conn, cfg, tier)
-        fitted = _run(conn, str(frozen.evidence["fit_run_id"]))
+            raise no_freeze(conn, cfg, tier)
+        fitted = read_run(conn, str(frozen.evidence["fit_run_id"]))
         chosen, scores, notes = (frozen.model, frozen.fit_id), {}, [f"Rule: {frozen.rule}"]
         if tier == "short":
             chosen, scores, note = _short_choice(conn, cfg)
             notes.append(note)
             received = _fits_digest(conn, fitted)
         else:
-            received = _scores_digest(conn, _run(conn, str(frozen.evidence["metric_run_id"])))
+            received = _scores_digest(conn, read_run(conn, str(frozen.evidence["metric_run_id"])))
         rows = []
         for entry in frozen.evidence["candidates"]:
             model, converged, starts = _one(
@@ -292,7 +283,7 @@ def freeze(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     # One code for both tables: the one row of the choice stands beside the first candidate, and
     # its columns are empty beside the others.
     output = frame_digest(pd.concat([candidates, choice], axis=1))
-    return _trace(
+    return make_trace(
         cfg,
         "freeze",
         "Freeze: the candidates, the rule and the choice",
@@ -316,7 +307,7 @@ def freeze(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
 # Which run is shown
 
 
-def _tier(conn: sqlite3.Connection, cfg: DatasetConfig) -> str:
+def require_tier(conn: sqlite3.Connection, cfg: DatasetConfig) -> str:
     """Return the tier of a dataset that Stage 2 fits, or refuse.
 
     Basis: 3.2.5; Table 3.12 (`dataset.tier`); D1.6; SD-82.
@@ -330,7 +321,11 @@ def _tier(conn: sqlite3.Connection, cfg: DatasetConfig) -> str:
     return str(tier)
 
 
-def _run(conn: sqlite3.Connection, run_id: str) -> Run:
+def read_run(conn: sqlite3.Connection, run_id: str) -> Run:
+    """Return a run that the main file names, or stop when its ledger does not hold it.
+
+    Basis: Table 3.12 (`run`); 3.2.11.
+    """
     row = conn.execute(
         "SELECT run_id, git_commit, rowid FROM run WHERE run_id = ?", (run_id,)
     ).fetchone()
@@ -339,13 +334,17 @@ def _run(conn: sqlite3.Connection, run_id: str) -> Run:
     return Run(*row)
 
 
-def _frozen(conn: sqlite3.Connection) -> Frozen | None:
+def read_freeze(conn: sqlite3.Connection) -> Frozen | None:
+    """Return the freeze row, or None before the freeze.
+
+    Basis: Table 3.12 (`freeze`); T7.
+    """
     if not db.has_freeze(conn):
         return None
     run_id, model, fit_id, rule, evidence = conn.execute(
         "SELECT run_id, selected_model, selected_fit_id, rule, evidence FROM freeze"
     ).fetchone()
-    return Frozen(_run(conn, run_id), model, fit_id, rule, json.loads(evidence))
+    return Frozen(read_run(conn, run_id), model, fit_id, rule, json.loads(evidence))
 
 
 def _fit_run(
@@ -356,9 +355,9 @@ def _fit_run(
     Basis: T5; T7; decision 2 of S2.3b.
     """
     if frozen is not None:
-        return _run(conn, str(frozen.evidence["fit_run_id"]))
+        return read_run(conn, str(frozen.evidence["fit_run_id"]))
     (stage1,) = conn.execute("SELECT max(rowid) FROM run WHERE stage = 1").fetchone()
-    return _newest(conn, cfg, "fit", stage1 or 0, "its Stage 1 run", then)
+    return newest_run(conn, cfg, "fit", stage1 or 0, "its Stage 1 run", then)
 
 
 def _metric_run(
@@ -369,11 +368,11 @@ def _metric_run(
     then: Sequence[str] = (),
 ) -> Run:
     if frozen is not None:
-        return _run(conn, str(frozen.evidence["metric_run_id"]))
-    return _newest(conn, cfg, "validate", fitted.place, "the newest fits", then)
+        return read_run(conn, str(frozen.evidence["metric_run_id"]))
+    return newest_run(conn, cfg, "validate", fitted.place, "the newest fits", then)
 
 
-def _newest(
+def newest_run(
     conn: sqlite3.Connection,
     cfg: DatasetConfig,
     step: str,
@@ -400,10 +399,14 @@ def _newest(
         reason = f"The newest run of stage2 {step} on {cfg.dataset_id} is older than {earlier}"
     else:
         return Run(*row[:3])
-    raise _missing(cfg, reason, step, *then)
+    raise missing_run(cfg, reason, step, *then)
 
 
-def _missing(cfg: DatasetConfig, reason: str, *steps: str) -> TraceRefused:
+def missing_run(cfg: DatasetConfig, reason: str, *steps: str) -> TraceRefused:
+    """Return the refusal that gives a reason and the Stage 2 commands to run, in order.
+
+    Basis: 3.2.11; docs/redefense/RD-1_PLAN.md.
+    """
     todo = ", then ".join(_command(f"stage2 {step}", cfg.dataset_id) for step in steps)
     return TraceRefused(f"{reason}. Run {todo}")
 
@@ -412,16 +415,20 @@ def _command(words: str, dataset_id: str) -> str:
     return f"python -m clvpipe {words} --dataset {dataset_id}"
 
 
-def _unfrozen(conn: sqlite3.Connection, cfg: DatasetConfig, tier: str) -> TraceRefused:
+def no_freeze(
+    conn: sqlite3.Connection, cfg: DatasetConfig, tier: str, then: Sequence[str] = ()
+) -> TraceRefused:
     """Return the refusal of a dataset with no freeze, naming every command still missing.
+
+    `then` names the commands that follow the freeze.
 
     Basis: Stage 2 SPEC 4.5; decision 2 of S2.3b.
     """
     later = ("validate", "freeze") if tier == "long" else ("freeze",)
-    fitted = _fit_run(conn, cfg, None, then=later)
+    fitted = _fit_run(conn, cfg, None, then=(*later, *then))
     if tier == "long":
-        _metric_run(conn, cfg, None, fitted, then=("freeze",))
-    return _missing(cfg, f"stage2 freeze has not run on {cfg.dataset_id}", "freeze")
+        _metric_run(conn, cfg, None, fitted, then=("freeze", *then))
+    return missing_run(cfg, f"stage2 freeze has not run on {cfg.dataset_id}", "freeze", *then)
 
 
 # What the tables hold
@@ -438,8 +445,11 @@ def _one(conn: sqlite3.Connection, sql: str, value: object, problem: str) -> tup
     return row
 
 
-def _frame(conn: sqlite3.Connection, sql: str, *values: object) -> pd.DataFrame:
-    """Return a query's rows as stored: a whole number beside a NULL stays a whole number."""
+def read_frame(conn: sqlite3.Connection, sql: str, *values: object) -> pd.DataFrame:
+    """Return a query's rows as stored: a whole number beside a NULL stays a whole number.
+
+    Basis: FRAMES.md rule 3.
+    """
     found = conn.execute(sql, values)
     return _rows([column[0] for column in found.description], found.fetchall())
 
@@ -489,8 +499,22 @@ def _number(text: str | None) -> float | None:
     return None if text is None else float.fromhex(text)
 
 
-def _metrics(conn: sqlite3.Connection, run: Run, fitted: Run) -> pd.DataFrame:
-    """Return the scores of one validation run, with each fit that it skipped and why.
+def class_rows(conn: sqlite3.Connection, run: Run, split_id: str) -> pd.DataFrame:
+    """Return the classification table that one run recorded for a split.
+
+    Basis: 3.2.6; Table 3.12 (`classification_metric`); D2.6.
+    """
+    return read_frame(
+        conn,
+        "SELECT predictor, threshold, hiatus_months, tp, fp, tn, fn FROM classification_metric"
+        " WHERE run_id = ? AND split_id = ? ORDER BY metric_id",
+        run.run_id,
+        split_id,
+    )
+
+
+def score_rows(conn: sqlite3.Connection, run: Run, fitted: Run, split_id: str) -> pd.DataFrame:
+    """Return the scores that one run recorded for a split, with each fit it skipped and why.
 
     The database does not store the reason. `stage2.validation` skips a fit that did not
     converge when its parameters are unusable, or else when its forecast is invalid. Only
@@ -503,15 +527,15 @@ def _metrics(conn: sqlite3.Connection, run: Run, fitted: Run) -> pd.DataFrame:
         row[0]: row[1:]
         for row in conn.execute(
             "SELECT fit_id, mae, rmse, spearman, n_scored, n_new_excluded FROM validation_metric"
-            " WHERE run_id = ? AND split_id = 'selection'",
-            (run.run_id,),
+            " WHERE run_id = ? AND split_id = ?",
+            (run.run_id, split_id),
         )
     }
     fits = conn.execute(
         "SELECT fit_id, model, converged FROM model_fit WHERE run_id = ? AND label = 'research'"
-        " AND method = 'map' AND split_id = 'selection' AND model <> 'gamma_gamma'"
+        " AND method = 'map' AND split_id = ? AND model <> 'gamma_gamma'"
         " ORDER BY fit_id",
-        (fitted.run_id,),
+        (fitted.run_id, split_id),
     ).fetchall()
     if set(scores) - {None} - {fit_id for fit_id, _, _ in fits} or None not in scores:
         raise IntegrityFailure(
@@ -545,7 +569,7 @@ def _forecast(conn: sqlite3.Connection, fitted: Run) -> pd.DataFrame:
 
     Basis: Table 3.12 (`forecast`, `holdout_actual`); T4; T5; UI-10.
     """
-    found = _frame(
+    found = read_frame(
         conn,
         "SELECT m.model, f.customer_key, f.expected_txn, a.y AS actual"
         " FROM forecast f JOIN model_fit m ON m.fit_id = f.fit_id"
@@ -560,10 +584,30 @@ def _forecast(conn: sqlite3.Connection, fitted: Run) -> pd.DataFrame:
     return found
 
 
-def _customer_table(cfg: DatasetConfig, conn: sqlite3.Connection, frame: pd.DataFrame) -> Table:
+def customer_table(
+    cfg: DatasetConfig, conn: sqlite3.Connection, name: str, frame: pd.DataFrame
+) -> Table:
+    """Return a table of one or more rows per customer, by the seller rules for a seller dataset.
+
+    The caller decides first that the rows may be shown.
+
+    Basis: SD-126; SD-127; UI-19.
+    """
     if cfg.role == "local":
-        return policy.make_local_table("forecast", frame, conn=conn)
-    return policy.make_table(policy.Policy("all"), "forecast", frame, day=None)[0]
+        return policy.make_local_table(name, frame, conn=conn)
+    return policy.make_table(policy.Policy("all"), name, frame, day=None)[0]
+
+
+def cut_notes(tables: Sequence[Table]) -> list[str]:
+    """Return a note for each table that keeps fewer rows than it has.
+
+    Basis: SD-126; docs/redefense/RD-1_PLAN.md.
+    """
+    return [
+        f"{t.name}: the first {len(t.rows):,} rows are kept of {t.rows_total:,}."
+        for t in tables
+        if len(t.rows) < t.rows_total
+    ]
 
 
 def _short_choice(
@@ -599,7 +643,7 @@ def _short_choice(
 def _fits_digest(conn: sqlite3.Connection, run: Run) -> str:
     """Identify what `fit` passes on: the fits of a run and their parameters."""
     return frame_digest(
-        _frame(
+        read_frame(
             conn,
             "SELECT f.fit_id, f.split_id, f.model, f.converged, f.loglik, f.n_customers, p.param,"
             " p.estimate FROM model_fit f LEFT JOIN model_param p USING (fit_id)"
@@ -613,7 +657,7 @@ def _fits_digest(conn: sqlite3.Connection, run: Run) -> str:
 def _scores_digest(conn: sqlite3.Connection, run: Run) -> str:
     """Identify what `validate` passes on: the selection-origin errors of a run."""
     return frame_digest(
-        _frame(
+        read_frame(
             conn,
             "SELECT predictor, fit_id, mae, rmse, spearman, n_scored, n_new_excluded"
             " FROM validation_metric WHERE run_id = ? AND split_id = 'selection'"
@@ -629,11 +673,11 @@ def _no_selection(conn: sqlite3.Connection, cfg: DatasetConfig) -> Trace:
     Basis: 3.2.5; Stage 2 SPEC 4.4; D2.10; H-23.
     """
     (run_id,) = conn.execute("SELECT run_id FROM split WHERE split_id = 'reporting'").fetchone()
-    return _trace(
+    return make_trace(
         cfg,
         "validate",
         "Validate: this dataset has no selection split",
-        _run(conn, run_id),
+        read_run(conn, run_id),
         functions=(),
         basis="Section 3.2.5; Stage 2 SPEC 4.4; H-23",
         chain=("fit", "freeze"),
@@ -646,7 +690,7 @@ def _no_selection(conn: sqlite3.Connection, cfg: DatasetConfig) -> Trace:
     )
 
 
-def _trace(
+def make_trace(
     cfg: DatasetConfig,
     step: str,
     title: str,
@@ -663,6 +707,8 @@ def _trace(
     """Return the trace of a step, with the run and the code it shows.
 
     It has no counts, because these steps remove no rows: each figure is in a table.
+
+    Basis: 3.2.11; docs/redefense/RD-1_PLAN.md.
     """
     now = registry.git_state()
     return Trace(

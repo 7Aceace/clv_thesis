@@ -17,7 +17,7 @@ from pathlib import Path
 from clvpipe.core import config, paths
 from clvpipe.core.cli import CommandSpec
 from clvpipe.core.config import DatasetConfig
-from clvpipe.trace import cleaning, features, models, source, writers
+from clvpipe.trace import cleaning, features, models, results, source, writers
 from clvpipe.trace.model import Trace
 
 MIN_WIDTH = 80
@@ -43,6 +43,9 @@ _STAGE2: dict[str, tuple[str, Callable[[DatasetConfig, Path | None], Trace]]] = 
     "fit": ("show every model fit, its starts and its parameters (RD-4)", models.fit),
     "validate": ("show the forecasts beside the actuals and the scores (RD-4)", models.validate),
     "freeze": ("show the candidates, the rule and the frozen choice (RD-4)", models.freeze),
+    "report": ("show the scores on the sealed holdout (RD-5)", results.report),
+    "seasonality": ("show the actual and expected peak months (RD-5)", results.seasonality),
+    "deploy": ("show the unvalidated deployment forecast (RD-5)", results.deploy),
 }
 STAGE1_STEPS = tuple(_STAGE1)  # in the order of the pipeline, for the viewer
 STEPS: dict[str, tuple[str, Callable[..., Trace]]] = {**_STAGE1, **_STAGE2}

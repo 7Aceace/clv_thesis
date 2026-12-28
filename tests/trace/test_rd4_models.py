@@ -565,7 +565,8 @@ def test_rd4_the_stage1_steps_are_named_in_order():
     customers = ("occasions", "splits", "sealed", "peak", "rfmt", "journey")
     assert cleaning + customers == commands.STAGE1_STEPS
     assert not set(STEPS) & set(commands.STAGE1_STEPS)
-    assert set(commands.STEPS) == {*commands.STAGE1_STEPS, *STEPS}
+    after = {"report", "seasonality", "deploy"}  # RD-5
+    assert set(commands.STEPS) == {*commands.STAGE1_STEPS, *STEPS, *after}
 
 
 @pytest.mark.parametrize("kind", ["synthetic", "short", "local"])

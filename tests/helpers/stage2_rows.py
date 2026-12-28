@@ -1,4 +1,4 @@
-"""Stage 2 rows written straight into a finished Stage 1 run, for the RD-4 trace tests.
+"""Stage 2 rows written straight into a finished Stage 1 run, for the RD-4 and RD-5 trace tests.
 
 No fit runs. The rows follow tests/stage2/test_s2_4b_reporting.py and pass the CHECK
 constraints of src/clvpipe/core/schema/stage2.sql. Every value is made up.
@@ -6,13 +6,15 @@ constraints of src/clvpipe/core/schema/stage2.sql. Every value is made up.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Collection, Mapping
-from contextlib import closing
+from contextlib import closing, suppress
+from pathlib import Path
 
 from clvpipe.core import db, hashing, paths, registry
 from clvpipe.core.config import DatasetConfig
-from clvpipe.stage2 import selection
+from clvpipe.stage2 import deploy_report, selection
 
 GATE_RUN = "a" * 32
 MODELS = {
@@ -35,6 +37,12 @@ CLASSIFICATION = {
     "hiatus": (None, 6, 38, 10, 52, 18),
 }
 N_FORECAST = 5
+# tp, fp, tn, fn of each model at the reporting origin, for the 84 customers scored there.
+REPORTING_COUNTS = {"pareto_nbd": (31, 9, 35, 9), "bg_nbd": (32, 11, 33, 8)}
+GAP = {"2024-11": (46, 16.43), "2024-12": (52, 15.94), "all": (305, 247.1)}  # actual, expected
+WEEKS = {"30_days": 30 / 7, "90_days": 90 / 7, "12_months": 365.25 / 7}
+NO_SPEND = "fit did not converge"
+STAGE3_CLV = 987654.25  # the CLV of the reporting calibration, which only Stage 3 reads
 
 
 def attempts(model: str, *, failed: bool = False) -> list[dict[str, object]]:
@@ -203,11 +211,27 @@ def write_validation(
 
 
 def write_reporting(
-    cfg: DatasetConfig, ids: dict[tuple[str, str], int], *, shift: float = 0.0, choose: bool = True
+    cfg: DatasetConfig,
+    ids: dict[tuple[str, str], int],
+    *,
+    shift: float = 0.0,
+    choose: bool = True,
+    skip: Collection[str] = (),
 ) -> str:
-    """Reporting-origin scores, both baselines and, with `choose`, the short tier's choice."""
+    """Reporting-origin scores, both baselines and, with `choose`, the short tier's choice.
+
+    `skip` names models that get no score, as the pipeline does for an unusable fit.
+    """
     with _run(cfg, "report", "S2.4b") as run:
         for model, errors in REPORTING.items():
+            if model in skip:
+                continue
+            run.conn.execute(
+                "INSERT INTO classification_metric (split_id, predictor, fit_id, threshold, tp, fp,"
+                " tn, fn, n_scored, n_new_excluded, run_id)"
+                " VALUES ('reporting', ?, ?, 0.5, ?, ?, ?, ?, 84, 69, ?)",
+                (model, ids["reporting", model], *REPORTING_COUNTS[model], run.run_id),
+            )
             run.conn.execute(
                 "INSERT INTO validation_metric (split_id, predictor, fit_id, mae, rmse, n_scored,"
                 " n_new_excluded, run_id) VALUES ('reporting', ?, ?, ?, ?, 84, 69, ?)",
@@ -227,3 +251,138 @@ def write_reporting(
         if choose:
             selection.record_choice(run.conn, run.run_id)
         return run.run_id
+
+
+def write_seasonality(
+    cfg: DatasetConfig, ids: dict[tuple[str, str], int], *, shift: int = 0
+) -> str:
+    """The gap rows of two peak months and of the whole reporting holdout. Returns the run ID.
+
+    `shift` is added to each actual, so two runs differ.
+    """
+    with _run(cfg, "seasonality", "S2.5") as run:
+        actual, expected = GAP["all"]
+        whole = (actual + shift) / expected
+        for month, (actual, expected) in GAP.items():
+            ratio = (actual + shift) / expected
+            run.conn.execute(
+                "INSERT INTO seasonality_gap (split_id, month, fit_id, actual, expected, ratio,"
+                " gap, run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "reporting" if month == "all" else "adversarial",
+                    month,
+                    ids["reporting", "pareto_nbd"],
+                    actual + shift,
+                    expected,
+                    ratio,
+                    None if month == "all" else ratio - whole,
+                    run.run_id,
+                ),
+            )
+        return run.run_id
+
+
+def _buyers(cfg: DatasetConfig) -> list[tuple[str, int]]:
+    """Five reporting customers and their x: four who bought again and one who did not."""
+    sql = (
+        "SELECT customer_key, x FROM customer_calib WHERE split_id = 'reporting' AND x {} 0"
+        " ORDER BY customer_key LIMIT ?"
+    )
+    with main(cfg) as conn:
+        found = [*conn.execute(sql.format(">"), (4,)), *conn.execute(sql.format("="), (1,))]
+    assert len(found) == N_FORECAST
+    return found
+
+
+def _deployment_fit(run: registry.RunHandle, model: str, converged: bool) -> int:
+    fit_id = run.conn.execute(
+        "INSERT INTO model_fit (split_id, model, method, label, converged, loglik, n_customers,"
+        " starts, gate_run_id, run_id)"
+        " VALUES ('full', ?, 'map', 'deployment_unvalidated', ?, ?, ?, '{}', ?, ?)",
+        (model, int(converged), LOGLIK, N_FORECAST, GATE_RUN, run.run_id),
+    ).lastrowid
+    return int(fit_id)
+
+
+def write_deploy(
+    cfg: DatasetConfig,
+    ids: dict[tuple[str, str], int],
+    *,
+    model: str = "pareto_nbd",
+    spend: bool = True,
+    shift: float = 0.0,
+    features: int = N_FORECAST,
+) -> str:
+    """The full-data fits, features, forecasts and settings file of `stage2 deploy`.
+
+    The customer with no repeat purchase has no spend and no CLV. Without `spend` the
+    Gamma-Gamma fit did not converge, so nobody has one. `shift` is added to each expected
+    purchase, and `features` is how many customers get a feature row. Returns the run ID.
+    """
+    buyers = _buyers(cfg)
+    with _run(cfg, "deploy", "S2.6") as run:
+        fit_id = _deployment_fit(run, model, True)
+        gamma_id = _deployment_fit(run, "gamma_gamma", spend)
+        run.conn.execute("DELETE FROM customer_full_features")
+        run.conn.executemany(
+            "INSERT INTO customer_full_features VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                (key, x, 10 / 7 * (i + 1), x + 1, 100 / 3 * (i + 1), run.run_id)
+                for i, (key, x) in enumerate(buyers[:features])
+            ],
+        )
+        rows = []
+        for h, (horizon, weeks) in enumerate(WEEKS.items()):
+            for i, (key, x) in enumerate(buyers):
+                amount = 100 / 7 * (i + 1) if spend and x else None
+                value = amount * 2 / 3 if amount and horizon == "12_months" else None
+                txn = shift + (h + 1) * (i + 1) / 9
+                rows.append(
+                    (fit_id, gamma_id if amount else None, "full", key, "deployment_unvalidated",
+                     horizon, weeks, txn, 0.9 - i / 7, amount, value, run.run_id)
+                )  # fmt: skip
+        stored = run.conn.execute(
+            "SELECT 1 FROM forecast WHERE split_id = 'reporting' AND horizon = '12_months'"
+        ).fetchone()
+        if stored is None:
+            gamma = ids["reporting", "gamma_gamma"]
+            rows += [
+                (ids["reporting", model], gamma, "reporting", key, "validated_calibration",
+                 "12_months", WEEKS["12_months"], 1.0, 0.5, 10.0, STAGE3_CLV, run.run_id)
+                for key, _ in buyers
+            ]  # fmt: skip
+        run.conn.executemany(
+            "INSERT INTO forecast (fit_id, monetary_fit_id, split_id, customer_key, label, horizon,"
+            " horizon_weeks, expected_txn, p_alive, expected_spend_amt, clv_amt, run_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            rows,
+        )
+        settings = {
+            "annual_rate": 100 / 93.410 - 1,
+            "monthly_rate_input": None,
+            "monthly_discount_rate": 0.0056978,
+            "rate_status": "D2.8",
+            "margin": 1.0,
+            "reporting_fit_id": ids["reporting", model],
+            "deployment_fit_id": fit_id,
+            "deployment_monetary_fit_id": gamma_id,
+            "reporting_monetary_fallback": None,
+            "deployment_monetary_fallback": None if spend else NO_SPEND,
+            "label": deploy_report.LABEL,
+        }
+        path = settings_file(cfg, run.run_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+        registry.record_artifact(run.conn, run.run_id, path, "report_json", paths.dataset_dir(cfg))
+        return run.run_id
+
+
+def settings_file(cfg: DatasetConfig, run_id: str) -> Path:
+    """Where `stage2.deploy` writes the settings of a run."""
+    return paths.artifacts_dir(cfg) / "deployment" / f"{run_id}_settings.json"
+
+
+def fail_run(cfg: DatasetConfig, step: str) -> None:
+    """A run of a Stage 2 step that stops before it writes a row."""
+    with suppress(RuntimeError), _run(cfg, step, "S2.9"):
+        raise RuntimeError("stopped by the test")
