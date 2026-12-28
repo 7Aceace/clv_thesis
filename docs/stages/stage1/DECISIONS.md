@@ -1006,3 +1006,70 @@ Initials mean the member accepts the addition of that column.
 | Andre | Andre, entered by Ayes at Andre's request (pull request 84, comment of 27 December 2026) | Andre, entered by Ayes at Andre's request (same) | 27 Dec 2026 | none |
 
 Update of 28 December 2026, outside the initialled text above: "Section 25.7 is proposed in pull request 75" no longer holds. Pull request 75 merged on 27 December 2026, and Section 25.7 is Closed.
+
+### 25.9 Amendment of SD-127 point 2: filter and sort (28 December 2026)
+
+This is D8 of the redefense plan, for panel comment PC-10, with UI-24 (`docs/stages/demo/DECISIONS.md`). SD-127 is Closed, and its initialled text stays as it is. This section proposes a new reading of point 2 only.
+
+Point 2 now reads: "Customers are listed by hash prefix and never ranked by an amount (UI-10)."
+
+Proposed reading:
+
+> A customer table opens in hash order. It may be filtered and sorted on every column except the amounts (`m_x_amt`, `expected_spend_amt`, `clv_amt`, `clv_hdi_low_amt` and `clv_hdi_high_amt`), on the terms of UI-24. Customers are never ranked or filtered by an amount.
+
+The customer rows of SD-117 read the same way.
+
+| Member | Point 2 as amended | Date | Objections (IDs) |
+|---|---|---|---|
+| Ayes | | | |
+| Ecie | | | |
+| Andre | | | |
+
+## 26. The documentation and the panel's package (28 December 2026)
+
+These are D9 and D10 of the redefense plan (`docs/redefense/PANEL_COMMENTS.md`, Section 4).
+
+### 26.1 New decisions
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-129 | What about the sellers may stand in the documentation and its appendix, on the terms of Section 26.2 | The NDA check of SD-127 covers what is shown at the redefense. A document is kept and copied | PC-1, PC-4, PC-6, PC-8, PC-9, PC-11; RD-11; Section 25.8 | Proposed |
+| SD-130 | What the panel receives of Stage 1 and Stage 2, on the terms of Section 26.3 | The panel asks for both stages (PC-15). The seller results are shown in the room only (SD-116) | PC-7, PC-15; RD-12 | Proposed |
+
+### 26.2 Terms of SD-129, the documentation
+
+| Item | In the documentation and its appendix | In the repository |
+|---|---|---|
+| Monthly order totals and the peak chart of a seller (PC-4, PC-11) | Only if the seller's NDA or a written yes covers the document | Never |
+| Any other seller figure, such as one on a slide of 17 December (PC-6) | Only if the seller's NDA or a written yes covers the document | No new figure |
+| Screenshots of conversations with a seller, and letters to a shop owner (PC-1, PC-8, PC-9) | Only with the seller's written yes, and with names, numbers, addresses, photos, account names and buyers' details covered | Never |
+
+1. Each seller is named as that seller prefers (SD-116).
+2. What has no cover is left out. The peak chart and the monthly table of the synthetic data stand in the document in any case.
+3. Ayes asks both sellers, and checks the signed NDA text, before any seller item enters the document. The table below records the answer. No NDA text and no message of a seller is quoted or stored in the repository.
+4. The UREC papers describe the use of seller data as SD-127, SD-128 and this decision allow it. Ayes checks this with the adviser with PC-5.
+5. This is the permission that Section 25.8 means by "unless D9 allows it".
+
+| Seller | Monthly totals and figures in the document | Screenshots and letters in the appendix | NDA clause or written yes, with its date |
+|---|---|---|---|
+| `ato` | Open | Open | |
+| `joenel` | Open | Open | |
+
+### 26.3 Terms of SD-130, the panel's package
+
+1. The package holds `git archive` of the tag `redefense-lock` (the code, the runbook and the committed documents), the synthetic export of builder seed 11 (UI-20), and the Stage 1 and Stage 2 reports of the synthetic and public datasets from the recorded runs.
+2. It holds no file from a seller's data folder: no export, database, key, model file, report, trace file or extract, and no screenshot.
+3. The committed documents of the archive name `ato` and `joenel` and record facts about their runs, such as the declared date range, the number of months, the tier and the run ID. They stay in the archive as they are in the repository.
+4. It goes to the panel by a channel that the adviser accepts, after the tag on Wednesday 6 January 2027. Andre builds and sends it (RD-12).
+5. Before it is sent, Andre checks that it installs and runs on a clean machine and that a search finds no seller file.
+6. Stage 3 and Stage 4 follow for the 100 percent defense.
+
+### 26.4 Sign-off for SD-129 and SD-130
+
+Initials mean the member accepts the decision and its terms.
+
+| Member | SD-129 | SD-130 | Date | Objections (IDs) |
+|---|---|---|---|---|
+| Ayes | | | | |
+| Ecie | | | | |
+| Andre | | | | |
