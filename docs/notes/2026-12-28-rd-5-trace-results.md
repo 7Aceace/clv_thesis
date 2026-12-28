@@ -24,7 +24,7 @@ The steps read what the runs recorded. They fit nothing, compute no score, and n
 |---|---|---|
 | `src/clvpipe/trace/results.py` | Created | The three steps |
 | `src/clvpipe/trace/policy.py` | Changed | `make_gap_table` and `make_total_table`, each with a fixed list of columns |
-| `src/clvpipe/trace/models.py` | Changed | The functions that RD-5 shares have public names, and the two score readers take the split. The four RD-4 steps show the same as before |
+| `src/clvpipe/trace/models.py` | Changed | The functions that RD-5 shares have public names, and the two score readers take the split. In `trace fit`, the status of a fit stands beside its model. The other RD-4 output is unchanged |
 | `src/clvpipe/trace/commands.py` | Changed | Three entries in `_STAGE2` |
 | `tests/trace/test_rd5_results.py`, `tests/trace/test_rd5_policy.py` | Created | The tests |
 | `tests/helpers/stage2_rows.py` | Changed | Made-up seasonality and deploy rows |
@@ -40,7 +40,8 @@ The steps read what the runs recorded. They fit nothing, compute no score, and n
 - **Rows kept out.** `stage2 deploy` also saves CLV for the reporting calibration, as input for Stage 3. The trace does not show those rows.
 - **Which run.** On the long tier, `report` needs the newest report run to have succeeded (UI-18). On the short tier it shows the run that chose the model. `seasonality` and `deploy` show the newest run that succeeded, as `stage2 deploy-report` does.
 - **Content codes.** All three steps start from the frozen choice, so they carry the code of `freeze`. On the short tier, `stage2 report` makes the choice and so changes that code. `trace freeze` must run again after it.
-- **Column order.** The terminal leaves out the columns that do not fit. The status in `metrics` and the CLV total in `unvalidated_totals` therefore stand before the less important columns.
+- **Column order.** The terminal leaves out the columns that do not fit. The status in `metrics` and the CLV total in `unvalidated_totals` therefore stand before the less important columns. So does the status in the `fits` table of `trace fit`. The `metrics` table of `trace validate` still has its status last, and a terminal of 120 characters leaves it out.
+- **Folders.** RD-4 promised a test of the folder path of `fit`, `validate` and `freeze` (pull request 85). `test_rd5_the_files_are_in_the_folder_of_the_stage2_run_they_show` covers them and the three new steps.
 - No file under `core`, `stage1` to `stage4` or `config` changes, so the gate pass and the recorded runs stand.
 
 ## Checked on a recorded run

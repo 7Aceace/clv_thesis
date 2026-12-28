@@ -402,6 +402,25 @@ def test_rd5_a_missing_run_refuses_and_names_the_command(recorded, step, upto, k
 # What every step promises
 
 
+def test_rd5_the_files_are_in_the_folder_of_the_stage2_run_they_show(recorded):
+    """The viewer finds a trace by this path, for the steps of RD-4 and of RD-5."""
+    cfg = recorded()
+    with rows.main(cfg) as conn:
+        made = dict(conn.execute("SELECT step, run_id FROM run WHERE stage = 2"))
+    for step in ("fit", "validate", "freeze", *STEPS):
+        _, files = commands.run_step(cfg, step)
+        folder = paths.reports_dir(cfg) / "trace" / made[step]
+        assert (files.json, files.xlsx) == (folder / f"{step}.json", folder / f"{step}.xlsx")
+        assert sorted(folder.iterdir()) == [files.json, files.xlsx]
+
+
+def test_rd5_the_narrowest_terminal_shows_which_fit_is_excluded(recorded):
+    fits = {"not_converged": frozenset({("selection", "bg_nbd")})}
+    trace = show(recorded("fit", fits=fits), "fit")
+    text = writers.terminal_text(trace, commands.MIN_WIDTH)
+    assert "candidate" in text and "excluded: did not" in text
+
+
 def test_rd5_a_trace_computes_nothing(recorded, monkeypatch):
     cfg = recorded()
     forbid_computing(monkeypatch)

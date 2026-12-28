@@ -151,6 +151,8 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     starts = _starts(fits)
     fits["status"] = [_status(*row) for row in zip(fits["converged"], fits["starts"], strict=True)]
     fits["converged"] = _truth(fits["converged"])
+    # The status stands beside the model, because a narrow terminal leaves out the last columns.
+    fits = fits[["split_id", "model", "status", "converged", "loglik", "n_customers"]]
     trigger["enabled"] = _truth(trigger["enabled"])
     independence["passed"] = _truth(independence["passed"])
     notes = [
@@ -175,7 +177,7 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
         chain=("rfmt", "validate" if tier == "long" else "freeze"),
         digests=(frame_digest(read), output),
         tables=[
-            policy.make_score_table("fits", fits.drop(columns="starts")),
+            policy.make_score_table("fits", fits),
             policy.make_score_table("params", params),
             policy.make_score_table("starts", starts),
             policy.make_score_table("trigger", trigger),

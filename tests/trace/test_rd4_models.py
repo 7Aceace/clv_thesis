@@ -9,7 +9,7 @@ What these tests fix, so the code can be written against them (docs/redefense/PL
     step      tables (columns named as in stage2.sql)
     gate      checks:       model, method, param, published, estimate, difference,
                             tolerance, tolerance_kind, passed
-    fit       fits:         split_id, model, converged, loglik, n_customers, status
+    fit       fits:         split_id, model, status, converged, loglik, n_customers
               params:       split_id, model, param, estimate
               starts:       split_id, model, attempt, param, start, loglik, success
               trigger:      model, share_x0, threshold, enabled
