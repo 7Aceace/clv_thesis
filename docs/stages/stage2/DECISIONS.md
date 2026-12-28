@@ -13,7 +13,7 @@
 | D2.11 Benchmark comparison metrics | Report MAE and Spearman correlation beside the Jasek et al. figures; do not attribute an RMSE comparison to that benchmark. Reporting metrics still record RMSE for the thesis's model comparison | The Stage 2 SPEC follows manuscript Section 3.2.6, where Jasek et al. report no RMSE | Group sign-off recorded 10 December 2026; see S2.4b sign-off below |
 | S2.4b reporting commit | Reporting runs for both long and short tiers use the commit recorded in the freeze. T11 requires this for short-tier choice; S2.4b also applies it to long-tier scoring | Fixes the reporting code before the sealed holdout is read. A long-tier report after later backend changes requires checking out the freeze commit | Group sign-off recorded 10 December 2026; see S2.4b sign-off below |
 | S2.4b classification report | Keep the T5 confusion counts as stored evidence; derive accuracy, balanced accuracy, precision, recall and F1 for each model and the hiatus baseline when building the JSON and Markdown report. Zero denominators for precision, recall and specificity yield 0.0; an empty set of counts is refused. For balanced accuracy, average recall and specificity only over classes present in the holdout, matching scikit-learn. Add headline and hiatus balanced accuracy and a `higher`, `equal` or `lower` comparison to the baseline comparison; differences of 1e-9 or less are equal, the D2.9 tolerance. Keep FP + FN as supporting detail | D2.6 and C-17 define the classifier metrics and no primary metric. Balanced accuracy avoids raw-error bias for imbalanced classes; deriving it preserves the signed-off schema and avoids duplicated stored values | Ace (`7Aceace`) and Andre initialled 12 Dec 2026 on this PR; Ecie initialled 12 Dec 2026 on this PR |
-| D2.12 Convergence and multiple starts | The gate passes five fixed starts from `gate.STARTS` to both Python methods; research MAP uses one default start plus four seeded perturbations. `fit_map`, `fit_mle` and research fits use one selector: choose the highest-LL converged start within `1e-6 * abs(best finite LL)` of the best finite LL; if none qualifies, keep the best finite start and mark it non-converged. Gate MAP requires the largest absolute gradient of the mean log-likelihood in log parameters to be strictly below `1e-4`; research MAP also requires optimizer success (proposed; see "S2.2 D2.12 research MAP optimizer success amendment" below). MLE uses the L-BFGS-B success flag. Previously `fit_mle` selected the best converged start regardless of its distance below the best finite LL. Now a converged start outside the tolerance is not selected; if no converged start is within tolerance, the fit is non-converged and fails the gate (T2.03). S2.3b excludes a non-converged model from selection for that split (H-22). Every start records optimizer status and message, and a research fit with no finite start records a fallback. | Pareto/NBD likelihoods are flat near the maximum (Section 3.2.2.2) and can stall; the shared selector permits a converged near-tie while retaining each method's own convergence check and per-start evidence | Research MAP amendment proposed; group sign-off pending below |
+| D2.12 Convergence and multiple starts | The gate passes five fixed starts from `gate.STARTS` to both Python methods; research MAP uses one default start plus four seeded perturbations. `fit_map`, `fit_mle` and research fits use one selector: choose the highest-LL converged start within `1e-6 * abs(best finite LL)` of the best finite LL; if none qualifies, keep the best finite start and mark it non-converged. Gate MAP requires the largest absolute gradient of the mean log-likelihood in log parameters to be strictly below `1e-4`; research MAP also requires optimizer success (proposed; see "S2.2 D2.12 research MAP optimizer success amendment" below). In research MAP, a start with optimizer success but a gradient that is non-finite or at least `1e2` cannot set the window (proposed; see "S2.2 D2.12 research MAP degenerate-start amendment" below). MLE uses the L-BFGS-B success flag. Previously `fit_mle` selected the best converged start regardless of its distance below the best finite LL. Now a converged start outside the tolerance is not selected; if no converged start is within tolerance, the fit is non-converged and fails the gate (T2.03). S2.3b excludes a non-converged model from selection for that split (H-22). Every start records optimizer status and message, and a research fit with no finite start records a fallback. | Pareto/NBD likelihoods are flat near the maximum (Section 3.2.2.2) and can stall; the shared selector permits a converged near-tie while retaining each method's own convergence check and per-start evidence | Research MAP amendment proposed; group sign-off pending below |
 | H-18 fit API | `build(model, data, priors)` builds a model with the supplied per-parameter priors; `fit_mle` supports `pareto_nbd`, `bg_nbd` and `mbg_nbd`, while `fit_map` supports `pareto_nbd` and `bg_nbd` using the shared `_gate_model()` and `HalfFlat` priors. Parameter keys match `published.yaml`; every fit result includes `params`, `loglik`, `converged` and per-start records. MAP reports the independent log-likelihood at its returned selected point, with gradient and status evidence for every start | A shared build interface lets later research fits use the same model implementation as the gate | Agreed 2 December 2026 |
 | T2.02 catalogue comparison | Compare each independent BG/NBD, Pareto/NBD and MBG/NBD log-likelihood with PyMC-Marketing's observed log-probability to absolute tolerance `1e-6`; retain the independent numerical-integration checks | Implements the catalogue comparison without losing the integration check | Approved 29 November 2026 |
 | S2.3a MBG/NBD forecast | Permit positive `a < 1` in the finite-horizon MBG/NBD forecast; keep rejecting `a = 1` | T2.02 checks the formula against the latent-probability integral at `a = 0.7`. The S2.1a gate file changes, so rerun the gate, research fits and validation after merge, before recorded runs | Ayes, Ecie and Andre signed off 9 December 2026 |
@@ -160,6 +160,63 @@ merge. The amendment remains proposed until all three members initial.
 |---|---|---|---|
 | Ayes | Ace, filled in by Andre at Ace's request (pull request 65, comment of 15 Dec 2026) | 15 Dec 2026 | none |
 | Andre | Andre | 15 Dec 2026 | none |
+| Ecie | | | |
+
+## S2.2 D2.12 research MAP degenerate-start amendment
+
+Proposed in response to issue 66: in `fit_research_map`, a finite start is degenerate when the
+optimizer reports success but the mean log-likelihood gradient in log parameters is non-finite
+or at least `1e2` (`research.MAP_DEGENERATE_GRADIENT`). A degenerate start cannot set the
+near-tie window. The selector then runs over the other finite starts, unchanged: the highest-LL
+converged start within `1e-6 * abs(best LL)` of their best LL, else their best start,
+non-converged. If every finite start is degenerate, all of them stay candidates, as before.
+Every start is still recorded with its optimizer status and gradient.
+
+Why: an MBG/NBD start can end at a degenerate point with a very high LL. Under the current rule
+it sets the window, so a converged start at a lower LL cannot be selected, and the fit ends
+non-converged with the degenerate parameters. S2.3b then drops the model for that split (H-22).
+With this amendment a converged start can be selected in that case.
+
+What it does not do: it does not make a fit converge. In Ecie's case (issue 66, made-up data)
+one start ends at LL +4929.235 with gradient 4.25e7 and optimizer success, and the other four
+end near LL -1110.37 with gradients from 6.8e-4 to 7.6e-3, all above the `1e-4` check. The fit
+is non-converged with and without this amendment; only the kept parameters change, from the
+degenerate point to the best of the other four. The +4929 point does not appear on every
+machine: Ecie's (WSL) and Andre's (Windows) runs of the same snippet give it, and Ace's (WSL)
+does not, with the same pymc, pytensor, numpy and scipy versions. The regression test therefore
+patches in Ecie's figures.
+
+Why `1e2`, and why only with optimizer success: at a real optimum the gradient is near zero, so
+a reported success with a gradient six orders of magnitude above the `1e-4` check contradicts
+itself. A start that stalls near a flat optimum (Section 3.2.2.2) has a far smaller gradient
+(at most 7.6e-3 in Ecie's case) and still sets the window. A start that the optimizer reports as
+failed also still sets it, whatever its gradient: it may have stopped on the way to a better
+optimum, so the fit stays non-converged. In Ace's run one start ended that way, at gradient
+7.7e3. The value `1e2` is a judgement between the two observed groups, not a derived bound.
+
+Scope: research MAP only (`research.py`), so research, deployment and seasonality refits.
+Gate MAP and `fit_mle` keep the current rule. `fit.py` and `likelihoods.py` do not change, so
+the gate fingerprint and the recorded gate passes stay valid (issue 66, question 3).
+
+Evidence so far, from the recorded runs on `backend-lock-4` (`c27d35c`), as reported on issue 66:
+
+| Dataset | Runs | MBG/NBD fits | Starts checked |
+|---|---|---|---|
+| `ato` | 980527d7 (research) | all converged | not checked per start; read from the pipeline output (Ace) |
+| `joenel` | 34af76ab (research) | all converged | not checked per start; read from the pipeline output (Ace) |
+| `pakistan` | e5e04e5d (research), 44ea2654 (deployment) | 2, both converged | 10 of 10 passed, largest gradient 5.1e-06 (Andre) |
+| `online_retail_ii` | faf0f4c9 (research), 20eb7c1f (deployment) | none, trigger off (share with x = 0 is 0.3535) | none |
+
+No MBG/NBD fit in these runs ended non-converged, so issue 66 did not drop the model from any
+of them.
+
+Initials mean the member accepts this amendment; they do not approve the pull request for
+merge. The amendment remains proposed until all three members initial.
+
+| Member | Initials | Date | Objections |
+|---|---|---|---|
+| Ayes | | | |
+| Andre | | | |
 | Ecie | | | |
 
 ## S2.1c: the CDNOW gate (3 December 2026)
