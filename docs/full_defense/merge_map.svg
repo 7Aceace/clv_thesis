@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 1032" width="450" height="1032" role="img" aria-label="Merge map of Stage 3 and Stage 4, 9 to 29 January 2027. Stage 3 and Stage 4 merge side by side from F-0 and meet at S4.5, which waits for Gate G3, S4.3 and S4.4." font-family="Manrope, system-ui, sans-serif">
+<defs><marker id="mm" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#101418"/></marker></defs>
+<rect x="0" y="0" width="450" height="1032" fill="#ffffff"/>
+<text x="2" y="59" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Sat 9</text>
+<text x="2" y="75" text-anchor="start" font-size="12.5" font-weight="400" fill="#101418">verdict</text>
+<line x1="0" y1="187" x2="450" y2="187" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="222" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Sun 10</text>
+<line x1="0" y1="247" x2="450" y2="247" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="282" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Mon 11</text>
+<line x1="0" y1="307" x2="450" y2="307" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="335" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Tue 12</text>
+<text x="2" y="351" text-anchor="start" font-size="12.5" font-weight="400" fill="#101418">check 1</text>
+<line x1="0" y1="367" x2="450" y2="367" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="402" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Wed 13</text>
+<line x1="0" y1="427" x2="450" y2="427" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="462" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Thu 14</text>
+<line x1="0" y1="487" x2="450" y2="487" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="522" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Fri 15</text>
+<line x1="0" y1="547" x2="450" y2="547" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="575" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Sat 16</text>
+<text x="2" y="591" text-anchor="start" font-size="12.5" font-weight="400" fill="#101418">check 2</text>
+<line x1="0" y1="607" x2="450" y2="607" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="642" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Sun 17</text>
+<line x1="0" y1="667" x2="450" y2="667" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="702" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Mon 18</text>
+<line x1="0" y1="727" x2="450" y2="727" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="762" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Tue 19</text>
+<line x1="0" y1="787" x2="450" y2="787" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="815" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Wed 20</text>
+<text x="2" y="831" text-anchor="start" font-size="12.5" font-weight="400" fill="#101418">check 3</text>
+<line x1="0" y1="847" x2="450" y2="847" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="882" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Fri 22</text>
+<line x1="0" y1="907" x2="450" y2="907" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="942" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Thu 28</text>
+<line x1="0" y1="967" x2="450" y2="967" stroke="#d5dade" stroke-width="1"/>
+<text x="2" y="1002" text-anchor="start" font-size="14" font-weight="700" fill="#101418">Fri 29</text>
+<text x="102" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">Stage 2</text>
+<text x="219" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">Stage 3</text>
+<text x="375" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">Stage 4</text>
+<polyline points="166,126 166,134 102,134 102,318" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="297,78 297,90" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="219,126 219,138" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="375,126 375,258" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="219,174 219,181 182,181 182,198" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="219,174 219,181 256,181 256,198" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="182,234 182,244 213,244 213,258" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="256,234 256,244 225,244 225,258" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="375,294 375,302 338,302 338,378" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="375,294 375,302 412,302 412,498" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="219,294 219,378" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="219,414 219,438" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="219,474 219,498" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="219,534 219,558" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="102,354 102,378" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="102,414 102,577 183,577" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="338,414 338,438" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="338,474 338,542 369,542 369,558" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="412,534 412,542 381,542 381,558" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="253,577 339,577" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="375,594 375,618" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="375,654 375,678" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="375,714 375,738" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<polyline points="375,774 375,798" fill="none" stroke="#101418" stroke-width="1.5" marker-end="url(#mm)"/>
+<rect x="68" y="44" width="380" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="258" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">1 &#183; SC record opens stage3/ and stage4/</text>
+<rect x="146" y="92" width="302" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="297" y="122" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 26 Dec</text>
+<text x="297" y="108" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">2 &#183; F-0 schemas, made-up clusters</text>
+<rect x="185" y="140" width="68" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="219" y="170" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 27 Dec</text>
+<text x="219" y="156" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">3 &#183; S3.1</text>
+<rect x="147" y="200" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="182" y="230" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 28 Dec</text>
+<text x="182" y="216" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">4 &#183; S3.2</text>
+<rect x="221" y="200" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="256" y="230" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 29 Dec</text>
+<text x="256" y="216" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">5 &#183; S3.3</text>
+<rect x="184" y="260" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="219" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 10 Jan</text>
+<text x="219" y="276" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">6 &#183; S3.4</text>
+<rect x="340" y="260" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="375" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 9 Jan</text>
+<text x="375" y="276" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">7 &#183; S4.1</text>
+<rect x="67" y="320" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="102" y="350" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 9 Jan</text>
+<text x="102" y="336" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">8 &#183; S2.7</text>
+<rect x="184" y="380" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="219" y="410" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 12 Jan</text>
+<text x="219" y="396" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">9 &#183; S3.5</text>
+<rect x="303" y="380" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="338" y="410" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 11 Jan</text>
+<text x="338" y="396" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">10 &#183; S4.2</text>
+<rect x="184" y="440" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="219" y="470" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 13 Jan</text>
+<text x="219" y="456" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">11 &#183; S3.6</text>
+<rect x="303" y="440" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="338" y="470" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 13 Jan</text>
+<text x="338" y="456" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">12 &#183; S4.3</text>
+<rect x="377" y="500" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="412" y="530" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 14 Jan</text>
+<text x="412" y="516" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">13 &#183; S4.4</text>
+<rect x="340" y="560" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="375" y="590" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 15 Jan</text>
+<text x="375" y="576" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">14 &#183; S4.5</text>
+<rect x="340" y="620" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="375" y="650" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 15 Jan</text>
+<text x="375" y="636" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">15 &#183; S4.6</text>
+<rect x="340" y="680" width="70" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="375" y="710" text-anchor="middle" font-size="11.5" font-weight="400" fill="#101418">from 17 Jan</text>
+<text x="375" y="696" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">16 &#183; S4.7</text>
+<rect x="169" y="500" width="100" height="34" fill="#ffffff" stroke="#101418" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="219" y="522" text-anchor="middle" font-size="14" font-weight="600" fill="#101418">seller runs</text>
+<rect x="325" y="740" width="100" height="34" fill="#ffffff" stroke="#101418" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="375" y="762" text-anchor="middle" font-size="14" font-weight="600" fill="#101418">seller runs</text>
+<rect x="68" y="380" width="68" height="34" fill="#ffd84a" stroke="#101418" stroke-width="1.5"/>
+<text x="102" y="402" text-anchor="middle" font-size="14" font-weight="700" fill="#101417">G2</text>
+<rect x="185" y="560" width="68" height="34" fill="#ffd84a" stroke="#101418" stroke-width="1.5"/>
+<text x="219" y="582" text-anchor="middle" font-size="14" font-weight="700" fill="#101417">G3</text>
+<rect x="341" y="800" width="68" height="34" fill="#ffd84a" stroke="#101418" stroke-width="1.5"/>
+<text x="375" y="822" text-anchor="middle" font-size="14" font-weight="700" fill="#101417">G4</text>
+<text x="219" y="822" text-anchor="middle" font-size="13" font-weight="400" fill="#101418">tag full-lock-1</text>
+<rect x="68" y="860" width="380" height="34" fill="#ffffff" stroke="#101418" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="258" y="882" text-anchor="middle" font-size="14" font-weight="600" fill="#101418">Second date, or full rehearsal</text>
+<rect x="68" y="920" width="380" height="34" fill="#f3f4f5" stroke="#101418" stroke-width="1.5"/>
+<text x="258" y="942" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">Tag full-lock, 12:00. Fixes only since 23 January</text>
+<rect x="68" y="980" width="380" height="34" fill="#ffd84a" stroke="#101418" stroke-width="1.5"/>
+<text x="258" y="1002" text-anchor="middle" font-size="14" font-weight="700" fill="#101417">100 percent defense</text>
+</svg>

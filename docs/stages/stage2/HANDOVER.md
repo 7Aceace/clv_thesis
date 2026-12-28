@@ -414,6 +414,13 @@ reader covers; use it only inside a `with` block, and prefer a reader.
 - The T2.23 exports are built inside the test, option b of H-28 (decision 7 of S2.5).
 - `stage2 seasonality` is a command of its own; the kit names none (decision 8 of S2.5).
 
+- `environment.yml` holds `arviz`, `arviz-base`, `arviz-plots` and `arviz-stats` below 1.4
+  (pull request 71, N5 of 23 December 2026, decided by all three; merge commit `backend-lock-4`).
+  `pymc-marketing` 1.5.0 imports `compute_ecdf` from `arviz_stats.ecdf_utils`, which
+  `arviz-stats` 1.4.0 removes, so with 1.4.0 `stage2.fit` cannot be imported. The pins match
+  `conda-lock.yml`, which is unchanged. Remove them only together with a `pymc-marketing`
+  upgrade, by a group decision.
+
 ## 5. Panel questions
 
 - Why divide the MLE objective by customer count? It stabilizes optimizer scaling; reporting multiplies back to the summed log-likelihood.
@@ -484,6 +491,18 @@ reader covers; use it only inside a `with` block, and prefer a reader.
   on split `reporting`; `gap` is the month ratio minus the reporting ratio. Rows exist only
   for a long-tier dataset after its freeze (T6, T8).
 - The custodian runs `stage2 seasonality --dataset ato` after S2.5 merges (CHECKLIST C).
+- The G2-D evidence pack is `CHECKLIST.md` Section D (laid out on 13 December 2026, branch
+  `docs/g2d-pack`, pull request 62): the four G2-D items and tables for the recorded gate and
+  Stage 2 runs. Andre entered the first recorded evidence on 14 December 2026 (commit `9add22d`):
+  run IDs, report sha256 prefixes, the `backend-lock` N8 and the fresh-clone test runs. Every box
+  is still unticked; the remaining fields are filled as the evidence is confirmed, and the pack
+  cites only runs on `backend-lock` or a numbered tag. The order of the `ato` Stage 2 run and G1
+  is decision 4 of the `DECISIONS.md` section "G2-D evidence pack" (Ecie and Andre initialled;
+  Ayes after the run-order check). `defense-50` is `c172101` (16 December 2026), with
+  `backend-lock-2` (`c3f07c3`, pull request 61) and `backend-lock-3` (`c172101`, pull request 65);
+  neither merge touches a gate-hashed file, so the `backend-lock` gate pass holds. G2-D is not
+  yet signed: the Section D heading says "to be signed by Andre" (corrected 23 December 2026),
+  and the date goes in with the gate signature.
 
 ## 7. Explain-it-back check
 
