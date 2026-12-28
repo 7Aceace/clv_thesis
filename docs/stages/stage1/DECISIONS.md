@@ -1015,9 +1015,9 @@ Point 2 now reads: "Customers are listed by hash prefix and never ranked by an a
 
 Proposed reading:
 
-> A customer table opens in hash order. It may be filtered and sorted on every column except the amounts (`m_x_amt`, `expected_spend_amt`, `clv_amt`, `clv_hdi_low_amt` and `clv_hdi_high_amt`), on the terms of UI-24. Customers are never ranked or filtered by an amount.
+> A customer table opens in hash order. It may be filtered and sorted on every column, the amounts (`m_x_amt`, `expected_spend_amt`, `clv_amt`, `clv_hdi_low_amt` and `clv_hdi_high_amt`) included, on the terms of UI-24.
 
-The customer rows of SD-117 read the same way.
+The customer rows of SD-117 read the same way. This lifts "never ranked by an amount": a table that the presenter sorts by an amount shows a seller's largest buyers first.
 
 | Member | Point 2 as amended | Date | Objections (IDs) |
 |---|---|---|---|
