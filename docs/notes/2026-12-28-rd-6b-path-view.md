@@ -1,0 +1,72 @@
+# 2026-12-28 RD-6b: the path view of the Data trace page and the function calls under a step
+
+Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Andre   Branch: `feature/rd-6b-path-view`   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
+
+Status: **built**, from `main` at `2f9a967` (pull request 86 in). It builds the "Data trace, path view" row of the redefense plan, Section 3.6, for Stage 1. RD-6c completes the "all steps in one row" part of the plan with the Stage 2 steps, whose trace files sit in the folders of their own Stage 2 runs (Andre's review of the brief).
+
+## What changed, in plain words
+
+1. **One row with the steps of the run.** The Data trace page draws, above the file index, the Stage 1 steps of the newest succeeded run in the order their own files link them by `previous_step` and `next_step`. On a synthetic run the main path reads export, read, canonical, r1 to r5, occasions, splits and rfmt, with arrows between them, and `fit`, which `rfmt` names after it, follows as plain text. Each step shows the first count of its file, under the count's own name, for example "r1 rows 1,797 in, 1,796 out". The row is display only; a file still opens from the index on the left.
+2. **Branches stand apart.** `hash`, `sealed` and `peak` name a step of the main path that names another step in their place, so they stand under "Off the main path" with their links as the files give them, for example "hash: from canonical, to r1". `journey` has no links and stands there too.
+3. **A step with no file reads "not run yet".** It keeps its place where a file of the main path names it. When no file names the step after it, the row ends there and the rest starts a new row with no arrow between them, so no link is filled in. A step that no file names stands under "Not run yet, and named by no file". A file that the page refuses gives no links, keeps its place in the same way and reads "refused".
+4. **The calls under the step opened.** Under the trace of the step opened, the page reads `calls_stage1.json` of the same run, written by `trace calls-stage1` (RD-9). It shows the file's notes, then the calls of the step's own functions, as its file lists them, and every call nested in them, in the file's order, each function set in by its depth. Each `from` is shown as the file writes it, "filtered in the pipeline" and an empty cell included. With no calls file the page shows the path, "No function calls recorded for this run." and the command that writes the file.
+5. **The calls file is not a step.** It is left out of the file list, and any command the page gives for it reads `trace calls-stage1`, never the step name `calls_stage1`.
+6. **A seller dataset.** Its path row shows the step names, the counts and the links, which SD-127 allows, and its page draws no calls section.
+
+## Files
+
+| File | Change |
+|---|---|
+| `src/clvpipe/demo/tracepage.py` | New: `PathStep`, `TracePath`, `path_order`, `trace_path`, `load_calls`, `step_calls`, `calls_frame`, and the private `_path_row`, `_path_box` and `_calls_section`; `trace_files` leaves out the calls file; `_command` gives `calls-stage1` for the calls step; `data_trace_page` draws the path row and the calls section |
+| `src/clvpipe/demo/app.py` | Styles `cid-path-*` only |
+| `tests/demo/test_rd6b_path_view.py` | New, 20 tests |
+| `tests/demo/test_ui_19_data_trace.py` | `test_ui_19_each_figure_on_screen_equals_the_json` expects a second command, `trace calls-stage1`, after the step's own, since its run has no calls file |
+| `docs/stages/demo/HANDOVER.md` | Rows of `tracepage.py`, the UI-19 tests and the new test file |
+| `docs/stages/demo/BACKEND_FRONTEND_MAP.md` | Sections 2, 3.1 and 5.1 |
+| `docs/notes/2026-12-28-rd-6b-path-view.md` | This note |
+
+No file under `src/clvpipe/trace`, `core`, `stage1` to `stage4` or `config` changes, and no package is added.
+
+## The calls file (agreed with Andre and Ayes, 28 December 2026)
+
+- **Format.** The trace format of plan Section 3.4, `trace_version` 1, step `calls_stage1`, with one table, `calls`, of the columns `depth`, `function`, `input`, `from`, `output` and `time`. `depth` is a whole number from 0, `function` the full name, such as `clvpipe.stage1.clean.apply_rules`, as the trace files name their functions, and `from` a function name, "filtered in the pipeline", or empty when the input comes from no function. The page refuses a file with another table or other columns, a depth below 0 or a function that is not a name.
+- **Which run.** `trace calls-stage1` records Stage 1 in a temporary folder from the export and key of the newest succeeded synthetic run, compares the ledger, the dataset row and the seven Stage 1 tables with that run, ignoring the run ID (Andre) and `created_at`, `applied_at` and `sealed_sha256` (Ayes), and writes `calls_stage1.json` into that run's trace folder with that run's ID; when they differ it stops with exit code 4 and writes nothing (Andre). The latest-run rule of UI-19 and `load_trace` therefore stay as they are, and a calls file of another run is refused.
+- **Notes.** The file says in its notes that the calls come from a replay checked against the run, and the page shows the notes.
+- **Run again after every new run.** The file belongs to the run it was checked against, so a new build leaves it in the old run's folder, and the page shows the path with no calls and the command until `trace calls-stage1` is run again. Andre adds this to `RUNBOOK.md` in RD-9; this change does not edit the runbook. Andre also proposes moving the command from part 0 of the demo to right after part 1, since it needs a finished run.
+- **The "Write it again" text.** A calls file of another run is refused with the command to write it again. The command is built from the dataset's config with the hyphenated name, as for every other step, and not taken from the refused file, whose `command` field is free text and is not checked. Andre suggested the file's `command`; Ecie kept the config, since the message follows a refusal of that very file.
+
+## Choices made within the plan
+
+| Point | Choice | Why |
+|---|---|---|
+| What orders the row | The files' own `previous_step` and `next_step`; the list `commands.STAGE1_STEPS` decides only which steps take part | Rule 3 of the brief: no second version of the order. RD-6c extends the list |
+| When a file is off the main path | When it has no link, or a file it names names another step in its place | `hash`, `sealed` and `peak` are branches in the files, and `journey` has no links (Andre) |
+| A gap | A missing step is placed only where a file names it; past it, a new row with no arrow | "Never fill in a link" |
+| Rows in and out | The first count of each file, under its own name | Not every step counts rows: `splits` counts occasions, `peak` orders |
+| Which calls belong to a step | The calls of the functions the step's own file lists, and the calls nested in them | The calls table has no step column. A function that several steps list, such as `apply_rules` (r1 to r4 and journey), shows under each of them |
+| The row | Display only, as HTML with every text escaped | Ecie's choice; a file opens from the index, and twelve buttons with arrows would crowd one row |
+
+## Tests and checks
+
+- The RD-6b tests were written first and failed (18 failed, 2 passed: the row guard with no button, and a UI-21 test changed in the reverted commit below), then passed with the code.
+- The notes test and the `calls-stage1` checks were each shown failing by taking their code out once and putting it back. The seller test passes on code that already did what it checks, so it was shown failing twice the same way: with the seller check taken out of the calls section, and with each step's title added to its path box.
+- The UI-19 test above failed in the first full run, before commit 2, and passes since its change.
+- Ecie checked the Data trace page in a browser before commit 2. No change followed.
+- The full run of `ruff format --check .`, `ruff check .`, `lint-imports` and `pytest -q -m "not local_data"`, and the `git diff --stat backend-lock-4` check of the closed paths, are in the pull request description.
+
+## Ayes's point 2 of the re-review of pull request 86: tried and reverted
+
+Andre asked to take point 2 into this change: draw a trace on the run page only inside an open expander. Commit `63006ce` did so with the expander's `.open`. The full run then failed four tests of `test_ui_21_run_page_counts.py`, which passed on `main`: after a build, the run page draws its rows into one slot twice in one run, first the live rows, then the finished rows with their trace expanders. When `AppTest` places a block where a block stood, it keeps the old block's children whatever the new block's type, so a live R1 row stayed inside the empty `export` expander and each rule row was found twice. Emptying the slot first did not help, since Streamlit sends only the newest delta of a path that has not been sent yet. Whether a browser shows the same was not checked. Commit `3278398` reverts `63006ce`. Point 2 moves to its own follow-up, which first checks the page in a browser and then either redraws the finished run page from scratch, as a revisit does, or finds another way that the four tests accept.
+
+## Not in this change
+
+- The Stage 2 steps of the row (RD-6c).
+- `trace calls-stage1` itself, and the runbook line on running it again (RD-9, Andre).
+- Ayes's point 2 (above) and the other follow-ups of the re-review of pull request 86.
+- A browser check of the path view on a public upload or a seller dataset. The tests cover a seller's path row with synthetic files under the role `local`; no public trace files were used.
+
+## Questions for review
+
+1. The heading of the row reads "The steps of this run, linked by the step before and after that each file names". Is a shorter one better, such as "Steps of this run, as their files link them"?
+2. Right after a build, the viewer writes only the nine traces with a row on the run page, so the path shows `occasions` as "not run yet" and the other RD-3 steps under "Not run yet" until the terminal writes them. Should the viewer also write the RD-3 steps after a run? This is question 0 of the RD-6a part 2 note.
+3. SD-127 allows a seller's counts. Andre and Ayes, please confirm that the first count of each step, with the step names and links, may stand in a seller's path row.
