@@ -80,6 +80,7 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
 | 15b | `python -m clvpipe trace <step> --dataset synthetic`: `export`, `read`, `canonical`, `hash`, `r2` to `r5`, `occasions`, `splits`, `sealed`, `peak`, `rfmt`, `journey` | seconds each | Live | RD-2 and RD-3 |
 | 15c | `python -m clvpipe trace gate --dataset cdnow`, then `trace fit`, `validate` and `freeze` with `--dataset synthetic` | not timed yet | Live | RD-4, pull request 85 |
+| 15d | `python -m clvpipe trace report --dataset synthetic`, then `trace seasonality` and `trace deploy` | about 2 s each (seed 7) | Live | RD-5 |
 | 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
@@ -291,7 +292,23 @@ They read the recorded tables only: they fit nothing, compute no score and do no
 - **Before the freeze,** `trace validate` on a public or seller dataset shows the scores, and only the number of the customer forecasts. After the freeze it shows each forecast beside the actual. Synthetic data shows both at any time.
 - **After the freeze,** `trace fit` and `trace validate` show the runs that the freeze names, even when a newer run exists.
 - **The files** go to `reports/trace/<run ID>/` of the run that the trace shows. For these commands that is a Stage 2 run, not the Stage 1 run. The one exception is the short-tier note of `trace validate` (Section 7).
-- **The link between the steps:** the `Output` line of one command and the `Input` line of the next hold the same content code, from `trace rfmt` to `trace freeze`.
+- **The link between the steps:** the `Output` line of one command and the `Input` line of the next hold the same content code, from `trace rfmt` to `trace freeze`. The three commands below carry the code of `trace freeze`.
+
+### The three `trace` commands after the freeze
+
+They read the recorded tables only, and `trace deploy` also reads the settings file of its run. None of them opens the sealed file.
+
+| Command | Runs on | Needs first | Tables |
+|---|---|---|---|
+| `trace report` | Every dataset except `cdnow` and `orii_bench` | `stage2 report` | `metrics`, `classification` |
+| `trace seasonality` | A dataset with an adversarial split: `synthetic` and a long-tier seller | `stage2 seasonality` | `gap` |
+| `trace deploy` | Every dataset except `cdnow` and `orii_bench` | `stage2 deploy` | `features`, `unvalidated_deployment_forecast`, `unvalidated_totals` |
+
+- **`trace report` shows no customer.** The actual count of each customer on the reporting holdout is in the sealed file only. The status column marks the chosen model, and a fit that did not converge or was skipped.
+- **`trace deploy` says "unvalidated deployment forecast"** in its title, its first note and the name of the forecast table. Its totals are those of `stage2 deploy-report`.
+- **When the spend model did not converge,** the totals show "not available", a note gives the recorded reason, and the spend and CLV cells of the customers are empty. They are never 0. With seed 7 the reason is `fit did not converge`.
+- **On a seller dataset,** `trace seasonality` and the `features` table of `trace deploy` show the number of rows only, because SD-127 does not list their columns.
+- **Which run is shown:** `trace report` needs the newest report run to have succeeded. `trace seasonality` and `trace deploy` show the newest run that succeeded, as `stage2 deploy-report` does.
 
 ## 6. Order of the demo
 
@@ -319,7 +336,8 @@ The same commands work with `--dataset online_retail_ii` and `--dataset pakistan
 
 - Both are in the short tier: Online Retail II has 24 complete months and Pakistan 25. They have no selection origin and no seasonality step, and the model is chosen and scored on the same months. The report marks this.
 - `stage2 validate` does not run on them. `trace validate` writes a note that says so and ends with exit code 0. The note is in the folder of the Stage 1 run that built the splits.
-- `trace freeze` shows the candidates and the rule. Before `stage2 report` it says that no model has been chosen yet. After it, it shows the choice and the scores of that run.
+- `trace freeze` shows the candidates and the rule. Before `stage2 report` it says that no model has been chosen yet. After it, it shows the choice and the scores of that run, so its content code changes. Run `trace freeze` again after `stage2 report`, and before `trace report` and `trace deploy`.
+- `trace report` shows the run that chose the model and states the limitation. `trace seasonality` writes a note that there is no adversarial split and ends with exit code 0.
 - The raw file of Online Retail II has 1,067,371 rows, more than one Excel sheet can hold, so the trace writes at most 50,000 rows a sheet and gives the full count.
 
 ## 8. Seller results
