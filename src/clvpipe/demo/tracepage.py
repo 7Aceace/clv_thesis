@@ -459,9 +459,7 @@ def step_openings(
     write it and the terminal wrote it since. A step with no file shows the reason the viewer
     did not write it and its terminal command, or else reads `NO_FILE`. Whether each expander
     is open is kept in the session under a key of the run and step, so it stays open when the
-    page is drawn again in another place. A trace is drawn only inside an open expander, so a
-    click on the page does not draw every closed trace again (Ayes, re-review of pull request
-    86).
+    page is drawn again in another place.
 
     Basis: UI-21 (3) and (4); UI-19.
     """
@@ -482,12 +480,10 @@ def step_openings(
                 _line(NOT_WRITTEN.format(step=step, reason=reason), "cid-trace-failed")
                 st.code(_command(cfg, step), language="bash")
             continue
-        opened = st.expander(
+        with st.expander(
             OPEN_LABEL.format(step=step), key=f"trace_open_{run_id}_{step}", on_change="rerun"
-        )
-        with opened:
-            if opened.open:
-                render_trace(path, cfg, run_id, key=f"run_{step}")
+        ):
+            render_trace(path, cfg, run_id, key=f"run_{step}")
 
 
 def removed_by(

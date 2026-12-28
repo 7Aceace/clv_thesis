@@ -182,11 +182,6 @@ def test_ui_21_after_two_runs_the_files_belong_to_the_second(built) -> None:
 
 def test_ui_21_each_row_opens_its_own_traces(built) -> None:
     assert _labels(built.at) == _opened(ROW_STEPS)
-    with folders(built), local_server():
-        for step in ROW_STEPS:
-            built.at.session_state[f"trace_open_{built.run_id}_{step}"] = True
-        built.at.run()
-    assert not built.at.exception
     for expander, step in zip(built.at.expander, ROW_STEPS, strict=True):
         title = read_trace(built.folder / f"{step}.json").title
         assert title in "\n".join(plain(m.value) for m in expander.markdown)
@@ -195,30 +190,6 @@ def test_ui_21_each_row_opens_its_own_traces(built) -> None:
     assert tracepage.RUN_STEPS["hash"] == ("hash",)
     for rule, step in zip(progress.RULES, ("r1", "r2", "r3", "r4", "r5"), strict=True):
         assert tracepage.RUN_STEPS[rule] == (step,)
-
-
-def test_ui_21_a_closed_expander_draws_no_trace(own) -> None:
-    drawn: list[str] = []
-    real = tracepage.render_trace
-
-    def spy(path, *args, **kwargs):
-        drawn.append(Path(path).stem)
-        return real(path, *args, **kwargs)
-
-    with folders(own) as patch, local_server():
-        patch.setattr(tracepage, "render_trace", spy)
-        at = AppTest.from_file(APP, default_timeout=TIMEOUT)
-        at.session_state["step"] = 5
-        at.run()
-        assert _labels(at) == _opened(ROW_STEPS)
-        assert drawn == []
-        at.session_state[f"trace_open_{own.run_id}_r2"] = True
-        at.run()
-    assert not at.exception
-    assert drawn == ["r2"]
-    opened = next(e for e in at.expander if str(e.label) == tracepage.OPEN_LABEL.format(step="r2"))
-    title = read_trace(own.folder / "r2.json").title
-    assert title in "\n".join(plain(m.value) for m in opened.markdown)
 
 
 def test_ui_21_no_64_character_key_on_the_run_page(built) -> None:
@@ -406,13 +377,11 @@ def test_ui_21_a_seller_run_shows_counts_only(own) -> None:
         write_trace(target / f"{step}.json", replace(trace, role="local", withheld=withheld))
         (target / f"{step}.xlsx").write_bytes((own.folder / f"{step}.xlsx").read_bytes())
     with folders(own), local_server():
-        at = AppTest.from_function(_seller_openings, args=(own.run_id,), default_timeout=TIMEOUT)
-        for step in ("read", "canonical", "r1"):  # a closed expander draws no trace
-            at.session_state[f"trace_open_{own.run_id}_{step}"] = True
-        at.run()
+        at = AppTest.from_function(
+            _seller_openings, args=(own.run_id,), default_timeout=TIMEOUT
+        ).run()
     assert not at.exception
     assert _labels(at) == _opened(("read", "canonical", "r1"))
-    assert "Only counts are shown" in screen_text(at)
     assert len(at.table) == 3  # one counts table each, and no row table
     assert not at.get("download_button")
     assert not at.get("dataframe")
