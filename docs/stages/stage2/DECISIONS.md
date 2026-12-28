@@ -162,7 +162,7 @@ merge. The amendment remains proposed until all three members initial.
 | Andre | Andre | 15 Dec 2026 | none |
 | Ecie | Ecie | 28 Dec 2026 | none |
 
-Initialled by all three on 28 December 2026: the amendment is agreed. Ecie accepted it in the N5 of 15 December 2026 (Q1 a, `docs/notes/2026-12-15-s2.2-map-convergence.md`); this row records it here, after pull request 65 merged.
+All three sets of initials are in as of 28 December 2026: the amendment is agreed. Ecie accepted it in the N5 of 15 December 2026 (Q1 a, `docs/notes/2026-12-15-s2.2-map-convergence.md`); this row records it here, after pull request 65 merged.
 
 ## S2.1c: the CDNOW gate (3 December 2026)
 
