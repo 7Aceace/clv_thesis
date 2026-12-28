@@ -25,6 +25,7 @@ The steps read what the runs recorded. They fit nothing, compute no score, and n
 | `src/clvpipe/trace/results.py` | Created | The three steps |
 | `src/clvpipe/trace/policy.py` | Changed | `make_gap_table` and `make_total_table`, each with a fixed list of columns |
 | `src/clvpipe/trace/models.py` | Changed | The functions that RD-5 shares have public names, and the two score readers take the split. In `trace fit`, the status of a fit stands beside its model. The other RD-4 output is unchanged |
+| `src/clvpipe/trace/writers.py` | Changed | The terminal keeps the spend and CLV columns when the rows shown have none |
 | `src/clvpipe/trace/commands.py` | Changed | Three entries in `_STAGE2` |
 | `tests/trace/test_rd5_results.py`, `tests/trace/test_rd5_policy.py` | Created | The tests |
 | `tests/helpers/stage2_rows.py` | Changed | Made-up seasonality and deploy rows |
@@ -53,3 +54,12 @@ The three commands ran on a temporary copy of the recorded synthetic run with se
 - **RD-6a part 2 (pull request 86)** also edits `commands.py`, in `run_step`. This change edits only the import line and `_STAGE2`.
 - **RD-6c** reads the three files from the folders of their own runs: each step belongs to a different Stage 2 run.
 - **RD-10** can filter `unvalidated_deployment_forecast`: one row for each customer and horizon, sorted by key.
+
+## Changes after the review of pull request 89, 28 December 2026
+
+| Point | Change |
+|---|---|
+| The `deploy` preview lost the spend and CLV columns when the customers in its five rows bought once | The two columns always stay on screen. `test_rd5_the_preview_keeps_spend_and_clv_when_its_rows_have_none` |
+| The column order of `report` had no test | `test_rd5_the_status_stands_beside_the_predictor` |
+| Three cases had no test | The period of each discount rate, the commands named when `validate` is missing, and a newer fit run after the freeze |
+| The terminal cuts a long status at 24 characters | No change yet. The Excel and JSON files hold the whole status |

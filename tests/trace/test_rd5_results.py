@@ -18,6 +18,7 @@ table. A seller dataset gives no `gap` and no `features`, because SD-127 lists n
 
 from __future__ import annotations
 
+import dataclasses
 from importlib import import_module
 from types import SimpleNamespace
 
@@ -133,6 +134,18 @@ def test_rd5_report_marks_the_chosen_model(recorded, kind, chosen):
     status = {r["predictor"]: r["status"] for r in records(table(trace, "metrics"))}
     other = ({"pareto_nbd", "bg_nbd"} - {chosen}).pop()
     assert status == {chosen: "chosen", other: "not chosen", "persistence": "baseline"}
+
+
+def test_rd5_the_status_stands_beside_the_predictor(recorded):
+    columns = table(show(recorded("report"), "report"), "metrics").columns
+    assert list(columns[:2]) == ["predictor", "status"]
+
+
+def test_rd5_report_reads_the_fits_of_the_freeze_and_not_newer_ones(recorded):
+    cfg = recorded("report")
+    before = show(cfg, "report")
+    rows.write_fits(cfg)
+    assert show(cfg, "report").tables == before.tables
 
 
 def test_rd5_report_marks_a_scored_fit_that_did_not_converge(recorded):
@@ -298,6 +311,25 @@ def test_rd5_deploy_never_shows_a_missing_clv_as_0(recorded, spend, missing):
     assert 0 not in [r["clv_amt"] for r in year]
 
 
+def test_rd5_the_preview_keeps_spend_and_clv_when_its_rows_have_none(recorded):
+    """The five rows of the preview can all belong to customers who bought once."""
+    trace = show(recorded(), "deploy")
+    forecast = table(trace, FORECAST)
+    money = ("expected_spend_amt", "clv_amt")
+    blank = tuple(
+        tuple(None if c in money else v for c, v in zip(forecast.columns, row, strict=True))
+        for row in forecast.rows
+    )
+    changed = dataclasses.replace(forecast, rows=blank)
+    text = writers.terminal_text(dataclasses.replace(trace, tables=(changed,)))
+    assert all(name in text.split("\n", 3)[-1] for name in money)
+
+
+def test_rd5_deploy_names_each_discount_rate_with_its_period(recorded):
+    notes = " ".join(show(recorded(), "deploy").notes)
+    assert "Discount rate: 7.0549% a year, 0.5698% a month (D2.8)" in notes
+
+
 def test_rd5_deploy_says_how_many_customers_have_no_clv(recorded):
     notes = " ".join(show(recorded(), "deploy").notes)
     assert "1 of 5 customers" in notes
@@ -378,10 +410,13 @@ def test_rd5_a_cut_forecast_table_says_so(recorded, monkeypatch):
     [
         ("report", "freeze", "synthetic", ["report"]),
         ("report", "validate", "synthetic", ["freeze", "report"]),
+        ("report", "fit", "synthetic", ["validate", "freeze", "report"]),
         ("report", "fit", "short", ["freeze", "report"]),
         ("seasonality", "report", "synthetic", ["seasonality"]),
         ("seasonality", "validate", "synthetic", ["freeze", "seasonality"]),
         ("deploy", "seasonality", "synthetic", ["deploy"]),
+        ("seasonality", "fit", "synthetic", ["validate", "freeze", "seasonality"]),
+        ("deploy", "fit", "synthetic", ["validate", "freeze", "deploy"]),
         ("deploy", "stage1", "synthetic", ["fit", "validate", "freeze", "deploy"]),
         ("deploy", "freeze", "short", ["report", "deploy"]),
         ("deploy", "fit", "short", ["freeze", "report", "deploy"]),
