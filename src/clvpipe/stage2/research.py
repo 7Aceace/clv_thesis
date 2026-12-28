@@ -30,8 +30,8 @@ if TYPE_CHECKING:
 MBG_NBD_THRESHOLD = 0.40
 GAMMA_GAMMA_THRESHOLD = 0.3
 MAP_GRADIENT_THRESHOLD = 1e-4
-# Proposed D2.12 amendment (issue 66): a start whose gradient is non-finite or at least this
-# large is far from any stationary point, so it cannot set the near-tie window.
+# Proposed D2.12 amendment (issue 66): when the optimizer reports success but the gradient is
+# non-finite or at least this large, the start is degenerate and cannot set the near-tie window.
 MAP_DEGENERATE_GRADIENT = 1e2
 MODELS = ("pareto_nbd", "bg_nbd", "mbg_nbd", "gamma_gamma")
 PARAMETERS = {
@@ -285,7 +285,7 @@ def fit_research_map(
             "fallback": fallback,
         }
     attempts: list[dict[str, object]] = []
-    finite: list[tuple[float, dict[str, float], bool, object, float]] = []
+    finite: list[tuple[float, dict[str, float], bool, object, bool]] = []
     for start in starts:
         initvals = dict(start)
         if model == "gamma_gamma":
@@ -322,6 +322,9 @@ def fit_research_map(
             success = bool(
                 optimizer_success and math.isfinite(gradient) and gradient < MAP_GRADIENT_THRESHOLD
             )
+            degenerate = optimizer_success and not (
+                math.isfinite(gradient) and gradient < MAP_DEGENERATE_GRADIENT
+            )
             attempts.append(
                 {
                     "start": dict(start),
@@ -335,7 +338,7 @@ def fit_research_map(
                 }
             )
             if usable:
-                finite.append((float(loglik), params, success, idata, gradient))
+                finite.append((float(loglik), params, success, idata, degenerate))
         except (FloatingPointError, OverflowError, RuntimeError, ValueError) as exc:
             attempts.append(
                 {
@@ -363,11 +366,9 @@ def fit_research_map(
 
     # Degenerate starts may not set the near-tie window (proposed D2.12 amendment, issue 66).
     # If every finite start is degenerate, all of them stay candidates, as before.
-    candidates = [
-        index
-        for index, fit_result in enumerate(finite)
-        if math.isfinite(fit_result[4]) and fit_result[4] < MAP_DEGENERATE_GRADIENT
-    ] or list(range(len(finite)))
+    candidates = [index for index, fit_result in enumerate(finite) if not fit_result[4]] or list(
+        range(len(finite))
+    )
     chosen, converged = fit._select_best_start(
         [finite[index][0] for index in candidates],
         [finite[index][2] for index in candidates],
