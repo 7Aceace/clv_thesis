@@ -1,8 +1,8 @@
 # 2026-12-28 RD-6b: the path view of the Data trace page and the function calls under a step
 
-Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Andre   Branch: `feature/rd-6b-path-view`   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
+Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Andre   Branch: `feature/rd-6b-path-view`   PR: 91   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
 
-Status: **built**, from `main` at `2f9a967` (pull request 86 in). It builds the "Data trace, path view" row of the redefense plan, Section 3.6, for Stage 1. RD-6c completes the "all steps in one row" part of the plan with the Stage 2 steps, whose trace files sit in the folders of their own Stage 2 runs (Andre's review of the brief).
+Status: **built**, from `main` at `2f9a967` (pull request 86 in), with `main` merged in at `94f3759` (pull requests 88 and 89 in). It builds the "Data trace, path view" row of the redefense plan, Section 3.6, for Stage 1. RD-6c completes the "all steps in one row" part of the plan with the Stage 2 steps, whose trace files sit in the folders of their own Stage 2 runs (Andre's review of the brief).
 
 ## What changed, in plain words
 
