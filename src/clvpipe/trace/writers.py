@@ -35,6 +35,8 @@ MADE_FIELDS = frozenset(
     {"source_run_id", "source_commit", "trace_commit", "input_digest", "output_digest"}
 )
 MADE_TEXT = re.compile(r"sha256:[0-9a-f]{12}(?![0-9a-f])")  # the cut hash of a file, in a note
+# Columns that stay on screen when they are empty in the rows shown.
+_ALWAYS_SHOWN = (REMOVED, "customer_key", "order_id", "expected_spend_amt", "clv_amt")
 # The decimals of a number are no mobile number, although an average can look like one. They pass
 # the mask of the terminal as other characters, which `_printable` lets no source text hold.
 _DECIMALS = {ord(str(d)): chr(0xE000 + d) for d in range(10)}
@@ -265,7 +267,8 @@ def _first_removed(tables: tuple[Table, ...]) -> int:
 def _table_text(table: Table, width: int, start: int) -> list[str]:
     """Return a few rows of a table, or all of a short one, with the columns that fit.
 
-    A column that is empty in the rows shown is left out of the terminal only.
+    A column that is empty in the rows shown is left out of the terminal only. The columns of
+    `_ALWAYS_SHOWN` stay, so that a spend or a CLV that is missing is seen to be missing.
 
     Basis: docs/redefense/RD-1_PLAN.md.
     """
@@ -279,7 +282,7 @@ def _table_text(table: Table, width: int, start: int) -> list[str]:
     for i, name in enumerate(table.columns):
         texts = [_printable(row[i]) for row in rows]
         size = max(len(t) for t in (name, *texts)) + 2
-        if not any(texts) and name not in (REMOVED, "customer_key", "order_id"):
+        if not any(texts) and name not in _ALWAYS_SHOWN:
             continue
         if len(line) + size > width:
             left_out += 1
