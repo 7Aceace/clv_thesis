@@ -53,19 +53,31 @@ CHARTS: dict[str, Callable[[Trace], bytes | None]] = {"peak": features.peak_char
 
 
 def run_step(
-    cfg: DatasetConfig, step: str, *, config_dir: Path | None = None, seed: int | None = None
+    cfg: DatasetConfig,
+    step: str,
+    *,
+    config_dir: Path | None = None,
+    loaded: source.Source | None = None,
+    seed: int | None = None,
 ) -> tuple[Trace, writers.Files]:
     """Show one step of a recorded run and write its files.
 
     The files go to `reports/trace/<run ID>` in the dataset's folder, under the run that the
     trace shows. No run row is written, because a trace changes nothing that a run recorded.
+    `loaded`, when given, is the source that `source.load` returned for this dataset, so a
+    caller that shows several Stage 1 steps loads it once; the viewer does so after a run
+    (UI-21 (3)). A source of another dataset is refused. A Stage 2 step reads its own run.
     `seed` changes the rows that `journey` picks.
 
-    Basis: 3.2.11; SD-126; docs/redefense/RD-1_PLAN.md.
+    Basis: 3.2.11; SD-126; UI-21 (3); docs/redefense/RD-1_PLAN.md.
     """
     show = STEPS[step][1]
     if step in STAGE1_STEPS:
-        trace = show(replace(source.load(cfg, config_dir), seed=seed))
+        if loaded is None:
+            loaded = source.load(cfg, config_dir)
+        elif loaded.cfg.dataset_id != cfg.dataset_id:
+            raise ValueError("the loaded source is of another dataset")
+        trace = show(replace(loaded, seed=seed))
     else:
         trace = show(cfg, config_dir)
     chart = CHARTS[step](trace) if step in CHARTS else None
