@@ -845,6 +845,13 @@ section[data-testid="stSidebar"] {{background: #fff; border-right: 1px solid {LI
 .cid-trace-table {{font-size: 14px; font-weight: 600; color: {INK}; margin-top: 8px;}}
 .cid-trace-none {{padding-left: 24px; font-size: 14px; color: {MUTED};}}
 .cid-trace-failed {{padding-left: 24px; font-size: 14px; color: #b91c1c;}}
+.cid-path {{margin-bottom: 12px;}}
+.cid-path-title {{font-size: 14px; font-weight: 600; color: {INK}; margin: 8px 0 4px 0;}}
+.cid-path-row {{display: flex; flex-wrap: wrap; align-items: center; gap: 6px;}}
+.cid-path-step {{border: 1px solid {LINE}; border-radius: 6px; padding: 4px 8px;
+  font-size: 13px; line-height: 1.4; color: {INK}; background: #fff;}}
+.cid-path-empty {{color: {MUTED}; border-style: dashed;}}
+.cid-path-arrow, .cid-path-beyond, .cid-path-links {{font-size: 13px; color: {MUTED};}}
 .st-key-step_error_clean {{padding-left: calc(4% + 16px);}}
 div.stButton > button {{min-height: 46px; border-radius: 8px; font-size: 15px;}}
 div.stButton > button[kind="primary"] {{background: {BUTTON}; border: 1px solid {BUTTON};

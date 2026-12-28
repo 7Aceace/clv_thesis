@@ -28,6 +28,7 @@ import re
 import sqlite3
 from collections.abc import Iterable, Mapping, Sequence
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -84,6 +85,24 @@ RUN_STEPS: dict[str, tuple[str, ...]] = {
     **{rule: (f"r{n}",) for n, rule in enumerate(RULES, start=1)},
 }
 CARD_STEPS = tuple(RUN_STEPS[rule][0] for rule in RULES)  # r1 to r5, in the order of the rules
+# The path view (RD-6b). The calls file of `trace calls-stage1` (RD-9) is a trace file of the
+# newest run with one table, `calls`; it is not a step, so the file list leaves it out.
+CALLS_STEPS = ("calls_stage1",)
+CALLS_TABLE = "calls"
+CALLS_COLUMNS = ("depth", "function", "input", "from", "output", "time")
+CALLS_SHAPE = (
+    "does not hold one table calls with the columns depth, function, input, from, output and"
+    " time, each depth a whole number from 0 and each function a name"
+)
+CALLS_TITLE = "Function calls of this step, recorded by trace calls-stage1"
+NO_CALLS = "No function calls recorded for this run."
+NO_STEP_CALLS = "No call of this step's functions is recorded."
+CALL_INDENT = "\u2003"  # one em space for each level of depth
+NOT_RUN = "not run yet"
+REFUSED = "refused"
+PATH_TITLE = "The steps of this run, linked by the step before and after that each file names"
+PATH_APART = "Off the main path"
+PATH_NOT_RUN = "Not run yet, and named by no file"
 
 
 class TraceFileRefused(Exception):
@@ -92,6 +111,37 @@ class TraceFileRefused(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+
+
+@dataclass(frozen=True)
+class PathStep:
+    """One step of the path view: its file, or None with no file or a refused one.
+
+    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19.
+    """
+
+    step: str
+    trace: Trace | None
+    refused: str | None = None
+
+
+@dataclass(frozen=True)
+class TracePath:
+    """The steps of a run in the order their files link them.
+
+    `main` holds the main path, one segment for each unbroken run of links: a gap that no file
+    bridges starts a new segment, and no arrow joins two segments. `beyond` is a step that the
+    last step of a segment names after it and that is not a step shown here, such as `fit`
+    after `rfmt`. `apart` holds the files whose links leave the main path or that have none,
+    and `not_run` the steps with no file that no file places.
+
+    Basis: docs/redefense/PLAN.md Sections 3.5 and 3.6 (RD-6b).
+    """
+
+    main: tuple[tuple[PathStep, ...], ...]
+    beyond: str | None
+    apart: tuple[PathStep, ...]
+    not_run: tuple[str, ...]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -156,9 +206,11 @@ def trace_folder(cfg: DatasetConfig, run_id: str) -> Path:
 def trace_files(cfg: DatasetConfig, run_id: str) -> list[Path]:
     """The trace files of a run: the steps of `commands.STEPS` in its order, then any other.
 
-    A folder that cannot be read is refused with `FOLDER_UNREADABLE`, which names no path.
+    The calls file of `CALLS_STEPS` is left out: it is not a step, and it shows under the step
+    opened (RD-6b). A folder that cannot be read is refused with `FOLDER_UNREADABLE`, which
+    names no path.
 
-    Basis: UI-19.
+    Basis: UI-19; docs/redefense/PLAN.md Section 3.6 (RD-6b).
     """
     folder = trace_folder(cfg, run_id)
     if not folder.is_dir():
@@ -168,7 +220,10 @@ def trace_files(cfg: DatasetConfig, run_id: str) -> list[Path]:
         found = [
             p
             for p in folder.iterdir()
-            if p.suffix == ".json" and not p.name.startswith(".") and p.is_file()
+            if p.suffix == ".json"
+            and not p.name.startswith(".")
+            and p.stem not in CALLS_STEPS
+            and p.is_file()
         ]
     except OSError as exc:  # a folder that cannot be read: its path is never shown
         raise TraceFileRefused(FOLDER_UNREADABLE) from exc
@@ -397,8 +452,13 @@ def _line(text: str, css: str = "cid-trace-line") -> None:
 
 
 def _command(cfg: DatasetConfig, step: str) -> str:
-    """The terminal command of a step, as `trace/commands.py` registers it."""
-    return f"python -m clvpipe trace {step} --dataset {cfg.dataset_id}"
+    """The terminal command of a step, as `trace/commands.py` registers it.
+
+    A calls file's step name has an underscore, since a step names a file, and its command a
+    hyphen: `calls_stage1` is written by `trace calls-stage1` (RD-9).
+    """
+    name = step.replace("_", "-") if step in CALLS_STEPS else step
+    return f"python -m clvpipe trace {name} --dataset {cfg.dataset_id}"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -544,16 +604,272 @@ def removed_words(rules: Sequence[str]) -> str:
 
 
 # ---------------------------------------------------------------------------------------------
+# The path view: the steps in the order their files link them, and the calls under a step
+
+
+def path_order(
+    traces: Mapping[str, Trace | None],
+    steps: Sequence[str] = commands.STAGE1_STEPS,
+    *,
+    refused: Mapping[str, str] | None = None,
+) -> TracePath:
+    """Order `steps` by the `previous_step` and `next_step` of their files, and nothing else.
+
+    `traces` holds the file of each step, or None when there is none; `refused` the reason for
+    a file that `load_trace` refuses. The order of `steps` decides only which steps are shown
+    and the order of what no link orders. A file is off the main path when it has no link, or
+    when the file of a step it names names another step in its place: `hash` names `r1` after
+    it, but `r1` names `canonical` before it. A step with no file, or a refused one, is placed
+    only where a file of the main path names it, and reads "not run yet" or "refused"; when no
+    file names what follows it, the segment ends there. No link is filled in.
+
+    Basis: docs/redefense/PLAN.md Sections 3.4 to 3.6 (RD-6b); UI-19.
+    """
+    steps = tuple(steps)
+    refused = dict(refused or {})
+    shown = {s: t for s, t in traces.items() if s in steps and t is not None}
+
+    def contradicted(step: str, trace: Trace) -> bool:
+        before = shown.get(trace.previous_step or "")
+        after = shown.get(trace.next_step or "")
+        return (before is not None and before.next_step != step) or (
+            after is not None and after.previous_step != step
+        )
+
+    linked = {
+        s for s, t in shown.items() if (t.previous_step or t.next_step) and not contradicted(s, t)
+    }
+
+    def allowed(step: str) -> bool:
+        return step in steps and (step in linked or step not in shown)
+
+    def after(step: str) -> str | None:
+        if step in shown:
+            return shown[step].next_step
+        named = [s for s in linked if shown[s].previous_step == step]
+        return named[0] if len(named) == 1 else None
+
+    def before(step: str) -> str | None:
+        if step in shown:
+            return shown[step].previous_step
+        named = [s for s in linked if shown[s].next_step == step]
+        return named[0] if len(named) == 1 else None
+
+    placed: set[str] = set()
+    main: list[tuple[PathStep, ...]] = []
+    beyond: str | None = None
+    for start in steps:
+        if start not in linked or start in placed:
+            continue
+        head, seen = start, {start}
+        earlier = before(head)
+        while earlier is not None and allowed(earlier) and earlier not in seen:
+            head = earlier
+            seen.add(head)
+            earlier = before(head)
+        segment: list[PathStep] = []
+        current: str | None = head
+        while current is not None and allowed(current) and current not in placed:
+            placed.add(current)
+            segment.append(PathStep(current, shown.get(current), refused.get(current)))
+            current = after(current)
+        last = segment[-1].trace
+        if beyond is None and last is not None and last.next_step not in (None, *steps):
+            beyond = last.next_step
+        main.append(tuple(segment))
+    apart = tuple(
+        PathStep(s, shown.get(s), refused.get(s))
+        for s in steps
+        if s not in placed and (s in shown or s in refused)
+    )
+    not_run = tuple(s for s in steps if s not in placed and s not in shown and s not in refused)
+    return TracePath(tuple(main), beyond, apart, not_run)
+
+
+def trace_path(
+    cfg: DatasetConfig, run_id: str, steps: Sequence[str] = commands.STAGE1_STEPS
+) -> TracePath:
+    """The path view of run `run_id`: each file of `steps` read by `load_trace`, then ordered.
+
+    A file that `load_trace` refuses gives no links, only its reason. A folder that cannot be
+    read is refused with `FOLDER_UNREADABLE`.
+
+    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19.
+    """
+    folder = trace_folder(cfg, run_id)
+    traces: dict[str, Trace | None] = {}
+    refused: dict[str, str] = {}
+    for step in steps:
+        path = folder / f"{step}.json"
+        try:
+            there = path.is_file()
+        except OSError as exc:  # its path is never shown
+            raise TraceFileRefused(FOLDER_UNREADABLE) from exc
+        traces[step] = None
+        if not there:
+            continue
+        try:
+            traces[step] = load_trace(path, cfg, run_id)
+        except TraceFileRefused as exc:
+            refused[step] = exc.reason
+    return path_order(traces, steps, refused=refused)
+
+
+def load_calls(cfg: DatasetConfig, run_id: str, name: str = CALLS_STEPS[0]) -> Trace | None:
+    """The calls file of run `run_id`, or None when there is none.
+
+    It is read by `load_trace`, with its refusals: it must belong to the newest succeeded run,
+    as `trace calls-stage1` writes it (RD-9). It must also hold one table, `calls`, with the
+    columns of `CALLS_COLUMNS`, a whole number from 0 as each depth and a name as each function;
+    otherwise it is refused with `CALLS_SHAPE`.
+
+    Basis: docs/redefense/PLAN.md Sections 3.4 and 3.5; UI-19.
+    """
+    path = trace_folder(cfg, run_id) / f"{name}.json"
+    try:
+        if not path.is_file():
+            return None
+    except OSError as exc:  # its path is never shown
+        raise TraceFileRefused(FOLDER_UNREADABLE) from exc
+    calls = load_trace(path, cfg, run_id)
+    tables = calls.tables
+    if len(tables) != 1 or tables[0].name != CALLS_TABLE or tables[0].columns != CALLS_COLUMNS:
+        raise TraceFileRefused(f"{path.name} {CALLS_SHAPE}.")
+    depth, function = CALLS_COLUMNS.index("depth"), CALLS_COLUMNS.index("function")
+    for row in tables[0].rows:
+        whole = isinstance(row[depth], int) and not isinstance(row[depth], bool)
+        if not whole or row[depth] < 0 or not isinstance(row[function], str):
+            raise TraceFileRefused(f"{path.name} {CALLS_SHAPE}.")
+    return calls
+
+
+def step_calls(calls: Table, functions: Sequence[str]) -> Table:
+    """The calls of one step: each call of one of its `functions`, and the calls nested in it.
+
+    A call is nested in the one before it of a smaller depth; the rows keep the file's order.
+    The step's own file names its functions, so no step is known here.
+
+    Basis: docs/redefense/PLAN.md Section 3.5 (RD-6b).
+    """
+    depth, function = calls.columns.index("depth"), calls.columns.index("function")
+    kept: list[tuple] = []
+    inside: int | None = None  # the depth of the step's call that the rows below are nested in
+    for row in calls.rows:
+        if inside is not None and row[depth] > inside:
+            kept.append(row)
+            continue
+        inside = None
+        if row[function] in functions:
+            kept.append(row)
+            inside = row[depth]
+    return Table(calls.name, calls.columns, len(kept), tuple(kept))
+
+
+def calls_frame(calls: Table) -> pd.DataFrame:
+    """The calls as the page shows them: each cell as text, a missing one empty, and each
+    function set in by one `CALL_INDENT` for each level of its depth. `from` is shown as the
+    file writes it, "filtered in the pipeline" included.
+
+    Basis: docs/redefense/PLAN.md Section 3.5 (RD-6b).
+    """
+    depth, function = calls.columns.index("depth"), calls.columns.index("function")
+    shown = []
+    for row in calls.rows:
+        cells = ["" if cell is None else str(cell) for cell in row]
+        cells[function] = CALL_INDENT * int(row[depth]) + cells[function]
+        shown.append(cells)
+    return pd.DataFrame(shown, columns=list(calls.columns))
+
+
+def _path_row(path: TracePath) -> None:
+    """The path view, display only: the main path with arrows, then the steps apart."""
+    esc = html.escape
+    parts = [f'<div class="cid-path-title">{esc(PATH_TITLE)}</div>']
+    for segment in path.main:
+        boxes = [_path_box(p) for p in segment]
+        last = segment[-1].trace
+        if path.beyond is not None and last is not None and last.next_step == path.beyond:
+            boxes.append(f'<span class="cid-path-beyond">{esc(path.beyond)}</span>')
+        arrow = '<span class="cid-path-arrow">→</span>'
+        parts.append(f'<div class="cid-path-row">{arrow.join(boxes)}</div>')
+    if path.apart:
+        parts.append(f'<div class="cid-path-title">{esc(PATH_APART)}</div>')
+        boxes = [_path_box(p, links=True) for p in path.apart]
+        parts.append(f'<div class="cid-path-row">{"".join(boxes)}</div>')
+    if path.not_run:
+        parts.append(f'<div class="cid-path-title">{esc(PATH_NOT_RUN)}</div>')
+        boxes = [_path_box(PathStep(s, None)) for s in path.not_run]
+        parts.append(f'<div class="cid-path-row">{"".join(boxes)}</div>')
+    st.markdown(f'<div class="cid-path">{"".join(parts)}</div>', unsafe_allow_html=True)
+
+
+def _path_box(p: PathStep, *, links: bool = False) -> str:
+    """One step of the path: its name and its first count as the file writes it."""
+    esc = html.escape
+    if p.trace is None:
+        words = REFUSED if p.refused is not None else NOT_RUN
+        return (
+            f'<span class="cid-path-step cid-path-empty"><b>{esc(p.step)}</b> {esc(words)}</span>'
+        )
+    first = p.trace.counts[0] if p.trace.counts else None
+    count = (
+        f"{first.name} {first.before:,} in, {first.after:,} out"
+        if first is not None
+        else "no count"
+    )
+    text = f"<b>{esc(p.step)}</b> {esc(count)}"
+    if links:
+        before, after = p.trace.previous_step, p.trace.next_step
+        named = [f"from {before}"] if before else []
+        named += [f"to {after}"] if after else []
+        linked = ", ".join(named) or "no links"
+        text += f'<br><span class="cid-path-links">{esc(p.step)}: {esc(linked)}</span>'
+    return f'<span class="cid-path-step">{text}</span>'
+
+
+def _calls_section(cfg: DatasetConfig, run_id: str, step: str) -> None:
+    """Under the step opened: its calls from the calls file, with the file's notes.
+
+    Nothing is shown for a seller dataset, whose page shows counts only (SD-127 point 8).
+    """
+    if cfg.role == LOCAL_ROLE:
+        return
+    _line(CALLS_TITLE, "cid-trace-table")
+    try:
+        calls = load_calls(cfg, run_id)
+    except TraceFileRefused as exc:
+        st.error(exc.reason)
+        return
+    if calls is None:
+        _line(NO_CALLS)
+        if cfg.role == "synthetic":  # `trace calls-stage1` records a synthetic run only
+            st.code(_command(cfg, CALLS_STEPS[0]), language="bash")
+        return
+    for note in calls.notes:
+        _line(note)
+    try:
+        opened = load_trace(trace_folder(cfg, run_id) / f"{step}.json", cfg, run_id)
+    except TraceFileRefused:
+        return  # the step's own reason is shown above it
+    mine = step_calls(calls.tables[0], opened.functions)
+    if not mine.rows:
+        _line(NO_STEP_CALLS)
+        return
+    st.table(calls_frame(mine), hide_index=True, border="horizontal")
+
+
+# ---------------------------------------------------------------------------------------------
 # The Data trace page
 
 
 def data_trace_page(cfg: DatasetConfig) -> None:
-    """The index of the newest succeeded run's trace files, and the one opened.
+    """The path of the newest succeeded run's steps, the index of its trace files, the one
+    opened and, under it, its function calls.
 
-    There is no button that writes a trace (UI-19): the files are those the viewer wrote after
-    the run, or the terminal.
+    The path row is display only; a file opens from the index. There is no button that writes
+    a trace (UI-19): the files are those the viewer wrote after the run, or the terminal.
 
-    Basis: UI-19; SD-126 point 7.
+    Basis: UI-19; SD-126 point 7; docs/redefense/PLAN.md Section 3.6 (RD-6b).
     """
     try:
         run_id = newest_run_id(cfg)
@@ -573,6 +889,10 @@ def data_trace_page(cfg: DatasetConfig) -> None:
         st.info(NO_FILES.format(run_id=run_id))
         st.code(_command(cfg, "<step>"), language="bash")
         return
+    try:
+        _path_row(trace_path(cfg, run_id))
+    except TraceFileRefused as exc:
+        st.error(exc.reason)
     names = [p.stem for p in files]
     current = st.session_state.get(OPEN_KEY)
     if current not in names:
@@ -589,6 +909,7 @@ def data_trace_page(cfg: DatasetConfig) -> None:
             trace_folder(cfg, run_id) / f"{current}.json", cfg, run_id, key=f"page_{current}",
             links=True,
         )  # fmt: skip
+        _calls_section(cfg, run_id, current)
 
 
 def _reason(exc: Exception) -> str:
