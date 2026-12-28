@@ -378,6 +378,8 @@ State of the item 7 exception's conditions on 13 December 2026, outside the init
 
 State of the item 7 exception on 23 December 2026, outside the initialled row above: the defense took place on 17 December 2026, and SD-128 (`DECISIONS.md` Section 25.4, pull request 70) amends SD-119. The raw `ato` export is now kept until the 100 percent defense, and deleted on the first Saturday after it, or, if the NDAs end first and no extension is signed, on the last day they cover. The row above is unchanged and records the decision of 10 December 2026. The ledger check and the encrypted backup are still required, and item 7 stays unticked with its evidence line empty.
 
+Correction of 28 December 2026, outside the initialled row above: the row speaks of the sellers' "NDAs of 8 December 2026". `ato` signed its NDA & Research Informed Consent on 8 December 2026, and `joenel` signed its own on 25 November 2026, not on 8 December 2026 (Ayes, from the signed text, pull request 75, [comment of 27 December 2026](https://github.com/7Aceace/clv_thesis/pull/75#issuecomment-8110580852)). Stage 1 `DECISIONS.md`, Section 25.7, term 1, names the clauses. The exception is unchanged.
+
 ### Gate signature
 
 | Role | Name | Date | Result |
