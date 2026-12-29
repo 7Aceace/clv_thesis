@@ -1,6 +1,6 @@
 # Demo runbook: every step, in the terminal and in the UI
 
-Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace r1` works on the branch `feature/rd-1-trace-core`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
+Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace export`, `read`, `canonical`, `hash` and `r1` to `r5` are on `main`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
 
 Three rules for the day:
 
@@ -73,7 +73,7 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 9 | `python -m clvpipe stage2 validate --dataset synthetic` | 3 s | Before | exists |
 | 10 | `python -m clvpipe stage2 freeze --dataset synthetic` | 3 s | Before | exists |
 | 11 | `python -m clvpipe stage2 report --dataset synthetic` | 3 s | Before | exists |
-| 11b | `python -m clvpipe.demo stage2-extract --dataset synthetic --to ~/clv-redefense-live` | seconds | Before | exists, on pull request 67 |
+| 11b | `python -m clvpipe.demo stage2-extract --dataset synthetic --to ~/clv-redefense-live` | seconds | Before | exists |
 | 12 | `python -m clvpipe stage2 seasonality --dataset synthetic` | **about 12 min** (seed 7) | **Before** | exists |
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
@@ -96,7 +96,7 @@ Each folder has its own secrets folder, so a customer key differs between the tw
 
 ## 3. Start the UI
 
-The viewer is on branch `feature/demo-ui` until pull request 36 merges.
+The viewer is on `main`.
 
 ```bash
 python -m clvpipe.demo                # then open http://127.0.0.1:8501

@@ -40,7 +40,7 @@ These are documents, so they may merge before the lock. The first three hold up 
 |---|---|---|---|
 | F1 | The date to request | 29 January; 22 January is the internal finish | Wed 23 Dec |
 | F2 | **The seller exports stay longer.** Gate G4 needs one production run for each seller, and that run starts from a raw export. SD-128 says so and is Closed. Its deletion day needs G4 to be held first (Stage 1 `DECISIONS.md`, Section 25.4, asked by Andre): this plan moves G4 from 14 March to Wednesday 20 January | Delete on the first Saturday after the 100 percent defense | Wed 23 Dec, with SD-128: agreed by all three |
-| F3 | **The sellers' permission** covers the new defense date, and the new results: segments, suggested actions and budget ceilings | Ayes reads the signed NDAs. If they stop at the redefense, each seller signs an extension | Sat 26 Dec |
+| F3 | **The sellers' permission** covers the new defense date, and the new results: segments, suggested actions and budget ceilings | Ayes reads the signed NDAs. If they stop at the redefense, each seller signs an extension | ✓ Confirmed by Ayes, 27 Dec: the signed NDAs cover all of it |
 | F4 | When Stage 3 and 4 may merge | A new SC record reopens merging after the redefense and opens the paths of Section 3.1. SC-1 lets nothing merge after Thursday 7 January, 18:00. Before the record the branches exist and nothing of Stage 3 or 4 merges | Sat 9 Jan |
 | F5 | D3.1 to D3.11 and D4.1 to D4.12 | Accept the recommended defaults of the specifications; discuss only the ones a member marks | D3: Wed 30 Dec. D4.1 to D4.4 and D4.9: Sat 9 Jan. The rest: Tue 12 Jan |
 | F6 | A dataset without a spend model has no CLV, so configurations E to H cannot run on it. The specification does not cover this case | Run A to D, report E to H as "not available" with the reason, and let the vote use A to D | With D3 |
@@ -141,8 +141,8 @@ A pull request merges only when everything in its row is true. Its branch may st
 **Start these now, because other people answer them:**
 
 1. The three seller questions of Section 3. They hold up S4.3, S4.4 and S4.6. Ayes, Thu 24 Dec.
-2. The sellers' permission (F3). It holds up every seller run. Ayes, Sat 26 Dec.
-3. The recorded runs of Sat 26 Dec go up to `stage2 deploy` for `online_retail_ii`, `pakistan`, `ato` and `joenel`. They hold up the real data of S3.1. Ayes and Andre.
+2. The sellers' permission (F3). It holds up every seller run. ✓ Confirmed by Ayes on 27 December.
+3. The recorded runs of Sat 26 Dec go up to `stage2 deploy` for `online_retail_ii`, `pakistan`, `ato` and `joenel`. They hold up the real data of S3.1. Ayes and Andre. ✓ Reported done by Andre on 26 December and by Ayes on 27 December.
 4. The D3 decisions, F6, F7 and F8. They hold up S3.1. All, Wed 30 Dec.
 
 **What the check of the code and the specifications found:**
@@ -286,7 +286,7 @@ A number is a pull request, in merge order. Its row is the day it is done, and "
 | A seller run fails | Not testable here, because no session reads seller data | Seller runs start on 15 January, five days before G4 |
 | The exports are deleted too early | The first text of SD-128 said 9 January | F2, now in SD-128 |
 | MCMC does not converge | Not run yet | D2.2 already sets the fallback, with a sensitivity note |
-| `environment.yml` pulls a new release that breaks a build | It happened on 21 December: ArviZ 1.4.0 removed a function that `pymc-marketing` 1.5.0 imports, and CI fails on `main` | Pull request 71 (Ecie) holds the four `arviz` packages below 1.4. Its CI is green |
+| `environment.yml` pulls a new release that breaks a build | It happened on 21 December: ArviZ 1.4.0 removed a function that `pymc-marketing` 1.5.0 imports, and CI failed on `main` | Pull request 71 (Ecie) holds the four `arviz` packages below 1.4. It is on `main` since 23 December, and CI is green |
 
 ## 8. Sign-off
 
