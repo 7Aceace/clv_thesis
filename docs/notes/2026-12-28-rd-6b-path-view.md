@@ -9,7 +9,7 @@ Status: **built**, from `main` at `2f9a967` (pull request 86 in), with `main` me
 1. **One row with the steps of the run.** The Data trace page draws, above the file index, the Stage 1 steps of the newest succeeded run in the order their own files link them by `previous_step` and `next_step`. On a synthetic run the main path reads export, read, canonical, r1 to r5, occasions, splits and rfmt, with arrows between them, and `fit`, which `rfmt` names after it, follows as plain text. Each step shows the first count of its file, under the count's own name, for example "r1 rows 1,797 in, 1,796 out". The row is display only; a file still opens from the index on the left.
 2. **Branches stand apart.** A file stands on the main path only when the file of a step it names names it back. `hash`, `sealed` and `peak` name a step of the main path that names another step in their place, or whose file is missing, so they stand under "Off the main path" with their links as the files give them, for example "hash: from canonical, to r1". `journey` has no links and stands there too. When the files of both neighbours of a main step are missing, the files cannot tell it from a branch, so it stands apart as well: `r2` without `r1` and `r3`, `export` without `read`, and `rfmt` without `splits`, since `fit` has no Stage 1 file (Andre's review of pull request 91, point 2).
 3. **A step with no file reads "not run yet".** It keeps its place where a file of the main path names it. When no file names the step after it, the row ends there and the rest starts a new row with no arrow between them, so no link is filled in. A step that no file names stands under "Not run yet, and named by no file". A file that the page refuses gives no links, keeps its place in the same way and reads "refused".
-4. **The calls under the step opened.** Under the trace of the step opened, the page reads `calls_stage1.json` of the same run, written by `trace calls-stage1` (RD-9). It shows the file's notes, then the calls of the step's own functions, as its file lists them, and every call nested in them, in the file's order, each function set in by its depth. Each `from` is shown as the file writes it, "filtered in the pipeline" and an empty cell included. With no calls file the page shows the path, "No function calls recorded for this run." and the command that writes the file.
+4. **The calls under the step opened.** Under the trace of the step opened, the page reads `calls_stage1.json` of the same run, written by `trace calls-stage1` (RD-9). It shows the file's notes, then the calls of the step's own functions, as its file lists them, and every call nested in them, in the file's order, each function set in by its depth. Each `from` is shown as the file writes it, "filtered in the pipeline" and an empty cell included. With no calls file the page shows the path, "No function calls recorded for this run." and, for a synthetic run only, the command that writes the file, since `trace calls-stage1` records a synthetic run only (Ayes's review of pull request 91).
 5. **The calls file is not a step.** It is left out of the file list, and any command the page gives for it reads `trace calls-stage1`, never the step name `calls_stage1`.
 6. **A seller dataset.** Its path row shows the step names, the counts and the links, which SD-127 allows, and its page draws no calls section.
 
@@ -70,9 +70,23 @@ Ecie checked each point at `3639cbb` before the fix, with the real `path_order` 
 
 Both issues must merge by the last feature merge on Monday 4 January 2027, 18:00 (redefense plan, Section 6); issue 93 measures one real trace of Online Retail II first, since its traces are shown on this page at the redefense.
 
+## Ayes's review of pull request 91 (29 December 2026)
+
+Ayes checked at `08955a8` and found the change good to merge.
+
+- **Andre's points 1 and 2: fixed.** Over all 32,768 combinations of the 15 Stage 1 files, `path_order` never raises and never drops or repeats a step; `hash`, `sealed`, `peak` and `journey` never stand on the main path, and every arrow is a link that a file states. Ayes accepts the cost of the rule, a main step with no neighbouring file standing apart.
+- **Point 3 (issue 92).** Ayes, who wrote RD-3, agrees that Ecie changes `src/clvpipe/trace/features.py`; the `splits` trace is written again after it.
+- **Point 4 (issue 93) is bigger than it looked.** On the real Stage 1 traces of Online Retail II, about 105 MB, the path row alone took 17 to 21 s of CPU per draw, and a click draws twice. The cache keeps what the path row needs, the links and counts, not the tables; the first draw stays slow, so the page is opened once before presenting. Until issue 93 merges, the Data trace page is not opened on Online Retail II.
+- **`export` on a run that is not synthetic.** `trace export` refuses every dataset but `synthetic`, and on such a run `read` names no step before it, so the path row lists `export` under "Not run yet, and named by no file". This holds for both public datasets the viewer offers, Online Retail II and Pakistan, and for the seller datasets; CDNOW has no trace files. Ayes asks to leave it out there. A follow-up, issue 94, done with issue 93, since both change the path row.
+- **Item 4 above** now says the command shows for a synthetic run only.
+- **Two tests Ayes proposes**, in issue 94: a folder that cannot be read shows no path (`trace_path`, `load_calls`), and no arrow follows a row that ends at a gap.
+- **Questions for review:** see the answers below. Ayes also agrees that point 2 of the re-review of pull request 86 moves to its own follow-up.
+- Ayes asks for issues 93 and 94 before RD-6c, since RD-6c adds steps to the same row.
+
 ## Not in this change
 
 - Points 3 and 4 of Andre's review of pull request 91 (above): issues 92 and 93.
+- `export` left out of the path row of a run that is not synthetic, and Ayes's two tests (above): issue 94, done with issue 93.
 - The Stage 2 steps of the row (RD-6c).
 - `trace calls-stage1` itself, and the runbook line on running it again (RD-9, Andre).
 - Ayes's point 2 (above) and the other follow-ups of the re-review of pull request 86.
@@ -80,7 +94,7 @@ Both issues must merge by the last feature merge on Monday 4 January 2027, 18:00
 
 ## Questions for review
 
-1. The heading of the row reads "The steps of this run, linked by the step before and after that each file names". Is a shorter one better, such as "Steps of this run, as their files link them"?
-2. Right after a build, the viewer writes only the nine traces with a row on the run page, so the path shows `occasions` as "not run yet" and the other RD-3 steps under "Not run yet" until the terminal writes them. Should the viewer also write the RD-3 steps after a run? This is question 0 of the RD-6a part 2 note.
-3. SD-127 allows a seller's counts. Andre and Ayes, please confirm that the first count of each step, with the step names and links, may stand in a seller's path row.
-4. Andre, is the main-path rule of point 2 of the review of pull request 91 acceptable with its cost: `r2`, `export` or `rfmt` standing apart when the files of their neighbours are missing?
+1. The heading of the row reads "The steps of this run, linked by the step before and after that each file names". Is a shorter one better, such as "Steps of this run, as their files link them"? **Ayes, 29 December:** either is fine, not worth another commit; the heading stays.
+2. Right after a build, the viewer writes only the nine traces with a row on the run page, so the path shows `occasions` as "not run yet" and the other RD-3 steps under "Not run yet" until the terminal writes them. Should the viewer also write the RD-3 steps after a run? This is question 0 of the RD-6a part 2 note. **Ayes, 29 December:** not in this change; the RD-3 steps are written from the terminal.
+3. SD-127 allows a seller's counts. Andre and Ayes, please confirm that the first count of each step, with the step names and links, may stand in a seller's path row. **Ayes, 29 December:** confirmed, SD-127 Section 25.3 allows the counts of each Stage 1 step for a seller. Andre's answer is open.
+4. Andre, is the main-path rule of point 2 of the review of pull request 91 acceptable with its cost: `r2`, `export` or `rfmt` standing apart when the files of their neighbours are missing? **Ayes, 29 December:** accepts the cost. Andre's answer is open.
