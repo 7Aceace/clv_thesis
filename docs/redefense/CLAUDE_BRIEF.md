@@ -178,11 +178,15 @@ tuple, list or dataclass. For each: depth, name, inputs, outputs, time. Link an 
 function that returned the same object, and hold a reference so that an id is not reused.
 Mark an unlinked input "filtered in the pipeline". Print the total number of calls as well.
 Show names and row counts only, never a cell value. Refuse every dataset but synthetic.
-Always remove the profiler in a finally block. Before calls-stage2, measure how much slower
+Always remove the profiler in a finally block.
+Issue 92, in the same pull request: add splits.build_splits to the functions of the splits trace in
+trace/features.py (Ayes agrees), and check the other Stage 1 steps for the same gap. The splits trace is
+written again after it. Before calls-stage2, measure how much slower
 "stage2 fit" becomes and show me the figure; do not build it until I answer.
 Tests: the ledger equals that of a normal run; r1 to r4 appear in order inside apply_rules;
 each rule's input equals the input before it minus the rows removed; no cell value in the
-output; the profiler is off after an error; the temporary folders are gone.
+output; the profiler is off after an error; the temporary folders are gone; every function the pipeline
+calls for a Stage 1 step stands in the functions of that step's trace, build_splits included.
 ```
 
 ### RD-6a run page and "Data trace" page, Stage 1 (Ecie)
@@ -254,20 +258,33 @@ Tests: the order follows previous_step and next_step; a missing step; each "from
 equals the file; the page renders with no calls file.
 ```
 
-### Speed of the "Data trace" page (Ecie)
+### Speed fix of the "Data trace" page, issues 93 and 94 (Ecie)
 
 > New on 29 December. It merges after RD-6b and before RD-10. The branch and the commits keep the ID RD-6b.
 
 ```text
-Follow-up of RD-6b. RD-6b is on main. Make src/clvpipe/demo/tracepage.py faster and change nothing
-that the pages show. Read the review of pull request 91, point 4, and docs/notes/2026-12-26-rd-6a-part-2.md,
-"Re-review of pull request 86", the point on step_openings.
-Load each trace file once: keep a loaded trace in memory by path, modified time, size and run ID, and
-never on disk. A file that changed, or that belongs to another run, is still refused as today. Set the
-open file in the button's on_click, so the page is not drawn a second time. On the run page, do not
-draw the trace of a step that is closed. Show me first how you find that out with the pinned Streamlit.
-Tests: one click loads each file at most once; a file changed after the first load is read again; a
-file of another run is refused; the existing tests of tests/demo pass unchanged.
+Follow-up of RD-6b, for issues 93 and 94. RD-6b is on main. Read both issues, the reviews of pull
+request 91, and "Re-review of pull request 86" in docs/notes/2026-12-26-rd-6a-part-2.md. One pull request.
+Issue 93, src/clvpipe/demo/tracepage.py. The path row needs the links and the counts of each file, not
+its tables. Keep only those in memory, by path, modified time, size and run ID, and never on disk. A
+file that changed is read and checked again, and every refusal of load_trace still holds. Set the open
+file in the index button's on_click, so that one click draws the page once. The opened file itself is
+read as today.
+Issue 94, src/clvpipe/trace/commands.py. Add one function that says which Stage 1 steps apply to a
+dataset, and use the same test where the trace commands refuse, so the rule stands in one place.
+trace_path takes its steps from it. "export" applies to synthetic data only. "journey" does not apply
+to a dataset that shows counts only, so to no seller. Leave STAGE1_STEPS as it is: the run page and the
+tests use it. Change nothing in stage1 to stage4, core or config.
+Third, only if the tests of UI-21 pass unchanged: on the run page, do not draw the trace of a step that
+is closed. st.expander of the pinned Streamlit has on_change="rerun"; show me first how you use it. If a
+test of UI-21 fails, leave this part out and say so in the pull request.
+Measure one click before and after on a large made-up trace, and give me both times. Ayes repeats it on
+the real traces of Online Retail II.
+Tests, written first: one click loads each file at most once; a file changed after the first load is
+read again, and refused if it no longer passes; a new run reads its own files; a public run lists no
+"export"; a role local run lists no "export" and no "journey"; a synthetic run with no export.json still
+reads "not run yet"; a trace folder that cannot be read shows no path (trace_path, load_calls); no arrow
+follows a row that ends at a gap; the tests of UI-19 and RD-6b that click the index still pass.
 ```
 
 ### RD-10 filter and sort (Ecie)
@@ -300,14 +317,15 @@ Closed, and never a download.
 
 ### RD-6c "Data trace" page, Stage 2 (Ecie)
 
-> Changed 29 December: RD-6c comes after RD-10, `validate` and `deploy` come first, and UI-19 says what a seller shows.
+> Changed 29 December: RD-6c comes after RD-10, builds `validate` and `deploy` only, and UI-19 says what a seller shows.
 
 ```text
 Work package RD-6c. RD-5, RD-6a, RD-6b and RD-10 are on main. Show the Stage 2 trace files on the
 "Data trace" page, with the function that draws the Stage 1 files, and add the Stage 2 steps to the
 path view. The files of a Stage 2 step are in the folder of its own Stage 2 run.
-Build validate and deploy first: PC-10 and RD-6d need them. Then gate, fit, freeze, report and
-seasonality. If time runs out, stop after validate and deploy and tell me.
+Build validate and deploy only: PC-10 and RD-6d need them. gate, fit, freeze, report and seasonality are
+a later pull request, only if time is left after RD-7. Say in trace/commands.py which Stage 2 steps apply
+to a dataset, as the function of issue 94 does for Stage 1, and take the steps from it.
 Stage 2 is run in the terminal, so the page shows the command and the recorded result (UI-18) and no
 run button. "Not available" shows with its recorded reason, never as 0. The label "unvalidated
 deployment forecast" stays on screen while a deploy table is open.
