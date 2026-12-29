@@ -1025,7 +1025,9 @@ The customer rows of SD-117 read the same way. This lifts "never ranked by an am
 |---|---|---|---|---|
 | Ayes | Ayes | Ayes (the clause and date above) | 29 Dec 2026 | none |
 | Ecie | Ecie, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8173102262)) | not applicable | 29 Dec 2026 | none |
-| Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273)) | not applicable | 29 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273); confirmed on `19b7ee8`, [second comment](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8176108069)) | not applicable | 29 Dec 2026 | none |
+
+Initialled by all three on 29 December 2026, with the NDA check recorded: this amendment is **Closed**, and point 2 of SD-127 and the customer rows of SD-117 read as proposed above.
 
 ## 26. The documentation and the panel's package (28 December 2026)
 
@@ -1035,8 +1037,8 @@ These are D9 and D10 of the redefense plan (`docs/redefense/PANEL_COMMENTS.md`, 
 
 | ID | Choice | Why | Affects | Status |
 |---|---|---|---|---|
-| SD-129 | What about the sellers may stand in the documentation and its appendix, on the terms of Section 26.2 | The NDA check of SD-127 covers what is shown at the redefense. A document is kept and copied | PC-1, PC-4, PC-6, PC-8, PC-9, PC-11; RD-11; Section 25.8 | Proposed |
-| SD-130 | What the panel receives of Stage 1 and Stage 2, on the terms of Section 26.3 | The panel asks for both stages (PC-15). The seller results are shown in the room only (SD-116) | PC-7, PC-15; RD-12 | Proposed |
+| SD-129 | What about the sellers may stand in the documentation and its appendix, on the terms of Section 26.2 | The NDA check of SD-127 covers what is shown at the redefense. A document is kept and copied | PC-1, PC-4, PC-6, PC-8, PC-9, PC-11; RD-11; Section 25.8 | Closed |
+| SD-130 | What the panel receives of Stage 1 and Stage 2, on the terms of Section 26.3 | The panel asks for both stages (PC-15). The seller results are shown in the room only (SD-116) | PC-7, PC-15; RD-12 | Closed |
 
 ### 26.2 Terms of SD-129, the documentation
 
@@ -1076,4 +1078,6 @@ Initials mean the member accepts the decision and its terms.
 |---|---|---|---|---|
 | Ayes | Ayes | Ayes | 29 Dec 2026 | none |
 | Ecie | Ecie, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8173102262)) | Ecie, entered by Ayes (same) | 29 Dec 2026 | none |
-| Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273)) | Andre, entered by Ayes (same) | 29 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273); confirmed on `19b7ee8`, [second comment](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8176108069)) | Andre, entered by Ayes (same) | 29 Dec 2026 | none |
+
+Initialled by all three on 29 December 2026: SD-129 and SD-130 are **Closed**.
