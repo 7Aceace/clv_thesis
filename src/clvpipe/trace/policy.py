@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -18,6 +18,7 @@ import pandas as pd
 
 from clvpipe.core import db
 from clvpipe.core.config import DatasetConfig
+from clvpipe.stage2.deploy_report import HORIZONS, NOT_AVAILABLE
 from clvpipe.trace.model import Cell, Table
 
 KEY_PREFIX = 12
@@ -64,6 +65,13 @@ SCORE_COLUMNS = (
         "start", "success", "threshold", "tn", "tolerance", "tp",
     }
 )  # fmt: skip
+GAP_COLUMNS = ("split_id", "month", "actual", "expected", "ratio", "gap")
+TOTAL_COLUMNS = (  # of `stage2.deploy_report.HorizonRow`, in an order whose CLV fits a terminal
+    "horizon", "n_customers", "expected_txn_total", "n_with_spend", "expected_spend_mean",
+    "n_with_clv", "clv_total", "clv_mean", "expected_txn_mean", "p_alive_mean", "horizon_weeks",
+)  # fmt: skip
+MAY_BE_MISSING = frozenset({"expected_spend_mean", "clv_total", "clv_mean"})
+_MONTH = re.compile(r"[0-9]{4}-(0[1-9]|1[0-2])")
 _KEY = re.compile(r"[0-9a-f]{64}")
 
 
@@ -234,6 +242,73 @@ def _is_score(column: str, value: Cell) -> bool:
     if column in SCORE_SENTENCES:
         return isinstance(value, str) and _KEY.search(value) is None
     return isinstance(value, int | float)
+
+
+def make_gap_table(frame: pd.DataFrame) -> Table:
+    """Return the actual and expected occasions of each peak month and of the whole holdout.
+
+    `make_score_table` refuses the column `actual`, so this table has a function of its own. Only
+    `GAP_COLUMNS` are allowed, and a value that is not a split, a month or a number is refused. An
+    error names neither. A seller dataset does not get this table (`results.seasonality`).
+
+    Basis: 3.2.5; Table 3.12 (`seasonality_gap`); T8; SD-126; SD-127.
+    """
+    return _figures("gap", frame, GAP_COLUMNS, _is_gap)
+
+
+def make_total_table(name: str, frame: pd.DataFrame) -> Table:
+    """Return the totals and means of the deployment forecast, one row for each horizon.
+
+    A mean or a CLV that no customer has is the text `not available`, never 0. An error names no
+    column and no value.
+
+    Basis: Stage 2 SPEC 4.8; T2.26; SD-126; SD-127.
+    """
+    return _figures(name, frame, TOTAL_COLUMNS, _is_total)
+
+
+def _figures(
+    name: str,
+    frame: pd.DataFrame,
+    columns: Sequence[str],
+    allowed: Callable[[str, Cell], bool],
+) -> Table:
+    if tuple(frame.columns) != tuple(columns):
+        raise ValueError(f"this table allows these columns only: {', '.join(columns)}")
+    for column in columns:
+        if not all(allowed(column, value) for value in cells(frame[column])):
+            raise ValueError(f"{column} holds a value that this table does not allow")
+    return _table(name, frame, len(frame))
+
+
+def _is_number(value: Cell) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _is_whole(value: Cell) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _is_gap(column: str, value: Cell) -> bool:
+    if column == "split_id":
+        return value in ("adversarial", "reporting")
+    if column == "month":
+        return isinstance(value, str) and (value == "all" or bool(_MONTH.fullmatch(value)))
+    if column == "actual":
+        return _is_whole(value)
+    return _is_number(value) or (column == "gap" and value is None)
+
+
+def _is_total(column: str, value: Cell) -> bool:
+    if column == "horizon":
+        return value in HORIZONS
+    if column in ("n_customers", "n_with_spend"):
+        return _is_whole(value)
+    if column == "n_with_clv":
+        return value is None or _is_whole(value)
+    if column in MAY_BE_MISSING and (value is None or value == NOT_AVAILABLE):
+        return True
+    return _is_number(value)
 
 
 def _is_allowed(column: str, value: Cell) -> bool:
