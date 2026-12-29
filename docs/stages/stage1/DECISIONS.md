@@ -1023,7 +1023,7 @@ The customer rows of SD-117 read the same way. This lifts "never ranked by an am
 
 | Member | Point 2 as amended | NDA check (Ayes) | Date | Objections (IDs) |
 |---|---|---|---|---|
-| Ayes | | Ayes (the clause and date above) | | |
+| Ayes | Ayes | Ayes (the clause and date above) | 29 Dec 2026 | none |
 | Ecie | | not applicable | | |
 | Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273)) | not applicable | 29 Dec 2026 | none |
 
@@ -1074,6 +1074,6 @@ Initials mean the member accepts the decision and its terms.
 
 | Member | SD-129 | SD-130 | Date | Objections (IDs) |
 |---|---|---|---|---|
-| Ayes | | | | |
+| Ayes | Ayes | Ayes | 29 Dec 2026 | none |
 | Ecie | | | | |
 | Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273)) | Andre, entered by Ayes (same) | 29 Dec 2026 | none |
