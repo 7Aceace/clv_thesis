@@ -1021,7 +1021,7 @@ The customer rows of SD-117 read the same way. This lifts "never ranked by an am
 
 **NDA check.** Point 5 applies. The check of Section 25.4 of 23 December 2026 covers the forecast, spend and CLV per customer, and was made while point 2 still barred a ranking. Ayes checks from the signed NDA text that a table ranked by an amount is covered, for each seller, and records here the date and the clause. Until then this amendment does not hold, even with three sets of initials. Clause: `ato`, clauses 2 and 3 of the NDA & Research Informed Consent signed on 8 December 2026; `joenel`, clauses 2 and 3 of the NDA & Research Informed Consent signed on 25 November 2026. Date checked: 29 December 2026 (Ayes).
 
-| Member | Point 2 as amended | NDA check (Ayes) | Date | Objections (IDs) |
+| Member | Point 2 as amended, and the customer rows of SD-117 | NDA check (Ayes) | Date | Objections (IDs) |
 |---|---|---|---|---|
 | Ayes | Ayes | Ayes (the clause and date above) | 29 Dec 2026 | none |
 | Ecie | | not applicable | | |

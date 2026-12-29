@@ -16,7 +16,7 @@ UI-23 (24 December 2026) adds a live mode to the Stage 2 results page of UI-18: 
 | Accepted | Recorded by the driver; initials of the other two members pending |
 | Closed | Three sets of initials in its sign-off section |
 
-UI-24 (28 December 2026) puts filter and sort controls on the customer tables of the viewer (D8 of the redefense plan; panel comment PC-10). It is **Proposed**: it holds once Section 16 has three sets of initials.
+UI-24 (28 December 2026) puts filter and sort controls on the customer tables of the viewer (D8 of the redefense plan; panel comment PC-10). It is **Proposed**: it holds once Section 16 has three sets of initials, and its seller part once Stage 1 `DECISIONS.md`, Section 25.9, is Closed.
 
 ## 1. Dependencies
 
