@@ -1019,11 +1019,13 @@ Proposed reading:
 
 The customer rows of SD-117 read the same way. This lifts "never ranked by an amount": a table that the presenter sorts by an amount shows a seller's largest buyers first.
 
-| Member | Point 2 as amended | Date | Objections (IDs) |
-|---|---|---|---|
-| Ayes | | | |
-| Ecie | | | |
-| Andre | | | |
+**NDA check.** Point 5 applies. The check of Section 25.4 of 23 December 2026 covers the forecast, spend and CLV per customer, and was made while point 2 still barred a ranking. Ayes checks from the signed NDA text that a table ranked by an amount is covered, for each seller, and records here the date and the clause. Until then this amendment does not hold, even with three sets of initials. Clause: open. Date checked: open.
+
+| Member | Point 2 as amended | NDA check (Ayes) | Date | Objections (IDs) |
+|---|---|---|---|---|
+| Ayes | | | | |
+| Ecie | | not applicable | | |
+| Andre | | not applicable | | |
 
 ## 26. The documentation and the panel's package (28 December 2026)
 
@@ -1041,7 +1043,8 @@ These are D9 and D10 of the redefense plan (`docs/redefense/PANEL_COMMENTS.md`, 
 | Item | In the documentation and its appendix | In the repository |
 |---|---|---|
 | Monthly order totals and the peak chart of a seller (PC-4, PC-11) | Only if the seller's NDA or a written yes covers the document | Never |
-| Any other seller figure, such as one on a slide of 17 December (PC-6) | Only if the seller's NDA or a written yes covers the document | No new figure |
+| Any other aggregate figure of a seller, such as one on a slide of 17 December (PC-6) | Only if the seller's NDA or a written yes covers the document | No new figure |
+| A row about one customer of a seller, with or without the hash prefix, a screenshot of the viewer included | Never | Never |
 | Screenshots of conversations with a seller, and letters to a shop owner (PC-1, PC-8, PC-9) | Only with the seller's written yes, and with names, numbers, addresses, photos, account names and buyers' details covered | Never |
 
 1. Each seller is named as that seller prefers (SD-116).
@@ -1049,6 +1052,7 @@ These are D9 and D10 of the redefense plan (`docs/redefense/PANEL_COMMENTS.md`, 
 3. Ayes asks both sellers, and checks the signed NDA text, before any seller item enters the document. The table below records the answer. No NDA text and no message of a seller is quoted or stored in the repository.
 4. The UREC papers describe the use of seller data as SD-127, SD-128 and this decision allow it. Ayes checks this with the adviser with PC-5.
 5. This is the permission that Section 25.8 means by "unless D9 allows it".
+6. A seller's monthly totals reach the document only as figures that the custodian copies by hand, where the cover of point 3 allows it, and the chart is drawn again from them. The PNG and the trace files under `local/` are never copied (Real Data Protocol, Section 1 and Section 4, step 3).
 
 | Seller | Monthly totals and figures in the document | Screenshots and letters in the appendix | NDA clause or written yes, with its date |
 |---|---|---|---|
@@ -1057,11 +1061,11 @@ These are D9 and D10 of the redefense plan (`docs/redefense/PANEL_COMMENTS.md`, 
 
 ### 26.3 Terms of SD-130, the panel's package
 
-1. The package holds `git archive` of the tag `redefense-lock` (the code, the runbook and the committed documents), the synthetic export of builder seed 11 (UI-20), and the Stage 1 and Stage 2 reports of the synthetic and public datasets from the recorded runs.
+1. The package holds a `git bundle` of the tag `redefense-lock` (the code, the runbook, the committed documents and their history), the synthetic export of builder seed 11 (UI-20), the public CDNOW file that the gate reads (`CDNOW_sample.txt`, with the SHA-256 that `config/datasets/cdnow.yaml` pins), the Stage 1 and Stage 2 reports of the public datasets from the recorded runs, and those of the synthetic dataset from a run at the tag on the packaged export. The panel clones the bundle and checks out the tag. A folder made with `git archive` is not a Git checkout, and every run refuses it (SD-31).
 2. It holds no file from a seller's data folder: no export, database, key, model file, report, trace file or extract, and no screenshot.
-3. The committed documents of the archive name `ato` and `joenel` and record facts about their runs, such as the declared date range, the number of months, the tier and the run ID. They stay in the archive as they are in the repository.
+3. The committed documents in the bundle, and their history, name `ato` and `joenel` and record facts about their data and runs: the declared date range, the number of months, the tier, the split dates, the peak month pair, the selected model, the run IDs, the NDA signing dates, the numbers of export files and the state of the deployment runs. They stay as they are in the repository: a checkout with a file taken out is dirty, and `stage2 freeze`, `report` and `seasonality` refuse a dirty tree (SD-122). The Stage 2 `CHECKLIST.md` records that the NDAs allow the tier and the selected model (Ayes, 15 December 2026).
 4. It goes to the panel by a channel that the adviser accepts, after the tag on Wednesday 6 January 2027. Andre builds and sends it (RD-12).
-5. Before it is sent, Andre checks that it installs and runs on a clean machine and that a search finds no seller file.
+5. Before it is sent, Andre checks on a clean machine, with the packaged files only, that the bundle clones, the code installs, and steps 1 to 14 of Section 2 of the redefense runbook and its trace commands on `synthetic` run, and that a search finds no file from a seller's data folder.
 6. Stage 3 and Stage 4 follow for the 100 percent defense.
 
 ### 26.4 Sign-off for SD-129 and SD-130
