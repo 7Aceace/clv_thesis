@@ -325,7 +325,7 @@ Stage 1 runs live in the UI (seed 11, port 8501), because the panel asked to see
 | 3 | `trace occasions`, `trace splits`, `trace rfmt` | Ayes | live |
 | 4 | `trace journey`: one order from the Excel row to a customer | Ayes | live |
 | 5 | `stage2 gate` live, then `trace gate` | Ayes | live |
-| 6 | `trace fit`, `trace validate`, `trace freeze` | Andre | data |
+| 6 | `trace gate --dataset cdnow` again, in this folder: its run ID is the one that `trace fit` names. Then `trace fit`, `trace validate`, `trace freeze` | Andre | data |
 | 7 | `trace report`, `trace seasonality`, `trace deploy` | Andre | data |
 | 8 | Results of the real datasets from the recorded runs: Online Retail II and Pakistan, then `ato` and `joenel` (Section 8) | Ecie, on the custodian laptop | seller |
 
