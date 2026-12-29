@@ -13,6 +13,8 @@ import sqlite3
 import sys
 import tempfile
 from contextlib import closing
+from dataclasses import replace
+from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -24,7 +26,8 @@ from clvpipe.core import cli, db, guard, paths, registry
 from clvpipe.core.errors import IntegrityFailure
 from clvpipe.demo import tracepage
 from clvpipe.stage1 import pipeline
-from clvpipe.trace import calls, commands, source
+from clvpipe.stage1.loaders import get_loader
+from clvpipe.trace import calls, cleaning, commands, source
 from clvpipe.trace.model import Trace
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
@@ -312,11 +315,47 @@ def test_rd9_the_terminal_shows_every_call_and_the_notes(recorded):
     notes = " ".join(recorded.trace.notes)
     for part in ("replay", "include the recording", FILTERED, "input of R1"):
         assert part in notes
-    assert f"{len(recorded.rows)} calls shown" in notes
+    assert f"{len(recorded.rows)} calls in this file" in notes
     total = int(re.search(r"made ([\d,]+) calls", notes).group(1).replace(",", ""))
     assert total > 1000 * len(recorded.rows)  # the number itself varies, so it is not pinned
     for note in recorded.trace.notes:
         assert note in text
+
+
+# Every call has a step (issue 92)
+
+
+def test_rd9_every_call_stands_under_a_step(recorded, monkeypatch):
+    monkeypatch.setenv("CLV_DATA_DIR", str(recorded.data))
+    monkeypatch.setenv("CLV_SECRETS_DIR", str(recorded.data.parent / "secrets"))
+    table = recorded.trace.tables[0]
+    loaded = source.load(recorded.cfg)
+    shown = {}
+    for step in commands.STAGE1_STEPS:
+        trace, _ = commands.run_step(recorded.cfg, step, loaded=loaded)
+        shown[step] = tracepage.step_calls(table, trace.functions).rows
+    under = {row for rows_ in shown.values() for row in rows_}
+    assert [row[1] for row in table.rows if row not in under] == []
+    names = {
+        step: [row[1].removeprefix("clvpipe.stage1.") for row in shown[step]] for step in shown
+    }
+    assert names["read"] == ["loaders.shopee.load", "loaders.intake", "canonical.to_canonical"]
+    assert names["r5"] == ["months.observed_dates", "clean.apply_r5"]
+    assert names["splits"] == ["splits.build_splits", "splits.peak_window", *["features.rfm_t"] * 4]
+
+
+@pytest.mark.parametrize("loader", ["shopee", "online_retail_ii", "pakistan"])
+def test_rd9_read_names_the_loader_of_the_dataset(stage1_run, loader):
+    loaded = source.load(stage1_run())
+    other = loaded.cfg.model_copy(update={"loader": loader})
+    trace = cleaning.read(replace(loaded, cfg=other))
+    assert trace.functions == (
+        f"clvpipe.stage1.loaders.{loader}.load",
+        "clvpipe.stage1.loaders.intake",
+        "clvpipe.stage1.formats.read_export",
+    )
+    module, _, name = trace.functions[0].rpartition(".")
+    assert get_loader(other) is getattr(import_module(module), name)
 
 
 # What is refused, and what is put back

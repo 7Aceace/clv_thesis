@@ -16,6 +16,7 @@ The command does not read the calls from the finished run, because a run does no
 |---|---|---|
 | `src/clvpipe/trace/calls.py` | Created | The recorder, the replay, the comparison and the terminal table |
 | `src/clvpipe/trace/commands.py` | Changed | One entry in `COMMANDS`. `STEPS` and `STAGE1_STEPS` are unchanged, so the viewer does not run it as a step |
+| `src/clvpipe/trace/cleaning.py`, `src/clvpipe/trace/features.py` | Changed | The `read`, `r5` and `splits` traces list four more functions (issue 92) |
 | `tests/trace/test_rd9_calls.py` | Created | The tests |
 | `docs/redefense/RUNBOOK.md` | Changed | The command moves from part 0 to right after part 1, with the rule to run it again after every new run |
 | `docs/redefense/PLAN.md` | Changed | Section 3.5: about 169,000 calls in place of 167,436 |
@@ -32,6 +33,9 @@ The command does not read the calls from the finished run, because a run does no
 - **Times.** They include the recording. The PyMC-Marketing import that `features.rfm_t` makes at its first call is done before the recording starts. Otherwise that call shows the time of the import.
 - **A dirty tree.** The replay always takes `--allow-dirty`, and the file records `trace_dirty`.
 - **The seed** is the one of the finished run. The command ignores `--seed`.
+- **Every call has a step (issue 92).** On a real calls file four calls stood under no step of the "Data trace" page. `read` now lists the loader of the dataset and `loaders.intake`, `r5` lists `months.observed_dates`, and `splits` lists `splits.build_splits`. `test_rd9_every_call_stands_under_a_step` checks every call of a real file.
+- **Older trace files.** A `read`, `r5` or `splits` file written before this change keeps the old list. Write the three again with `trace read`, `trace r5` and `trace splits`.
+- **Steps with no call.** `export`, `hash` and `sealed` still show no call, because their functions take and return no table.
 - No file under `core`, `stage1` to `stage4` or `config` changes, so the gate pass and the recorded runs stand.
 
 ## Checked on a recorded run
@@ -52,5 +56,4 @@ The recorder saw 12,093 calls of named clvpipe functions, and 14 of public Stage
 
 ## For the packages that follow
 
-- **Issue 92** follows this change: the "Data trace" page shows the `splits.build_splits` call under no step, because the `splits` trace does not list that function.
 - **`trace calls-stage2`** waits for a decision of the group.

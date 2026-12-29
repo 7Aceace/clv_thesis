@@ -216,7 +216,7 @@ def stage1_calls(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
             f'"{FILTERED}" means that no function in this list returned the table. It also covers'
             " a copy made between two functions, as for the input of R1.",
             f"The replay made {recorder.total:,} calls of named clvpipe functions."
-            f" The {len(table.rows)} calls shown take or return a table.",
+            f" The {len(table.rows)} calls in this file take or return a table.",
         ),
     )
 

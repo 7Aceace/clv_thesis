@@ -329,7 +329,7 @@ Stage 1 runs live in the UI (seed 11, port 8501), because the panel asked to see
 | 7 | `trace report`, `trace seasonality`, `trace deploy` | Andre | data |
 | 8 | Results of the real datasets from the recorded runs: Online Retail II and Pakistan, then `ato` and `joenel` (Section 8) | Ecie, on the custodian laptop | seller |
 
-**`trace calls-stage1` comes after part 1 because it needs a finished run.** It runs Stage 1 again in a temporary folder, checks that the result equals the newest run, and writes `calls_stage1.json` and `calls_stage1.xlsx` into the trace folder of that run. A new run has a new folder, so run the command again after every new Stage 1 run. If it stops with exit code 4, it has written nothing: run it once more, and if it stops again, run `stage1 run` and then the command.
+**`trace calls-stage1` comes after part 1 because it needs a finished run.** Make the terminal at least 111 columns wide, because a narrower one leaves out the last columns. It runs Stage 1 again in a temporary folder, checks that the result equals the newest run, and writes `calls_stage1.json` and `calls_stage1.xlsx` into the trace folder of that run. A new run has a new folder, so run the command again after every new Stage 1 run. If it stops with exit code 4, it has written nothing: run it once more, and if it stops again, run `stage1 run` and then the command.
 
 If the UI stops, continue in the terminal. If the terminal stops, open the Excel files of the last run in `reports/trace/`.
 
