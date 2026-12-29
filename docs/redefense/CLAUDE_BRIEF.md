@@ -254,51 +254,99 @@ Tests: the order follows previous_step and next_step; a missing step; each "from
 equals the file; the page renders with no calls file.
 ```
 
-### RD-6c "Data trace" page, Stage 2 (Ecie)
+### Speed of the "Data trace" page (Ecie)
+
+> New on 29 December. It merges after RD-6b and before RD-10. The branch and the commits keep the ID RD-6b.
 
 ```text
-Work package RD-6c. RD-6a and RD-5 are on main. Show the Stage 2 trace files on the same page.
-Stage 2 is run in the terminal, so the page shows the command and the recorded result (UI-18)
-and no run button. What is shown per customer for validate and deploy follows UI-19 as initialled
-(PLAN Section 4.2); until then show counts and the command only. "Not available" shows with its
-recorded reason, never as 0. The label "unvalidated deployment forecast" stays on screen while a
-deploy table is open.
-Tests: every Stage 2 step renders on seeds 7 and 11; the null-spend case; the label.
+Follow-up of RD-6b. RD-6b is on main. Make src/clvpipe/demo/tracepage.py faster and change nothing
+that the pages show. Read the review of pull request 91, point 4, and docs/notes/2026-12-26-rd-6a-part-2.md,
+"Re-review of pull request 86", the point on step_openings.
+Load each trace file once: keep a loaded trace in memory by path, modified time, size and run ID, and
+never on disk. A file that changed, or that belongs to another run, is still refused as today. Set the
+open file in the button's on_click, so the page is not drawn a second time. On the run page, do not
+draw the trace of a step that is closed. Show me first how you find that out with the pinned Streamlit.
+Tests: one click loads each file at most once; a file changed after the first load is read again; a
+file of another run is refused; the existing tests of tests/demo pass unchanged.
+```
+
+### RD-10 filter and sort (Ecie)
+
+> Changed 29 December: RD-10 comes before RD-6c, and a seller table follows UI-24, amounts included. The text before kept a seller table from being sorted by an amount.
+
+```text
+Work package RD-10, panel comment PC-10. RD-6a, RD-6b and the speed fix are on main. RD-6c is not, and
+RD-10 does not need it. Read UI-24 in docs/stages/demo/DECISIONS.md and Section 25.9 of
+docs/stages/stage1/DECISIONS.md first: they decide where this prompt differs.
+Add one control, used by every customer table of the viewer: a filter per column and a sort by one
+column, up or down, before the rows are cut into pages. Put it in the function that draws every trace
+table (_table in demo/tracepage.py), so that the validate and deploy tables of RD-6c get it with no
+new code, and use the same control for the customer tables of demo/app.py. The table itself stays
+static (st.table). Every table opens in hash order.
+Every dataset, role local included: every column, the amounts (m_x_amt, expected_spend_amt, clv_amt,
+clv_hdi_low_amt, clv_hdi_high_amt) included. A dataset of role local gets the control only if UI-24
+and Section 25.9 both read Closed on main. If one of them does not, leave the seller tables with no
+control and in hash order, and say so in the pull request. Decide this in one function, not on each
+page. A dataset of role local gets no download control (SD-127 point 8).
+The page says how many of how many rows are shown and by what they are sorted, and computes no other
+figure from the filtered rows. A trace table holds at most 50,000 rows (ROW_LIMIT, trace/policy.py).
+When it is cut, the page says "Filtered and sorted over the first N of M rows only".
+Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
+Tests: the filtered rows equal a pandas filter of the file; a made-up deploy file sorts by spend and
+by CLV; a missing spend or CLV sorts last and is never shown as 0; paging keeps the order; a cut table
+shows the "first N of M" line; a role local table has the control only when both decisions are
+Closed, and never a download.
+```
+
+### RD-6c "Data trace" page, Stage 2 (Ecie)
+
+> Changed 29 December: RD-6c comes after RD-10, `validate` and `deploy` come first, and UI-19 says what a seller shows.
+
+```text
+Work package RD-6c. RD-5, RD-6a, RD-6b and RD-10 are on main. Show the Stage 2 trace files on the
+"Data trace" page, with the function that draws the Stage 1 files, and add the Stage 2 steps to the
+path view. The files of a Stage 2 step are in the folder of its own Stage 2 run.
+Build validate and deploy first: PC-10 and RD-6d need them. Then gate, fit, freeze, report and
+seasonality. If time runs out, stop after validate and deploy and tell me.
+Stage 2 is run in the terminal, so the page shows the command and the recorded result (UI-18) and no
+run button. "Not available" shows with its recorded reason, never as 0. The label "unvalidated
+deployment forecast" stays on screen while a deploy table is open.
+A dataset of role local follows UI-19 as it is written. It shows these tables and no other: customers
+of rfmt.json; forecast of validate.json, only after the freeze; unvalidated_deployment_forecast and
+unvalidated_totals of deploy.json. Every other step shows counts only, peak included, because UI-19
+does not list its months. Keep the list of allowed tables in one place, by step and table name. Draw
+them with st.table, with no Excel button and no other download (SD-127 point 8). The Pipeline run page
+still shows counts only for a seller. Withheld rows and refused columns stay as the file has them.
+Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
+Tests: every step built renders on seeds 7 and 11; the null-spend case; the label; a role local file
+shows the tables listed above and no other, no 64-character key and no download; validate shows no
+customer before the freeze; the filter and sort of RD-10 work on both tables.
 ```
 
 ### RD-6d seller results (Ecie)
 
+> Changed 29 December: only `validate` and `deploy` of RD-6c must be on `main`, and filter and sort follow UI-24.
+
 ```text
-Work package RD-6d, PLAN Section 4.1 (D3). RD-6c is on main and SD-127 is Closed. On the "Seller
-results" page, for the seller chosen there, show under the Stage 1 report: the recorded Stage 2
-report from stage2/<id>.json, with the function the "Stage 2 results" page uses; then the trace files
-of validate and deploy with the function of RD-6a. Today the Stage 2 results page opens only the
-dataset built or uploaded in the session, so a recorded seller report cannot be reached.
+Work package RD-6d, PLAN Section 4.1 (D3). RD-10 is on main, RD-6c is on main at least for validate
+and deploy, and SD-127 is Closed. On the "Seller results" page, for the seller chosen there, show
+under the Stage 1 report: the recorded Stage 2 report from stage2/<id>.json, with the function the
+"Stage 2 results" page uses; then the trace files of validate and deploy with the function of RD-6a.
+Today the Stage 2 results page opens only the dataset built or uploaded in the session, so a recorded
+seller report cannot be reached.
 Add "python -m clvpipe.demo trace-extract --dataset <id> --to <demo data folder>", built like
 stage2-extract: the custodian guard first, only the files of the newest succeeded run, refused if a
 full customer key appears or a column is not on the list of SD-127, written owner-only. It needs
 the Real Data Protocol review (SD-118) before a member runs it on a seller dataset; say so in the
 pull request.
-The label "unvalidated deployment forecast" stays on screen while deploy figures are open. Customers
-are listed by hash prefix, with no sorting or ranking by an amount. The page offers no download
-of a seller dataset's results (SD-127 point 8).
+The label "unvalidated deployment forecast" stays on screen while deploy figures are open. Customer
+tables open in hash order and use the control of RD-10, which decides if a seller table can be
+filtered and sorted (UI-24; Stage 1 DECISIONS.md, Section 25.9). The page offers no download of a
+seller dataset's results (SD-127 point 8).
 Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
 Tests: every figure on screen equals the file; an extra column is refused; no full key, username,
-order ID or province on screen; a folder with only the Stage 1 extract still opens; the label.
-```
-
-### RD-10 filter and sort (Ecie)
-
-```text
-Work package RD-10, panel comment PC-10. RD-6a is on main. Add one control, used by every customer
-table of the viewer: a filter per column and a sort by one column, up or down, before the rows are
-cut into pages. Columns include m_x_amt, spend and CLV. The table itself stays static (st.table).
-Synthetic and public data: every column. A dataset of role local: until D8 is initialled, no control
-and hash order as today; after it, what D8 says. Decide this in one function, not on each page.
-The page says how many of how many customers are shown and by what they are sorted. A dataset
-of role local gets no download control (SD-127 point 8).
-Tests: the filtered rows equal a pandas filter of the file; a missing spend or CLV sorts last and is
-never shown as 0; a role local table refuses a sort by an amount; paging keeps the order.
+order ID or province on screen; a folder with only the Stage 1 extract still opens; the label; the
+tables use the control of RD-10 and no other.
 ```
 
 ### RD-7 demo seed and page order (Ecie)
