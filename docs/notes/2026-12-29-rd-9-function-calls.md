@@ -2,7 +2,7 @@
 
 Stage: redefense (shows Stage 1)   Driver: Andre   Reviewer: Ayes   Branch: `feature/rd-9-function-calls`   Tag: none
 
-Status: **`trace calls-stage1` is built, ready for review. `trace calls-stage2` is not built.** Built on `main` at `36947d9`. Work package: `docs/redefense/PLAN.md`, Section 3.5. The format of the file is the one agreed in "The calls file" of `2026-12-28-rd-6b-path-view.md` (pull request 91).
+Status: **`trace calls-stage1` is built, ready for review. `trace calls-stage2` is not built.** Built on `main` at `36947d9`, with `main` at `fe1a0df` (pull request 91) merged in. Work package: `docs/redefense/PLAN.md`, Section 3.5. The format of the file is the one agreed in "The calls file" of `2026-12-28-rd-6b-path-view.md` (pull request 91).
 
 ## What changed, in plain words
 
@@ -36,7 +36,7 @@ The command does not read the calls from the finished run, because a run does no
 
 ## Checked on a recorded run
 
-On a new synthetic run with seed 11 the command listed 19 calls and ended with exit code 0. The page code of pull request 91 (`tracepage.load_calls`) accepted the file. `test_rd9_the_page_accepts_the_file` repeats that check and is skipped until pull request 91 is on `main`.
+On a new synthetic run with seed 11 the command listed 19 calls and ended with exit code 0. The page code of RD-6b (`tracepage.load_calls`) accepts the file, and `test_rd9_the_page_accepts_the_file` checks it.
 
 ## Stage 2: measured, not built
 
@@ -52,5 +52,5 @@ The recorder saw 12,093 calls of named clvpipe functions, and 14 of public Stage
 
 ## For the packages that follow
 
-- **Pull request 91 goes first.** Without it the "Data trace" page lists `calls_stage1.json` like an ordinary step file.
+- **Issue 92** follows this change: the "Data trace" page shows the `splits.build_splits` call under no step, because the `splits` trace does not list that function.
 - **`trace calls-stage2`** waits for a decision of the group.
