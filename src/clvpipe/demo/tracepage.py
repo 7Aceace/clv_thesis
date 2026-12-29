@@ -18,6 +18,10 @@ The before-and-after card names the rules that removed an order from the removed
 run's R1 to R5 trace files, only when all five are whole and match the ledger (`removed_by`).
 Nothing here computes a count.
 
+The path row of the Data trace page keeps the links and counts of each file in memory, never its
+tables, and reads a file again only when it changed (`links_and_counts`). A button sets what it
+opens before the page is drawn again, so one click draws the page once (issue 93).
+
 Basis: UI-19; UI-21 (3) to (6); SD-126; SD-127 point 8; docs/redefense/PLAN.md Section 3.6.
 """
 
@@ -114,14 +118,44 @@ class TraceFileRefused(Exception):
 
 
 @dataclass(frozen=True)
+class LinksAndCounts:
+    """What the path row keeps of one trace file: its step, the steps it names before and after
+    it, and its counts. Its tables are left out, so a large file takes little memory.
+
+    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); issue 93.
+    """
+
+    step: str
+    previous_step: str | None
+    next_step: str | None
+    counts: tuple[Count, ...]
+
+
+@dataclass(frozen=True)
+class _FileStamp:
+    """One read of a trace file: the file as it was on disk, and the run, dataset and role it
+    was read for. A file written again, replaced or given other permissions gets another
+    stamp, and so does a read for another run.
+    """
+
+    modified_ns: int
+    size: int
+    inode: int
+    inode_changed_ns: int
+    run_id: str
+    dataset_id: str
+    role: str
+
+
+@dataclass(frozen=True)
 class PathStep:
-    """One step of the path view: its file, or None with no file or a refused one.
+    """One step of the path view: its links and counts, or None with no file or a refused one.
 
     Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19.
     """
 
     step: str
-    trace: Trace | None
+    trace: Trace | LinksAndCounts | None
     refused: str | None = None
 
 
@@ -142,6 +176,12 @@ class TracePath:
     beyond: str | None
     apart: tuple[PathStep, ...]
     not_run: tuple[str, ...]
+
+
+# The links and counts of each trace file that the path row has read, by path, with the stamp
+# of that read, or the reason the file was refused. They stay in the memory of this process
+# and are never written to disk (issue 93).
+_PATH_MEMORY: dict[Path, tuple[_FileStamp, LinksAndCounts | str]] = {}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -333,7 +373,7 @@ def removed_marks(frame: pd.DataFrame) -> pd.DataFrame:
 
 def render_trace(
     path: Path, cfg: DatasetConfig, run_id: str, *, key: str, links: bool = False
-) -> None:
+) -> Trace | None:
     """Draw one trace file from the file alone, or say why it is refused.
 
     The title, the basis, the pipeline functions, the run shown, the exact command, the step
@@ -341,7 +381,8 @@ def render_trace(
     there), the counts with the match against the recorded run, then the tables a page at a
     time with the removed rows coloured, the note on withheld rows, the notes and the Excel
     button. For a seller dataset only the counts and the note on withheld rows are drawn.
-    Every text from the file is escaped before it reaches the page.
+    Every text from the file is escaped before it reaches the page. Returns the file drawn, or
+    None when it is refused, so the caller does not read it a second time.
 
     Basis: UI-19; UI-21 (3); SD-126 points 3 to 5; SD-127 point 8.
     """
@@ -349,7 +390,7 @@ def render_trace(
         trace = load_trace(path, cfg, run_id)
     except TraceFileRefused as exc:
         st.error(exc.reason)
-        return
+        return None
     counts_only = cfg.role == LOCAL_ROLE
     _line(trace.title, "cid-trace-title")
     _line(f"Basis: {trace.basis}")
@@ -371,18 +412,18 @@ def render_trace(
         rows = ", ".join(f"{name} {n:,}" for name, n in trace.withheld.rows.items())
         _line(f"{trace.withheld.reason}{cutoff}. Rows not shown: {rows or 'none'}.")
     if counts_only:
-        return
+        return trace
     for note in trace.notes:
         _line(note)
     xlsx = excel_file(path)
     if xlsx is None:
         _line(NO_EXCEL)
-        return
+        return trace
     try:
         data = xlsx.read_bytes()
     except OSError:  # its path is never shown
         _line(f"{xlsx.name} cannot be read.")
-        return
+        return trace
     st.download_button(
         EXCEL_LABEL,
         data=data,
@@ -390,6 +431,19 @@ def render_trace(
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         key=f"t_{key}_excel",
     )
+    return trace
+
+
+def _open_file(step: str) -> None:
+    """Open the trace file of `step`. A button runs it before the page is drawn again, so one
+    click draws the page once."""
+    st.session_state[OPEN_KEY] = step
+
+
+def _turn_page(state: str, page: int) -> None:
+    """Show page `page` of a table. A button runs it before the page is drawn again, so one
+    click draws the page once."""
+    st.session_state[state] = page
 
 
 def _neighbours(trace: Trace, path: Path, key: str, *, links: bool) -> None:
@@ -404,9 +458,9 @@ def _neighbours(trace: Trace, path: Path, key: str, *, links: bool) -> None:
                 _line(f"{words}: {step or end}")
                 continue
             _line(f"{words}:")
-            if st.button(step, key=f"t_{key}_go_{step}", type="tertiary"):
-                st.session_state[OPEN_KEY] = step
-                st.rerun()
+            st.button(
+                step, key=f"t_{key}_go_{step}", type="tertiary", on_click=_open_file, args=(step,)
+            )
 
 
 def _table(table: Table, key: str, run_id: str) -> None:
@@ -435,13 +489,23 @@ def _table(table: Table, key: str, run_id: str) -> None:
         return
     back, _gap, ahead = st.columns([1, 3, 1])
     with back:
-        if st.button("Previous", key=f"t_{key}_previous", type="tertiary", disabled=page == 0):
-            st.session_state[state] = page - 1
-            st.rerun()
+        st.button(
+            "Previous",
+            key=f"t_{key}_previous",
+            type="tertiary",
+            disabled=page == 0,
+            on_click=_turn_page,
+            args=(state, page - 1),
+        )
     with ahead:
-        if st.button("Next", key=f"t_{key}_next", type="tertiary", disabled=page == pages - 1):
-            st.session_state[state] = page + 1
-            st.rerun()
+        st.button(
+            "Next",
+            key=f"t_{key}_next",
+            type="tertiary",
+            disabled=page == pages - 1,
+            on_click=_turn_page,
+            args=(state, page + 1),
+        )
 
 
 def _line(text: str, css: str = "cid-trace-line") -> None:
@@ -608,24 +672,25 @@ def removed_words(rules: Sequence[str]) -> str:
 
 
 def path_order(
-    traces: Mapping[str, Trace | None],
+    traces: Mapping[str, Trace | LinksAndCounts | None],
     steps: Sequence[str] = commands.STAGE1_STEPS,
     *,
     refused: Mapping[str, str] | None = None,
 ) -> TracePath:
     """Order `steps` by the `previous_step` and `next_step` of their files, and nothing else.
 
-    `traces` holds the file of each step, or None when there is none; `refused` the reason for
-    a file that `load_trace` refuses. The order of `steps` decides only which steps are shown
-    and the order of what no link orders. A file stands on the main path only when the file of
-    a step it names names it back, and no file of a step it names names another step in its
-    place: `hash` names `r1` after it, but `r1` names `canonical` before it. Any other file is
-    off the main path, `journey` with no links among them. So a branch whose neighbour's file
-    is missing stays apart, and so does a step of the main path when the files of both its
-    neighbours are missing, such as `r2` without `r1` and `r3`: the files alone cannot tell it
-    from a branch. A step with no file, or a refused one, is placed only where a file of the
-    main path names it, and reads "not run yet" or "refused"; when no file names what follows
-    it, the segment ends there. No link is filled in.
+    `traces` holds the file of each step, or its links and counts, or None when there is no
+    file; `refused` the reason for a file that `load_trace` refuses. The order of `steps`
+    decides only which steps are shown and the order of what no link orders. A file stands on
+    the main path only when the file of a step it names names it back, and no file of a step
+    it names names another step in its place: `hash` names `r1` after it, but `r1` names
+    `canonical` before it. Any other file is off the main path, `journey` with no links among
+    them. So a branch whose neighbour's file is missing stays apart, and so does a step of the
+    main path when the files of both its neighbours are missing, such as `r2` without `r1` and
+    `r3`: the files alone cannot tell it from a branch. A step with no file, or a refused one,
+    is placed only where a file of the main path names it, and reads "not run yet" or
+    "refused"; when no file names what follows it, the segment ends there. No link is filled
+    in.
 
     Basis: docs/redefense/PLAN.md Sections 3.4 to 3.6 (RD-6b); UI-19; Andre's review of
     pull request 91, points 1 and 2.
@@ -698,18 +763,57 @@ def path_order(
     return TracePath(tuple(main), beyond, apart, not_run)
 
 
+def links_and_counts(path: Path, cfg: DatasetConfig, run_id: str) -> LinksAndCounts:
+    """The links and counts of one trace file for the path row. The file must be there.
+
+    The file is read by `load_trace`, with every refusal of it, the first time and again
+    whenever its stamp changes: its modified time, size, inode or inode change time, or the
+    run, dataset or role it is read for. Otherwise the links and counts kept from the last read
+    are returned, or the refusal kept from it is raised again. A file that could not be read
+    is not kept, so the next draw tries it again.
+
+    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19; issue 93.
+    """
+    try:
+        status = path.stat()
+    except OSError as exc:  # its path is never shown
+        raise TraceFileRefused(f"{path.name} cannot be read.") from exc
+    stamp = _FileStamp(
+        status.st_mtime_ns, status.st_size, status.st_ino, status.st_ctime_ns,
+        run_id, cfg.dataset_id, cfg.role,
+    )  # fmt: skip
+    kept = _PATH_MEMORY.get(path)
+    if kept is None or kept[0] != stamp:
+        # The stamp is taken before the read, so a file written during the read has a newer
+        # stamp on the next draw and is read again then.
+        try:
+            trace = load_trace(path, cfg, run_id)
+        except TraceFileRefused as exc:
+            if isinstance(exc.__cause__, OSError):  # not kept: tried again on the next draw
+                raise
+            kept = (stamp, exc.reason)
+        else:
+            links = LinksAndCounts(trace.step, trace.previous_step, trace.next_step, trace.counts)
+            kept = (stamp, links)
+        _PATH_MEMORY[path] = kept
+    if isinstance(kept[1], str):
+        raise TraceFileRefused(kept[1])
+    return kept[1]
+
+
 def trace_path(
     cfg: DatasetConfig, run_id: str, steps: Sequence[str] = commands.STAGE1_STEPS
 ) -> TracePath:
-    """The path view of run `run_id`: each file of `steps` read by `load_trace`, then ordered.
+    """The path view of run `run_id`: the links and counts of each file of `steps`, ordered.
 
-    A file that `load_trace` refuses gives no links, only its reason. A folder that cannot be
-    read is refused with `FOLDER_UNREADABLE`.
+    Each file is read through `links_and_counts`, so a file that has not changed since the
+    last draw is not read again. A file that `load_trace` refuses gives no links, only its
+    reason. A folder that cannot be read is refused with `FOLDER_UNREADABLE`.
 
-    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19.
+    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19; issue 93.
     """
     folder = trace_folder(cfg, run_id)
-    traces: dict[str, Trace | None] = {}
+    traces: dict[str, LinksAndCounts | None] = {}
     refused: dict[str, str] = {}
     for step in steps:
         path = folder / f"{step}.json"
@@ -721,7 +825,7 @@ def trace_path(
         if not there:
             continue
         try:
-            traces[step] = load_trace(path, cfg, run_id)
+            traces[step] = links_and_counts(path, cfg, run_id)
         except TraceFileRefused as exc:
             refused[step] = exc.reason
     return path_order(traces, steps, refused=refused)
@@ -839,10 +943,11 @@ def _path_box(p: PathStep, *, links: bool = False) -> str:
     return f'<span class="cid-path-step">{text}</span>'
 
 
-def _calls_section(cfg: DatasetConfig, run_id: str, step: str) -> None:
+def _calls_section(cfg: DatasetConfig, run_id: str, opened: Trace | None) -> None:
     """Under the step opened: its calls from the calls file, with the file's notes.
 
-    Nothing is shown for a seller dataset, whose page shows counts only (SD-127 point 8).
+    `opened` is the file `render_trace` drew, or None when it was refused. Nothing is shown for
+    a seller dataset, whose page shows counts only (SD-127 point 8).
     """
     if cfg.role == LOCAL_ROLE:
         return
@@ -859,9 +964,7 @@ def _calls_section(cfg: DatasetConfig, run_id: str, step: str) -> None:
         return
     for note in calls.notes:
         _line(note)
-    try:
-        opened = load_trace(trace_folder(cfg, run_id) / f"{step}.json", cfg, run_id)
-    except TraceFileRefused:
+    if opened is None:
         return  # the step's own reason is shown above it
     mine = step_calls(calls.tables[0], opened.functions)
     if not mine.rows:
@@ -878,10 +981,12 @@ def data_trace_page(cfg: DatasetConfig) -> None:
     """The path of the newest succeeded run's steps, the index of its trace files, the one
     opened and, under it, its function calls.
 
-    The path row is display only; a file opens from the index. There is no button that writes
-    a trace (UI-19): the files are those the viewer wrote after the run, or the terminal.
+    The path row is display only; a file opens from the index, set by the button before the
+    page is drawn again, so a click draws the page once. The file opened is read once, and its
+    calls are found from that same read. There is no button that writes a trace (UI-19): the
+    files are those the viewer wrote after the run, or the terminal.
 
-    Basis: UI-19; SD-126 point 7; docs/redefense/PLAN.md Section 3.6 (RD-6b).
+    Basis: UI-19; SD-126 point 7; docs/redefense/PLAN.md Section 3.6 (RD-6b); issue 93.
     """
     try:
         run_id = newest_run_id(cfg)
@@ -913,15 +1018,13 @@ def data_trace_page(cfg: DatasetConfig) -> None:
     with index:
         for name in names:
             kind = "primary" if name == current else "tertiary"
-            if st.button(name, key=f"trace_file_{name}", type=kind):
-                st.session_state[OPEN_KEY] = name
-                st.rerun()
+            st.button(name, key=f"trace_file_{name}", type=kind, on_click=_open_file, args=(name,))
     with shown:
-        render_trace(
+        opened = render_trace(
             trace_folder(cfg, run_id) / f"{current}.json", cfg, run_id, key=f"page_{current}",
             links=True,
         )  # fmt: skip
-        _calls_section(cfg, run_id, current)
+        _calls_section(cfg, run_id, opened)
 
 
 def _reason(exc: Exception) -> str:
