@@ -699,7 +699,6 @@ def test_rd4_after_the_freeze_the_frozen_runs_are_shown(stage2_run):
 
 
 def test_rd4_fit_names_the_gate_run_whose_pass_the_fits_used(stage2_run, monkeypatch):
-    """The same 12 characters stand on the `Run shown` line of `trace gate`."""
     cfg = stage2_run("freeze")
     used = rows.GATE_RUN
     monkeypatch.setattr(rows, "GATE_RUN", "b" * 32)
@@ -707,6 +706,9 @@ def test_rd4_fit_names_the_gate_run_whose_pass_the_fits_used(stage2_run, monkeyp
     trace, _ = commands.run_step(cfg, "fit")
     (note,) = [n for n in trace.notes if "gate run" in n]
     assert f"gate run {used[:12]}." in note
+    assert "same data folder" in note
+    assert note.endswith("python -m clvpipe trace gate --dataset cdnow")
+    assert "3.2.1.3" in trace.basis
     assert note in writers.terminal_text(trace)
 
 
@@ -721,6 +723,13 @@ def test_rd4_fits_that_name_two_gate_runs_stop_the_trace(stage2_run):
             ("b" * 32,),
         )
     with pytest.raises(IntegrityFailure, match="one gate run"):
+        commands.run_step(cfg, "fit")
+
+
+def test_rd4_a_fit_run_without_fits_stops_the_trace(stage2_run):
+    cfg = stage2_run("stage1")
+    rows.write_fits(cfg, splits=())
+    with pytest.raises(IntegrityFailure, match="no research fits"):
         commands.run_step(cfg, "fit")
 
 

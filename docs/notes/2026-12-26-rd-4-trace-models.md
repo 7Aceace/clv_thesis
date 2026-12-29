@@ -72,12 +72,13 @@ Here a step belongs to one of two tables, because the two kinds of step receive 
 Below its tables, `trace fit` prints a line that names the gate run whose pass the fits used. It shows the first 12 characters of the run ID, the same as the `Run shown` line of `trace gate`, so the two can be matched on screen at the defense.
 
 - The run ID comes from `model_fit.gate_run_id`, where `stage2 fit` records it. The trace does not look for a pass itself.
-- `trace gate` shows the newest pass. When the gate has run again after the fits, the two run IDs differ, and the line says so.
+- The line is fixed text and compares nothing. The two run IDs differ when the gate has run again after the fits, or when `trace gate` runs on another data folder. When the gate no longer passes, `trace gate` refuses and shows no run.
+- In the demo, `trace gate` runs in the `live` folder first and `trace fit` in the `data` folder. Each folder has its own gate run, so `RUNBOOK.md`, Section 6, runs `trace gate` in `data` again before `trace fit`.
 - After the freeze, the line names the gate run of the frozen fits.
-- Fits of one run that name more than one gate run stop the trace with `IntegrityFailure`, exit code 4.
+- Fits of one run that name more than one gate run stop the trace with `IntegrityFailure`, exit code 4. So does a run that has no research fits.
 - The tables and the content codes stay the same.
 
-Tests: `test_rd4_fit_names_the_gate_run_whose_pass_the_fits_used` and `test_rd4_fits_that_name_two_gate_runs_stop_the_trace`.
+Tests: `test_rd4_fit_names_the_gate_run_whose_pass_the_fits_used`, `test_rd4_fits_that_name_two_gate_runs_stop_the_trace` and `test_rd4_a_fit_run_without_fits_stops_the_trace`.
 
 ## For the packages that follow
 

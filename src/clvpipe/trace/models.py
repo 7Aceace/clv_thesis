@@ -152,6 +152,8 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
         )
         output = _fits_digest(conn, run)
     gate_runs = set(fits["gate_run_id"])
+    if not gate_runs:
+        raise IntegrityFailure("trace_fits", "the shown run has no research fits")
     if len(gate_runs) != 1:
         raise IntegrityFailure("trace_fits", "the shown fits do not name one gate run")
     starts = _starts(fits)
@@ -162,8 +164,9 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     trigger["enabled"] = _truth(trigger["enabled"])
     independence["passed"] = _truth(independence["passed"])
     notes = [
-        f"The fits used the pass of gate run {gate_runs.pop()[:12]}. trace gate shows the same run,"
-        " unless the gate has run again since.",
+        f"The fits used the pass of gate run {gate_runs.pop()[:12]}. On the same data folder, this"
+        " command shows the same run, unless the gate has run again since or no longer passes:"
+        f" {_command('trace gate', 'cdnow')}",
         "The rule chooses among the transaction models only. Gamma-Gamma is the spend model.",
     ]
     finite = params["estimate"].map(math.isfinite).astype(bool)
@@ -181,7 +184,7 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
             "research.gamma_gamma_independence",
             "research.fit_research_map",
         ),
-        basis="Section 3.2.4; Table 3.6; D2.3; D2.4; D2.12",
+        basis="Sections 3.2.1.3 and 3.2.4; Table 3.6; D2.3; D2.4; D2.12",
         chain=("rfmt", "validate" if tier == "long" else "freeze"),
         digests=(frame_digest(read), output),
         tables=[
