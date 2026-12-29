@@ -617,13 +617,18 @@ def path_order(
 
     `traces` holds the file of each step, or None when there is none; `refused` the reason for
     a file that `load_trace` refuses. The order of `steps` decides only which steps are shown
-    and the order of what no link orders. A file is off the main path when it has no link, or
-    when the file of a step it names names another step in its place: `hash` names `r1` after
-    it, but `r1` names `canonical` before it. A step with no file, or a refused one, is placed
-    only where a file of the main path names it, and reads "not run yet" or "refused"; when no
-    file names what follows it, the segment ends there. No link is filled in.
+    and the order of what no link orders. A file stands on the main path only when the file of
+    a step it names names it back, and no file of a step it names names another step in its
+    place: `hash` names `r1` after it, but `r1` names `canonical` before it. Any other file is
+    off the main path, `journey` with no links among them. So a branch whose neighbour's file
+    is missing stays apart, and so does a step of the main path when the files of both its
+    neighbours are missing, such as `r2` without `r1` and `r3`: the files alone cannot tell it
+    from a branch. A step with no file, or a refused one, is placed only where a file of the
+    main path names it, and reads "not run yet" or "refused"; when no file names what follows
+    it, the segment ends there. No link is filled in.
 
-    Basis: docs/redefense/PLAN.md Sections 3.4 to 3.6 (RD-6b); UI-19.
+    Basis: docs/redefense/PLAN.md Sections 3.4 to 3.6 (RD-6b); UI-19; Andre's review of
+    pull request 91, points 1 and 2.
     """
     steps = tuple(steps)
     refused = dict(refused or {})
@@ -636,9 +641,14 @@ def path_order(
             after is not None and after.previous_step != step
         )
 
-    linked = {
-        s for s, t in shown.items() if (t.previous_step or t.next_step) and not contradicted(s, t)
-    }
+    def confirmed(step: str, trace: Trace) -> bool:
+        before = shown.get(trace.previous_step or "")
+        after = shown.get(trace.next_step or "")
+        return (before is not None and before.next_step == step) or (
+            after is not None and after.previous_step == step
+        )
+
+    linked = {s for s, t in shown.items() if confirmed(s, t) and not contradicted(s, t)}
 
     def allowed(step: str) -> bool:
         return step in steps and (step in linked or step not in shown)
@@ -663,7 +673,9 @@ def path_order(
             continue
         head, seen = start, {start}
         earlier = before(head)
-        while earlier is not None and allowed(earlier) and earlier not in seen:
+        # a step placed already ends the walk back: the new segment starts after it, so it is
+        # never empty, and no arrow joins it to the segment that holds that step
+        while earlier is not None and allowed(earlier) and earlier not in seen | placed:
             head = earlier
             seen.add(head)
             earlier = before(head)

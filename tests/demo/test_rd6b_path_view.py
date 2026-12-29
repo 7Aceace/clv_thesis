@@ -198,6 +198,142 @@ def test_rd6b_two_missing_steps_fill_in_no_link(run) -> None:
     assert path.not_run == ()
 
 
+VIEWER = ("export", "read", "canonical", "hash", "r1", "r2", "r3", "r4", "r5")  # `RUN_STEPS`
+
+
+def _only(run: SimpleNamespace, present) -> dict:
+    """The files of the run with only `present` there, as `trace_path` gives them: None for each
+    step with no file."""
+    return {s: (t if s in present else None) for s, t in _traces(run).items()}
+
+
+def _shape(path) -> tuple[list[list[str]], list[str], list[str]]:
+    return [_steps(s) for s in path.main], _steps(path.apart), list(path.not_run)
+
+
+def _but(*left_out: str) -> tuple[str, ...]:
+    return tuple(s for s in MAIN if s not in left_out)
+
+
+# For each Stage 1 step left out in turn: the main path, the steps apart, and the steps not run
+# and named by no file (Andre's review of pull request 91, point 1). A file stands on the main
+# path only when the file of a step it names names it back (point 2): with `read` left out,
+# `export` has no such file, and with `splits` left out, neither has `rfmt`, whose next step
+# `fit` has no Stage 1 file.
+EACH_LEFT_OUT = {
+    "export": ([list(MAIN)], list(APART), []),
+    "read": ([list(_but("export"))], ["export", *APART], []),
+    "canonical": ([list(MAIN)], list(APART), []),
+    "hash": ([list(MAIN)], ["sealed", "peak", "journey"], ["hash"]),
+    "r1": ([list(MAIN)], list(APART), []),
+    "r2": ([list(MAIN)], list(APART), []),
+    "r3": ([list(MAIN)], list(APART), []),
+    "r4": ([list(MAIN)], list(APART), []),
+    "r5": ([list(MAIN)], list(APART), []),
+    "occasions": ([list(MAIN)], list(APART), []),
+    "splits": ([list(_but("rfmt"))], ["hash", "sealed", "peak", "rfmt", "journey"], []),
+    "sealed": ([list(MAIN)], ["hash", "peak", "journey"], ["sealed"]),
+    "peak": ([list(MAIN)], ["hash", "sealed", "journey"], ["peak"]),
+    "rfmt": ([list(MAIN)], list(APART), []),
+    "journey": ([list(MAIN)], ["hash", "sealed", "peak"], ["journey"]),
+}
+
+
+@pytest.mark.parametrize("left_out", commands.STAGE1_STEPS)
+def test_rd6b_each_step_left_out_in_turn(run, left_out) -> None:
+    assert set(EACH_LEFT_OUT) == set(commands.STAGE1_STEPS)
+    present = set(commands.STAGE1_STEPS) - {left_out}
+    path = tracepage.path_order(_only(run, present))
+    assert _shape(path) == EACH_LEFT_OUT[left_out]
+    on_path = [p for segment in path.main for p in segment]
+    assert all(p.trace is None for p in on_path if p.step == left_out)
+    assert path.beyond == (None if left_out in ("splits", "rfmt") else "fit")
+
+
+TO_OCCASIONS = ["export", "read", "canonical", "r1", "r2", "r3", "r4", "r5", "occasions"]
+# Andre's review of pull request 91: point 1, the files a viewer build leaves with `trace peak`
+# and `trace rfmt` run in the terminal, and the three cases of point 2, with the `r2` case of
+# the reply to it.
+SOME_FILES = {
+    "the viewer's nine, peak and rfmt": (
+        {*VIEWER, "peak", "rfmt"},
+        ([TO_OCCASIONS], ["hash", "peak", "rfmt"], ["splits", "sealed", "journey"]),
+    ),
+    "the viewer's nine and sealed": (
+        {*VIEWER, "sealed"},
+        ([TO_OCCASIONS], ["hash", "sealed"], ["splits", "peak", "rfmt", "journey"]),
+    ),
+    "the viewer's nine and peak": (
+        {*VIEWER, "peak"},
+        ([TO_OCCASIONS], ["hash", "peak"], ["splits", "sealed", "rfmt", "journey"]),
+    ),
+    "all but canonical and r1": (
+        set(commands.STAGE1_STEPS) - {"canonical", "r1"},
+        ([list(MAIN[:3]), list(MAIN[3:])], list(APART), []),
+    ),
+    "all but r1 and r3": (
+        set(commands.STAGE1_STEPS) - {"r1", "r3"},
+        (
+            [list(MAIN[:4]), list(MAIN[5:])],
+            ["hash", "r2", "sealed", "peak", "journey"],
+            [],
+        ),
+    ),
+}
+
+
+@pytest.mark.parametrize("case", SOME_FILES)
+def test_rd6b_a_branch_stays_off_the_main_path_when_files_are_missing(run, case) -> None:
+    present, shape = SOME_FILES[case]
+    path = tracepage.path_order(_only(run, present))
+    assert _shape(path) == shape
+    for segment in path.main:  # every arrow is a link that a file of the two steps gives
+        for before, after in zip(segment, segment[1:], strict=False):
+            if before.trace is not None:
+                assert before.trace.next_step == after.step
+            if after.trace is not None:
+                assert after.trace.previous_step == before.step
+
+
+def test_rd6b_two_files_that_name_one_missing_step_each_start_a_row(run) -> None:
+    r1 = read_trace(run.folder / "r1.json")
+
+    def made_up(step, before, after):
+        return replace(r1, step=step, previous_step=before, next_step=after)
+
+    traces = {  # b has no file, and both c and d name it before them, each confirmed after
+        "z": made_up("z", None, "a"),
+        "a": made_up("a", "z", "b"),
+        "c": made_up("c", "b", "e"),
+        "e": made_up("e", "c", None),
+        "d": made_up("d", "b", "f"),
+        "f": made_up("f", "d", None),
+    }
+    path = tracepage.path_order(traces, ("z", "a", "b", "c", "d", "e", "f"))
+    assert [_steps(s) for s in path.main] == [["z", "a", "b"], ["c", "e"], ["d", "f"]]
+    assert path.apart == () and path.not_run == ()
+
+
+@pytest.mark.parametrize("kept", ["all but occasions", "the viewer's nine, peak and rfmt"])
+def test_rd6b_the_page_opens_its_files_when_steps_are_missing(own, kept) -> None:
+    present = (
+        set(commands.STAGE1_STEPS) - {"occasions"}
+        if kept == "all but occasions"
+        else {*VIEWER, "peak", "rfmt"}
+    )
+    for step in set(commands.STAGE1_STEPS) - present:
+        (own.folder / f"{step}.json").unlink()
+    at = _page(own)
+    assert not at.exception
+    assert "IndexError" not in screen_text(at)
+    assert _path_text(at)
+    keys = {str(b.key) for b in at.button}
+    assert {f"trace_file_{s}" for s in present} <= keys
+    opened = _page(own, "rfmt")
+    assert not opened.exception
+    assert read_trace(own.folder / "rfmt.json").title in screen_text(opened)
+
+
 def test_rd6b_a_refused_file_keeps_its_place_and_reads_refused(own) -> None:
     r1 = read_trace(own.folder / "r1.json")
     write_trace(own.folder / "r1.json", replace(r1, source_run_id="f" * 32))
