@@ -2,7 +2,7 @@
 
 Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Andre   Branch: `feature/rd-6b-path-view`   PR: 91   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
 
-Status: **built**, from `main` at `2f9a967` (pull request 86 in), with `main` merged in at `94f3759` (pull requests 88 and 89 in). It builds the "Data trace, path view" row of the redefense plan, Section 3.6, for Stage 1. RD-6c completes the "all steps in one row" part of the plan with the Stage 2 steps, whose trace files sit in the folders of their own Stage 2 runs (Andre's review of the brief).
+Status: **built**, from `main` at `2f9a967` (pull request 86 in), with `main` merged in at `94f3759` (pull requests 88 and 89 in) and, by Ayes, at `36947d9` (pull request 95, the plan of 29 December, documents only). It builds the "Data trace, path view" row of the redefense plan, Section 3.6, for Stage 1. RD-6c completes the "all steps in one row" part of the plan with the Stage 2 steps, whose trace files sit in the folders of their own Stage 2 runs (Andre's review of the brief).
 
 ## What changed, in plain words
 
@@ -70,6 +70,8 @@ Ecie checked each point at `3639cbb` before the fix, with the real `path_order` 
 
 Both issues must merge by the last feature merge on Monday 4 January 2027, 18:00 (redefense plan, Section 6); issue 93 measures one real trace of Online Retail II first, since its traces are shown on this page at the redefense.
 
+Andre checked again at `1a34ed8`: points 1 and 2 are fixed; over all 32,768 combinations of the 15 Stage 1 files, `path_order` never raises, never drops or repeats a step, and never puts a branch on the main path. Points 3 and 4 as issues 92 and 93 are fine, with issues 93 and 94 before RD-6c, and until issue 93 merges the Data trace page is not opened on Online Retail II. He answered questions 3 and 4 below and found the change good to merge.
+
 ## Ayes's review of pull request 91 (29 December 2026)
 
 Ayes checked at `08955a8` and found the change good to merge.
@@ -96,5 +98,5 @@ Ayes checked at `08955a8` and found the change good to merge.
 
 1. The heading of the row reads "The steps of this run, linked by the step before and after that each file names". Is a shorter one better, such as "Steps of this run, as their files link them"? **Ayes, 29 December:** either is fine, not worth another commit; the heading stays.
 2. Right after a build, the viewer writes only the nine traces with a row on the run page, so the path shows `occasions` as "not run yet" and the other RD-3 steps under "Not run yet" until the terminal writes them. Should the viewer also write the RD-3 steps after a run? This is question 0 of the RD-6a part 2 note. **Ayes, 29 December:** not in this change; the RD-3 steps are written from the terminal.
-3. SD-127 allows a seller's counts. Andre and Ayes, please confirm that the first count of each step, with the step names and links, may stand in a seller's path row. **Ayes, 29 December:** confirmed, SD-127 Section 25.3 allows the counts of each Stage 1 step for a seller. Andre's answer is open.
-4. Andre, is the main-path rule of point 2 of the review of pull request 91 acceptable with its cost: `r2`, `export` or `rfmt` standing apart when the files of their neighbours are missing? **Ayes, 29 December:** accepts the cost. Andre's answer is open.
+3. SD-127 allows a seller's counts. Andre and Ayes, please confirm that the first count of each step, with the step names and links, may stand in a seller's path row. **Ayes, 29 December:** confirmed, SD-127 Section 25.3 allows the counts of each Stage 1 step for a seller. **Andre, 29 December:** confirmed; SD-127 allows the counts of each Stage 1 step for a seller, so the first count, the step names and the links may stand in a seller's path row.
+4. Andre, is the main-path rule of point 2 of the review of pull request 91 acceptable with its cost: `r2`, `export` or `rfmt` standing apart when the files of their neighbours are missing? **Ayes, 29 December:** accepts the cost. **Andre, 29 December:** the rule is acceptable as it is, with its cost; his second condition would have kept the `canonical → hash → r1` case wrong. He asks to keep the rule simple: accepting a step with nothing on its other side could also let `sealed` and `peak` back onto the main path, so the rule stays as it is.
