@@ -112,15 +112,18 @@ def gate(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
 def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     """Show each research fit with its parameters and starts, the trigger and independence.
 
-    Basis: 3.2.4; Table 3.6; Table 3.12 (`model_fit`, `model_param`); D2.3; D2.4; D2.12.
+    A note names the gate run whose pass the fits used, as `model_fit.gate_run_id` records it.
+
+    Basis: 3.2.1.3; 3.2.4; Table 3.6; Table 3.12 (`model_fit`, `model_param`); D2.3; D2.4; D2.12.
     """
     with closing(db.open_main(cfg, readonly=True)) as conn:
         tier = require_tier(conn, cfg)
         run = _fit_run(conn, cfg, read_freeze(conn))
         fits = read_frame(
             conn,
-            "SELECT split_id, model, converged, loglik, n_customers, starts FROM model_fit"
-            " WHERE run_id = ? AND label = 'research' AND method = 'map' ORDER BY fit_id",
+            "SELECT split_id, model, converged, loglik, n_customers, starts, gate_run_id"
+            " FROM model_fit WHERE run_id = ? AND label = 'research' AND method = 'map'"
+            " ORDER BY fit_id",
             run.run_id,
         )
         params = read_frame(
@@ -148,6 +151,9 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
             " WHERE split_id IN ('selection', 'reporting') ORDER BY split_id, customer_key",
         )
         output = _fits_digest(conn, run)
+    gate_runs = set(fits["gate_run_id"])
+    if len(gate_runs) != 1:
+        raise IntegrityFailure("trace_fits", "the shown fits do not name one gate run")
     starts = _starts(fits)
     fits["status"] = [_status(*row) for row in zip(fits["converged"], fits["starts"], strict=True)]
     fits["converged"] = _truth(fits["converged"])
@@ -156,6 +162,8 @@ def fit(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     trigger["enabled"] = _truth(trigger["enabled"])
     independence["passed"] = _truth(independence["passed"])
     notes = [
+        f"The fits used the pass of gate run {gate_runs.pop()[:12]}. trace gate shows the same run,"
+        " unless the gate has run again since.",
         "The rule chooses among the transaction models only. Gamma-Gamma is the spend model.",
     ]
     finite = params["estimate"].map(math.isfinite).astype(bool)

@@ -67,6 +67,18 @@ Here a step belongs to one of two tables, because the two kinds of step receive 
 | The output code of `freeze` covers two tables side by side | A comment explains the empty cells |
 | The terminal did not print the content codes | It prints them. `test_rd4_the_terminal_shows_the_content_codes_that_link_the_steps` |
 
+## The gate run that the fits used
+
+Below its tables, `trace fit` prints a line that names the gate run whose pass the fits used. It shows the first 12 characters of the run ID, the same as the `Run shown` line of `trace gate`, so the two can be matched on screen at the defense.
+
+- The run ID comes from `model_fit.gate_run_id`, where `stage2 fit` records it. The trace does not look for a pass itself.
+- `trace gate` shows the newest pass. When the gate has run again after the fits, the two run IDs differ, and the line says so.
+- After the freeze, the line names the gate run of the frozen fits.
+- Fits of one run that name more than one gate run stop the trace with `IntegrityFailure`, exit code 4.
+- The tables and the content codes stay the same.
+
+Tests: `test_rd4_fit_names_the_gate_run_whose_pass_the_fits_used` and `test_rd4_fits_that_name_two_gate_runs_stop_the_trace`.
+
 ## For the packages that follow
 
 - **RD-3 (pull request 84):** its steps go into `_STAGE1`, and `test_rd4_the_stage1_steps_are_named_in_order` gets their names. `fit` names `rfmt` as the step before it, so the output code of `rfmt` must equal the input code of `fit`. That code is `checks.frame_digest` of `split_id, customer_key, x, t_x, t_cal, m_x_amt` from `customer_calib`, for the selection and reporting splits, sorted by split and key.

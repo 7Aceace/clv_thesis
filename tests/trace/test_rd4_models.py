@@ -698,6 +698,32 @@ def test_rd4_after_the_freeze_the_frozen_runs_are_shown(stage2_run):
     assert table(trace, "forecast").rows_total == 2 * rows.N_FORECAST
 
 
+def test_rd4_fit_names_the_gate_run_whose_pass_the_fits_used(stage2_run, monkeypatch):
+    """The same 12 characters stand on the `Run shown` line of `trace gate`."""
+    cfg = stage2_run("freeze")
+    used = rows.GATE_RUN
+    monkeypatch.setattr(rows, "GATE_RUN", "b" * 32)
+    rows.write_fits(cfg)  # newer fits after a second gate run, which the freeze does not name
+    trace, _ = commands.run_step(cfg, "fit")
+    (note,) = [n for n in trace.notes if "gate run" in n]
+    assert f"gate run {used[:12]}." in note
+    assert note in writers.terminal_text(trace)
+
+
+def test_rd4_fits_that_name_two_gate_runs_stop_the_trace(stage2_run):
+    cfg = stage2_run("fit")
+    with closing(db.connect(paths.main_path(cfg), readonly=False)) as conn:
+        conn.execute(
+            "INSERT INTO model_fit (split_id, model, method, label, converged, loglik,"
+            " n_customers, starts, gate_run_id, run_id)"
+            " SELECT split_id, 'mbg_nbd', method, label, converged, loglik, n_customers, starts,"
+            " ?, run_id FROM model_fit WHERE split_id = 'selection' AND model = 'bg_nbd'",
+            ("b" * 32,),
+        )
+    with pytest.raises(IntegrityFailure, match="one gate run"):
+        commands.run_step(cfg, "fit")
+
+
 def test_rd4_a_step_receives_what_the_step_before_passed_on(stage2_run):
     cfg = stage2_run("freeze")
     fit, validate, freeze = (commands.run_step(cfg, step)[0] for step in DATASET_STEPS)
