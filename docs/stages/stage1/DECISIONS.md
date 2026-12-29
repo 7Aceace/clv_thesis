@@ -1006,3 +1006,78 @@ Initials mean the member accepts the addition of that column.
 | Andre | Andre, entered by Ayes at Andre's request (pull request 84, comment of 27 December 2026) | Andre, entered by Ayes at Andre's request (same) | 27 Dec 2026 | none |
 
 Update of 28 December 2026, outside the initialled text above: "Section 25.7 is proposed in pull request 75" no longer holds. Pull request 75 merged on 27 December 2026, and Section 25.7 is Closed.
+
+### 25.9 Amendment of SD-127 point 2: filter and sort (28 December 2026)
+
+This is D8 of the redefense plan, for panel comment PC-10, with UI-24 (`docs/stages/demo/DECISIONS.md`). SD-127 is Closed, and its initialled text stays as it is. This section proposes a new reading of point 2 only.
+
+Point 2 now reads: "Customers are listed by hash prefix and never ranked by an amount (UI-10)."
+
+Proposed reading:
+
+> A customer table opens in hash order. It may be filtered and sorted on every column, the amounts (`m_x_amt`, `expected_spend_amt`, `clv_amt`, `clv_hdi_low_amt` and `clv_hdi_high_amt`) included, on the terms of UI-24.
+
+The customer rows of SD-117 read the same way. This lifts "never ranked by an amount": a table that the presenter sorts by an amount shows a seller's largest buyers first.
+
+**NDA check.** Point 5 applies. The check of Section 25.4 of 23 December 2026 covers the forecast, spend and CLV per customer, and was made while point 2 still barred a ranking. Ayes checks from the signed NDA text that a table ranked by an amount is covered, for each seller, and records here the date and the clause. Until then this amendment does not hold, even with three sets of initials. Clause: `ato`, clauses 2 and 3 of the NDA & Research Informed Consent signed on 8 December 2026; `joenel`, clauses 2 and 3 of the NDA & Research Informed Consent signed on 25 November 2026. Date checked: 29 December 2026 (Ayes).
+
+| Member | Point 2 as amended, and the customer rows of SD-117 | NDA check (Ayes) | Date | Objections (IDs) |
+|---|---|---|---|---|
+| Ayes | Ayes | Ayes (the clause and date above) | 29 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8173102262)) | not applicable | 29 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273); confirmed on `19b7ee8`, [second comment](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8176108069)) | not applicable | 29 Dec 2026 | none |
+
+Initialled by all three on 29 December 2026, with the NDA check recorded: this amendment is **Closed**, and point 2 of SD-127 and the customer rows of SD-117 read as proposed above.
+
+## 26. The documentation and the panel's package (28 December 2026)
+
+These are D9 and D10 of the redefense plan (`docs/redefense/PANEL_COMMENTS.md`, Section 4).
+
+### 26.1 New decisions
+
+| ID | Choice | Why | Affects | Status |
+|---|---|---|---|---|
+| SD-129 | What about the sellers may stand in the documentation and its appendix, on the terms of Section 26.2 | The NDA check of SD-127 covers what is shown at the redefense. A document is kept and copied | PC-1, PC-4, PC-6, PC-8, PC-9, PC-11; RD-11; Section 25.8 | Closed |
+| SD-130 | What the panel receives of Stage 1 and Stage 2, on the terms of Section 26.3 | The panel asks for both stages (PC-15). The seller results are shown in the room only (SD-116) | PC-7, PC-15; RD-12 | Closed |
+
+### 26.2 Terms of SD-129, the documentation
+
+| Item | In the documentation and its appendix | In the repository |
+|---|---|---|
+| Monthly order totals and the peak chart of a seller (PC-4, PC-11) | Only if the seller's NDA or a written yes covers the document | Never |
+| Any other aggregate figure of a seller, such as one on a slide of 17 December (PC-6) | Only if the seller's NDA or a written yes covers the document | No new figure |
+| A row about one customer of a seller, with or without the hash prefix, a screenshot of the viewer included | Never | Never |
+| Screenshots of conversations with a seller, and letters to a shop owner (PC-1, PC-8, PC-9) | Only with the seller's written yes, and with names, numbers, addresses, photos, account names and buyers' details covered | Never |
+
+1. Each seller is named as that seller prefers (SD-116).
+2. What has no cover is left out. The peak chart and the monthly table of the synthetic data stand in the document in any case.
+3. Ayes asks both sellers, and checks the signed NDA text, before any seller item enters the document. The table below records the answer. No NDA text and no message of a seller is quoted or stored in the repository.
+4. The UREC papers describe the use of seller data as SD-127, SD-128 and this decision allow it. Ayes checks this with the adviser with PC-5.
+5. This is the permission that Section 25.8 means by "unless D9 allows it".
+6. A seller's monthly totals reach the document only as figures that the custodian copies by hand, where the cover of point 3 allows it, and the chart is drawn again from them. The PNG and the trace files under `local/` are never copied (Real Data Protocol, Section 1 and Section 4, step 3).
+
+| Seller | Monthly totals and figures in the document | Screenshots and letters in the appendix | NDA clause or written yes, with its date |
+|---|---|---|---|
+| `ato` | Open | Open | |
+| `joenel` | Open | Open | |
+
+### 26.3 Terms of SD-130, the panel's package
+
+1. The package holds a `git bundle` of the tag `redefense-lock` (the code, the runbook, the committed documents and their history), the synthetic export of builder seed 11 (UI-20), the public CDNOW file that the gate reads (`CDNOW_sample.txt`, with the SHA-256 that `config/datasets/cdnow.yaml` pins), the Stage 1 and Stage 2 reports of the public datasets from the recorded runs, and those of the synthetic dataset from a run at the tag on the packaged export. The panel clones the bundle and checks out the tag. A folder made with `git archive` is not a Git checkout, and every run refuses it (SD-31).
+2. It holds no file from a seller's data folder: no export, database, key, model file, report, trace file or extract, and no screenshot.
+3. The committed documents in the bundle, and their history, name `ato` and `joenel` and record facts about their data and runs: the declared date range, the number of months, the tier, the split dates, the peak month pair, the selected model, the run IDs, the NDA signing dates, the numbers of export files and the state of the deployment runs. They stay as they are in the repository: a checkout with a file taken out is dirty, and `stage2 freeze`, `report` and `seasonality` refuse a dirty tree (SD-122). The Stage 2 `CHECKLIST.md` records that the NDAs allow the tier and the selected model (Ayes, 15 December 2026).
+4. It goes to the panel by a channel that the adviser accepts, after the tag on Wednesday 6 January 2027. Andre builds and sends it (RD-12).
+5. Before it is sent, Andre checks on a clean machine, with the packaged files only, that the bundle clones, the code installs, and steps 1 to 14 of Section 2 of the redefense runbook and its trace commands on `synthetic` run, and that a search finds no file from a seller's data folder.
+6. Stage 3 and Stage 4 follow for the 100 percent defense.
+
+### 26.4 Sign-off for SD-129 and SD-130
+
+Initials mean the member accepts the decision and its terms.
+
+| Member | SD-129 | SD-130 | Date | Objections (IDs) |
+|---|---|---|---|---|
+| Ayes | Ayes | Ayes | 29 Dec 2026 | none |
+| Ecie | Ecie, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8173102262)) | Ecie, entered by Ayes (same) | 29 Dec 2026 | none |
+| Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273); confirmed on `19b7ee8`, [second comment](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8176108069)) | Andre, entered by Ayes (same) | 29 Dec 2026 | none |
+
+Initialled by all three on 29 December 2026: SD-129 and SD-130 are **Closed**.
