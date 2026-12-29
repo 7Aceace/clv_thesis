@@ -81,6 +81,7 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 15b | `python -m clvpipe trace <step> --dataset synthetic`: `export`, `read`, `canonical`, `hash`, `r2` to `r5`, `occasions`, `splits`, `sealed`, `peak`, `rfmt`, `journey` | seconds each | Live | RD-2 and RD-3 |
 | 15c | `python -m clvpipe trace gate --dataset cdnow`, then `trace fit`, `validate` and `freeze` with `--dataset synthetic` | not timed yet | Live | RD-4, pull request 85 |
 | 15d | `python -m clvpipe trace report --dataset synthetic`, then `trace seasonality` and `trace deploy` | about 2 s each (seed 7) | Live | RD-5 |
+| 15e | `python -m clvpipe trace calls-stage1 --dataset synthetic` | about 10 s, 28 s the first time (seed 11, Ubuntu on Andre's laptop) | Live, right after step 4 | RD-9 |
 | 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
@@ -318,8 +319,8 @@ Stage 1 runs live in the UI (seed 11, port 8501), because the panel asked to see
 
 | Part | Shows | Presenter | Folder |
 |---|---|---|---|
-| 0 | `trace calls-stage1`: the whole path on one screen, before any detail | Ayes | live |
 | 1 | Raw Excel, then build and run in the UI: the hash and each rule tick with their counts | Ecie | live |
+| 1b | `trace calls-stage1`: the whole path of that run on one screen, before any detail | Ayes | live |
 | 2 | Open each step in the UI beside its command: `trace read`, `canonical`, `hash`, `r1` to `r5` | Ecie | live |
 | 3 | `trace occasions`, `trace splits`, `trace rfmt` | Ayes | live |
 | 4 | `trace journey`: one order from the Excel row to a customer | Ayes | live |
@@ -327,6 +328,8 @@ Stage 1 runs live in the UI (seed 11, port 8501), because the panel asked to see
 | 6 | `trace fit`, `trace validate`, `trace freeze` | Andre | data |
 | 7 | `trace report`, `trace seasonality`, `trace deploy` | Andre | data |
 | 8 | Results of the real datasets from the recorded runs: Online Retail II and Pakistan, then `ato` and `joenel` (Section 8) | Ecie, on the custodian laptop | seller |
+
+**`trace calls-stage1` comes after part 1 because it needs a finished run.** It runs Stage 1 again in a temporary folder, checks that the result equals the newest run, and writes `calls_stage1.json` and `calls_stage1.xlsx` into the trace folder of that run. A new run has a new folder, so run the command again after every new Stage 1 run. If it stops with exit code 4, it has written nothing: run it once more, and if it stops again, run `stage1 run` and then the command.
 
 If the UI stops, continue in the terminal. If the terminal stops, open the Excel files of the last run in `reports/trace/`.
 
