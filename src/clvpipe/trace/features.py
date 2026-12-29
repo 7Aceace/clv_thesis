@@ -448,7 +448,7 @@ def journey(source: Source) -> Trace:
 
     Basis: Section 3.2.1.2; Section 3.2.3; Section 3.2.5; SD-126; docs/redefense/PLAN.md 3.2.
     """
-    if source.policy.kind == "counts_only":
+    if not policy.step_applies("journey", source.cfg, source.policy):
         raise TraceRefused(
             f"trace journey shows rows of the export; {source.cfg.dataset_id} gives counts only."
         )

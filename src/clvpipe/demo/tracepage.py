@@ -20,7 +20,9 @@ Nothing here computes a count.
 
 The path row of the Data trace page keeps the links and counts of each file in memory, never its
 tables, and reads a file again only when it changed (`links_and_counts`). A button sets what it
-opens before the page is drawn again, so one click draws the page once (issue 93).
+opens before the page is drawn again, so one click draws the page once (issue 93). The row lists
+only the Stage 1 steps that apply to the dataset, by `commands.applicable_stage1_steps` and the
+policy of the dataset's main file (`dataset_policy`; issue 94).
 
 Basis: UI-19; UI-21 (3) to (6); SD-126; SD-127 point 8; docs/redefense/PLAN.md Section 3.6.
 """
@@ -45,10 +47,10 @@ from clvpipe.demo import public
 from clvpipe.demo import source as demo_source
 from clvpipe.demo.progress import RULES
 from clvpipe.demo.source import DemoRefused
-from clvpipe.trace import commands
+from clvpipe.trace import commands, policy
 from clvpipe.trace import source as trace_source
 from clvpipe.trace.model import Count, Table, Trace, TraceFormatError
-from clvpipe.trace.policy import REMOVED
+from clvpipe.trace.policy import REMOVED, Policy
 from clvpipe.trace.writers import HEX64
 
 TRACE_PAGE_ROWS = 20
@@ -233,6 +235,22 @@ def newest_run_id(cfg: DatasetConfig) -> str | None:
             f"The newest Stage 1 run of {cfg.dataset_id} is {row[1]}. No trace file is shown."
         )
     return str(row[0])
+
+
+def dataset_policy(cfg: DatasetConfig) -> Policy | None:
+    """What the trace may show of `cfg`, from `policy.decide` on the dataset's main file.
+
+    The main file is opened read-only, as `newest_run_id` opens it, and `policy.decide` reads
+    its freeze row and reporting split, as `trace/source.py` does when a trace is made. None
+    when there is no main file, and so no run to decide a policy for.
+
+    Basis: UI-19; SD-126; SD-127; issue 94.
+    """
+    main = paths.main_path(cfg)
+    if not main.is_file():
+        return None
+    with closing(db.connect(main, readonly=True)) as conn:
+        return policy.decide(cfg, conn)
 
 
 def trace_folder(cfg: DatasetConfig, run_id: str) -> Path:
@@ -801,17 +819,25 @@ def links_and_counts(path: Path, cfg: DatasetConfig, run_id: str) -> LinksAndCou
     return kept[1]
 
 
-def trace_path(
-    cfg: DatasetConfig, run_id: str, steps: Sequence[str] = commands.STAGE1_STEPS
-) -> TracePath:
+def trace_path(cfg: DatasetConfig, run_id: str, steps: Sequence[str] | None = None) -> TracePath:
     """The path view of run `run_id`: the links and counts of each file of `steps`, ordered.
 
-    Each file is read through `links_and_counts`, so a file that has not changed since the
-    last draw is not read again. A file that `load_trace` refuses gives no links, only its
-    reason. A folder that cannot be read is refused with `FOLDER_UNREADABLE`.
+    Without `steps`, the steps are the Stage 1 steps that apply to the dataset
+    (`commands.applicable_stage1_steps`), by the policy of its main file (`dataset_policy`),
+    so a step the trace refuses for the dataset is not listed. With no main file every Stage 1
+    step is listed. Each file is read through `links_and_counts`, so a file that has not
+    changed since the last draw is not read again. A file that `load_trace` refuses gives no
+    links, only its reason. A folder that cannot be read is refused with `FOLDER_UNREADABLE`.
 
-    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19; issue 93.
+    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19; issues 93 and 94.
     """
+    if steps is None:
+        decided = dataset_policy(cfg)
+        # with no main file there is no policy to go by, so every Stage 1 step is listed
+        if decided is None:
+            steps = commands.STAGE1_STEPS
+        else:
+            steps = commands.applicable_stage1_steps(cfg, decided)
     folder = trace_folder(cfg, run_id)
     traces: dict[str, LinksAndCounts | None] = {}
     refused: dict[str, str] = {}

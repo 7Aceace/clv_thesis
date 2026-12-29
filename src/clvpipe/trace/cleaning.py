@@ -259,7 +259,7 @@ def export(source: Source) -> Trace:
 
     Basis: Stage 1 SPEC Section 8; SD-126; PANEL_COMMENTS.md (PC-3).
     """
-    if source.cfg.role != "synthetic":
+    if not policy.step_applies("export", source.cfg, source.policy):
         raise TraceRefused("trace export is for synthetic data: only that export has a manifest.")
     _require_start(source)
     raw = read_raw(source)
@@ -538,7 +538,7 @@ def r5(source: Source) -> Trace:
     SD-127.
     """
     rule, cfg = "R5_outside_months", source.cfg
-    if not cfg.r5:
+    if not policy.step_applies("r5", cfg, source.policy):
         raise TraceRefused(f"{cfg.dataset_id} has no rule R5, so there is nothing to show.")
     replay(source)  # the counts of R1 to R3 must agree before R5 is shown
     cleaned = clean_orders(source)
