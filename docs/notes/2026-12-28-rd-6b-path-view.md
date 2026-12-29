@@ -65,12 +65,14 @@ Ecie checked each point at `3639cbb` before the fix, with the real `path_order` 
 
 1. **The page stopped when some files were missing.** Accurate. With `occasions.json` or `splits.json` missing, or with only the nine files the viewer writes plus `peak` and `rfmt`, `path_order` raised `IndexError`, the page showed "The step stopped with IndexError" and no file buttons. Two files named the missing step before them, so the first segment ended there, and the walk back from the next file went through steps already placed, which left the new segment empty. Fixed: the walk back stops at a step already placed, so a new segment is never empty and no arrow joins it to the one before.
 2. **Branches could stand on the main path.** Accurate, in all three cases of the review. Fixed with the rule of item 2 above: a file stands on the main path only when the file of a step it names names it back. Andre's second condition, that a step may also stand there when it is the only one that claims its place, was left out: with `canonical.json` and `r1.json` missing, `hash` is the only file that claims the place after `canonical`, so it would still stand on the main path. The reply to the review gives the cost, the `r2` case.
-3. **`build_splits` shows under no step.** Accurate: the `splits` trace lists `plan_windows`, `peak_window` and `adversarial_plan`, and no Stage 1 trace lists `build_splits`, the function the pipeline calls. The fix is in `src/clvpipe/trace/features.py`, outside this change, so it is a follow-up.
-4. **Each click reads every trace file again, twice.** The count is accurate from the code: 15 files on the first draw, then 16 after `st.rerun()`, 31 with no calls file. The 3 seconds for a 15.7 MB file were not measured here. A cache of loaded files and an `on_click` for the index buttons are a follow-up, before Online Retail II is shown on this page.
+3. **`build_splits` shows under no step.** Accurate: the `splits` trace lists `plan_windows`, `peak_window` and `adversarial_plan`, and no Stage 1 trace lists `build_splits`, the function the pipeline calls. The fix is in `src/clvpipe/trace/features.py`, outside this change, so it is a follow-up: issue 92.
+4. **Each click reads every trace file again, twice.** The count is accurate from the code: 15 files on the first draw, then 16 after `st.rerun()`, 31 with no calls file. The 3 seconds for a 15.7 MB file were not measured here. A cache of loaded files and an `on_click` for the index buttons are a follow-up: issue 93.
+
+Both issues must merge by the last feature merge on Monday 4 January 2027, 18:00 (redefense plan, Section 6); issue 93 measures one real trace of Online Retail II first, since its traces are shown on this page at the redefense.
 
 ## Not in this change
 
-- Points 3 and 4 of Andre's review of pull request 91 (above).
+- Points 3 and 4 of Andre's review of pull request 91 (above): issues 92 and 93.
 - The Stage 2 steps of the row (RD-6c).
 - `trace calls-stage1` itself, and the runbook line on running it again (RD-9, Andre).
 - Ayes's point 2 (above) and the other follow-ups of the re-review of pull request 86.
@@ -81,3 +83,4 @@ Ecie checked each point at `3639cbb` before the fix, with the real `path_order` 
 1. The heading of the row reads "The steps of this run, linked by the step before and after that each file names". Is a shorter one better, such as "Steps of this run, as their files link them"?
 2. Right after a build, the viewer writes only the nine traces with a row on the run page, so the path shows `occasions` as "not run yet" and the other RD-3 steps under "Not run yet" until the terminal writes them. Should the viewer also write the RD-3 steps after a run? This is question 0 of the RD-6a part 2 note.
 3. SD-127 allows a seller's counts. Andre and Ayes, please confirm that the first count of each step, with the step names and links, may stand in a seller's path row.
+4. Andre, is the main-path rule of point 2 of the review of pull request 91 acceptable with its cost: `r2`, `export` or `rfmt` standing apart when the files of their neighbours are missing?
