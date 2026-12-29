@@ -345,5 +345,5 @@ UI-24 is D8 of the redefense plan, for panel comment PC-10, and goes further tha
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
 | Ayes | Ayes | 29 Dec 2026 | none |
-| Ecie | | | |
+| Ecie | Ecie, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8173102262)) | 29 Dec 2026 | none |
 | Andre | Andre, entered by Ayes (pull request 90, [comment of 29 December 2026](https://github.com/7Aceace/clv_thesis/pull/90#issuecomment-8170976273)) | 29 Dec 2026 | none |
