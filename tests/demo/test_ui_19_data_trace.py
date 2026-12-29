@@ -130,7 +130,10 @@ def test_ui_19_each_figure_on_screen_equals_the_json(run, step) -> None:
     assert data["basis"] in text
     for name in data["functions"]:
         assert name in text
-    assert [c.value for c in at.code] == [data["command"]]
+    # The step's own command, then the one that writes the calls shown under it (RD-6b); this
+    # run has no calls file.
+    calls = "python -m clvpipe trace calls-stage1 --dataset synthetic"
+    assert [c.value for c in at.code] == [data["command"], calls]
     assert data["source_run_id"] in text
     for note in data["notes"]:
         assert note in text

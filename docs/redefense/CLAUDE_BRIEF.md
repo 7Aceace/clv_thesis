@@ -61,9 +61,9 @@ yet committed shows too. If a later backend tag exists, compare with that one.
 
 ## 3. One prompt per work package
 
-### RD-1 trace core (Ayes): built
+### ✓ RD-1 trace core (Ayes): merged, pull request 72
 
-`src/clvpipe/trace/` exists on the branch `feature/rd-1-trace-core`. Read `docs/redefense/RD-1_PLAN.md` on that branch before any package that builds on it. To review it, use the review prompt at the end of this section.
+`src/clvpipe/trace/` is on `main` (pull request 72). Read `docs/redefense/RD-1_PLAN.md` before any package that builds on it. To review it, use the review prompt at the end of this section.
 
 A later step reuses these and never replaces them:
 
@@ -75,7 +75,7 @@ A later step reuses these and never replaces them:
 | `trace.checks.require_same_rows`, `require_recorded` | The two checks, both exit code 4 |
 | `STEPS` in `trace/commands.py` | One new line for each new step |
 
-### RD-2 cleaning steps (Ayes)
+### ✓ RD-2 cleaning steps (Ayes): merged, pull request 76
 
 ```text
 Work package RD-2. RD-1 is on main. Extend src/clvpipe/trace/cleaning.py with the steps read,
@@ -178,35 +178,45 @@ tuple, list or dataclass. For each: depth, name, inputs, outputs, time. Link an 
 function that returned the same object, and hold a reference so that an id is not reused.
 Mark an unlinked input "filtered in the pipeline". Print the total number of calls as well.
 Show names and row counts only, never a cell value. Refuse every dataset but synthetic.
-Always remove the profiler in a finally block. Before calls-stage2, measure how much slower
+Always remove the profiler in a finally block.
+Issue 92, in the same pull request: add splits.build_splits to the functions of the splits trace in
+trace/features.py (Ayes agrees), and check the other Stage 1 steps for the same gap. The splits trace is
+written again after it. Before calls-stage2, measure how much slower
 "stage2 fit" becomes and show me the figure; do not build it until I answer.
 Tests: the ledger equals that of a normal run; r1 to r4 appear in order inside apply_rules;
 each rule's input equals the input before it minus the rows removed; no cell value in the
-output; the profiler is off after an error; the temporary folders are gone.
+output; the profiler is off after an error; the temporary folders are gone; every function the pipeline
+calls for a Stage 1 step stands in the functions of that step's trace, build_splits included.
 ```
 
 ### RD-6a run page and "Data trace" page, Stage 1 (Ecie)
 
-Part 1, merged first. It needs no trace file:
+✓ Part 1 is merged (pull request 78). Its prompt, for reference:
 
 ```text
-Work package RD-6a part 1, PLAN Section 3.6. Pull request 67 is on main and UI-21 is initialled.
+Work package RD-6a part 1, PLAN Section 3.6. Pull request 67 and UI-21 are on main. Read the UI-21
+row of docs/stages/demo/DECISIONS.md first, points (1) and (2): it decides where this prompt differs.
 In demo/progress.py add a "Hash usernames" sub-step under the reading step, ticked by the log line
-"canonical frame: %d rows, %d fields present", which the pipeline writes after it has hashed. On
-each rule row show "removed X of Y" from the arguments of progress.RULE_LINE while the run goes on.
-When the run ends, take the counts from cleaning_ledger in place of the log: R4 also removes whole
-orders and logs them on another line. Correct the note at the top of progress.py, which says no
-number is read. Change no pipeline file.
+"canonical frame: %d rows, %d fields present", which the pipeline writes after it has hashed. It
+reads "each username becomes a keyed hash" for every dataset and has no hold of its own. On each rule
+row show "removed X of Y" from the arguments of progress.RULE_LINE while the run goes on.
+When the run has succeeded, take the counts from the report's cleaning_ledger in place of the log.
+R4 also removes whole orders and logs them on another line, so give R4 a second line, in the words of
+UI-21 (2) for a run that goes on and for one that has succeeded. A failed run keeps the counts it
+logged and shows no report figure. The page adds no numbers itself. Correct the note at the top of
+progress.py, which says no number is read. Change no pipeline file.
 Tests with streamlit.testing.v1.AppTest: the hash ticks before R1; a run that fails while reading
 never ticks it; the counts equal cleaning_ledger on seeds 7 and 11; an R4 case with a whole order
-removed shows the ledger's number.
+removed shows both lines during the run and the ledger's number after it, also after a rerun of the
+page; a run that fails after R4 keeps its logged counts.
 ```
 
 Part 2:
 
 ```text
 Work package RD-6a part 2, PLAN Section 3.6. RD-1, RD-2 and part 1 are on main, and UI-19 and
-UI-21 are initialled. Add
+UI-21 are Closed. Read the UI-21 row of docs/stages/demo/DECISIONS.md first, points (3) to (6): it
+decides where this prompt differs. Add
 src/clvpipe/demo/tracepage.py with one function that renders any trace file from the file alone,
 read with clvpipe.trace.model.Trace.from_json, with no code for a specific step: title, functions,
 exact command, counts (before, removed, after, recorded, match), the step before and after, the
@@ -215,16 +225,24 @@ the notes, and a button for the Excel file.
 Run page: after a succeeded synthetic run, and after the progress.listening block has closed, write
 the trace of every Stage 1 step in clvpipe.trace.commands.STEPS with the function the command uses.
 Load the source once for all steps; if that needs a change in clvpipe.trace, show it to me first.
-Each step then opens to its trace. A dataset of role local gets no Excel button and no other
+Each row then opens the traces that belong to it: Build opens export; reading opens read and
+canonical; "Hash usernames" opens hash; each rule opens its own. "No trace file of this run" is only
+for a step that has a trace command. A dataset of role local gets no Excel button and no other
 download (UI-19; SD-127 point 8). If a trace fails, the run stays succeeded and the
-page shows the reason and the terminal command. The before-and-after card names the rule that removed a row, from
-the trace files. Public runs show the files the terminal wrote; seller runs show counts only.
+page shows the reason and the terminal command. The before-and-after card names every rule whose
+removed table holds a line of the order, in the order R1 to R5, only for an order it marks "removed by
+R1 to R5", and only when all five trace files of the run exist, their "rows" counts match the ledger
+and no removed row is cut or withheld. Otherwise it keeps "removed by R1 to R5", which is always so
+for online_retail_ii and pakistan. Public runs show the files the terminal wrote; seller runs show
+counts only.
 "Data trace" page: the list of the newest run's files, each opened with the same function, with no
 "Run this step" button. Refuse a file whose run ID is not the newest succeeded run.
 Update docs/stages/demo/BACKEND_FRONTEND_MAP.md, Sections 2, 3.1 and 5.
 Tests with AppTest: each figure on screen equals the JSON; after two runs in a row the files belong
 to the second; an unknown future step renders; a stale or changed file is refused with its reason;
-a failed trace leaves the run succeeded; no 64-character key on screen; no row table for a seller.
+a failed trace leaves the run succeeded; an order that lost lines to two rules names both; a missing,
+cut or withheld table keeps "removed by R1 to R5"; no 64-character key on screen; no row table for a
+seller.
 ```
 
 ### RD-6b path view (Ecie)
@@ -240,51 +258,113 @@ Tests: the order follows previous_step and next_step; a missing step; each "from
 equals the file; the page renders with no calls file.
 ```
 
-### RD-6c "Data trace" page, Stage 2 (Ecie)
+### Speed fix of the "Data trace" page, issues 93 and 94 (Ecie)
+
+> New on 29 December. It merges after RD-6b and before RD-10. The branch and the commits keep the ID RD-6b.
 
 ```text
-Work package RD-6c. RD-6a and RD-5 are on main. Show the Stage 2 trace files on the same page.
-Stage 2 is run in the terminal, so the page shows the command and the recorded result (UI-18)
-and no run button. What is shown per customer for validate and deploy follows UI-19 as initialled
-(PLAN Section 4.2); until then show counts and the command only. "Not available" shows with its
-recorded reason, never as 0. The label "unvalidated deployment forecast" stays on screen while a
-deploy table is open.
-Tests: every Stage 2 step renders on seeds 7 and 11; the null-spend case; the label.
+Follow-up of RD-6b, for issues 93 and 94. RD-6b is on main. Read both issues, the reviews of pull
+request 91, and "Re-review of pull request 86" in docs/notes/2026-12-26-rd-6a-part-2.md. One pull request.
+Issue 93, src/clvpipe/demo/tracepage.py. The path row needs the links and the counts of each file, not
+its tables. Keep only those in memory, by path, modified time, size and run ID, and never on disk. A
+file that changed is read and checked again, and every refusal of load_trace still holds. Set the open
+file in the index button's on_click, so that one click draws the page once. The opened file itself is
+read as today.
+Issue 94, src/clvpipe/trace/commands.py. Add one function that says which Stage 1 steps apply to a
+dataset, and use the same test where the trace commands refuse, so the rule stands in one place.
+trace_path takes its steps from it. "export" applies to synthetic data only. "journey" does not apply
+to a dataset that shows counts only, so to no seller. Leave STAGE1_STEPS as it is: the run page and the
+tests use it. Change nothing in stage1 to stage4, core or config.
+Third, only if the tests of UI-21 pass unchanged: on the run page, do not draw the trace of a step that
+is closed. st.expander of the pinned Streamlit has on_change="rerun"; show me first how you use it. If a
+test of UI-21 fails, leave this part out and say so in the pull request.
+Measure one click before and after on a large made-up trace, and give me both times. Ayes repeats it on
+the real traces of Online Retail II.
+Tests, written first: one click loads each file at most once; a file changed after the first load is
+read again, and refused if it no longer passes; a new run reads its own files; a public run lists no
+"export"; a role local run lists no "export" and no "journey"; a synthetic run with no export.json still
+reads "not run yet"; a trace folder that cannot be read shows no path (trace_path, load_calls); no arrow
+follows a row that ends at a gap; the tests of UI-19 and RD-6b that click the index still pass.
+```
+
+### RD-10 filter and sort (Ecie)
+
+> Changed 29 December: RD-10 comes before RD-6c, and a seller table follows UI-24, amounts included. The text before kept a seller table from being sorted by an amount.
+
+```text
+Work package RD-10, panel comment PC-10. RD-6a, RD-6b and the speed fix are on main. RD-6c is not, and
+RD-10 does not need it. Read UI-24 in docs/stages/demo/DECISIONS.md and Section 25.9 of
+docs/stages/stage1/DECISIONS.md first: they decide where this prompt differs.
+Add one control, used by every customer table of the viewer: a filter per column and a sort by one
+column, up or down, before the rows are cut into pages. Put it in the function that draws every trace
+table (_table in demo/tracepage.py), so that the validate and deploy tables of RD-6c get it with no
+new code, and use the same control for the customer tables of demo/app.py. The table itself stays
+static (st.table). Every table opens in hash order.
+Every dataset, role local included: every column, the amounts (m_x_amt, expected_spend_amt, clv_amt,
+clv_hdi_low_amt, clv_hdi_high_amt) included. A dataset of role local gets the control only if UI-24
+and Section 25.9 both read Closed on main. If one of them does not, leave the seller tables with no
+control and in hash order, and say so in the pull request. Decide this in one function, not on each
+page. A dataset of role local gets no download control (SD-127 point 8).
+The page says how many of how many rows are shown and by what they are sorted, and computes no other
+figure from the filtered rows. A trace table holds at most 50,000 rows (ROW_LIMIT, trace/policy.py).
+When it is cut, the page says "Filtered and sorted over the first N of M rows only".
+Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
+Tests: the filtered rows equal a pandas filter of the file; a made-up deploy file sorts by spend and
+by CLV; a missing spend or CLV sorts last and is never shown as 0; paging keeps the order; a cut table
+shows the "first N of M" line; a role local table has the control only when both decisions are
+Closed, and never a download.
+```
+
+### RD-6c "Data trace" page, Stage 2 (Ecie)
+
+> Changed 29 December: RD-6c comes after RD-10, builds `validate` and `deploy` only, and UI-19 says what a seller shows.
+
+```text
+Work package RD-6c. RD-5, RD-6a, RD-6b and RD-10 are on main. Show the Stage 2 trace files on the
+"Data trace" page, with the function that draws the Stage 1 files, and add the Stage 2 steps to the
+path view. The files of a Stage 2 step are in the folder of its own Stage 2 run.
+Build validate and deploy only: PC-10 and RD-6d need them. gate, fit, freeze, report and seasonality are
+a later pull request, only if time is left after RD-7. Say in trace/commands.py which Stage 2 steps apply
+to a dataset, as the function of issue 94 does for Stage 1, and take the steps from it.
+Stage 2 is run in the terminal, so the page shows the command and the recorded result (UI-18) and no
+run button. "Not available" shows with its recorded reason, never as 0. The label "unvalidated
+deployment forecast" stays on screen while a deploy table is open.
+A dataset of role local follows UI-19 as it is written. It shows these tables and no other: customers
+of rfmt.json; forecast of validate.json, only after the freeze; unvalidated_deployment_forecast and
+unvalidated_totals of deploy.json. Every other step shows counts only, peak included, because UI-19
+does not list its months. Keep the list of allowed tables in one place, by step and table name. Draw
+them with st.table, with no Excel button and no other download (SD-127 point 8). The Pipeline run page
+still shows counts only for a seller. Withheld rows and refused columns stay as the file has them.
+Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
+Tests: every step built renders on seeds 7 and 11; the null-spend case; the label; a role local file
+shows the tables listed above and no other, no 64-character key and no download; validate shows no
+customer before the freeze; the filter and sort of RD-10 work on both tables.
 ```
 
 ### RD-6d seller results (Ecie)
 
+> Changed 29 December: only `validate` and `deploy` of RD-6c must be on `main`, and filter and sort follow UI-24.
+
 ```text
-Work package RD-6d, PLAN Section 4.1 (D3). RD-6c is on main and SD-127 is Closed. On the "Seller
-results" page, for the seller chosen there, show under the Stage 1 report: the recorded Stage 2
-report from stage2/<id>.json, with the function the "Stage 2 results" page uses; then the trace files
-of validate and deploy with the function of RD-6a. Today the Stage 2 results page opens only the
-dataset built or uploaded in the session, so a recorded seller report cannot be reached.
+Work package RD-6d, PLAN Section 4.1 (D3). RD-10 is on main, RD-6c is on main at least for validate
+and deploy, and SD-127 is Closed. On the "Seller results" page, for the seller chosen there, show
+under the Stage 1 report: the recorded Stage 2 report from stage2/<id>.json, with the function the
+"Stage 2 results" page uses; then the trace files of validate and deploy with the function of RD-6a.
+Today the Stage 2 results page opens only the dataset built or uploaded in the session, so a recorded
+seller report cannot be reached.
 Add "python -m clvpipe.demo trace-extract --dataset <id> --to <demo data folder>", built like
 stage2-extract: the custodian guard first, only the files of the newest succeeded run, refused if a
 full customer key appears or a column is not on the list of SD-127, written owner-only. It needs
 the Real Data Protocol review (SD-118) before a member runs it on a seller dataset; say so in the
 pull request.
-The label "unvalidated deployment forecast" stays on screen while deploy figures are open. Customers
-are listed by hash prefix, with no sorting or ranking by an amount. The page offers no download
-of a seller dataset's results (SD-127 point 8).
+The label "unvalidated deployment forecast" stays on screen while deploy figures are open. Customer
+tables open in hash order and use the control of RD-10, which decides if a seller table can be
+filtered and sorted (UI-24; Stage 1 DECISIONS.md, Section 25.9). The page offers no download of a
+seller dataset's results (SD-127 point 8).
 Use made-up data of role local only. Never run a command with --dataset ato or --dataset joenel.
 Tests: every figure on screen equals the file; an extra column is refused; no full key, username,
-order ID or province on screen; a folder with only the Stage 1 extract still opens; the label.
-```
-
-### RD-10 filter and sort (Ecie)
-
-```text
-Work package RD-10, panel comment PC-10. RD-6a is on main. Add one control, used by every customer
-table of the viewer: a filter per column and a sort by one column, up or down, before the rows are
-cut into pages. Columns include m_x_amt, spend and CLV. The table itself stays static (st.table).
-Synthetic and public data: every column. A dataset of role local: until D8 is initialled, no control
-and hash order as today; after it, what D8 says. Decide this in one function, not on each page.
-The page says how many of how many customers are shown and by what they are sorted. A dataset
-of role local gets no download control (SD-127 point 8).
-Tests: the filtered rows equal a pandas filter of the file; a missing spend or CLV sorts last and is
-never shown as 0; a role local table refuses a sort by an amount; paging keeps the order.
+order ID or province on screen; a folder with only the Stage 1 extract still opens; the label; the
+tables use the control of RD-10 and no other.
 ```
 
 ### RD-7 demo seed and page order (Ecie)
