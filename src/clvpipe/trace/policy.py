@@ -107,6 +107,26 @@ def decide(cfg: DatasetConfig, conn: sqlite3.Connection) -> Policy:
     return Policy("counts_only", COUNTS_ONLY)
 
 
+def step_applies(step: str, cfg: DatasetConfig, policy: Policy) -> bool:
+    """Whether the trace can show `step` for this dataset at all, whatever its run.
+
+    `export` needs the manifest that only the builder of the synthetic export writes. `journey`
+    shows rows of the export, which a dataset that gives counts only never shows. `r5` needs a
+    dataset with rule R5. Every other step applies. `policy` is what `decide` gives for the
+    dataset's main file. The trace refuses a step for which this is False, and the viewer
+    leaves it out of the path row, so the rule stands here once.
+
+    Basis: Stage 1 SPEC Section 8; Table 3.1 (R5); SD-126; SD-127; issue 94.
+    """
+    if step == "export":
+        return cfg.role == "synthetic"
+    if step == "journey":
+        return policy.kind != "counts_only"
+    if step == "r5":
+        return bool(cfg.r5)
+    return True
+
+
 def cells(column: pd.Series) -> list[Cell]:
     """Return a column as plain Python values, with None for every missing value.
 

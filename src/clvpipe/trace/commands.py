@@ -20,6 +20,7 @@ from clvpipe.core.cli import CommandSpec
 from clvpipe.core.config import DatasetConfig
 from clvpipe.trace import calls, cleaning, features, models, results, source, writers
 from clvpipe.trace.model import Trace
+from clvpipe.trace.policy import Policy, step_applies
 
 MIN_WIDTH = 80
 _STAGE1: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
@@ -51,6 +52,19 @@ _STAGE2: dict[str, tuple[str, Callable[[DatasetConfig, Path | None], Trace]]] = 
 STAGE1_STEPS = tuple(_STAGE1)  # in the order of the pipeline, for the viewer
 STEPS: dict[str, tuple[str, Callable[..., Trace]]] = {**_STAGE1, **_STAGE2}
 CHARTS: dict[str, Callable[[Trace], bytes | None]] = {"peak": features.peak_chart}
+
+
+def applicable_stage1_steps(cfg: DatasetConfig, policy: Policy) -> tuple[str, ...]:
+    """The steps of `STAGE1_STEPS` that the trace can show for this dataset, in their order.
+
+    `policy` is what `decide` of `trace/policy.py` gives for the dataset's main file. A step
+    that the trace refuses for the dataset whatever its run, such as `export` on data that is
+    not synthetic, is left out. The test is `step_applies`, which those refusals use too. The
+    path row of the viewer takes its steps from here.
+
+    Basis: SD-126; SD-127; issue 94.
+    """
+    return tuple(step for step in STAGE1_STEPS if step_applies(step, cfg, policy))
 
 
 def run_step(
