@@ -62,7 +62,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 
 **What a seller shows on the "Data trace" page.** UI-19 holds as it is written, so no new initials are needed: the customer rows of `rfmt`, of `validate` after the freeze and of `deploy`, with the totals of `deploy`. Every other step shows counts. No Excel button. The "counts only" of Section 3.6 is about the Pipeline run page. The months of `peak` stay in the terminal and in the chart, because UI-19 does not list them.
 
-**`trace peak` is allowed on `ato` and `joenel`** since 27 December, when Section 25.8 was Closed. Its code is on `main` (84). The custodian runs it by hand. No seller month or chart goes into the manuscript or the repository unless D9 allows it (SD-129).
+**`trace peak` is allowed on `ato` and `joenel`** since 27 December, when Section 25.8 was Closed. Its code is on `main` (84). The custodian runs it by hand. Since 30 December D9 allows the monthly totals and the chart of both sellers in the manuscript: the custodian copies the totals by hand and the chart is drawn again (SD-129, point 6). Neither goes into the repository.
 
 **The NDAs of both sellers are signed** (Ayes, from the signed text, 27 December): `ato` on 8 December 2026, `joenel` on 25 November 2026. They cover the redefense, the orders per month, a live Stage 2 run and the 100 percent defense, with segments, suggested actions and budget ceilings. There is no update of 18 December. The five places that gave 8 December for both sellers now carry a dated correction (87).
 
@@ -93,7 +93,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 | ✓ **96** `trace fit` names the gate run that the fits used | Merged on 29 December, 16:22, `11c7994` |
 | ✓ The adviser knows the new date and the results per customer, and was asked about the UREC part (PC-5) | Reported by Ayes on 30 December |
 | ✓ The three questions to both sellers (Section 2.2) | Asked. Reported by Ayes on 30 December |
-| ✓ Both sellers asked about D9, their figures and conversations in the documentation | Asked. Reported by Ayes on 30 December |
+| ✓ D9, the sellers' figures in the documentation | Both sellers are asked, and the signed NDAs cover it. Checked by Ayes on 30 December and recorded in Section 26.2 of the Stage 1 `DECISIONS.md` |
 | ✓ F3, the sellers' permission for the 100 percent defense | Confirmed by Ayes on 27 December: the signed NDAs cover it |
 | ✓ Section 25.8, the sellers' orders per month and PNG files | Closed on 27 December, with all three sets of initials. On `main` with 84 |
 | ✓ Recorded runs of `cdnow`, `synthetic`, `online_retail_ii` and `pakistan` | Reported by Andre on 26 December |
@@ -112,7 +112,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 | **Do we build `trace calls-stage2`?** | Asked by Ayes on 97. Recording does not slow the fit (1,241 s against 1,240 s), but a run takes about 20 minutes, and SD-126 point 7 needs an amendment with three sets of initials. The choices: cut it, build it in full, or build it for `validate`, `freeze` and `report` | All three, by Thu 31 Dec |
 | **Issue 92**, calls that stand under no step in the path view | In review (97). `read`, `r5` and `splits` now list the four calls that stood under no step. The three traces are written again after the merge | Andre; Ayes reviews |
 | Three small fixes to the run page and the "Data trace" page | Points 3 to 5 of Ayes's review of 86, in its increment note. Point 2 comes after RD-6c, or after the redefense | Ecie, before RD-6d |
-| The sellers' answers about D9 | The table in Section 26.2 of the Stage 1 `DECISIONS.md` still says "Open" for `ato` and `joenel`. It takes only yes or no, the clause or the written yes, and its date. Until it is filled, no seller figure and no conversation enters the document | Ayes, before Sat 2 Jan |
+| The sellers' conversations and letters in the appendix (PC-1, PC-8, PC-9) | Ayes reads the NDAs as covering them. SD-129 also asks for the seller's own written yes, and none is recorded. One message from each seller closes it, or all three agree that the signed NDA is that written yes | Ayes, before Sat 2 Jan |
 | The sellers' answers to the three questions | They go into the plan of Stage 3 and 4 when Ayes has them | Ayes, before S4.3 |
 | The email of the code snippets (PC-14) | Moved from 28 December to **Tuesday 5 January** (Ayes, 30 December) | Ayes |
 | D3.1 to D3.11 and F1, F2 and F4 to F9 | Merging 80 did not initial them. F3 is done | All three; D3 and F6 to F8 are due **today**, Wed 30 |

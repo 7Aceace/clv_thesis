@@ -1058,8 +1058,8 @@ These are D9 and D10 of the redefense plan (`docs/redefense/PANEL_COMMENTS.md`, 
 
 | Seller | Monthly totals and figures in the document | Screenshots and letters in the appendix | NDA clause or written yes, with its date |
 |---|---|---|---|
-| `ato` | Open | Open | |
-| `joenel` | Open | Open | |
+| `ato` | Yes | The NDA covers them (Ayes). The seller's own written yes, which the table above asks for: not recorded yet | Clauses 2 and 3 of the NDA & Research Informed Consent signed on 8 December 2026. Date checked: 30 December 2026 (Ayes, from the signed text) |
+| `joenel` | Yes | The NDA covers them (Ayes). The seller's own written yes, which the table above asks for: not recorded yet | Clauses 2 and 3 of the NDA & Research Informed Consent signed on 25 November 2026. Date checked: 30 December 2026 (Ayes, from the signed text) |
 
 ### 26.3 Terms of SD-130, the panel's package
 

@@ -40,10 +40,10 @@ The owners and dates are proposed. "Works today" was run on synthetic data, seed
 | PC-15 | A package of the locked version: the code, the runbook, the synthetic export and the Stage 1 and Stage 2 reports of the synthetic and public data. No seller data. Stage 3 and Stage 4 follow for the 100 percent defense | No | RD-12, D10 | Andre | Wed 6 Jan, after the tag |
 | PC-14 | One email to the panel with the code shown on 17 December, and the file and commit of each piece | All of it is on `main`, the viewer included | RD-11 | Ayes | **Tue 5 Jan**, moved from 28 December |
 | PC-13 | The same code in the documentation, as text and not as pictures | All of it is on `main`, the viewer included | RD-11 | Andre | Sat 2 Jan |
-| PC-6 | The slides of 17 December as an appendix. Any slide with a seller's figure follows D9 | Not checked: Andre finds the version shown that day | RD-11 | Andre | Sat 2 Jan |
+| PC-6 | The slides of 17 December as an appendix. A slide with a seller's total may stay: the NDAs cover it (D9, checked by Ayes on 30 December). A row about one customer may not | Not checked: Andre finds the version shown that day | RD-11 | Andre | Sat 2 Jan |
 | PC-5 | Correct the UREC part of the appendix. **The comment does not say what is wrong.** Ayes asks the adviser or the panel first | ✓ The adviser is asked (Ayes, 30 December). Left: the correction | RD-11 | Ayes | ✓ Asked; fixed Tue 5 Jan |
 | PC-8 | The UREC documents and the letters to the shop owners in the appendix | Not checked: Ayes lists what the group has | RD-11 | Ayes | Sat 2 Jan |
-| PC-1, PC-9 | Screenshots of the conversations with both sellers: first contact, meetings, and the handing over of the data, in order of date. They follow D9 (SD-129): Ayes has asked both sellers, and the answers go into Section 26.2 of the Stage 1 `DECISIONS.md` | Not checked: Ayes lists what the group has | RD-11 | Ayes | Sat 2 Jan |
+| PC-1, PC-9 | Screenshots of the conversations with both sellers: first contact, meetings, and the handing over of the data, in order of date. They follow D9 (SD-129): the NDAs cover them (Ayes, 30 December), and the seller's own written yes is still to be recorded in Section 26.2 of the Stage 1 `DECISIONS.md` | Not checked: Ayes lists what the group has | RD-11 | Ayes | Sat 2 Jan |
 
 Before the panel list arrived, Ecie reported one comment from the day: "Show the changes per step once the program starts, including the hashing." PC-12 covers it, with `trace hash`.
 

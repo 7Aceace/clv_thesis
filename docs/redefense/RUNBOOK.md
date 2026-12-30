@@ -229,7 +229,7 @@ pair   average  average_decimal  chosen
 
 Online Retail II and Pakistan have no peak window, because no complete calendar year lies inside their reporting calibration. `trace peak` says so, and its chart marks no month.
 
-**`trace peak` on `ato` and `joenel`:** allowed since 27 December, when Section 25.8 of the Stage 1 `DECISIONS.md` was Closed. The custodian runs it by hand, in a plain terminal. No seller month or chart goes into the manuscript or the repository unless D9 allows it (SD-129).
+**`trace peak` on `ato` and `joenel`:** allowed since 27 December, when Section 25.8 of the Stage 1 `DECISIONS.md` was Closed. The custodian runs it by hand, in a plain terminal. The monthly totals and the chart may stand in the manuscript, copied by hand and drawn again (SD-129, point 6). Neither goes into the repository.
 
 ### Checks the panel asked for (17 December)
 
