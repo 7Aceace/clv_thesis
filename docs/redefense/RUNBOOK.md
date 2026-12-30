@@ -1,6 +1,6 @@
 # Demo runbook: every step, in the terminal and in the UI
 
-Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace export`, `read`, `canonical`, `hash` and `r1` to `r5` are on `main`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
+Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. Every `trace` command below is on `main` since 28 December. Only `trace calls-stage1` (RD-9, pull request 97) is still in review.
 
 Three rules for the day:
 
@@ -77,11 +77,10 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 12 | `python -m clvpipe stage2 seasonality --dataset synthetic` | **about 12 min** (seed 7) | **Before** | exists |
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
-| 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
-| 15b | `python -m clvpipe trace <step> --dataset synthetic`: `export`, `read`, `canonical`, `hash`, `r2` to `r5`, `occasions`, `splits`, `sealed`, `peak`, `rfmt`, `journey` | seconds each | Live | RD-2 and RD-3 |
-| 15c | `python -m clvpipe trace gate --dataset cdnow`, then `trace fit`, `validate` and `freeze` with `--dataset synthetic` | not timed yet | Live | RD-4, pull request 85 |
-| 15d | `python -m clvpipe trace report --dataset synthetic`, then `trace seasonality` and `trace deploy` | about 2 s each (seed 7) | Live | RD-5 |
-| 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
+| 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | exists (RD-1) |
+| 15b | `python -m clvpipe trace <step> --dataset synthetic`: `export`, `read`, `canonical`, `hash`, `r2` to `r5`, `occasions`, `splits`, `sealed`, `peak`, `rfmt`, `journey` | seconds each | Live | exists (RD-2, RD-3) |
+| 15c | `python -m clvpipe trace gate --dataset cdnow`, then `trace fit`, `validate` and `freeze` with `--dataset synthetic` | not timed yet | Live | exists (RD-4) |
+| 15d | `python -m clvpipe trace report --dataset synthetic`, then `trace seasonality` and `trace deploy` | about 2 s each (seed 7) | Live | exists (RD-5) |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
 
@@ -230,7 +229,7 @@ pair   average  average_decimal  chosen
 
 Online Retail II and Pakistan have no peak window, because no complete calendar year lies inside their reporting calibration. `trace peak` says so, and its chart marks no month.
 
-**`trace peak` on `ato` and `joenel`:** allowed since 27 December, when Section 25.8 of the Stage 1 `DECISIONS.md` was Closed. The custodian runs it by hand, in a plain terminal. No seller month or chart goes into the manuscript or the repository unless D9 allows it.
+**`trace peak` on `ato` and `joenel`:** allowed since 27 December, when Section 25.8 of the Stage 1 `DECISIONS.md` was Closed. The custodian runs it by hand, in a plain terminal. No seller month or chart goes into the manuscript or the repository unless D9 allows it (SD-129).
 
 ### Checks the panel asked for (17 December)
 
