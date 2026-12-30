@@ -12,7 +12,7 @@ Update of 28 December 2026 (RD-6b, branch `feature/rd-6b-path-view`): Sections 2
 
 Update of 29 December 2026 (RD-6b follow-up, issues 93 and 94, branch `feature/rd-6b-speed-fix`): Sections 2 and 5.1 add that the path row keeps the links and counts of each file in memory and lists only the Stage 1 steps that apply to the dataset, by the policy of its main file. The rest of the file is kept as written.
 
-Update of 30 December 2026 (RD-10, panel comment PC-10, branch `feature/rd-10-filter-sort`): Section 5.1 adds the filter and sort control of `demo/tablecontrol.py` (UI-24) on every trace table and on the customer table of the results pages. It calls no backend function and reads nothing new: it filters and sorts the rows the page already holds. The rest of the file is kept as written.
+Update of 30 December 2026 (RD-10, panel comment PC-10, pull request 102, branch `feature/rd-10-filter-sort`): Section 5.1 adds the filter and sort control of `demo/tablecontrol.py` (UI-24) on every trace table and on the customer table of the results pages. It calls no backend function and reads nothing new: it filters and sorts the rows the page already holds. The rest of the file is kept as written.
 
 How to use it with an assistant: give it this file first, then the files named in the row you are working on. Section 2 says which backend function a screen calls, Section 3 which screen a backend output reaches, Section 5 what is left, in which order the pull requests merge, who builds and reviews each part, and (5.8) each member's tasks.
 

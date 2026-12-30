@@ -1,6 +1,6 @@
 # 2026-12-30 RD-10: one filter and sort control for every customer table (PC-10)
 
-Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Ayes   Branch: `feature/rd-10-filter-sort`   PR: see below   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
+Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Ayes   Branch: `feature/rd-10-filter-sort`   PR: 102   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
 
 Status: **built**, from `main` at `638a3bc` (pull request 98 in). It builds UI-24, Closed on 29 December 2026 (demo `DECISIONS.md`, Section 16), for panel comment PC-10. Its seller part holds because Stage 1 `DECISIONS.md`, Section 25.9, is Closed too.
 
