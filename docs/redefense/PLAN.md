@@ -262,7 +262,7 @@ splits.build_splits        in  1598 lines, 1023 orders, 1004 occasions
   features.rfm_t           in  1004 occasions [from occasions.build_occasions]  out 195 customers
 ```
 
-- One Stage 1 run makes 167,436 calls, most of them on single cells. The view shows the 19 public calls that take or return a data table. It also prints the full number, so nothing is hidden.
+- One Stage 1 run makes about 169,000 calls of named clvpipe functions, and the number varies from run to run. Most of them are on single cells. The view shows the 19 public calls that take or return a data table. It also prints the full number, so nothing is hidden.
 - The ledger of a recorded run equals the ledger of a normal run, so recording does not change the result.
 - Not every input can be linked. In the prototype 1,023 orders had no "from", because the pipeline filters the table between two functions. Such an input reads "filtered in the pipeline", never a guess.
 - It runs on synthetic data only, in a temporary data folder that is deleted at the end, because it makes a new Stage 1 run. It prints names and row counts, never cell values.

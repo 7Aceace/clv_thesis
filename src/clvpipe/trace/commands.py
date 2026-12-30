@@ -4,6 +4,7 @@
 the recorded run, so a new one is an entry in `_STAGE1`. A Stage 2 step reads the main file itself
 and never the raw export, so a new one is an entry in `_STAGE2`.
 `CHARTS` maps a step to the function that draws its chart.
+`calls-stage1` runs Stage 1 again and is no step, so it stands in `COMMANDS` only.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from pathlib import Path
 from clvpipe.core import config, paths
 from clvpipe.core.cli import CommandSpec
 from clvpipe.core.config import DatasetConfig
-from clvpipe.trace import cleaning, features, models, results, source, writers
+from clvpipe.trace import calls, cleaning, features, models, results, source, writers
 from clvpipe.trace.model import Trace
 from clvpipe.trace.policy import Policy, step_applies
 
@@ -107,21 +108,44 @@ def _short(path: Path) -> str:
         return path.as_posix()
 
 
+def _print_files(files: writers.Files) -> None:
+    print(f"Excel: {_short(files.xlsx)}")
+    print(f"JSON:  {_short(files.json)}")
+    if files.png is not None:
+        print(f"Chart: {_short(files.png)}")
+
+
+def _width() -> int:
+    return max(MIN_WIDTH, shutil.get_terminal_size((120, 24)).columns)
+
+
 def _command(step: str) -> Callable[[argparse.Namespace], int]:
     def run(args: argparse.Namespace) -> int:
         cfg = config.load_dataset_config(args.dataset, args.config_dir)
         trace, files = run_step(cfg, step, config_dir=args.config_dir, seed=args.seed)
-        width = max(MIN_WIDTH, shutil.get_terminal_size((120, 24)).columns)
-        print(writers.terminal_text(trace, width))
-        print(f"Excel: {_short(files.xlsx)}")
-        print(f"JSON:  {_short(files.json)}")
-        if files.png is not None:
-            print(f"Chart: {_short(files.png)}")
+        print(writers.terminal_text(trace, _width()))
+        _print_files(files)
         return 0
 
     return run
 
 
+def _calls_stage1(args: argparse.Namespace) -> int:
+    """Record the calls of Stage 1; the replay takes the seed of the run and never `--seed`.
+
+    Basis: 3.2.11; SD-126.
+    """
+    cfg = config.load_dataset_config(args.dataset, args.config_dir)
+    trace, files = calls.run_calls(cfg, config_dir=args.config_dir)
+    print(calls.terminal_text(trace, _width()))
+    _print_files(files)
+    return 0
+
+
 COMMANDS: dict[tuple[str, str], CommandSpec] = {
     ("trace", step): CommandSpec(help=text, run=_command(step)) for step, (text, _) in STEPS.items()
 }
+COMMANDS["trace", "calls-stage1"] = CommandSpec(
+    help="list the function calls of a replayed Stage 1 run, synthetic only (RD-9)",
+    run=_calls_stage1,
+)
