@@ -2,7 +2,7 @@
 
 Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Ayes and Andre   Branch: `feature/rd-6b-speed-fix`   PR: 98   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
 
-Status: **built**, from `main` at `11c7994` (pull request 96 in). It closes issues 93 and 94, both follow-ups of pull request 91 (RD-6b), before RD-6c adds the Stage 2 steps to the same row.
+Status: **built**, from `main` at `11c7994` (pull request 96 in), with `main` at `0470514` (pull request 97, RD-9) merged in as `f95d3df`. It closes issues 93 and 94, both follow-ups of pull request 91 (RD-6b), before RD-6c adds the Stage 2 steps to the same row.
 
 ## What changed, in plain words
 
@@ -98,9 +98,28 @@ Ayes checked at `78537da` and approves with no code change, asking for one docs-
   3. Ayes times one real trace of Online Retail II on Saturday 2 January 2027, when Online Retail II is run, and adds the runbook line then. The Data trace page stays closed on that dataset until then.
   4. Ecie takes point 2 of the re-review of pull request 86 after RD-6c. If it does not fit before Monday 4 January 2027, 18:00, it waits until after the redefense.
 
+## Merge of `main` after pull request 97 (30 December 2026)
+
+Andre's pull request 97 (RD-9) merged into `main` as `0470514`, and `main` was merged into this branch as `f95d3df`, with no rebase. The tree of `0470514` is that of `2aa9da6`, so the merge is the second trial merge above. There is no conflict: the `export`, `r5` and `journey` refusals keep `step_applies`, and `trace/commands.py` takes both import lines. The branch differs from `main` only by its own 11 files, and CI passes on `f95d3df`.
+
+## Andre's review of pull request 98 (30 December 2026)
+
+Andre reviewed at `a878a77`, reading the code and docs against `main`, and found nothing that blocks the merge. Andre asks for points 1 to 4 in this pull request; the rest can be follow-ups.
+
+1. **HANDOVER, Online Retail II.** `8543ccb` dropped the warning not to open the Data trace page on Online Retail II, together with the gap of issue 93 that it ended. The first draw still reads every file, so the warning is back, with the condition of Ayes's review: not until Ayes has timed one real trace there on Saturday 2 January 2027.
+2. **HANDOVER, issue 92.** The row now says that pull request 97 closes the gap: the `splits` trace lists `splits.build_splits`.
+3. **BACKEND_FRONTEND_MAP, RD-9.** The path view row said that the calls fill in when RD-9 merges, and the row of `trace calls-stage1` that it is not on `main` yet. Both now name pull request 97.
+4. **A trace file deleted after the page is drawn.** Its button opened the first file with no message, so a user could read the trace of another step. Fixed in this pull request, test first.
+5. **A locked main file.** `dataset_policy` lets the `sqlite3` error through, which is not a `TraceFileRefused`, so the whole Data trace page is lost and not only the path row. A follow-up (below).
+6. **The `_FileStamp` docstring.** It says that a file written again or given other permissions gets another stamp. On Windows `st_ctime_ns` is the creation time, so a permission change is not seen, and a rewrite of the same size within one tick of the clock can be missed. Fixed in this pull request with point 4, since point 4 changes the code in any case (Ecie, 30 December 2026).
+7. **A dataset with no split**, there before this pull request: a follow-up (below).
+8. **The Pipeline run page**, there before this pull request: a follow-up (below).
+
 ## Not in this change
 
-- Point 2 of the re-review of pull request 86 (above).
+- Point 2 of the re-review of pull request 86 (above). Andre's review of pull request 98, point 8, adds that the Pipeline run page still draws every trace file on each click, even in closed expanders, since the new memory covers only the path row of the Data trace page; so the run page stays slow on Online Retail II. Ecie takes it after RD-6c, as Ayes answered.
+- A dataset with no split: `step_applies` does not cover it, so its path row lists `splits`, `sealed`, `peak` and `rfmt` as "not run yet", although the trace refuses them. It was so before this pull request, and no dataset the viewer offers is in that case (Ayes's and Andre's reviews of pull request 98, point 7). A follow-up, with its own issue.
+- A locked main file: the `sqlite3` error of `dataset_policy` loses the whole Data trace page, not only the path row; the fix is to catch database errors around `dataset_policy` and refuse the row alone (Andre's review of pull request 98, point 5). A follow-up.
 - The Stage 2 steps of the row (RD-6c).
 - `PLAN.md` and `RUNBOOK.md`, which Ayes keeps; the runbook line that the Data trace page may be opened on Online Retail II once this merges is Ayes's to add, on Saturday 2 January 2027 (above).
 - The first draw of the page still reads every file once; open the page once before presenting, as Ayes wrote in the review of pull request 91.
