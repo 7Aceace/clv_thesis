@@ -1,6 +1,6 @@
 # 2026-12-29 RD-6b follow-up: the path row keeps links and counts, and lists only the steps that apply
 
-Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Ayes and Andre (to be confirmed in the pull request)   Branch: `feature/rd-6b-speed-fix`   PR: to be opened   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
+Stage: demo (shows Stage 1)   Driver: Ecie   Reviewer: Ayes and Andre   Branch: `feature/rd-6b-speed-fix`   PR: 98   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
 
 Status: **built**, from `main` at `11c7994` (pull request 96 in). It closes issues 93 and 94, both follow-ups of pull request 91 (RD-6b), before RD-6c adds the Stage 2 steps to the same row.
 
@@ -33,7 +33,7 @@ No file under `src/clvpipe/core`, `stage1` to `stage4` or `config` changes, and 
 
 | Point | Choice | Why |
 |---|---|---|
-| What marks a changed file | Path, modified time in nanoseconds, size, inode, inode change time, run ID, dataset and role | Stricter than issue 93 asks, which names path, time, size and run ID. A file replaced by one of the same size and time has a new inode, and a file changed in place in the same tick of the clock a new inode change time (Ecie, 29 December) |
+| What marks a changed file | Path, modified time in nanoseconds, size, inode, inode change time, run ID, dataset and role | Stricter than issue 93 asks, which names path, time, size and run ID. A file replaced by one of the same size and time has a new inode. A rewrite in place of the same size within one tick of the clock may not be seen. The trace writer moves a new file into place, so it does not do that (Ecie, 29 December; Ayes, review of pull request 98) |
 | What is kept | The step, its two links and its counts; a refusal as its reason | The path row shows nothing else. A refusal because the file could not be read is not kept, so a file whose mode is fixed is read on the next draw |
 | Where | In memory, in the process | Issue 93: never on disk. A new run has new paths, so it never meets the memory of an older one |
 | Which steps apply | `step_applies` in `trace/policy.py`, called by the three refusals and by `applicable_stage1_steps` | The rule stands once, so the row and the refusals cannot drift apart (Rule 3 of the brief) |
@@ -85,9 +85,23 @@ The code and the two new tests are not in this change. The point stays with its 
 - Andre's `2aa9da6` on pull request 97 then adds names to the `functions` lists of `read` and `r5` in `cleaning.py` and of `split` in `features.py`. A second trial merge, of this branch at `8543ccb` with pull request 97 at `2aa9da6`, has no conflict either: the `r5` refusal keeps `step_applies` and its message, and the `functions` list of `r5` takes Andre's `months.observed_dates`. On the merge, `ruff format --check .`, `ruff check .` and `lint-imports` pass, and `pytest -q -m "not local_data" tests/trace tests/demo` gives 1024 passed and 1 failed: `test_rd9_every_call_stands_under_a_step`, new in `2aa9da6`, with `DirtyTreeError`, since the worktree's `.git` file names a Windows path that Git in WSL cannot follow, so the run finds no checkout. In a clone inside WSL, with the merge committed in that clone only, `test_rd9_calls.py` gives 24 passed, that test included. Nothing of this merge was committed to the repository or pushed.
 - The full run of `ruff format --check .`, `ruff check .`, `lint-imports` and `pytest -q -m "not local_data"`, and the `git diff --stat backend-lock-4` check of the closed paths, are in the pull request description.
 
+## Ayes's review of pull request 98 (30 December 2026)
+
+Ayes checked at `78537da` and approves with no code change, asking for one docs-only commit before the merge.
+
+- **Checks.** `ruff format --check`, `ruff check` and `lint-imports` (7 kept) pass, and the `backend-lock-4` diff of the closed paths is empty. The RD-6b path view, UI-19 and the two UI-21 run page test files give 208 passed, and CI is green. The branch merges with pull request 97 at `2aa9da6` with no conflict. In the running viewer on synthetic data, the first "Next" in "Trace of r2" after a build keeps the trace open and turns the page, and the Data trace page draws the path row and opens a file.
+- **Docs fixed in that commit.** HANDOVER: with a calls file, one click reads two files, the file opened and the calls file; `trace_path` reads the file of each Stage 1 step that applies to the dataset; the main path from export to rfmt is that of a synthetic run. This note: a rewrite in place of the same size within one tick of the clock may not be seen (after a same-size rewrite right after a read, the old result was kept 446 of 500 times), and the header names pull request 98.
+- **Noted, no change.** If a file is deleted after the page is drawn, its index button now opens the first file; on `main` the open trace stayed. On a dataset with no split, the row still lists `splits`, `sealed`, `peak`, `rfmt` and `journey`, which the trace refuses; it is the same on `main`, outside what was agreed for issue 94, and no dataset the viewer offers is in that case.
+- **Answers to the questions of the pull request.**
+  1. The stricter memory is fine, since the extra fields only make a file be read again more often.
+  2. With no main file, `trace_path` keeps listing every Stage 1 step, since the page returns before the row is drawn.
+  3. Ayes times one real trace of Online Retail II on Saturday 2 January 2027, when Online Retail II is run, and adds the runbook line then. The Data trace page stays closed on that dataset until then.
+  4. Ecie takes point 2 of the re-review of pull request 86 after RD-6c. If it does not fit before Monday 4 January 2027, 18:00, it waits until after the redefense.
+
 ## Not in this change
 
 - Point 2 of the re-review of pull request 86 (above).
 - The Stage 2 steps of the row (RD-6c).
-- `PLAN.md` and `RUNBOOK.md`, which Ayes keeps; the runbook line that the Data trace page may be opened on Online Retail II once this merges is hers to add.
+- `PLAN.md` and `RUNBOOK.md`, which Ayes keeps; the runbook line that the Data trace page may be opened on Online Retail II once this merges is Ayes's to add, on Saturday 2 January 2027 (above).
 - The first draw of the page still reads every file once; open the page once before presenting, as Ayes wrote in the review of pull request 91.
+- The docstring of `_FileStamp` in `src/clvpipe/demo/tracepage.py`, which says that a file written again gets another stamp. A rewrite in place of the same size within one tick of the clock may keep the same stamp (Ayes's review of pull request 98, point 3). RD-6c fixes the docstring, so this change keeps the code as Ayes approved it (Ecie, 30 December 2026).
