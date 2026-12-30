@@ -176,7 +176,12 @@ def split(source: Source) -> Trace:
         source,
         "splits",
         "Splits: the windows, and the rows kept for fitting and sealed for the test",
-        functions=("splits.plan_windows", "splits.peak_window", "splits.adversarial_plan"),
+        functions=(
+            "splits.build_splits",
+            "splits.plan_windows",
+            "splits.peak_window",
+            "splits.adversarial_plan",
+        ),
         basis="Section 3.2.5; Table 3.7",
         chain=("occasions", "rfmt"),
         digests=_digests(divided),
