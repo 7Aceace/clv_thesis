@@ -68,6 +68,22 @@ All runs are in WSL, in the `clv-thesis` environment, with `PYTHONPATH` set to t
 - The tests of `tests/demo/test_rd10_filter_sort.py` were written first and failed before any code: collection stopped on `ImportError: cannot import name 'tablecontrol' from 'clvpipe.demo'` (1 error during collection).
 - With the code, the file gives 36 passed. A second run, with `test_rd6b_path_memory.py`, `test_rd6b_path_view.py`, `test_rd6b_path_steps.py`, `test_ui_19_data_trace.py`, `test_ui_21_run_page_traces.py`, `test_ui_10_seller_extract.py`, `test_ui_11_seller_upload.py`, `test_ui_18_stage2_results.py` and `test_ui_15_public_upload.py`, gave 274 passed and 7 failed, all in `test_ui_21_run_page_traces.py`: the control's expander stood among the run page's expanders (above, "Where the control sits"). With the control in a popover, the full run below passes, and those seven tests are unchanged.
 - The tests of `tests/demo/test_rd6b_path_memory.py` pass unchanged.
+- Break one line (WORKFLOW Section 4, question 3), on `fe0e0b4`: each line below was changed alone, the tests named for it were run, and the file was restored from Git. Every change made its tests fail.
+
+  | Line broken | Tests that failed |
+  |---|---|
+  | Missing values sorted first (`_ordered`) | `a_missing_spend_or_clv_sorts_last_and_is_never_shown_as_0` (4 of 4), `not_available_sorts_last_like_a_missing_value` |
+  | "contains" keeps case (`_passes`) | `a_text_filter_ignores_case_and_a_missing_cell_matches_no_filter` |
+  | The cut line counts withheld rows as cut (`cut_line`) | `the_cut_line_says_over_how_many_rows` |
+  | Ties reversed in a down sort (`_ordered`) | `a_made_up_deploy_file_sorts_by_spend_and_by_clv[down-expected_spend_amt]`, the one case with a tie |
+  | The seller rule ignores the decisions (`filter_sort_offered`) | `a_local_table_has_the_control_only_when_both_decisions_are_closed` (2 of 3; the third, both Closed, holds) |
+  | A trace change keeps the page (`tracepage._table`) | `a_filter_or_sort_change_returns_to_the_first_page` (3 of 3) |
+  | The trace pages the file, not the filtered rows (`tracepage._table`) | `the_page_shows_the_rows_a_pandas_filter_keeps`, `next_shows_the_next_rows_of_the_sorted_table` |
+  | The view line counts every row as shown (`tracepage._table`) | `the_page_says_how_many_rows_are_shown_and_how_they_are_sorted` |
+  | A seller change keeps the page (`app._customer_table`) | `a_filter_change_returns_the_seller_table_to_its_first_page` |
+  | The seller table opens sorted by spend (`app._split_rows`) | `every_table_opens_in_hash_order` |
+
+- After the review of the pull request description, `_passes` and `_ordered` gained the `Basis:` lines they lacked (UI-24 points 1 and 4). Their code is unchanged.
 - Full run: `ruff format --check .` (275 files already formatted), `ruff check .` (All checks passed), `lint-imports` (7 contracts kept, 0 broken) and `pytest -q -m "not local_data"`: 2134 passed, 42 warnings, all of them from the Stage 2 fit and gate tests.
 - `git diff --stat backend-lock-4 -- src/clvpipe/__init__.py src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 src/clvpipe/stage3 src/clvpipe/stage4 config environment.yml conda-lock.yml` prints nothing. `backend-lock-4` is the newest backend tag, on this clone and on `origin`.
 - No command was run with `--dataset ato` or `--dataset joenel`. The seller tests use the synthetic run's extract with its role set to `local`, and made-up rows.

@@ -184,7 +184,14 @@ def _whole_number_columns(
 
 
 def _passes(cell: Cell, column_filter: ColumnFilter) -> bool:
-    """Whether one cell passes every part of its column's filter that is set."""
+    """Whether one cell passes every part of its column's filter that is set.
+
+    "contains" ignores case and reads the cell as the page shows it; "from" and "to" include
+    their bound. A cell with no value passes no part that is set, so a filter on spend never
+    keeps a customer whose spend is missing.
+
+    Basis: UI-24 points 1 and 4.
+    """
     if column_filter.contains:
         if is_missing(cell):
             return False
@@ -229,7 +236,13 @@ def filtered_rows(
 def _ordered(
     rows: Sequence[Sequence[Cell]], position: int, by_number: bool, descending: bool
 ) -> list[tuple[Cell, ...]]:
-    """`rows` sorted by the cell at `position`, with every row that has no value there last."""
+    """`rows` sorted by the cell at `position`, with every row that has no value there last.
+
+    A missing value is never compared with a number, so it is never ranked as the smallest or
+    the largest: it follows every value whichever way the rows are sorted.
+
+    Basis: UI-24 point 4.
+    """
     with_value = []
     without_value = []
     for row in rows:
