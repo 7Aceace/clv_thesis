@@ -62,6 +62,7 @@ OPEN_LABEL = "Trace of {step}"
 EXCEL_LABEL = "Download the Excel file"
 NO_EXCEL = "No Excel file beside this trace file."
 OPEN_KEY = "trace_open"
+OPEN_RUN_KEY = "trace_open_run"  # the run the file in OPEN_KEY was chosen for
 COUNT_COLUMNS = ("count", "change", "before", "removed", "after", "recorded", "match")
 MATCH_WORDS = {True: "match", False: "differs", None: "not recorded"}
 MARK_FILL = "#ffe699"  # the fill of a removed row in the Excel file (`trace/writers.py`)
@@ -136,8 +137,11 @@ class LinksAndCounts:
 @dataclass(frozen=True)
 class _FileStamp:
     """One read of a trace file: the file as it was on disk, and the run, dataset and role it
-    was read for. A file written again, replaced or given other permissions gets another
-    stamp, and so does a read for another run.
+    was read for. A file written again with another size or time, or replaced by a new file
+    as the trace writer does, gets another stamp, and so does a read for another run. A
+    rewrite in place of the same size within one tick of the clock may keep the same stamp.
+    On Linux a change of permissions gives another stamp through the inode change time; on
+    Windows `st_ctime_ns` is the creation time, so such a change is not seen there.
     """
 
     modified_ns: int
@@ -452,10 +456,11 @@ def render_trace(
     return trace
 
 
-def _open_file(step: str) -> None:
-    """Open the trace file of `step`. A button runs it before the page is drawn again, so one
-    click draws the page once."""
+def _open_file(step: str, run_id: str) -> None:
+    """Open the trace file of `step` of run `run_id`. A button runs it before the page is drawn
+    again, so one click draws the page once."""
     st.session_state[OPEN_KEY] = step
+    st.session_state[OPEN_RUN_KEY] = run_id
 
 
 def _turn_page(state: str, page: int) -> None:
@@ -477,7 +482,11 @@ def _neighbours(trace: Trace, path: Path, key: str, *, links: bool) -> None:
                 continue
             _line(f"{words}:")
             st.button(
-                step, key=f"t_{key}_go_{step}", type="tertiary", on_click=_open_file, args=(step,)
+                step,
+                key=f"t_{key}_go_{step}",
+                type="tertiary",
+                on_click=_open_file,
+                args=(step, trace.source_run_id),
             )
 
 
@@ -1009,10 +1018,13 @@ def data_trace_page(cfg: DatasetConfig) -> None:
 
     The path row is display only; a file opens from the index, set by the button before the
     page is drawn again, so a click draws the page once. The file opened is read once, and its
-    calls are found from that same read. There is no button that writes a trace (UI-19): the
-    files are those the viewer wrote after the run, or the terminal.
+    calls are found from that same read. A file chosen for this run that is gone by the click
+    reads "No trace file of this run", never the trace of another step. There is no button
+    that writes a trace (UI-19): the files are those the viewer wrote after the run, or the
+    terminal.
 
-    Basis: UI-19; SD-126 point 7; docs/redefense/PLAN.md Section 3.6 (RD-6b); issue 93.
+    Basis: UI-19; SD-126 point 7; docs/redefense/PLAN.md Section 3.6 (RD-6b); issue 93;
+    Andre's review of pull request 98, point 4.
     """
     try:
         run_id = newest_run_id(cfg)
@@ -1038,13 +1050,22 @@ def data_trace_page(cfg: DatasetConfig) -> None:
         st.error(exc.reason)
     names = [p.stem for p in files]
     current = st.session_state.get(OPEN_KEY)
-    if current not in names:
+    chosen_for_this_run = st.session_state.get(OPEN_RUN_KEY) == run_id
+    # A file chosen for this run that is gone by the click stays chosen, so `render_trace`
+    # refuses it with NO_FILE; a name kept from another run, or none, opens the first file.
+    if current is None or (current not in names and not chosen_for_this_run):
         current = names[0]
     index, shown = st.columns([1, 5], gap="medium")
     with index:
         for name in names:
             kind = "primary" if name == current else "tertiary"
-            st.button(name, key=f"trace_file_{name}", type=kind, on_click=_open_file, args=(name,))
+            st.button(
+                name,
+                key=f"trace_file_{name}",
+                type=kind,
+                on_click=_open_file,
+                args=(name, run_id),
+            )
     with shown:
         opened = render_trace(
             trace_folder(cfg, run_id) / f"{current}.json", cfg, run_id, key=f"page_{current}",

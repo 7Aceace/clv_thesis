@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import fields, replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -77,9 +78,13 @@ def _spy_draws(patch: pytest.MonkeyPatch, draws: list[str]) -> None:
 
 
 def _click(
-    run: SimpleNamespace, key: str, opened: str | None = None
+    run: SimpleNamespace,
+    key: str,
+    opened: str | None = None,
+    between: Callable[[], object] | None = None,
 ) -> tuple[AppTest, list[Path], list[str]]:
-    """Draw the Data trace page, open `opened` from the index if given, then press `key`.
+    """Draw the Data trace page, open `opened` from the index if given, run `between` if given,
+    then press `key`.
 
     Returns the page, the files read while the click was handled, and the draws it made.
     """
@@ -93,6 +98,8 @@ def _click(
         at.run()
         if opened is not None:
             at.button(key=f"trace_file_{opened}").click().run()
+        if between is not None:
+            between()
         loads.clear()
         draws.clear()
         at.button(key=key).click().run()
@@ -177,6 +184,44 @@ def test_rd6b_one_click_draws_the_page_once(own, opened, key, shown) -> None:
         assert read_trace(own.folder / f"{shown}.json").title in text
     else:
         assert shown in text
+
+
+# ---------------------------------------------------------------------------------------------
+# A file gone after the page is drawn (Andre's review of pull request 98, point 4)
+
+
+def _first_file(run: SimpleNamespace) -> Path:
+    """The file the page opens when no file of this run is chosen: the first of the index."""
+    with folders(run):
+        return tracepage.trace_files(run.cfg, run.run_id)[0]
+
+
+@pytest.mark.parametrize(
+    ("opened", "key", "gone"),
+    [(None, "trace_file_r2", "r2"), ("r2", "t_page_r2_go_r3", "r3")],
+    ids=["an index button", "a neighbour button"],
+)
+def test_rd6b_a_file_gone_after_the_draw_shows_no_trace_file(own, opened, key, gone) -> None:
+    first_title = read_trace(_first_file(own)).title
+    at, _loads, _draws = _click(own, key, opened, between=(own.folder / f"{gone}.json").unlink)
+    assert not at.exception
+    text = screen_text(at)
+    assert tracepage.NO_FILE in text
+    assert first_title not in text, "the page must not show another step's trace"
+
+
+def test_rd6b_a_name_not_chosen_for_this_run_opens_the_first_file(own) -> None:
+    (own.folder / "peak.json").unlink()
+    first_title = read_trace(_first_file(own)).title
+    with folders(own), local_server():
+        at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+        at.session_state["step"] = TRACE_STEP
+        at.session_state[tracepage.OPEN_KEY] = "peak"  # kept from another run, as on a new run
+        at.run()
+    assert not at.exception
+    text = screen_text(at)
+    assert first_title in text
+    assert tracepage.NO_FILE not in text
 
 
 # ---------------------------------------------------------------------------------------------
