@@ -243,7 +243,7 @@ def test_ui_10_seller_page_shows_the_extract_with_prefixes_only(built) -> None:
     assert any(w.value == "**Demo only.** " + app.SELLER_BANNER for w in at.warning)
     frames = _customer_tables(at)
     assert len(frames) == 1
-    assert not at.dataframe  # a static table only, so nobody can re-sort it by spend
+    assert not at.dataframe  # a static table only, which offers no download (UI-24; SD-127)
     shown = frames[0]
     split = _split(at)
     expected = sorted(key[:12] for s, key, *_ in built.rows if s == split)
@@ -323,7 +323,7 @@ def test_ui_10_a_large_split_is_drawn_a_page_at_a_time(built) -> None:
     assert any("Rows 21 to 30 of 120" in c.value for c in at.caption)
     # One split only, so no choice of split (15 December 2026).
     assert not any(box.key == "seller_split" for box in at.selectbox)
-    assert not at.dataframe  # still a static table, so nobody can re-sort it by spend
+    assert not at.dataframe  # still a static table, which offers no download (UI-24; SD-127)
 
 
 def test_ui_10_a_small_split_has_no_page_number(built) -> None:

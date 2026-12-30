@@ -14,6 +14,11 @@ A seller dataset (role `local`) opens to its counts only: no table, no Excel but
 download (SD-127 point 8). Every table is drawn with `st.table`, which offers no download, so the
 Excel button is the only one.
 
+Every table is drawn by `_table`, with the filter and sort control of `tablecontrol` above it
+(UI-24; PC-10). The control works on every row the file holds before they are cut into pages,
+and every table opens in the order of its file. The Excel file holds the whole table, not the
+rows the control shows.
+
 The before-and-after card names the rules that removed an order from the removed tables of the
 run's R1 to R5 trace files, only when all five are whole and match the ledger (`removed_by`).
 Nothing here computes a count.
@@ -24,11 +29,13 @@ opens before the page is drawn again, so one click draws the page once (issue 93
 only the Stage 1 steps that apply to the dataset, by `commands.applicable_stage1_steps` and the
 policy of the dataset's main file (`dataset_policy`; issue 94).
 
-Basis: UI-19; UI-21 (3) to (6); SD-126; SD-127 point 8; docs/redefense/PLAN.md Section 3.6.
+Basis: UI-19; UI-21 (3) to (6); UI-24; SD-126; SD-127 point 8; docs/redefense/PLAN.md
+Section 3.6.
 """
 
 from __future__ import annotations
 
+import functools
 import html
 import re
 import sqlite3
@@ -43,7 +50,7 @@ import streamlit as st
 from clvpipe.core import config, db, guard, paths
 from clvpipe.core.config import DatasetConfig
 from clvpipe.core.errors import ClvError
-from clvpipe.demo import public
+from clvpipe.demo import public, tablecontrol
 from clvpipe.demo import source as demo_source
 from clvpipe.demo.progress import RULES
 from clvpipe.demo.source import DemoRefused
@@ -63,6 +70,7 @@ EXCEL_LABEL = "Download the Excel file"
 NO_EXCEL = "No Excel file beside this trace file."
 OPEN_KEY = "trace_open"
 OPEN_RUN_KEY = "trace_open_run"  # the run the file in OPEN_KEY was chosen for
+FILE_ORDER = "the order of the trace file"  # the order every trace table opens in (UI-24)
 COUNT_COLUMNS = ("count", "change", "before", "removed", "after", "recorded", "match")
 MATCH_WORDS = {True: "match", False: "differs", None: "not recorded"}
 MARK_FILL = "#ffe699"  # the fill of a removed row in the Excel file (`trace/writers.py`)
@@ -427,8 +435,15 @@ def render_trace(
     _neighbours(trace, path, key, links=links)
     st.table(counts_frame(trace), hide_index=True, border="horizontal")
     if not counts_only:
+        withheld = trace.withheld.rows if trace.withheld is not None else {}
         for table in trace.tables:
-            _table(table, f"{key}_{table.name}", run_id)
+            _table(
+                table,
+                f"{key}_{table.name}",
+                run_id,
+                role=cfg.role,
+                withheld_rows=withheld.get(table.name, 0),
+            )
     if trace.withheld is not None:
         cutoff = f" ({trace.withheld.cutoff})" if trace.withheld.cutoff else ""
         rows = ", ".join(f"{name} {n:,}" for name, n in trace.withheld.rows.items())
@@ -490,22 +505,55 @@ def _neighbours(trace: Trace, path: Path, key: str, *, links: bool) -> None:
             )
 
 
-def _table(table: Table, key: str, run_id: str) -> None:
+def _table(table: Table, key: str, run_id: str, *, role: str, withheld_rows: int = 0) -> None:
     """One table a page at a time, with "Previous" and "Next"; removed rows coloured.
 
-    The page shown is kept per run, so the trace of a new run opens at its first page.
+    Above the table is the filter and sort control (`tablecontrol.filter_sort_control`), which
+    every trace table gets, and a seller table (role `local`) only when `tablecontrol` says so.
+    The rows are filtered and sorted over every row the file holds, and only then cut into
+    pages, so paging keeps the order. Under the control the page says how many of how many
+    rows are shown and how they are sorted, and, for a table the trace cut at `ROW_LIMIT`, that
+    the control worked on the first rows only. `withheld_rows` is the number of this table's
+    rows that the reporting cutoff hides, which the withheld note names.
+
+    A change of the control, like "Previous" and "Next", sets the page before the page is drawn
+    again, so it draws the page once, reads no file but the one opened, and shows the first
+    page of the new rows. The page shown and the control are kept per run, so the trace of a
+    new run opens at its first page and in the order of its file.
+
+    Basis: UI-19; UI-24; PC-10; SD-127 point 8.
     """
     state = f"t_{key}_{run_id}_page"
-    pages = max(1, -(-len(table.rows) // TRACE_PAGE_ROWS))
+    # The heading names the rows shown, which are known only once the control is read, so its
+    # place is kept above the control and it is written last.
+    heading = st.empty()
+    view = tablecontrol.filter_sort_control(
+        table.columns,
+        table.rows,
+        key=f"t_{key}_{run_id}_view",
+        role=role,
+        first_order=FILE_ORDER,
+        first_page=functools.partial(_turn_page, state, 0),
+    )
+    shown_table = table
+    if view is not None:
+        kept = tablecontrol.viewed_rows(table.columns, table.rows, view)
+        shown_table = Table(table.name, table.columns, table.rows_total, tuple(kept))
+        cut = tablecontrol.cut_line(len(table.rows), table.rows_total, withheld_rows)
+        if cut is not None:
+            _line(cut)
+        _line(tablecontrol.view_line(view, len(kept), len(table.rows), first_order=FILE_ORDER))
+    pages = max(1, -(-len(shown_table.rows) // TRACE_PAGE_ROWS))
     page = min(int(st.session_state.get(state, 0)), pages - 1)
-    frame = page_rows(table, page)
+    frame = page_rows(shown_table, page)
     first = page * TRACE_PAGE_ROWS + 1
     shown = (
-        f"rows {first:,} to {first + len(frame) - 1:,} of the {len(table.rows):,} shown"
+        f"rows {first:,} to {first + len(frame) - 1:,} of the {len(shown_table.rows):,} shown"
         if len(frame)
         else "no row shown"
     )
-    _line(f"{table.name}: {shown}, {table.rows_total:,} rows in all", "cid-trace-table")
+    with heading:
+        _line(f"{table.name}: {shown}, {table.rows_total:,} rows in all", "cid-trace-table")
     if REMOVED in frame.columns:
         st.table(
             frame.style.apply(removed_marks, axis=None).hide(axis="index"), border="horizontal"

@@ -1,0 +1,455 @@
+"""The filter and sort control of the viewer's customer tables (UI-24; panel comment PC-10).
+
+One control serves every customer table: the trace tables of the Data trace page and of the
+Pipeline run page (`tracepage._table`), and the customer table of the results pages
+(`app._customer_table`). It filters on each column and sorts by one column, up or down, over
+every row the table holds, before the rows are cut into pages. A table opens in the order its
+file holds it, which for a customer table is hash order. The table itself stays an `st.table`,
+so the control adds no download.
+
+Whether a seller table (role `local`) gets the control is decided here once, by
+`filter_sort_offered`, from the state of UI-24 and of Stage 1 `DECISIONS.md`, Section 25.9.
+
+The only figure the control makes is the number of rows that pass the filter, which UI-24
+point 3 asks the page to say. Nothing else is computed from the rows it keeps.
+
+Basis: UI-24; PC-10; SD-127 points 2 and 8 (Stage 1 DECISIONS.md, Section 25.9).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+
+import streamlit as st
+
+from clvpipe.trace import policy
+from clvpipe.trace.model import Cell
+
+LOCAL_ROLE = "local"
+CLOSED = "Closed"
+# The state of the two decisions a seller table waits for, as the records on `main` read.
+# `tests/demo/test_rd10_filter_sort.py` reads both records and fails when one of them no
+# longer says what this table says.
+SELLER_DECISIONS: dict[str, str] = {
+    "UI-24": CLOSED,
+    "Stage 1 DECISIONS.md Section 25.9": CLOSED,
+}
+CONTROL_LABEL = "Filter and sort"
+SORT_LABEL = "Sort by"
+DIRECTION_LABEL = "Direction"
+UP = "up"
+DOWN = "down"
+NO_SORT = ""  # the first choice of the sort: the order of the file
+CONTAINS_LABEL = "{column} contains"
+FROM_LABEL = "{column} from"
+TO_LABEL = "{column} to"
+SHOWING = "Showing {matching:,} of {held:,} rows."
+SORTED_BY = "Sorted by {column}, {direction}; rows with no value last."
+IN_ORDER = "In {order}."
+CUT_LINE = "Filtered and sorted over the first {held:,} of {total:,} rows only"
+NUMBER_FORMAT = "%.4f"  # four places, as the Stage 2 pages write a figure
+
+
+@dataclass(frozen=True)
+class ColumnFilter:
+    """The filter of one column: text the cell holds, or the range its number lies in.
+
+    `contains` keeps a row whose cell, as the page shows it, holds this text, case ignored.
+    `low` and `high` keep a row whose cell is a number at least `low` and at most `high`. A
+    part left empty or None does not filter, and a cell with no value passes no part that is
+    set.
+
+    Basis: UI-24.
+    """
+
+    column: str
+    contains: str = ""
+    low: float | None = None
+    high: float | None = None
+
+    @property
+    def is_set(self) -> bool:
+        """Whether any part of the filter is set, so that it can leave a row out."""
+        return bool(self.contains) or self.low is not None or self.high is not None
+
+
+@dataclass(frozen=True)
+class TableView:
+    """What the presenter chose for one table: its filters, and the column it is sorted by.
+
+    `sort_column` None keeps the order of the file, in which every table opens.
+
+    Basis: UI-24 points 1 and 2.
+    """
+
+    filters: tuple[ColumnFilter, ...] = ()
+    sort_column: str | None = None
+    descending: bool = False
+
+
+# ---------------------------------------------------------------------------------------------
+# Who gets the control
+
+
+def filter_sort_offered(role: str) -> bool:
+    """Whether a table of a dataset of `role` gets the filter and sort control.
+
+    Every role but `local` gets it (UI-24 point 1). A seller dataset (role `local`) gets it only
+    while UI-24 and the amendment of SD-127 point 2 in Stage 1 `DECISIONS.md`, Section 25.9,
+    both read Closed, as `SELLER_DECISIONS` records them. Otherwise its table has no control and
+    stays in hash order. The pages never decide this themselves: `filter_sort_control` asks
+    here.
+
+    Basis: UI-24; SD-127 point 2 (Section 25.9); demo DECISIONS.md Section 16.
+    """
+    if role != LOCAL_ROLE:
+        return True
+    return all(status == CLOSED for status in SELLER_DECISIONS.values())
+
+
+# ---------------------------------------------------------------------------------------------
+# Filtering and sorting rows
+
+
+def is_missing(cell: Cell) -> bool:
+    """Whether a cell holds no value: None, empty text, or the text `not available`.
+
+    The totals of `trace deploy` write a mean or a CLV that no customer has as `not available`
+    (`policy.NOT_AVAILABLE`), never 0, so it counts as missing here too.
+
+    Basis: UI-24 point 4; T2.26.
+    """
+    if cell is None:
+        return True
+    return isinstance(cell, str) and cell in ("", policy.NOT_AVAILABLE)
+
+
+def _is_number(cell: Cell) -> bool:
+    """Whether a cell is a number. True and false are not, though Python counts them as ints."""
+    return isinstance(cell, int | float) and not isinstance(cell, bool)
+
+
+def _shown_text(cell: Cell) -> str:
+    """A cell as the page shows it (`tracepage.page_rows`): a missing one empty."""
+    return "" if cell is None else str(cell)
+
+
+def _positions(columns: Sequence[str]) -> dict[str, int]:
+    """The place of each column in a row, by the column's name."""
+    return {name: position for position, name in enumerate(columns)}
+
+
+def number_columns(columns: Sequence[str], rows: Sequence[Sequence[Cell]]) -> frozenset[str]:
+    """The columns that hold numbers: at least one number, and nothing else but missing cells.
+
+    A number column filters by a range and sorts by value. Every other column filters by the
+    text it shows and sorts by that text. A column of true or false is a text column.
+
+    Basis: UI-24 point 1.
+    """
+    found = set()
+    for position, column in enumerate(columns):
+        has_number = False
+        only_numbers = True
+        for row in rows:
+            cell = row[position]
+            if _is_number(cell):
+                has_number = True
+            elif not is_missing(cell):
+                only_numbers = False
+                break
+        if has_number and only_numbers:
+            found.add(column)
+    return frozenset(found)
+
+
+def _whole_number_columns(
+    columns: Sequence[str], rows: Sequence[Sequence[Cell]], numbers: frozenset[str]
+) -> set[str]:
+    """The number columns whose every number is whole, so their range is typed as whole."""
+    whole = set()
+    for position, column in enumerate(columns):
+        if column not in numbers:
+            continue
+        only_whole = True
+        for row in rows:
+            cell = row[position]
+            if isinstance(cell, float):
+                only_whole = False
+                break
+        if only_whole:
+            whole.add(column)
+    return whole
+
+
+def _passes(cell: Cell, column_filter: ColumnFilter) -> bool:
+    """Whether one cell passes every part of its column's filter that is set."""
+    if column_filter.contains:
+        if is_missing(cell):
+            return False
+        if column_filter.contains.casefold() not in _shown_text(cell).casefold():
+            return False
+    if column_filter.low is not None or column_filter.high is not None:
+        if not _is_number(cell):
+            return False
+        if column_filter.low is not None and cell < column_filter.low:
+            return False
+        if column_filter.high is not None and cell > column_filter.high:
+            return False
+    return True
+
+
+def filtered_rows(
+    columns: Sequence[str],
+    rows: Sequence[Sequence[Cell]],
+    filters: Sequence[ColumnFilter],
+) -> list[tuple[Cell, ...]]:
+    """The rows that pass every filter, in the order they are given.
+
+    A row passes when its cell of each filtered column passes that column's filter
+    (`ColumnFilter`). The filters work on every row given, so a page cut from the result holds
+    only rows that pass.
+
+    Basis: UI-24 point 1.
+    """
+    positions = _positions(columns)
+    kept = []
+    for row in rows:
+        passes_all = True
+        for column_filter in filters:
+            if not _passes(row[positions[column_filter.column]], column_filter):
+                passes_all = False
+                break
+        if passes_all:
+            kept.append(tuple(row))
+    return kept
+
+
+def _ordered(
+    rows: Sequence[Sequence[Cell]], position: int, by_number: bool, descending: bool
+) -> list[tuple[Cell, ...]]:
+    """`rows` sorted by the cell at `position`, with every row that has no value there last."""
+    with_value = []
+    without_value = []
+    for row in rows:
+        if is_missing(row[position]):
+            without_value.append(tuple(row))
+        else:
+            with_value.append(tuple(row))
+
+    def sort_key(row: tuple[Cell, ...]) -> Cell:
+        """The value a row sorts by: its number, or the text the page shows for it."""
+        cell = row[position]
+        return cell if by_number else _shown_text(cell)
+
+    # Python's sort keeps the file's order among equal values, up and down alike, and the rows
+    # with no value keep the file's order after the others, so a missing spend is never first.
+    return sorted(with_value, key=sort_key, reverse=descending) + without_value
+
+
+def sorted_rows(
+    columns: Sequence[str],
+    rows: Sequence[Sequence[Cell]],
+    sort_column: str | None,
+    *,
+    descending: bool = False,
+) -> list[tuple[Cell, ...]]:
+    """The rows sorted by one column, up or down; with no column, in the order given.
+
+    A number column sorts by value and any other column by the text it shows. Rows with an
+    equal value keep the order given. A row with no value in the column comes last, whichever
+    way the rows are sorted, so a missing spend or CLV is never ranked as the smallest.
+
+    Basis: UI-24 points 1 and 4.
+    """
+    if sort_column is None:
+        return [tuple(row) for row in rows]
+    by_number = sort_column in number_columns(columns, rows)
+    return _ordered(rows, list(columns).index(sort_column), by_number, descending)
+
+
+def viewed_rows(
+    columns: Sequence[str], rows: Sequence[Sequence[Cell]], view: TableView
+) -> list[tuple[Cell, ...]]:
+    """The rows of a table as the presenter chose them: filtered first, then sorted.
+
+    Whether the sort column holds numbers is read from every row the table holds, not only from
+    the rows that pass the filter, so a filter never changes how a column sorts.
+
+    Basis: UI-24 points 1 and 4.
+    """
+    kept = filtered_rows(columns, rows, view.filters)
+    if view.sort_column is None:
+        return kept
+    by_number = view.sort_column in number_columns(columns, rows)
+    return _ordered(kept, list(columns).index(view.sort_column), by_number, view.descending)
+
+
+# ---------------------------------------------------------------------------------------------
+# What the page says
+
+
+def view_line(
+    view: TableView,
+    rows_matching: int,
+    rows_held: int,
+    *,
+    first_order: str,
+    headings: Mapping[str, str] | None = None,
+) -> str:
+    """How many of how many rows are shown, and by what they are sorted.
+
+    `rows_held` is every row the table holds and `rows_matching` those that pass the filter.
+    `first_order` names the order the table opens in. `headings` gives the name the page shows
+    for a column, where it differs from the column's own.
+
+    Basis: UI-24 point 3; UI-5 as Section 2.6 of the demo DECISIONS.md reads it.
+    """
+    words = SHOWING.format(matching=rows_matching, held=rows_held)
+    if view.sort_column is None:
+        return f"{words} {IN_ORDER.format(order=first_order)}"
+    names = headings or {}
+    column = names.get(view.sort_column, view.sort_column)
+    direction = DOWN if view.descending else UP
+    return f"{words} {SORTED_BY.format(column=column, direction=direction)}"
+
+
+def cut_line(rows_held: int, rows_in_all: int, rows_withheld: int = 0) -> str | None:
+    """The line beside the control of a table that the trace cut at `ROW_LIMIT`, or None.
+
+    A trace table holds at most `ROW_LIMIT` rows (`trace/policy.py`), and its `rows_total`
+    counts every row, those hidden by the reporting cutoff included. `rows_withheld` is the
+    number of those hidden rows, which the withheld note already names, so a table is cut only
+    when the rows it holds and the rows withheld are fewer than the rows in all.
+
+    Basis: UI-24 point 5; SD-126 point 3.
+    """
+    if rows_held + rows_withheld >= rows_in_all:
+        return None
+    return CUT_LINE.format(held=rows_held, total=rows_in_all)
+
+
+# ---------------------------------------------------------------------------------------------
+# The control on the page
+
+
+def filter_sort_control(
+    columns: Sequence[str],
+    rows: Sequence[Sequence[Cell]],
+    *,
+    key: str,
+    role: str,
+    first_order: str,
+    first_page: Callable[[], None],
+    headings: Mapping[str, str] | None = None,
+) -> TableView | None:
+    """Draw the filter and sort control of one table, and return what it is set to.
+
+    The control is a "Filter and sort" button that opens a panel (`st.popover`): a sort by one
+    column, up or down, and one filter for each column, a range for a number column and
+    "contains" for any other. A popover is not an expander, so the control can stand inside
+    the expander of a step on the run page, and the run page still lists only its traces as
+    expanders. Every widget calls `first_page` when it changes, before the page is drawn
+    again, so a change draws the page once and shows the first page of the new rows. Its
+    widgets are keyed under `key`, so a key that names the run makes a new run open in the
+    order of its file.
+
+    Returns None, and draws nothing, when the dataset's role gets no control
+    (`filter_sort_offered`) or the table has no row: the table then stays in the order of its
+    file.
+
+    Basis: UI-24; SD-127 point 2 (Section 25.9).
+    """
+    if not filter_sort_offered(role) or not rows:
+        return None
+    names = dict(headings or {})
+    numbers = number_columns(columns, rows)
+    whole = _whole_number_columns(columns, rows, numbers)
+
+    def option_text(option: str) -> str:
+        """The words the sort shows for a choice: the opening order, or the column's name."""
+        if option == NO_SORT:
+            return first_order
+        return names.get(option, option)
+
+    filters = []
+    with st.popover(CONTROL_LABEL):
+        sort_column = st.selectbox(
+            SORT_LABEL,
+            (NO_SORT, *columns),
+            format_func=option_text,
+            key=f"{key}_sort",
+            on_change=first_page,
+        )
+        direction = st.radio(
+            DIRECTION_LABEL,
+            (UP, DOWN),
+            horizontal=True,
+            key=f"{key}_direction",
+            on_change=first_page,
+        )
+        # one line for each column's filter, since the panel is narrower than the page
+        for position, column in enumerate(columns):
+            column_filter = _column_filter(
+                column,
+                names.get(column, column),
+                key,
+                position,
+                number=column in numbers,
+                whole=column in whole,
+                first_page=first_page,
+            )
+            if column_filter.is_set:
+                filters.append(column_filter)
+    chosen = None if sort_column == NO_SORT else sort_column
+    return TableView(tuple(filters), chosen, direction == DOWN)
+
+
+def _column_filter(
+    column: str,
+    label: str,
+    control_key: str,
+    place: int,
+    *,
+    number: bool,
+    whole: bool,
+    first_page: Callable[[], None],
+) -> ColumnFilter:
+    """Draw the filter of one column and return it: a range of numbers, or a text to contain.
+
+    `place` is the column's place in the table, so the widget keys read
+    `<control key>_from_<place>`, `<control key>_to_<place>` and
+    `<control key>_contains_<place>`, and two columns never share a key.
+    """
+    if not number:
+        text = st.text_input(
+            CONTAINS_LABEL.format(column=label),
+            key=f"{control_key}_contains_{place}",
+            on_change=first_page,
+        )
+        return ColumnFilter(column, contains=text)
+    # A whole-number column takes whole bounds; any other number column takes four places.
+    step = 1 if whole else None
+    shown_as = "%d" if whole else NUMBER_FORMAT
+    # "from" and "to" stand side by side, so each column's filter takes one line
+    low_place, high_place = st.columns(2)
+    with low_place:
+        low = st.number_input(
+            FROM_LABEL.format(column=label),
+            value=None,
+            step=step,
+            format=shown_as,
+            key=f"{control_key}_from_{place}",
+            on_change=first_page,
+        )
+    with high_place:
+        high = st.number_input(
+            TO_LABEL.format(column=label),
+            value=None,
+            step=step,
+            format=shown_as,
+            key=f"{control_key}_to_{place}",
+            on_change=first_page,
+        )
+    return ColumnFilter(column, low=low, high=high)
