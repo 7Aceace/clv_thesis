@@ -197,6 +197,7 @@ def test_rd9_r1_to_r4_are_in_order_inside_apply_rules(recorded):
     depth = recorded.rows[start]["depth"]
     assert [row["depth"] for row in recorded.rows[start + 1 : start + 5]] == [depth + 1] * 4
     assert recorded.rows[start + 5]["depth"] <= depth
+    assert depth == 0  # the depth counts listed calls only
 
 
 def test_rd9_each_rule_reads_the_rows_the_one_before_left(recorded):
@@ -320,6 +321,15 @@ def test_rd9_the_terminal_shows_every_call_and_the_notes(recorded):
     assert total > 1000 * len(recorded.rows)  # the number itself varies, so it is not pinned
     for note in recorded.trace.notes:
         assert note in text
+
+
+def test_rd9_a_narrow_terminal_leaves_out_the_last_columns(recorded):
+    block = calls.terminal_text(recorded.trace, width=80).split("\n\n")[-2].splitlines()
+    shown = next(line for line in block if line.startswith("depth")).split()
+    assert 0 < len(shown) < len(COLUMNS)
+    assert shown == ["depth", "function", "input", "from", "output", "seconds"][: len(shown)]
+    assert f"({len(COLUMNS) - len(shown)} more columns are in the Excel file)" in block
+    assert max(map(len, block)) <= 80
 
 
 # Every call has a step (issue 92)
