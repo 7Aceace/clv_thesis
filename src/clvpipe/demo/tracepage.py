@@ -538,12 +538,19 @@ def _table(table: Table, key: str, run_id: str, *, role: str, withheld_rows: int
     )
     shown_table = table
     if view is not None:
-        kept = tablecontrol.viewed_rows(table.columns, table.rows, view)
-        shown_table = Table(table.name, table.columns, table.rows_total, tuple(kept))
+        # With nothing set the rows are the file's own, so they are not filtered or sorted again
+        # (Ayes's review of pull request 102, point 4).
+        if view.is_set:
+            kept = tablecontrol.viewed_rows(table.columns, table.rows, view)
+            shown_table = Table(table.name, table.columns, table.rows_total, tuple(kept))
         cut = tablecontrol.cut_line(len(table.rows), table.rows_total, withheld_rows)
         if cut is not None:
             _line(cut)
-        _line(tablecontrol.view_line(view, len(kept), len(table.rows), first_order=FILE_ORDER))
+        _line(
+            tablecontrol.view_line(
+                view, len(shown_table.rows), len(table.rows), first_order=FILE_ORDER
+            )
+        )
     pages = max(1, -(-len(shown_table.rows) // TRACE_PAGE_ROWS))
     page = min(int(st.session_state.get(state, 0)), pages - 1)
     frame = page_rows(shown_table, page)

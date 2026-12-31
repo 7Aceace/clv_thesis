@@ -2309,9 +2309,12 @@ def _customer_table(extract: dict[str, object]) -> None:
         )
         kept = split_rows
         if view is not None:
-            # A bound is compared as the table shows a figure, to SHOWN_PLACES places, so a
-            # bound typed from the page keeps its row (Ayes's review of pull request 102, point 1).
-            kept = tablecontrol.viewed_rows(columns, split_rows, view, places=SHOWN_PLACES)
+            # With nothing set the rows are the split's own, so they are not filtered or sorted
+            # again (Ayes's review of pull request 102, point 4).
+            if view.is_set:
+                # A bound is compared as the table shows a figure, to SHOWN_PLACES places, so a
+                # bound typed from the page keeps its row (Ayes's review, point 1).
+                kept = tablecontrol.viewed_rows(columns, split_rows, view, places=SHOWN_PLACES)
             st.caption(
                 tablecontrol.view_line(
                     view,

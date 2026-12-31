@@ -104,6 +104,14 @@ class TableView:
     sort_column: str | None = None
     descending: bool = False
 
+    @property
+    def is_set(self) -> bool:
+        """Whether a filter or a sort is set, so that the rows differ from the file's.
+
+        The direction alone changes nothing while no column is chosen.
+        """
+        return bool(self.filters) or self.sort_column is not None
+
 
 # ---------------------------------------------------------------------------------------------
 # Who gets the control
