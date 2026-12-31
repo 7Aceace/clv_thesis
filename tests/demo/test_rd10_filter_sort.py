@@ -479,10 +479,24 @@ def _set_direction(at: AppTest, key: str) -> None:
     at.radio(key=f"{key}_direction").set_value("down").run()
 
 
+def _set_upper_bound(at: AppTest, key: str) -> None:
+    """Keep the rows whose `x` is 5 or less, which leaves more than one page."""
+    at.number_input(key=f"{key}_to_2").set_value(5).run()
+
+
+def _set_contains(at: AppTest, key: str) -> None:
+    """Keep the rows whose second column, `split_id`, contains "e"."""
+    at.text_input(key=f"{key}_contains_1").input("e").run()
+
+
+# Every widget of the control, each with a change that keeps more than one page of rows
+# (Ayes's review of pull request 102, point 5, asked for "to" and "contains").
 CHANGES: dict[str, Callable[[AppTest, str], None]] = {
     "a filter": _set_filter,
     "the sort": _set_sort,
     "the direction": _set_direction,
+    "an upper bound": _set_upper_bound,
+    "a contains filter": _set_contains,
 }
 
 
@@ -547,6 +561,238 @@ def test_rd10_no_control_uses_st_rerun(own, seller) -> None:
         _set_filter(at, seller_key)
         _set_sort(at, seller_key)
         assert not at.exception
+
+
+# ---------------------------------------------------------------------------------------------
+# The reviews of pull request 102: Ayes's points 1 to 5 and Andre's points 1 and 2
+
+
+def _reporting_rows(seller: SimpleNamespace) -> list[dict]:
+    """The customers of the reporting split of the made-up seller extract, in prefix order."""
+    rows = [row for row in seller.extract["customers"] if row["split_id"] == "reporting"]
+    return sorted(rows, key=_prefix)
+
+
+def _prefix(row: dict) -> str:
+    """The hash prefix of one extract row, the order the customer table opens in."""
+    return row["customer"]
+
+
+def _spend(row: dict) -> float:
+    """The average repeat spend of one extract row."""
+    return row["m_x_amt"]
+
+
+def _shown_prefixes(at: AppTest) -> list[str]:
+    """The hash prefixes of the customer table on the page, in the order shown."""
+    return [row[0] for row in _seller_shown(at)]
+
+
+@pytest.mark.parametrize(("column", "position"), [("t_x", 3), ("t_cal", 4)])
+def test_rd10_a_bound_typed_as_the_results_page_shows_it_keeps_the_row(
+    seller, column, position
+) -> None:
+    """The results page shows 4 decimals, so a bound typed as shown must keep that row."""
+    rows = _reporting_rows(seller)
+    cut_short = [row for row in rows if round(row[column], 4) != row[column]]
+    assert cut_short, "a value with more than 4 decimals, which the page rounds"
+    chosen = cut_short[0]
+    shown_value = round(chosen[column], 4)
+    expected = [row for row in rows if round(row[column], 4) == shown_value]
+    key = _seller_view_key(seller)
+    with _seller_page(seller) as (at, _patch):
+        at.number_input(key=f"{key}_from_{position}").set_value(shown_value).run()
+        at.number_input(key=f"{key}_to_{position}").set_value(shown_value).run()
+        assert not at.exception
+        shown = [row["customer"] for row in expected[: app.CUSTOMER_PAGE_ROWS]]
+        assert chosen["customer"] in [row["customer"] for row in expected]
+        assert _shown_prefixes(at) == shown
+        assert f"Showing {len(expected):,} of {len(rows):,} rows." in screen_text(at)
+
+
+def test_rd10_the_results_page_shows_the_rows_and_count_a_filter_and_a_sort_give(seller) -> None:
+    rows = _reporting_rows(seller)
+    kept = [row for row in rows if row["x"] >= 2]
+    by_spend = sorted(kept, key=_spend, reverse=True)
+    size = app.CUSTOMER_PAGE_ROWS
+    spend_heading = app.heading(app.CUSTOMER_HEADINGS["m_x_amt"])
+    key = _seller_view_key(seller)
+    with _seller_page(seller) as (at, _patch):
+        at.number_input(key=f"{key}_from_2").set_value(2).run()
+        assert _shown_prefixes(at) == [row["customer"] for row in kept[:size]]
+        assert f"Showing {len(kept):,} of {len(rows):,} rows." in screen_text(at)
+        at.selectbox(key=f"{key}_sort").set_value("m_x_amt").run()
+        at.radio(key=f"{key}_direction").set_value("down").run()
+        assert not at.exception
+        assert _shown_prefixes(at) == [row["customer"] for row in by_spend[:size]]
+        text = screen_text(at)
+        assert f"Showing {len(kept):,} of {len(rows):,} rows." in text
+        assert f"Sorted by {spend_heading}, down; rows with no value last." in text
+
+
+def test_rd10_a_trace_table_opened_again_starts_at_page_1_in_file_order(own) -> None:
+    """Andre's point 1 and Ayes's point 2: the sort is gone, so the page must go too."""
+    table = _rfmt_customers(own)
+    key = _view_key(own, "rfmt", "customers")
+    with _trace_page(own, "rfmt") as (at, _patch):
+        _set_sort(at, key)
+        at.button(key="t_page_rfmt_customers_next").click().run()
+        at.button(key="t_page_rfmt_customers_next").click().run()
+        assert "customers: rows 41 to 60" in screen_text(at)
+        at.button(key="trace_file_splits").click().run()
+        at.button(key="trace_file_rfmt").click().run()
+        assert not at.exception
+        assert at.selectbox(key=f"{key}_sort").value == ""
+        assert "customers: rows 1 to 20" in screen_text(at)
+        assert _shown(at, table.columns) == table_text(table.rows[: tracepage.TRACE_PAGE_ROWS])
+
+
+def test_rd10_the_seller_table_shown_again_starts_at_page_1_in_prefix_order(seller) -> None:
+    reporting = [row["customer"] for row in _reporting_rows(seller)]
+    key = _seller_view_key(seller)
+    with _seller_page(seller) as (at, _patch):
+        splits = at.selectbox(key="seller_split").options
+        other = next(name for name in splits if name != "reporting")
+        _set_sort(at, key)
+        at.button(key="cust_next_reporting").click().run()
+        assert "Rows 11 to 20 of" in screen_text(at)
+        at.selectbox(key="seller_split").set_value(other).run()
+        at.selectbox(key="seller_split").set_value("reporting").run()
+        assert not at.exception
+        assert "Rows 1 to 10 of" in screen_text(at)
+        assert "In hash-prefix order." in screen_text(at)
+        assert _shown_prefixes(at) == reporting[: app.CUSTOMER_PAGE_ROWS]
+
+
+@pytest.fixture(scope="module")
+def two_sellers(seller, tmp_path_factory) -> SimpleNamespace:
+    """The made-up seller extract twice, as `synthetic` and as `synthetic_b`."""
+    base = tmp_path_factory.mktemp("rd_10_two_sellers")
+    demo = base / "demo"
+    (demo / "extracts").mkdir(parents=True)
+    for name in ("synthetic", "synthetic_b"):
+        extract = {**seller.extract, "dataset_id": name}
+        text = json.dumps(extract, sort_keys=True, indent=1)
+        (demo / "extracts" / f"{name}.json").write_text(text, encoding="utf-8")
+    return SimpleNamespace(demo=demo, secrets=base / "secrets", extract=seller.extract)
+
+
+def test_rd10_another_extract_opens_at_page_1(two_sellers) -> None:
+    """The page number of one extract never carries over to another (Ayes's point 2)."""
+    with _seller_page(two_sellers) as (at, _patch):
+        at.button(key="cust_next_reporting").click().run()
+        assert "Rows 11 to 20 of" in screen_text(at)
+        at.selectbox(key="seller_dataset").set_value("synthetic_b").run()
+        assert not at.exception
+        assert "Extract of synthetic_b" in screen_text(at)
+        assert "Rows 1 to 10 of" in screen_text(at)
+
+
+def test_rd10_the_customer_page_key_names_the_dataset_and_the_run(seller) -> None:
+    extract = seller.extract
+    named = f"customer_page_{extract['dataset_id']}_{extract['run_id']}_reporting"
+    with _seller_page(seller) as (at, _patch):
+        at.button(key="cust_next_reporting").click().run()
+        assert named in at.session_state
+        assert at.session_state[named] == 2
+        assert "customer_page_reporting" not in at.session_state
+
+
+# Made-up cells as a CSV export holds them, all text: Pakistan's `price` and `qty_ordered`.
+CSV_COLUMNS = ("order_id", "price", "qty_ordered", "created_at", "order_date", "customer_key")
+CSV_ROWS = (
+    ("100045", "999.0000", "2", "7/1/2016", "2016-07-01", "0a1b2c3d4e5f"),
+    ("100046", "85.0000", "10", "1/5/2018", "2018-01-05", "1b2c3d4e5f60"),
+    ("99", "1500.0000", "1", "12/31/2017", "2017-12-31", "2c3d4e5f6071"),
+    ("100048", "10000.0000", "", "3/15/2017", "2017-03-15", "123456789012"),
+)
+
+
+def test_rd10_numbers_stored_as_text_sort_and_filter_by_value() -> None:
+    numbers = tablecontrol.number_columns(CSV_COLUMNS, CSV_ROWS)
+    assert {"price", "qty_ordered"} <= numbers
+    up = tablecontrol.sorted_rows(CSV_COLUMNS, CSV_ROWS, "price")
+    assert [row[1] for row in up] == ["85.0000", "999.0000", "1500.0000", "10000.0000"]
+    down = tablecontrol.sorted_rows(CSV_COLUMNS, CSV_ROWS, "qty_ordered", descending=True)
+    assert [row[2] for row in down] == ["10", "2", "1", ""], "a missing quantity stays last"
+    middle = (tablecontrol.ColumnFilter("price", low=100, high=2000),)
+    assert tablecontrol.filtered_rows(CSV_COLUMNS, CSV_ROWS, middle) == [CSV_ROWS[0], CSV_ROWS[2]]
+
+
+def test_rd10_ids_and_keys_stay_text() -> None:
+    """Andre's point 2: an order ID or a key made of digits is a name, not an amount."""
+    numbers = tablecontrol.number_columns(CSV_COLUMNS, CSV_ROWS)
+    assert "order_id" not in numbers
+    assert "customer_key" not in numbers
+    up = tablecontrol.sorted_rows(CSV_COLUMNS, CSV_ROWS, "order_id")
+    assert [row[0] for row in up] == ["100045", "100046", "100048", "99"]
+
+
+def test_rd10_month_names_sort_in_calendar_order() -> None:
+    columns = ("month", "y2016")
+    rows = (("March", 4), ("January", 9), ("December", None), ("August", 2))
+    up = tablecontrol.sorted_rows(columns, rows, "month")
+    assert [row[0] for row in up] == ["January", "March", "August", "December"]
+    down = tablecontrol.sorted_rows(columns, rows, "month", descending=True)
+    assert [row[0] for row in down] == ["December", "August", "March", "January"]
+
+
+def test_rd10_dates_not_written_year_first_get_no_sort() -> None:
+    """Andre's point 2: `7/1/2016` sorts wrongly as text, and reading it is Stage 1's rule."""
+    sortable = tablecontrol.sortable_columns(CSV_COLUMNS, CSV_ROWS)
+    assert "created_at" not in sortable
+    assert "order_date" in sortable, "a date written year first sorts as text"
+    assert [row[4] for row in tablecontrol.sorted_rows(CSV_COLUMNS, CSV_ROWS, "order_date")] == [
+        "2016-07-01",
+        "2017-03-15",
+        "2017-12-31",
+        "2018-01-05",
+    ]
+    contains = (tablecontrol.ColumnFilter("created_at", contains="2017"),)
+    assert tablecontrol.filtered_rows(CSV_COLUMNS, CSV_ROWS, contains) == [
+        CSV_ROWS[2],
+        CSV_ROWS[3],
+    ]
+
+
+def _csv_table_script(rows: tuple[tuple, ...]) -> None:
+    """Draw one made-up table of text cells with the function that draws every trace table."""
+    from clvpipe.demo import tracepage as page
+    from clvpipe.trace.model import Table as TraceTable
+
+    columns = ("order_id", "price", "qty_ordered", "created_at", "order_date", "customer_key")
+    page._table(
+        TraceTable("read", columns, len(rows), rows), "page_read_read", "run", role="public"
+    )
+
+
+def test_rd10_the_sort_offers_no_date_written_month_or_day_first() -> None:
+    with local_server():
+        at = AppTest.from_function(_csv_table_script, args=(CSV_ROWS,), default_timeout=TIMEOUT)
+        at.run()
+    assert not at.exception
+    offered = list(at.selectbox(key="t_page_read_read_run_view_sort").options)
+    assert "created_at" not in offered
+    assert "order_date" in offered
+    assert at.text_input(key="t_page_read_read_run_view_contains_3") is not None
+
+
+def test_rd10_a_table_with_nothing_set_is_drawn_as_its_file_holds_it(own) -> None:
+    """Ayes's point 4: with no filter and no sort, the rows are not filtered and sorted again."""
+    calls: list[int] = []
+    real = tablecontrol.viewed_rows
+
+    def counted(columns, rows, view):
+        calls.append(len(rows))
+        return real(columns, rows, view)
+
+    key = _view_key(own, "rfmt", "customers")
+    with _trace_page(own, "rfmt") as (at, patch):
+        patch.setattr(tablecontrol, "viewed_rows", counted)
+        at.run()
+        assert calls == [], "nothing set, so no filter or sort runs"
+        _set_filter(at, key)
+        assert calls, "a filter runs the filter"
 
 
 # ---------------------------------------------------------------------------------------------
