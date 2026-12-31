@@ -56,4 +56,4 @@ The recorder saw 12,093 calls of named clvpipe functions, and 14 of public Stage
 
 ## For the packages that follow
 
-- **`trace calls-stage2`** waits for a decision of the group.
+- **`trace calls-stage2` is cut for the redefense** (pull request 97, 30 December 2026). No comment of the panel asks for it, and `report`, `seasonality` and `deploy` read the sealed file, which a trace never opens.
