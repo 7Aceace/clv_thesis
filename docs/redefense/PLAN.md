@@ -179,7 +179,7 @@ The terminal, the Excel file and the UI all read the same result, so they cannot
 
 ### 3.2 The steps
 
-> Changed 23 December: `trace hash` is a step of its own.
+> Changed 30 December: `trace calls-stage2` is cut for the redefense. All three members agreed on pull request 97. Changed 23 December: `trace hash` is a step of its own.
 
 | Command | Shows | Pipeline function |
 |---|---|---|
@@ -203,7 +203,7 @@ The terminal, the Excel file and the UI all read the same result, so they cannot
 | `trace seasonality` | Actual and expected occasions per month, ratio and gap | `seasonality_gap` |
 | `trace deploy` | Full-data features, then the 30-day, 90-day and 12-month forecast, spend and CLV | `customer_full_features`, `forecast` |
 | `trace calls-stage1` | Every data function in the order it really ran, nested, with its input, its output, and the function that made the input (Section 3.5) | recorded from a live run |
-| `trace calls-stage2` | The same for Stage 2, recorded while the demo folder is prepared | recorded from a live run |
+| `trace calls-stage2` | **Cut for the redefense** (30 December). Not built | none |
 | `trace stage1`, `trace stage2` | Every step of the stage in order | |
 
 A new command needs no change to `core/cli.py`. Each stage fills a `COMMANDS` table and `src/clvpipe/__main__.py` joins them; that file is outside the gate fingerprint.
@@ -243,6 +243,8 @@ Every row table carries the source file number and the Excel row number (`_src_f
 
 ### 3.5 From one output to the next input
 
+> Changed 30 December: `trace calls-stage2` is cut for the redefense. All three members agreed on pull request 97.
+
 The panel sees the movement of data at two levels.
 
 **Between steps.** Every step names the step before it and the step after it. The rows it receives must equal the rows the step before gave out, compared by content and not only by count. A difference stops with exit code 4. The first line on screen reads, for example, "Input: 1,796 rows, the output of R1. Match."
@@ -266,7 +268,7 @@ splits.build_splits        in  1598 lines, 1023 orders, 1004 occasions
 - The ledger of a recorded run equals the ledger of a normal run, so recording does not change the result.
 - Not every input can be linked. In the prototype 1,023 orders had no "from", because the pipeline filters the table between two functions. Such an input reads "filtered in the pipeline", never a guess.
 - It runs on synthetic data only, in a temporary data folder that is deleted at the end, because it makes a new Stage 1 run. It prints names and row counts, never cell values.
-- Stage 2 was not tried. Its fit makes many more calls and may run much slower under recording. RD-9 tests that first. If it is too slow, the Stage 2 view records `validate`, `freeze` and `report` only, and `trace fit` shows the fit's input table and output tables.
+- Stage 2 calls are not recorded, and `trace calls-stage2` is not built. Each Stage 2 step has its own trace, with its tables and the functions behind it. RD-9 timed `stage2 fit` under a recorder (`docs/notes/2026-12-29-rd-9-function-calls.md`).
 
 ### 3.6 The UI
 
@@ -391,7 +393,7 @@ The run-page changes of Section 3.6 are not in UI-19. They are UI-21, Closed on 
 
 ## 5. Work packages
 
-> Changed 23 December: RD-2 gains `trace hash` and the seller columns, RD-6a merges in two parts, and RD-6d is new. Changed again for the panel's comments: RD-2 gains `trace export`, RD-3 gains `trace sealed` and `trace peak`, and RD-10 to RD-12 are new.
+> Changed 30 December: RD-9 builds `trace calls-stage1` only; `trace calls-stage2` is cut. Changed 23 December: RD-2 gains `trace hash` and the seller columns, RD-6a merges in two parts, and RD-6d is new. Changed again for the panel's comments: RD-2 gains `trace export`, RD-3 gains `trace sealed` and `trace peak`, and RD-10 to RD-12 are new.
 
 One branch and one pull request each. ✓ means merged on `main`. Tests come first. The author never reviews their own pull request.
 
@@ -409,7 +411,7 @@ One branch and one pull request each. ✓ means merged on `main`. Tests come fir
 | **RD-6c** | "Data trace" page, Stage 2: `validate` and `deploy`, and a seller's customer rows of `rfmt`. The other steps only if time is left after RD-7 | Ecie | Andre | `demo/tracepage.py`, `trace/commands.py` | Each Stage 2 step built renders on seeds 7 and 11; a seller shows the rows of UI-19 and no more |
 | **RD-6d** | "Seller results" page: rule counts, the recorded Stage 2 report, forecast beside actual, deployment forecast, spend and CLV; the command that copies the seller's trace files | Ecie | Ayes | `demo/tracepage.py`, `demo/local.py`, `demo/app.py`, `demo/__main__.py` | On made-up data of role local, every column is on the list of D3 and every figure equals the recorded one; `demo trace-extract` has its Real Data Protocol review (SD-118) before its first run on a seller |
 | **RD-7** | Demo seed, page order for the panel, wording | Ecie | Ayes | `src/clvpipe/demo/` | The page order follows `RUNBOOK.md` |
-| RD-9 | `trace calls-stage1`, `trace calls-stage2` (Section 3.5) | Andre | Ayes | `trace/calls.py`, `trace/commands.py`; `trace/features.py` for issue 92 | The recorded run's ledger equals a normal run's; every shown input is linked or marked as filtered |
+| RD-9 | `trace calls-stage1` (Section 3.5). `trace calls-stage2` is cut | Andre | Ayes | `trace/calls.py`, `trace/commands.py`; `trace/features.py` for issue 92 | The recorded run's ledger equals a normal run's; every shown input is linked or marked as filtered |
 | **RD-10** | Filter and sort controls on the customer tables, the spend and CLV columns included (PC-10). One control, used by every table | Ecie | Ayes | `demo/tracepage.py`, `demo/app.py`, `tests/demo/` | Synthetic tables filter and sort on every column; a seller table offers what UI-24 allows once it and Section 25.9 are Closed, and no download |
 | **RD-11** | Documentation: peak chart and monthly table, slides, code snippets, UREC, letters and conversations; the email of the snippets (PC-1, 4 to 6, 8, 9, 11, 13, 14) | Ayes: UREC, sellers, email. Andre: the rest | Ecie | The manuscript, outside the repository | Each comment points to a page of the document |
 | **RD-12** | The package for the panel (PC-7, PC-15) | Andre | Ayes | `git bundle` of the lock (SD-130), reports | It installs and runs on a clean machine, and a search finds no seller data |
@@ -549,7 +551,7 @@ Cut from the top. Never cut the hash step, R1 to R5, or anything that answers a 
 
 1. UI-23, the live Stage 2 run: its sellers' part first, then the rest. The recorded results stay.
 2. RD-7 wording and page order.
-3. `trace journey` and `trace calls-stage2`. `trace calls-stage1` stays.
+3. `trace journey`. `trace calls-stage1` stays, and `trace calls-stage2` is already cut (30 December).
 4. RD-6c, but not its `validate` and `deploy`: PC-10 and RD-6d need both. The results page of pull request 67 already shows the rest of Stage 2; the terminal and Excel show each step.
 5. RD-6b. The step list of RD-6a already links each step to the next.
 

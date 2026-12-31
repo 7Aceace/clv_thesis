@@ -331,6 +331,10 @@ Stage 1 runs live in the UI (seed 11, port 8501), because the panel asked to see
 
 **`trace calls-stage1` comes after part 1 because it needs a finished run.** Make the terminal at least 111 columns wide, because a narrower one leaves out the last columns. It runs Stage 1 again in a temporary folder, checks that the result equals the newest run, and writes `calls_stage1.json` and `calls_stage1.xlsx` into the trace folder of that run. A new run has a new folder, so run the command again after every new Stage 1 run. If it stops with exit code 4, it has written nothing: run it once more, and if it stops again, run `stage1 run` and then the command.
 
+> Changed 30 December: `trace calls-stage2` is cut for the redefense. All three members agreed on pull request 97.
+
+**Prepare this answer,** for the question why Stage 1 has the function calls and Stage 2 does not: "PC-12 asked to see the data change through the five preprocessing steps, so Stage 1 also lists its data functions in the order they ran. Each Stage 2 step has its own trace with its tables and the functions behind it. We did not record Stage 2's calls: the comment did not ask for it, and report, seasonality and deploy read the sealed holdout, which our rules do not let the trace open."
+
 If the UI stops, continue in the terminal. If the terminal stops, open the Excel files of the last run in `reports/trace/`.
 
 ## 7. Online Retail II and Pakistan
