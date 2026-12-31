@@ -197,6 +197,9 @@ def test_rd9_r1_to_r4_are_in_order_inside_apply_rules(recorded):
     depth = recorded.rows[start]["depth"]
     assert [row["depth"] for row in recorded.rows[start + 1 : start + 5]] == [depth + 1] * 4
     assert recorded.rows[start + 5]["depth"] <= depth
+    assert depth == 0  # the depth counts listed calls only
+    canonical = names.index("clvpipe.stage1.canonical.to_canonical")
+    assert recorded.rows[canonical]["depth"] == 2  # inside the two loader calls
 
 
 def test_rd9_each_rule_reads_the_rows_the_one_before_left(recorded):
@@ -310,6 +313,7 @@ def test_rd9_no_cell_value_in_the_file_or_the_terminal(recorded):
 def test_rd9_the_terminal_shows_every_call_and_the_notes(recorded):
     text = calls.terminal_text(recorded.trace)
     assert max(map(len, text.split("\n\n")[-2].splitlines())) <= 120
+    assert "more columns are in the Excel file" not in text  # all six fit in 120
     for row in recorded.rows:
         assert row["function"].removeprefix("clvpipe.stage1.") in text
     notes = " ".join(recorded.trace.notes)
@@ -320,6 +324,17 @@ def test_rd9_the_terminal_shows_every_call_and_the_notes(recorded):
     assert total > 1000 * len(recorded.rows)  # the number itself varies, so it is not pinned
     for note in recorded.trace.notes:
         assert note in text
+
+
+def test_rd9_a_narrow_terminal_leaves_out_the_last_columns(recorded):
+    header = ["depth", "function", "input", "from", "output", "seconds"]
+    for width in range(80, 111):  # all six columns need 111
+        block = calls.terminal_text(recorded.trace, width=width).split("\n\n")[-2].splitlines()
+        shown = next(line for line in block if line.startswith("depth")).split()
+        assert 0 < len(shown) < len(COLUMNS)
+        assert shown == header[: len(shown)]
+        assert f"({len(COLUMNS) - len(shown)} more columns are in the Excel file)" in block
+        assert max(map(len, block)) <= width
 
 
 # Every call has a step (issue 92)
