@@ -418,6 +418,7 @@ NO_EXTRACT = (
 CUSTOMER_PAGE_ROWS = 10
 PREFIX_ORDER = "hash-prefix order"  # the order the customer table opens in (UI-10; UI-24)
 NO_CUSTOMER_PASSES = "No customer of this split passes the filter."
+SHOWN_PLACES = 4  # the decimal places `st.table` shows a float with, on the customer table
 
 CUSTOMER_HEADINGS = {
     "customer": "customer (hash prefix)",
@@ -2253,8 +2254,9 @@ def _customer_table(extract: dict[str, object]) -> None:
     the customer count of each split is a marked tile at the right of the title, and the split
     is a choice only when the extract holds more than one. "Previous", "Next" and every change
     of the control set the page before the page is drawn again, so a click draws the page once,
-    and a change of the control returns the table to its first page. Weeks are days divided by
-    7 (`stage1/features.py`).
+    and a change of the control returns the table to its first page. A range filter compares a
+    figure as the table shows it, to `SHOWN_PLACES` places (pull request 102). Weeks are days
+    divided by 7 (`stage1/features.py`).
 
     Basis: UI-10; UI-11; UI-15; UI-24; PC-10; SD-117; SD-127 point 8.
     """
@@ -2303,7 +2305,9 @@ def _customer_table(extract: dict[str, object]) -> None:
         )
         kept = split_rows
         if view is not None:
-            kept = tablecontrol.viewed_rows(columns, split_rows, view)
+            # A bound is compared as the table shows a figure, to SHOWN_PLACES places, so a
+            # bound typed from the page keeps its row (Ayes's review of pull request 102, point 1).
+            kept = tablecontrol.viewed_rows(columns, split_rows, view, places=SHOWN_PLACES)
             st.caption(
                 tablecontrol.view_line(
                     view,

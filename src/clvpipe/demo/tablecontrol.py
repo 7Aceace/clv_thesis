@@ -7,6 +7,9 @@ every row the table holds, before the rows are cut into pages. A table opens in 
 file holds it, which for a customer table is hash order. The table itself stays an `st.table`,
 so the control adds no download.
 
+A results page may pass the places its table shows, so that a bound typed as the page shows a
+value keeps the row.
+
 Whether a seller table (role `local`) gets the control is decided here once, by
 `filter_sort_offered`, from the state of UI-24 and of Stage 1 `DECISIONS.md`, Section 25.9.
 
@@ -183,14 +186,15 @@ def _whole_number_columns(
     return whole
 
 
-def _passes(cell: Cell, column_filter: ColumnFilter) -> bool:
+def _passes(cell: Cell, column_filter: ColumnFilter, places: int | None = None) -> bool:
     """Whether one cell passes every part of its column's filter that is set.
 
     "contains" ignores case and reads the cell as the page shows it; "from" and "to" include
-    their bound. A cell with no value passes no part that is set, so a filter on spend never
-    keeps a customer whose spend is missing.
+    their bound. With `places`, a number is compared as the page shows it, rounded to that
+    many places, so a bound typed as shown keeps its row. A cell with no value passes no part
+    that is set, so a filter on spend never keeps a customer whose spend is missing.
 
-    Basis: UI-24 points 1 and 4.
+    Basis: UI-24 points 1 and 4; Ayes's review of pull request 102, point 1.
     """
     if column_filter.contains:
         if is_missing(cell):
@@ -200,9 +204,12 @@ def _passes(cell: Cell, column_filter: ColumnFilter) -> bool:
     if column_filter.low is not None or column_filter.high is not None:
         if not _is_number(cell):
             return False
-        if column_filter.low is not None and cell < column_filter.low:
+        value = cell
+        if places is not None:
+            value = round(value, places)
+        if column_filter.low is not None and value < column_filter.low:
             return False
-        if column_filter.high is not None and cell > column_filter.high:
+        if column_filter.high is not None and value > column_filter.high:
             return False
     return True
 
@@ -211,21 +218,24 @@ def filtered_rows(
     columns: Sequence[str],
     rows: Sequence[Sequence[Cell]],
     filters: Sequence[ColumnFilter],
+    *,
+    places: int | None = None,
 ) -> list[tuple[Cell, ...]]:
     """The rows that pass every filter, in the order they are given.
 
     A row passes when its cell of each filtered column passes that column's filter
     (`ColumnFilter`). The filters work on every row given, so a page cut from the result holds
-    only rows that pass.
+    only rows that pass. `places` is the number of decimal places the page shows a number
+    with, when it rounds it; None compares the full value, as a trace table shows it.
 
-    Basis: UI-24 point 1.
+    Basis: UI-24 point 1; Ayes's review of pull request 102, point 1.
     """
     positions = _positions(columns)
     kept = []
     for row in rows:
         passes_all = True
         for column_filter in filters:
-            if not _passes(row[positions[column_filter.column]], column_filter):
+            if not _passes(row[positions[column_filter.column]], column_filter, places):
                 passes_all = False
                 break
         if passes_all:
@@ -283,16 +293,21 @@ def sorted_rows(
 
 
 def viewed_rows(
-    columns: Sequence[str], rows: Sequence[Sequence[Cell]], view: TableView
+    columns: Sequence[str],
+    rows: Sequence[Sequence[Cell]],
+    view: TableView,
+    *,
+    places: int | None = None,
 ) -> list[tuple[Cell, ...]]:
     """The rows of a table as the presenter chose them: filtered first, then sorted.
 
     Whether the sort column holds numbers is read from every row the table holds, not only from
-    the rows that pass the filter, so a filter never changes how a column sorts.
+    the rows that pass the filter, so a filter never changes how a column sorts. `places` is
+    passed to `filtered_rows`.
 
     Basis: UI-24 points 1 and 4.
     """
-    kept = filtered_rows(columns, rows, view.filters)
+    kept = filtered_rows(columns, rows, view.filters, places=places)
     if view.sort_column is None:
         return kept
     by_number = view.sort_column in number_columns(columns, rows)
