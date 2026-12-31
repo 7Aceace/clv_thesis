@@ -2254,9 +2254,11 @@ def _customer_table(extract: dict[str, object]) -> None:
     the customer count of each split is a marked tile at the right of the title, and the split
     is a choice only when the extract holds more than one. "Previous", "Next" and every change
     of the control set the page before the page is drawn again, so a click draws the page once,
-    and a change of the control returns the table to its first page. A range filter compares a
-    figure as the table shows it, to `SHOWN_PLACES` places (pull request 102). Weeks are days
-    divided by 7 (`stage1/features.py`).
+    and a change of the control returns the table to its first page. The page is kept per
+    dataset, run and split, and a table shown again after it left the screen opens at page 1 in
+    hash-prefix order. A range filter compares a figure as the table shows it, to
+    `SHOWN_PLACES` places (pull request 102). Weeks are days divided by 7
+    (`stage1/features.py`).
 
     Basis: UI-10; UI-11; UI-15; UI-24; PC-10; SD-117; SD-127 point 8.
     """
@@ -2287,7 +2289,9 @@ def _customer_table(extract: dict[str, object]) -> None:
         split = names[0] if len(names) == 1 else st.selectbox("Split", names, key="seller_split")
         columns = tuple(CUSTOMER_HEADINGS)
         split_rows = _split_rows(extract, split)
-        key = f"customer_page_{split}"
+        # The page is kept per dataset, run and split, so another extract opens at its first
+        # page, as its control opens in hash-prefix order (pull request 102).
+        key = f"customer_page_{extract['dataset_id']}_{extract['run_id']}_{split}"
         # The control and the view line name each column as the table heads it.
         shown_names = {}
         for column, words in CUSTOMER_HEADINGS.items():

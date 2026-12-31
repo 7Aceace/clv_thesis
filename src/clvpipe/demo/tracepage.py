@@ -519,7 +519,8 @@ def _table(table: Table, key: str, run_id: str, *, role: str, withheld_rows: int
     A change of the control, like "Previous" and "Next", sets the page before the page is drawn
     again, so it draws the page once, reads no file but the one opened, and shows the first
     page of the new rows. The page shown and the control are kept per run, so the trace of a
-    new run opens at its first page and in the order of its file.
+    new run opens at its first page and in the order of its file. A table shown again after it
+    left the screen also opens at its first page in the order of its file (pull request 102).
 
     Basis: UI-19; UI-24; PC-10; SD-127 point 8.
     """

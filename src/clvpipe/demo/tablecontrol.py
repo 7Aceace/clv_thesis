@@ -383,6 +383,10 @@ def filter_sort_control(
     widgets are keyed under `key`, so a key that names the run makes a new run open in the
     order of its file.
 
+    Streamlit forgets a widget that a run does not draw, so a table that leaves the screen
+    comes back in the order of its file. The control then calls `first_page` too, so the table
+    also comes back at its first page (pull request 102).
+
     Returns None, and draws nothing, when the dataset's role gets no control
     (`filter_sort_offered`) or the table has no row: the table then stays in the order of its
     file.
@@ -391,6 +395,10 @@ def filter_sort_control(
     """
     if not filter_sort_offered(role) or not rows:
         return None
+    # No stored sort means the control is drawn for the first time, or again after the table
+    # left the screen: either way the table opens in file order, so it opens at its first page.
+    if f"{key}_sort" not in st.session_state:
+        first_page()
     names = dict(headings or {})
     numbers = number_columns(columns, rows)
     whole = _whole_number_columns(columns, rows, numbers)
