@@ -7,6 +7,10 @@ every row the table holds, before the rows are cut into pages. A table opens in 
 file holds it, which for a customer table is hash order. The table itself stays an `st.table`,
 so the control adds no download.
 
+A column sorts by value when every value is a number, or is text written as a plain number
+(as a CSV export holds an amount), unless the column holds IDs or keys. Month names sort in
+calendar order. A date written year first sorts as its text; a date written day or month
+first gets no sort, since the text alone does not say which comes first (pull request 102).
 A results page may pass the places its table shows, so that a bound typed as the page shows a
 value keeps the row.
 
@@ -21,6 +25,7 @@ Basis: UI-24; PC-10; SD-127 points 2 and 8 (Stage 1 DECISIONS.md, Section 25.9).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
@@ -52,6 +57,15 @@ SORTED_BY = "Sorted by {column}, {direction}; rows with no value last."
 IN_ORDER = "In {order}."
 CUT_LINE = "Filtered and sorted over the first {held:,} of {total:,} rows only"
 NUMBER_FORMAT = "%.4f"  # four places, as the Stage 2 pages write a figure
+# Text written as a plain number, as a CSV export gives an amount or a quantity: "999.0000".
+PLAIN_NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
+# A date written day or month first, with or without a time: "7/1/2016", "1-5-2018 13:05".
+DAY_OR_MONTH_FIRST = re.compile(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}(?:[ T].*)?")
+NAME_SUFFIXES = ("_id", "_key")  # a column of IDs or keys names rows; its digits are no amount
+NAME_COLUMNS = ("customer",)  # the hash prefix of the results pages
+NUMBER_SORT = "number"
+MONTH_SORT = "month"
+TEXT_SORT = "text"
 
 
 @dataclass(frozen=True)
@@ -133,6 +147,69 @@ def _is_number(cell: Cell) -> bool:
     return isinstance(cell, int | float) and not isinstance(cell, bool)
 
 
+def _number_value(cell: Cell) -> int | float | None:
+    """The number a cell holds: a number, or text written as a plain number; otherwise None.
+
+    A CSV export reaches the trace as text, so Pakistan's `price` is the text "999.0000". Text
+    with no decimal point is a whole number, as a CSV writes a quantity.
+
+    Basis: UI-24 point 1; Andre's and Ayes's reviews of pull request 102.
+    """
+    if _is_number(cell):
+        return cell
+    if not isinstance(cell, str):
+        return None
+    text = cell.strip()
+    if not PLAIN_NUMBER.fullmatch(text):
+        return None
+    if "." in text:
+        return float(text)
+    return int(text)
+
+
+def _is_name_column(column: str) -> bool:
+    """Whether a column holds names, such as an order ID, a key or a hash prefix.
+
+    Its digits name a row and are no amount, so text written as digits there stays text.
+
+    Basis: Andre's review of pull request 102, point 2.
+    """
+    return column in NAME_COLUMNS or column.endswith(NAME_SUFFIXES)
+
+
+def _is_month(cell: Cell) -> bool:
+    """Whether a cell is the name of a month, as `trace peak` writes it (`policy.MONTH_NAMES`)."""
+    return isinstance(cell, str) and cell in policy.MONTH_NAMES
+
+
+def _is_day_or_month_first(cell: Cell) -> bool:
+    """Whether a cell is a date written day or month first, such as `7/1/2016`."""
+    return isinstance(cell, str) and DAY_OR_MONTH_FIRST.fullmatch(cell.strip()) is not None
+
+
+def _every_value(
+    rows: Sequence[Sequence[Cell]], position: int, test: Callable[[Cell], bool]
+) -> bool:
+    """Whether the column at `position` holds at least one value, and every value passes `test`.
+
+    Missing cells are left out, so a column with a gap is judged by the values it holds.
+    """
+    has_value = False
+    for row in rows:
+        cell = row[position]
+        if is_missing(cell):
+            continue
+        if not test(cell):
+            return False
+        has_value = True
+    return has_value
+
+
+def _is_number_like(cell: Cell) -> bool:
+    """Whether a cell is a number or text written as a plain number."""
+    return _number_value(cell) is not None
+
+
 def _shown_text(cell: Cell) -> str:
     """A cell as the page shows it (`tracepage.page_rows`): a missing one empty."""
     return "" if cell is None else str(cell)
@@ -144,27 +221,51 @@ def _positions(columns: Sequence[str]) -> dict[str, int]:
 
 
 def number_columns(columns: Sequence[str], rows: Sequence[Sequence[Cell]]) -> frozenset[str]:
-    """The columns that hold numbers: at least one number, and nothing else but missing cells.
+    """The columns that hold numbers, which filter by a range and sort by value.
 
-    A number column filters by a range and sorts by value. Every other column filters by the
-    text it shows and sorts by that text. A column of true or false is a text column.
+    A column holds numbers when every value it holds is a number, or, outside a column of
+    names (`_is_name_column`), when every value is a number or text written as a plain number,
+    as a CSV export gives it. Missing cells are left out. Every other column filters by the
+    text it shows. A column of true or false is a text column.
 
-    Basis: UI-24 point 1.
+    Basis: UI-24 point 1; Andre's and Ayes's reviews of pull request 102.
     """
     found = set()
     for position, column in enumerate(columns):
-        has_number = False
-        only_numbers = True
-        for row in rows:
-            cell = row[position]
-            if _is_number(cell):
-                has_number = True
-            elif not is_missing(cell):
-                only_numbers = False
-                break
-        if has_number and only_numbers:
+        holds_numbers = _every_value(rows, position, _is_number)
+        # Digits in a column of IDs or keys name a row, so only other columns read text as numbers.
+        holds_text_numbers = not _is_name_column(column) and _every_value(
+            rows, position, _is_number_like
+        )
+        if holds_numbers or holds_text_numbers:
             found.add(column)
     return frozenset(found)
+
+
+def sortable_columns(columns: Sequence[str], rows: Sequence[Sequence[Cell]]) -> tuple[str, ...]:
+    """The columns the sort offers: every column but one of dates written day or month first.
+
+    `7/1/2016` sorts wrongly as text, and turning it into a date is the rule of Stage 1, with
+    each dataset's own format, so the viewer does not do it a second time. Such a column keeps
+    its "contains" filter. A date written year first, such as `2016-07-01`, sorts as text in
+    date order, and the dates Stage 1 parsed are shown that way in the later traces.
+
+    Basis: UI-24 point 1, as the deviation recorded for pull request 102 reads it.
+    """
+    offered = []
+    for position, column in enumerate(columns):
+        if not _every_value(rows, position, _is_day_or_month_first):
+            offered.append(column)
+    return tuple(offered)
+
+
+def _sort_kind(columns: Sequence[str], rows: Sequence[Sequence[Cell]], column: str) -> str:
+    """How a column sorts: by value, in calendar order for month names, or by its text."""
+    if column in number_columns(columns, rows):
+        return NUMBER_SORT
+    if _every_value(rows, list(columns).index(column), _is_month):
+        return MONTH_SORT
+    return TEXT_SORT
 
 
 def _whole_number_columns(
@@ -177,8 +278,7 @@ def _whole_number_columns(
             continue
         only_whole = True
         for row in rows:
-            cell = row[position]
-            if isinstance(cell, float):
+            if isinstance(_number_value(row[position]), float):
                 only_whole = False
                 break
         if only_whole:
@@ -202,9 +302,9 @@ def _passes(cell: Cell, column_filter: ColumnFilter, places: int | None = None) 
         if column_filter.contains.casefold() not in _shown_text(cell).casefold():
             return False
     if column_filter.low is not None or column_filter.high is not None:
-        if not _is_number(cell):
+        value = _number_value(cell)
+        if value is None:
             return False
-        value = cell
         if places is not None:
             value = round(value, places)
         if column_filter.low is not None and value < column_filter.low:
@@ -244,12 +344,13 @@ def filtered_rows(
 
 
 def _ordered(
-    rows: Sequence[Sequence[Cell]], position: int, by_number: bool, descending: bool
+    rows: Sequence[Sequence[Cell]], position: int, kind: str, descending: bool
 ) -> list[tuple[Cell, ...]]:
     """`rows` sorted by the cell at `position`, with every row that has no value there last.
 
-    A missing value is never compared with a number, so it is never ranked as the smallest or
-    the largest: it follows every value whichever way the rows are sorted.
+    `kind` says what the column holds (`_sort_kind`). A missing value is never compared with a
+    number, so it is never ranked as the smallest or the largest: it follows every value
+    whichever way the rows are sorted.
 
     Basis: UI-24 point 4.
     """
@@ -262,9 +363,13 @@ def _ordered(
             with_value.append(tuple(row))
 
     def sort_key(row: tuple[Cell, ...]) -> Cell:
-        """The value a row sorts by: its number, or the text the page shows for it."""
+        """The value a row sorts by: its number, its month's place, or the text shown."""
         cell = row[position]
-        return cell if by_number else _shown_text(cell)
+        if kind == NUMBER_SORT:
+            return _number_value(cell)
+        if kind == MONTH_SORT:
+            return policy.MONTH_NAMES.index(cell)
+        return _shown_text(cell)
 
     # Python's sort keeps the file's order among equal values, up and down alike, and the rows
     # with no value keep the file's order after the others, so a missing spend is never first.
@@ -280,16 +385,17 @@ def sorted_rows(
 ) -> list[tuple[Cell, ...]]:
     """The rows sorted by one column, up or down; with no column, in the order given.
 
-    A number column sorts by value and any other column by the text it shows. Rows with an
-    equal value keep the order given. A row with no value in the column comes last, whichever
-    way the rows are sorted, so a missing spend or CLV is never ranked as the smallest.
+    A number column sorts by value, a column of month names in calendar order, and any other
+    column by the text it shows. Rows with an equal value keep the order given. A row with no
+    value in the column comes last, whichever way the rows are sorted, so a missing spend or
+    CLV is never ranked as the smallest.
 
-    Basis: UI-24 points 1 and 4.
+    Basis: UI-24 points 1 and 4; Andre's review of pull request 102, point 2.
     """
     if sort_column is None:
         return [tuple(row) for row in rows]
-    by_number = sort_column in number_columns(columns, rows)
-    return _ordered(rows, list(columns).index(sort_column), by_number, descending)
+    kind = _sort_kind(columns, rows, sort_column)
+    return _ordered(rows, list(columns).index(sort_column), kind, descending)
 
 
 def viewed_rows(
@@ -301,17 +407,17 @@ def viewed_rows(
 ) -> list[tuple[Cell, ...]]:
     """The rows of a table as the presenter chose them: filtered first, then sorted.
 
-    Whether the sort column holds numbers is read from every row the table holds, not only from
-    the rows that pass the filter, so a filter never changes how a column sorts. `places` is
-    passed to `filtered_rows`.
+    How the sort column sorts is read from every row the table holds, not only from the rows
+    that pass the filter, so a filter never changes how a column sorts. `places` is passed to
+    `filtered_rows`.
 
     Basis: UI-24 points 1 and 4.
     """
     kept = filtered_rows(columns, rows, view.filters, places=places)
     if view.sort_column is None:
         return kept
-    by_number = view.sort_column in number_columns(columns, rows)
-    return _ordered(kept, list(columns).index(view.sort_column), by_number, view.descending)
+    kind = _sort_kind(columns, rows, view.sort_column)
+    return _ordered(kept, list(columns).index(view.sort_column), kind, view.descending)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -385,7 +491,8 @@ def filter_sort_control(
 
     Streamlit forgets a widget that a run does not draw, so a table that leaves the screen
     comes back in the order of its file. The control then calls `first_page` too, so the table
-    also comes back at its first page (pull request 102).
+    also comes back at its first page (pull request 102). The sort offers no column of dates
+    written day or month first (`sortable_columns`); such a column keeps its filter.
 
     Returns None, and draws nothing, when the dataset's role gets no control
     (`filter_sort_offered`) or the table has no row: the table then stays in the order of its
@@ -413,7 +520,7 @@ def filter_sort_control(
     with st.popover(CONTROL_LABEL):
         sort_column = st.selectbox(
             SORT_LABEL,
-            (NO_SORT, *columns),
+            (NO_SORT, *sortable_columns(columns, rows)),
             format_func=option_text,
             key=f"{key}_sort",
             on_change=first_page,
