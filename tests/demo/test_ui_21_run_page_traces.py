@@ -126,13 +126,23 @@ def own(finished, tmp_path) -> SimpleNamespace:
     return copy_run(finished, tmp_path)
 
 
-def _rerun(run: SimpleNamespace, patches: dict | None = None) -> AppTest:
-    """A new session that opens the Pipeline run page with no pending work."""
+def _open_key(run_id: str, step: str) -> str:
+    """The session key that holds whether the expander of `step` is open."""
+    return f"trace_open_{run_id}_{step}"
+
+
+def _rerun(run: SimpleNamespace, patches: dict | None = None, opened: tuple = ()) -> AppTest:
+    """A new session that opens the Pipeline run page with no pending work.
+
+    The expanders of the steps in `opened` are open; a closed one holds nothing.
+    """
     with folders(run) as patch, local_server():
         for (target, name), value in (patches or {}).items():
             patch.setattr(target, name, value)
         at = AppTest.from_file(APP, default_timeout=TIMEOUT)
         at.session_state["step"] = 5
+        for step in opened:
+            at.session_state[_open_key(run.run_id, step)] = True
         at.run()
     return at
 
@@ -180,10 +190,13 @@ def test_ui_21_after_two_runs_the_files_belong_to_the_second(built) -> None:
     assert all(read_trace(p).source_run_id == second for p in built.folder.glob("*.json"))
 
 
-def test_ui_21_each_row_opens_its_own_traces(built) -> None:
+def test_ui_21_each_row_opens_its_own_traces(built, own) -> None:
     assert _labels(built.at) == _opened(ROW_STEPS)
-    for expander, step in zip(built.at.expander, ROW_STEPS, strict=True):
-        title = read_trace(built.folder / f"{step}.json").title
+    assert not any(e.markdown for e in built.at.expander)  # a closed one is not drawn
+    at = _rerun(own, opened=ROW_STEPS)
+    assert not at.exception
+    for expander, step in zip(at.expander, ROW_STEPS, strict=True):
+        title = read_trace(own.folder / f"{step}.json").title
         assert title in "\n".join(plain(m.value) for m in expander.markdown)
     assert tracepage.RUN_STEPS["build"] == ("export",)
     assert tracepage.RUN_STEPS["read"] == ("read", "canonical")
@@ -377,9 +390,10 @@ def test_ui_21_a_seller_run_shows_counts_only(own) -> None:
         write_trace(target / f"{step}.json", replace(trace, role="local", withheld=withheld))
         (target / f"{step}.xlsx").write_bytes((own.folder / f"{step}.xlsx").read_bytes())
     with folders(own), local_server():
-        at = AppTest.from_function(
-            _seller_openings, args=(own.run_id,), default_timeout=TIMEOUT
-        ).run()
+        at = AppTest.from_function(_seller_openings, args=(own.run_id,), default_timeout=TIMEOUT)
+        for step in ("read", "canonical", "r1"):
+            at.session_state[_open_key(own.run_id, step)] = True
+        at.run()
     assert not at.exception
     assert _labels(at) == _opened(("read", "canonical", "r1"))
     assert len(at.table) == 3  # one counts table each, and no row table
