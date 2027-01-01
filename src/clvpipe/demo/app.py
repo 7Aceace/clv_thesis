@@ -6,8 +6,8 @@ fonts only. Step 1, "Ingestion", holds only the build card, a plain card since i
 shows nothing as done; its one button is "Build synthetic dataset" (UI-3), with no results
 button. A frozen folder refuses a build before its export is replaced (UI-23 (11)), so there a
 text link, "Open the newest run", opens the run page of the newest succeeded run. The address
-names the open page, so a refresh keeps it (`_restored_step` gives the exceptions), and a new
-page opens at its top.
+names the open page, so a refresh keeps it (`_restored_step` and `_page_query` give the
+exceptions), and a new page opens at its top.
 "Build synthetic dataset" opens step 2, "Pipeline run", which builds the export and runs
 Stage 1 there: each of six steps is marked running, done or failed when the pipeline logs that it
 ended (`progress`), each shown running for at least 5 seconds while the pipeline waits (UI-14),
@@ -243,6 +243,14 @@ PAGE_SCRIPT = (
     "window.cidQuery = '{query}';"
     "history.replaceState(history.state, '', location.pathname + '{query}');"
     "document.querySelector('[data-testid=\"stMain\"]')?.scrollTo(0, 0); }}</script>"
+)
+# The script that names the run page once its run has succeeded. It moves nothing: a reader may
+# have scrolled down while the run went on.
+NAME_MARK = "cid-name-page"
+NAME_SCRIPT = (
+    f"<script>{{{{ /* {NAME_MARK} */ window.cidQuery = '{{query}}';"
+    "history.replaceState(history.state, '', location.pathname + '{query}' + location.hash);"
+    " }}</script>"
 )
 TRACE_WRITING = "Writing the trace file of each Stage 1 step of this run."
 # The fill of a marked tile or table cell, a light tint of the banner's orange, and the marked
@@ -1635,7 +1643,7 @@ def _run_actions(*, can_open: bool) -> None:
             st.rerun()
 
 
-def _step_run() -> None:
+def _step_run(name_page: Callable[[], None]) -> None:
     """Step 2, Pipeline run: build or take the upload, run Stage 1, tick each step as it ends.
 
     Step 1 leaves its pending work in the session: the seed of a synthetic build, or the dataset
@@ -1650,9 +1658,11 @@ def _step_run() -> None:
     Opened without pending work, the page shows the steps of the newest succeeded run of the
     mode, or says there is none. After a succeeded synthetic run, and once the `listening`
     block has closed, the trace file of each Stage 1 step is written (`_write_traces`), and each
-    row opens the trace files of the run (UI-21 (3)).
+    row opens the trace files of the run (UI-21 (3)). `name_page` writes the page's name into
+    the address; it is called only when a run made here has succeeded and the page shows it, so
+    a refresh before that never brings back an older run in its place.
 
-    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; UI-21 (2) and (3); SD-126 point 7; 3.3.5.
+    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; UI-21 (2) and (3); UI-25 (3); SD-126 point 7; 3.3.5.
     """
     banner, lead = _page_banner()
     slot = _chrome(banner, lead=lead)
@@ -1770,6 +1780,8 @@ def _step_run() -> None:
         back=_back_run,
     )
     _run_actions(can_open=report is not None)
+    if report is not None:
+        name_page()
 
 
 def _newest_report() -> dict[str, object] | None:
@@ -2731,12 +2743,16 @@ def _page_query(step: int) -> str:
     """The query that names the open page in the address, so a refresh brings it back.
 
     An upload page needs what its session holds, so it is not named; the seller results draw
-    from their extract file, so they are.
+    from their extract file, so they are. The run page is not named while it has work to do: a
+    refresh then starts a session that knows nothing of the run, and the page would show the
+    run before it as if it were the new one. `_step_run` has it named once the run succeeded.
 
     Basis: UI-25.
     """
     name = PAGE_NAMES.get(step)
     if name is None or (_mode() == "upload" and step != 3):
+        return ""
+    if step == 5 and "pending" in st.session_state:
         return ""
     return f"?{PAGE_PARAM}={name}"
 
@@ -2775,21 +2791,26 @@ def main() -> None:
         # is drawn, so a run that is being watched is not scrolled again when it ends.
         body = PAGE_SCRIPT.format(step=int(step), query=_page_query(step))
         script.html(body, unsafe_allow_javascript=True)
+
     # One container per page: when the page changes, the new page's container replaces the old
     # one whole, so no card of the page before lingers, greyed, while the new one draws
     # (Streamlit keeps a run's elements until the next run writes over them; 15 Dec 2026).
+    def name_page() -> None:
+        body = NAME_SCRIPT.format(query=_page_query(step))
+        script.html(body, unsafe_allow_javascript=True)
+
     with st.container(key=f"page_{step}"):
-        _page(step)
+        _page(step, name_page)
 
 
-def _page(step: int) -> None:
-    """Draw the page of `step`."""
+def _page(step: int, name_page: Callable[[], None]) -> None:
+    """Draw the page of `step`; `name_page` is for the run page (`_step_run`)."""
     if step == 7:
         _step_trace()
     elif step == 6:
         _step_stage2()
     elif step == 5:
-        _step_run()
+        _step_run(name_page)
     elif step == 4:
         _step_upload()
     elif step == 3:

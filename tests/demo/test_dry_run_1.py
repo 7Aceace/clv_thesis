@@ -27,6 +27,7 @@ from streamlit.testing.v1 import AppTest
 from clvpipe.core import paths, registry
 from clvpipe.core.errors import StageFrozenError
 from clvpipe.demo import app, local, public, source, tracepage
+from clvpipe.stage1 import report as report_module
 from clvpipe.trace import commands
 
 APP = str(Path(source.__file__).with_name("app.py"))
@@ -365,3 +366,70 @@ def test_d3_a_click_with_a_modifier_key_leaves_the_address_alone() -> None:
     body = app.PAGE_SCRIPT.format(step=3, query="?page=results")
     leave = "if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;"
     assert body.index("addEventListener('click'") < body.index(leave) < body.index("closest(")
+
+
+def _named(body: str) -> str:
+    """The query that a script of the page writes into the address."""
+    return re.search(r"window\.cidQuery = '([^']*)'", body).group(1)
+
+
+@pytest.mark.parametrize("moment", ["before its run row", "after its run row"])
+def test_d3_a_refresh_during_a_build_opens_step_1(tmp_path, monkeypatch, options, moment) -> None:
+    # The folder already holds a succeeded run, which a refresh must not show as the new one
+    # (Andre, pull request 104, 1 January 2027).
+    _folders(monkeypatch, tmp_path)
+    source.build_and_run(11)
+    written: list[str] = []
+    during: list[str] = []
+    html, build, report = DeltaGenerator.html, source.build_and_run, report_module.write_report
+
+    def wrote(self, body, *args, **kwargs):
+        written.append(body)
+        return html(self, body, *args, **kwargs)
+
+    def building(*args, **kwargs):
+        if moment == "before its run row":
+            during.append(_named(written[-1]))
+        return build(*args, **kwargs)
+
+    def reporting(*args, **kwargs):
+        if moment == "after its run row":
+            during.append(_named(written[-1]))
+        return report(*args, **kwargs)
+
+    monkeypatch.setattr(DeltaGenerator, "html", wrote)
+    monkeypatch.setattr(source, "build_and_run", building)
+    monkeypatch.setattr(report_module, "write_report", reporting)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at.button(key="build").click().run()
+    assert not at.exception
+    assert during == [""]
+    again = AppTest.from_file(APP, default_timeout=TIMEOUT).run()  # the address names no page
+    assert again.session_state["step"] == 1
+
+
+def test_d3_the_run_page_is_named_once_its_run_has_succeeded(
+    tmp_path, monkeypatch, options
+) -> None:
+    _folders(monkeypatch, tmp_path)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at.button(key="build").click().run()
+    assert not at.exception
+    (body,) = [e.proto.body for e in at.get("html") if "<script>" in e.proto.body]
+    assert _named(body) == "?page=run"
+    assert "scrollTo" not in body  # the reader keeps the place scrolled to during the run
+
+
+def test_d3_a_failed_build_does_not_name_the_run_page(tmp_path, monkeypatch, options) -> None:
+    _folders(monkeypatch, tmp_path)
+    source.build_and_run(11)
+
+    def refuse(*_args, **_kwargs):
+        raise source.DemoRefused("made up by the test")
+
+    monkeypatch.setattr(source, "build_and_run", refuse)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at.button(key="build").click().run()
+    assert not at.exception
+    (body,) = [e.proto.body for e in at.get("html") if "<script>" in e.proto.body]
+    assert _named(body) == ""

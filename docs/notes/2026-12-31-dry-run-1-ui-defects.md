@@ -25,6 +25,12 @@ Not changed: D4 (Ecie's retest puts the hang on a browser profile, not on the vi
 1. **The run page jumped to the top when a run ended.** `_step_run` emptied the live rows before it drew the finished ones. The page was then no longer than the window for a moment, and the browser moved a reader who had scrolled down to the top. The finished rows are now drawn first. In Chromium, with a window 700 pixels high, the scroll went from 425 to 0 on `75282f6`; it stays at 425 on `main` and on `121ba4d`.
 2. **Ctrl+click or Shift+click on a section link took `?page=` out of the address,** so a refresh opened step 1. Such a click moves nothing in the tab, so no event put the name back. The script now leaves the address alone when Ctrl, Cmd, Shift or Alt is held. Ctrl and Shift were tried in Chromium; Cmd and Alt were not.
 
+## Andre's review of `379a523` (1 January 2027)
+
+**A refresh during a build showed an older run as finished.** The address named the run page as soon as it opened, so a refresh started a session that knew nothing of the build. Andre found it by reading the code. In Chromium, on a folder that held a succeeded run, it happened as he says: 1.5 seconds into a build the page showed the run before with every step done and "Open results report"; 15 seconds in, it said that the newest run is running and also that there is no run yet.
+
+The run page now gets its name only once its run has succeeded and is on the page. At both moments a refresh opens step 1, as on `main`, and a refresh after the build keeps the run page. A build that failed leaves the page without a name too. UI-25 (3) to (5) say so. Four tests cover it (a refresh before and after the run row is written, a succeeded build, a failed one), and each fails on `379a523`.
+
 ## Why the four count tests of issue 101 pass now
 
 The attempt on pull request 98 failed four tests of `test_ui_21_run_page_counts.py`, because a live rule row stayed inside a closed, empty expander. The finished rows now have a slot of their own, apart from the live rows, so no live row is left at the place of an expander. The two trace tests open the expanders that they read, as issue 101 proposes.
@@ -48,7 +54,7 @@ No file under `src/clvpipe/core`, `stage1` to `stage4` or `config` changes, and 
 
 ## Tests and checks
 
-- On `121ba4d`, `tests/demo` and `tests/trace` give 1058 passed and 5 skipped, and the CI run passes. `ruff format --check .`, `ruff check .` and `lint-imports` (7 kept) pass.
+- With the change after Andre's review, `tests/demo` and `tests/trace` give 1062 passed and 5 skipped (1058 and 5 on `121ba4d`). `ruff format --check .`, `ruff check .` and `lint-imports` (7 kept) pass.
 - The three tests added in `121ba4d` were each run without the code they check, and each failed.
 - The seed 11 seasonality numbers of Section 5 of the runbook match a second run, from the export to `stage2 seasonality`.
 - In Chromium, on a folder frozen by a real `stage2 freeze`: a build is refused and the seven export files keep their SHA-256; the D2 link opens the run page; a refresh keeps the run and results pages; `?page=stage2` opens the results report.
@@ -57,6 +63,7 @@ No file under `src/clvpipe/core`, `stage1` to `stage4` or `config` changes, and 
 ## Known limits
 
 - Back or a refresh during a build can still leave the run failed. Press neither while a run goes on.
+- An address typed in another tab during a build shows the run before, until the new run has its row (UI-25 (5)).
 - A frozen folder with a leftover journal shows the D2 link only after one refused build.
 - After a refused public upload, that public run cannot be shown again (also on `main`).
 - A sample kept in the session is checked against the recorded hash when it is read, not on each redraw. A change of an export file's name, time or size reads and checks it again.
