@@ -20,6 +20,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import streamlit as st
 from streamlit import config as st_config
 from streamlit.delta_generator import DeltaGenerator
 from streamlit.testing.v1 import AppTest
@@ -420,6 +421,29 @@ def test_d3_the_run_page_is_named_once_its_run_has_succeeded(
     assert "scrollTo" not in body  # the reader keeps the place scrolled to during the run
 
 
+def test_d3_a_click_before_the_page_is_named_still_names_it(tmp_path, monkeypatch, options) -> None:
+    # The finished rows can be clicked while the sample below them is still being read. The
+    # click starts the script again, and that redraw has no pending work.
+    _folders(monkeypatch, tmp_path)
+    real = source.sample_rows
+    clicks = ["a trace opened"]
+
+    def reading(pick):
+        sample = real(pick)
+        if clicks:
+            clicks.pop()
+            st.rerun()  # what the click does to the script that is running
+        return sample
+
+    monkeypatch.setattr(source, "sample_rows", reading)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at.button(key="build").click().run()
+    assert not at.exception
+    assert not clicks
+    (body,) = [e.proto.body for e in at.get("html") if "<script>" in e.proto.body]
+    assert _named(body) == "?page=run"
+
+
 def test_d3_a_failed_build_does_not_name_the_run_page(tmp_path, monkeypatch, options) -> None:
     _folders(monkeypatch, tmp_path)
     source.build_and_run(11)
@@ -433,3 +457,5 @@ def test_d3_a_failed_build_does_not_name_the_run_page(tmp_path, monkeypatch, opt
     assert not at.exception
     (body,) = [e.proto.body for e in at.get("html") if "<script>" in e.proto.body]
     assert _named(body) == ""
+    at.run()  # drawn again, the page shows the run before, still without a name
+    assert not [e for e in at.get("html") if "?page=run" in e.proto.body]

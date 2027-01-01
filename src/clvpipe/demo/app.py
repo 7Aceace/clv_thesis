@@ -247,6 +247,7 @@ PAGE_SCRIPT = (
 # The script that names the run page once its run has succeeded. It moves nothing: a reader may
 # have scrolled down while the run went on.
 NAME_MARK = "cid-name-page"
+NAME_DUE = "name_due"  # the session key set from a run's success until its page is named
 NAME_SCRIPT = (
     f"<script>{{{{ /* {NAME_MARK} */ window.cidQuery = '{{query}}';"
     "history.replaceState(history.state, '', location.pathname + '{query}' + location.hash);"
@@ -1660,7 +1661,9 @@ def _step_run(name_page: Callable[[], None]) -> None:
     block has closed, the trace file of each Stage 1 step is written (`_write_traces`), and each
     row opens the trace files of the run (UI-21 (3)). `name_page` writes the page's name into
     the address; it is called only when a run made here has succeeded and the page shows it, so
-    a refresh before that never brings back an older run in its place.
+    a refresh before that never brings back an older run in its place. A click while the
+    finished page is still being drawn starts the script again, without pending work; `NAME_DUE`
+    stays in the session until then, so that redraw names the page.
 
     Basis: UI-3; UI-5; UI-8; UI-11; UI-12; UI-21 (2) and (3); UI-25 (3); SD-126 point 7; 3.3.5.
     """
@@ -1694,9 +1697,12 @@ def _step_run(name_page: Callable[[], None]) -> None:
                 st.empty()
             _sample_card(report)
         _run_actions(can_open=report is not None)
+        if report is not None:
+            _name_when_due(name_page)
         return
     _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), back=_back_wait)
     st.session_state.pop("sample_kept", None)  # a new run: its rows are read again (UI-16)
+    st.session_state.pop(NAME_DUE, None)
     # A build and an upload both start here, so a new run locks Stage 2 again until "Proceed
     # to Stage 2" is pressed on its results (UI-18).
     st.session_state["stage2_open"] = False
@@ -1750,6 +1756,7 @@ def _step_run(name_page: Callable[[], None]) -> None:
         _head(slot, STEP_RUN, RUN_PAGE_TITLE, states, back=_back_run)
         _run_actions(can_open=False)
         return
+    st.session_state[NAME_DUE] = True
     progress.end(len(PROGRESS_STEPS) - 1)  # the post-run checks, held like every step
     show()
     if not upload:  # the listening block has closed: the trace replays no line onto the page
@@ -1781,7 +1788,17 @@ def _step_run(name_page: Callable[[], None]) -> None:
     )
     _run_actions(can_open=report is not None)
     if report is not None:
+        _name_when_due(name_page)
+
+
+def _name_when_due(name_page: Callable[[], None]) -> None:
+    """Name the run page once, after a run made in this session has succeeded.
+
+    Basis: UI-25 (3).
+    """
+    if NAME_DUE in st.session_state:
         name_page()
+        del st.session_state[NAME_DUE]
 
 
 def _newest_report() -> dict[str, object] | None:

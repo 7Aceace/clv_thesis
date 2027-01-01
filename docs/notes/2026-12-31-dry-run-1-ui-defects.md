@@ -14,7 +14,7 @@ PLAN row 20 asks for one pull request per defect. The nine share this one, given
 | D2: a frozen folder showed only step 1 | Step 1 shows "Open the newest run" on a frozen synthetic folder with a succeeded run | UI-22, recorded in Section 14 |
 | D3: a refresh went back to step 1 | The address names the open page (`?page=`) | UI-25, **Proposed** |
 | D5, D6: runbook | Row 6 loses `--dataset synthetic`; the seed 11 seasonality numbers are filled in, with the commit they come from | none needed |
-| D7: a greyed page on the way back to the run page | A trace file is read and drawn only while its step is open (issue 101); the synthetic sample is kept in the session | UI-21 (3) and UI-13 as they read |
+| D7: a greyed page on the way back to the run page | A step row reads and draws its trace file only while it is open (issue 101), though the before-and-after card still reads the R1 to R5 files when its sample holds a removed order (UI-21 (5)); the synthetic sample is kept in the session | UI-21 (3) and UI-13 as they read |
 | D10, D11: log lines above a trace | The `trace` commands hold back INFO lines; warnings and errors still show | SD-126 as it reads |
 | D12: the results report opened half way down | A new page opens at its top | UI-25 (4), **Proposed** |
 
@@ -30,6 +30,10 @@ Not changed: D4 (Ecie's retest puts the hang on a browser profile, not on the vi
 **A refresh during a build showed an older run as finished.** The address named the run page as soon as it opened, so a refresh started a session that knew nothing of the build. Andre found it by reading the code. In Chromium, on a folder that held a succeeded run, it happened as he says: 1.5 seconds into a build the page showed the run before with every step done and "Open results report"; 15 seconds in, it said that the newest run is running and also that there is no run yet.
 
 The run page now gets its name only once its run has succeeded and is on the page. At both moments a refresh opens step 1, as on `main`, and a refresh after the build keeps the run page. A build that failed leaves the page without a name too. UI-25 (3) to (5) say so. Four tests cover it (a refresh before and after the run row is written, a succeeded build, a failed one), and each fails on `379a523`.
+
+## The last review of `851fa66` (1 January 2027)
+
+**A click right after a build lost the page name.** The finished rows can be clicked while the sample below them is still being read. The click starts the script again, and that redraw did not name the page, so a later refresh opened step 1. In Chromium the rows could be clicked 639 ms before the name was written. The session now remembers that the name is due (`NAME_DUE`), and the redraw writes it. A build that failed or was interrupted sets nothing, so the page stays without a name. UI-25 reads as before. One test covers the click, and it fails on `851fa66`.
 
 ## Why the four count tests of issue 101 pass now
 
@@ -55,6 +59,7 @@ No file under `src/clvpipe/core`, `stage1` to `stage4` or `config` changes, and 
 ## Tests and checks
 
 - With the change after Andre's review, `tests/demo` and `tests/trace` give 1062 passed and 5 skipped (1058 and 5 on `121ba4d`). `ruff format --check .`, `ruff check .` and `lint-imports` (7 kept) pass.
+- With the fix for the click after a build, `test_dry_run_1.py`, `test_ui_21_run_page_traces.py`, `test_ui_21_run_page_counts.py` and `test_ui_13_before_after.py` give 94 passed, and the three lint checks above pass. `tests/demo` and `tests/trace` were not run whole again on the laptop; CI runs the suite. In Chromium, on that fix, a click on the first trace as soon as it is drawn keeps `?page=run`, and a refresh keeps the run page.
 - The three tests added in `121ba4d` were each run without the code they check, and each failed.
 - The seed 11 seasonality numbers of Section 5 of the runbook match a second run, from the export to `stage2 seasonality`.
 - In Chromium, on a folder frozen by a real `stage2 freeze`: a build is refused and the seven export files keep their SHA-256; the D2 link opens the run page; a refresh keeps the run and results pages; `?page=stage2` opens the results report.
