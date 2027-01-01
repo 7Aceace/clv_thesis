@@ -924,13 +924,14 @@ def test_rd10_a_trace_table_keeps_the_ids_its_column_map_names_as_text(own) -> N
 
 
 # Made-up average repeat spends around 125.00125, which is stored as 125.0012499... and shown
-# as 125.0013 by the page.
+# as 125.0013 by the page, and 125.00134, which is shown as 125.0013 too.
 CENT_COLUMNS = ("customer", "m_x_amt")
 CENT_ROWS = (
     ("0a1b2c3d4e5f", 125.00125),
     ("1b2c3d4e5f60", 125.0013),
     ("2c3d4e5f6071", 125.0012),
     ("3d4e5f607182", 125.0014),
+    ("4e5f60718293", 125.00134),
 )
 
 
@@ -938,7 +939,7 @@ def test_rd10_a_bound_typed_as_shown_keeps_a_value_on_the_half() -> None:
     """Ayes's point 1: from and to typed as 125.0013 keep 125.00125, which the page shows so."""
     typed = (tablecontrol.ColumnFilter("m_x_amt", low=125.0013, high=125.0013),)
     kept = tablecontrol.filtered_rows(CENT_COLUMNS, CENT_ROWS, typed, places=app.SHOWN_PLACES)
-    assert [row[0] for row in kept] == ["0a1b2c3d4e5f", "1b2c3d4e5f60"]
+    assert [row[0] for row in kept] == ["0a1b2c3d4e5f", "1b2c3d4e5f60", "4e5f60718293"]
     full = tablecontrol.filtered_rows(CENT_COLUMNS, CENT_ROWS, typed)
     assert [row[0] for row in full] == ["1b2c3d4e5f60"], "a trace table compares the full value"
 
