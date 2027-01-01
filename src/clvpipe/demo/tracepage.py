@@ -54,10 +54,12 @@ from clvpipe.demo import public, tablecontrol
 from clvpipe.demo import source as demo_source
 from clvpipe.demo.progress import RULES
 from clvpipe.demo.source import DemoRefused
+from clvpipe.stage1 import canonical
 from clvpipe.trace import commands, policy
 from clvpipe.trace import source as trace_source
 from clvpipe.trace.model import Count, Table, Trace, TraceFormatError
 from clvpipe.trace.policy import REMOVED, Policy
+from clvpipe.trace.raw import NAME, RAW
 from clvpipe.trace.writers import HEX64
 
 TRACE_PAGE_ROWS = 20
@@ -71,6 +73,8 @@ NO_EXCEL = "No Excel file beside this trace file."
 OPEN_KEY = "trace_open"
 OPEN_RUN_KEY = "trace_open_run"  # the run the file in OPEN_KEY was chosen for
 FILE_ORDER = "the order of the trace file"  # the order every trace table opens in (UI-24)
+ID_FIELDS = ("order_id", "username", "sku_id")  # the identifier fields of Table 3.4
+HASH_NAME_COLUMNS = ("raw_name", NAME, "normalized")  # the username in `trace hash`
 COUNT_COLUMNS = ("count", "change", "before", "removed", "after", "recorded", "match")
 MATCH_WORDS = {True: "match", False: "differs", None: "not recorded"}
 MARK_FILL = "#ffe699"  # the fill of a removed row in the Excel file (`trace/writers.py`)
@@ -401,6 +405,32 @@ def removed_marks(frame: pd.DataFrame) -> pd.DataFrame:
     return css
 
 
+def id_columns(map_name: str | None) -> frozenset[str]:
+    """The columns of a dataset's trace tables that hold IDs, which the control keeps as text.
+
+    They are read from the dataset's own column map, so no header is guessed from its name:
+    each export header that Stage 1 reads an identifier field of Table 3.4 from (`ID_FIELDS`:
+    the order, the username and the SKU), as `canonical.field_inputs` gives it. `trace read`
+    shows such a header as the export names it, `Customer ID`, and `trace canonical` after
+    `raw ` (`trace/raw.py`), `raw Customer ID`. The columns of `trace hash` that hold the
+    username (`HASH_NAME_COLUMNS`) hold IDs for every dataset. A dataset with no column map has
+    those only.
+
+    Basis: Table 3.4; SD-12; UI-24 point 1; Andre's comment on `92669dd` of pull request 102.
+    """
+    named = set(HASH_NAME_COLUMNS)
+    if map_name is None:
+        return frozenset(named)
+    column_map = config.load_column_map(map_name)
+    inputs = canonical.field_inputs(column_map, map_name)
+    for field in ID_FIELDS:
+        # A recommended field such as `sku_id` may be missing from a map.
+        for header in inputs.get(field, ()):
+            named.add(header)
+            named.add(RAW + header)
+    return frozenset(named)
+
+
 def render_trace(
     path: Path, cfg: DatasetConfig, run_id: str, *, key: str, links: bool = False
 ) -> Trace | None:
@@ -436,6 +466,8 @@ def render_trace(
     st.table(counts_frame(trace), hide_index=True, border="horizontal")
     if not counts_only:
         withheld = trace.withheld.rows if trace.withheld is not None else {}
+        # The IDs of the dataset's column map stay text in every table of the file.
+        names = id_columns(cfg.column_map)
         for table in trace.tables:
             _table(
                 table,
@@ -443,6 +475,7 @@ def render_trace(
                 run_id,
                 role=cfg.role,
                 withheld_rows=withheld.get(table.name, 0),
+                id_columns=names,
             )
     if trace.withheld is not None:
         cutoff = f" ({trace.withheld.cutoff})" if trace.withheld.cutoff else ""
@@ -505,7 +538,15 @@ def _neighbours(trace: Trace, path: Path, key: str, *, links: bool) -> None:
             )
 
 
-def _table(table: Table, key: str, run_id: str, *, role: str, withheld_rows: int = 0) -> None:
+def _table(
+    table: Table,
+    key: str,
+    run_id: str,
+    *,
+    role: str,
+    withheld_rows: int = 0,
+    id_columns: frozenset[str] = frozenset(),
+) -> None:
     """One table a page at a time, with "Previous" and "Next"; removed rows coloured.
 
     Above the table is the filter and sort control (`tablecontrol.filter_sort_control`), which
@@ -514,7 +555,8 @@ def _table(table: Table, key: str, run_id: str, *, role: str, withheld_rows: int
     pages, so paging keeps the order. Under the control the page says how many of how many
     rows are shown and how they are sorted, and, for a table the trace cut at `ROW_LIMIT`, that
     the control worked on the first rows only. `withheld_rows` is the number of this table's
-    rows that the reporting cutoff hides, which the withheld note names.
+    rows that the reporting cutoff hides, which the withheld note names. `id_columns` are the
+    columns that hold IDs (`id_columns`), which filter by "contains" and sort by their text.
 
     A change of the control, like "Previous" and "Next", sets the page before the page is drawn
     again, so it draws the page once, reads no file but the one opened, and shows the first
@@ -535,13 +577,14 @@ def _table(table: Table, key: str, run_id: str, *, role: str, withheld_rows: int
         role=role,
         first_order=FILE_ORDER,
         first_page=functools.partial(_turn_page, state, 0),
+        id_columns=id_columns,
     )
     shown_table = table
     if view is not None:
         # With nothing set the rows are the file's own, so they are not filtered or sorted again
         # (Ayes's review of pull request 102, point 4).
         if view.is_set:
-            kept = tablecontrol.viewed_rows(table.columns, table.rows, view)
+            kept = tablecontrol.viewed_rows(table.columns, table.rows, view, id_columns=id_columns)
             shown_table = Table(table.name, table.columns, table.rows_total, tuple(kept))
         cut = tablecontrol.cut_line(len(table.rows), table.rows_total, withheld_rows)
         if cut is not None:

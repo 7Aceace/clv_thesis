@@ -8,7 +8,8 @@ file holds it, which for a customer table is hash order. The table itself stays 
 so the control adds no download.
 
 A column sorts by value when every value is a number, or is text written as a plain number
-(as a CSV export holds an amount), unless the column holds IDs or keys. Month names sort in
+(as a CSV export holds an amount), unless the column holds IDs or keys, as its name or the
+dataset's column map says (`tracepage.id_columns`). Month names sort in
 calendar order. A date written year first sorts as its text; a date written day or month
 first gets no sort, since the text alone does not say which comes first (pull request 102).
 A results page may pass the places its table shows, so that a bound typed as the page shows a
@@ -26,7 +27,7 @@ Basis: UI-24; PC-10; SD-127 points 2 and 8 (Stage 1 DECISIONS.md, Section 25.9).
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 
 import streamlit as st
@@ -175,14 +176,16 @@ def _number_value(cell: Cell) -> int | float | None:
     return int(text)
 
 
-def _is_name_column(column: str) -> bool:
+def _is_name_column(column: str, id_columns: Collection[str] = ()) -> bool:
     """Whether a column holds names, such as an order ID, a key or a hash prefix.
 
-    Its digits name a row and are no amount, so text written as digits there stays text.
+    Its digits name a row and are no amount. `id_columns` are the columns the page knows to
+    hold IDs, such as the export's own headers that the dataset's column map reads as an ID
+    (`tracepage.id_columns`), `Customer ID` among them.
 
-    Basis: Andre's review of pull request 102, point 2.
+    Basis: Andre's review of pull request 102, point 2, and his comment on `92669dd`.
     """
-    return column in NAME_COLUMNS or column.endswith(NAME_SUFFIXES)
+    return column in NAME_COLUMNS or column.endswith(NAME_SUFFIXES) or column in id_columns
 
 
 def _is_month(cell: Cell) -> bool:
@@ -228,24 +231,29 @@ def _positions(columns: Sequence[str]) -> dict[str, int]:
     return {name: position for position, name in enumerate(columns)}
 
 
-def number_columns(columns: Sequence[str], rows: Sequence[Sequence[Cell]]) -> frozenset[str]:
+def number_columns(
+    columns: Sequence[str],
+    rows: Sequence[Sequence[Cell]],
+    *,
+    id_columns: Collection[str] = (),
+) -> frozenset[str]:
     """The columns that hold numbers, which filter by a range and sort by value.
 
-    A column holds numbers when every value it holds is a number, or, outside a column of
-    names (`_is_name_column`), when every value is a number or text written as a plain number,
-    as a CSV export gives it. Missing cells are left out. Every other column filters by the
-    text it shows. A column of true or false is a text column.
+    A column holds numbers when every value it holds is a number or text written as a plain
+    number, as a CSV export gives it, and it is no column of names (`_is_name_column`, with
+    `id_columns`). Missing cells are left out. Every other column filters by the text it
+    shows and sorts by that text. A column of true or false is a text column.
 
-    Basis: UI-24 point 1; Andre's and Ayes's reviews of pull request 102.
+    Basis: UI-24 point 1; Andre's and Ayes's reviews of pull request 102; Andre's comment on
+    `92669dd`.
     """
     found = set()
     for position, column in enumerate(columns):
-        holds_numbers = _every_value(rows, position, _is_number)
-        # Digits in a column of IDs or keys name a row, so only other columns read text as numbers.
-        holds_text_numbers = not _is_name_column(column) and _every_value(
-            rows, position, _is_number_like
-        )
-        if holds_numbers or holds_text_numbers:
+        # An ID names a row, whether the export stores it as a number or as text, so a column of
+        # names is never a number column.
+        if _is_name_column(column, id_columns):
+            continue
+        if _every_value(rows, position, _is_number_like):
             found.add(column)
     return frozenset(found)
 
@@ -267,9 +275,14 @@ def sortable_columns(columns: Sequence[str], rows: Sequence[Sequence[Cell]]) -> 
     return tuple(offered)
 
 
-def _sort_kind(columns: Sequence[str], rows: Sequence[Sequence[Cell]], column: str) -> str:
+def _sort_kind(
+    columns: Sequence[str],
+    rows: Sequence[Sequence[Cell]],
+    column: str,
+    id_columns: Collection[str] = (),
+) -> str:
     """How a column sorts: by value, in calendar order for month names, or by its text."""
-    if column in number_columns(columns, rows):
+    if column in number_columns(columns, rows, id_columns=id_columns):
         return NUMBER_SORT
     if _every_value(rows, list(columns).index(column), _is_month):
         return MONTH_SORT
@@ -390,19 +403,20 @@ def sorted_rows(
     sort_column: str | None,
     *,
     descending: bool = False,
+    id_columns: Collection[str] = (),
 ) -> list[tuple[Cell, ...]]:
     """The rows sorted by one column, up or down; with no column, in the order given.
 
     A number column sorts by value, a column of month names in calendar order, and any other
     column by the text it shows. Rows with an equal value keep the order given. A row with no
     value in the column comes last, whichever way the rows are sorted, so a missing spend or
-    CLV is never ranked as the smallest.
+    CLV is never ranked as the smallest. `id_columns` is passed to `number_columns`.
 
     Basis: UI-24 points 1 and 4; Andre's review of pull request 102, point 2.
     """
     if sort_column is None:
         return [tuple(row) for row in rows]
-    kind = _sort_kind(columns, rows, sort_column)
+    kind = _sort_kind(columns, rows, sort_column, id_columns)
     return _ordered(rows, list(columns).index(sort_column), kind, descending)
 
 
@@ -412,19 +426,20 @@ def viewed_rows(
     view: TableView,
     *,
     places: int | None = None,
+    id_columns: Collection[str] = (),
 ) -> list[tuple[Cell, ...]]:
     """The rows of a table as the presenter chose them: filtered first, then sorted.
 
     How the sort column sorts is read from every row the table holds, not only from the rows
     that pass the filter, so a filter never changes how a column sorts. `places` is passed to
-    `filtered_rows`.
+    `filtered_rows`, and `id_columns` to `number_columns`.
 
     Basis: UI-24 points 1 and 4.
     """
     kept = filtered_rows(columns, rows, view.filters, places=places)
     if view.sort_column is None:
         return kept
-    kind = _sort_kind(columns, rows, view.sort_column)
+    kind = _sort_kind(columns, rows, view.sort_column, id_columns)
     return _ordered(kept, list(columns).index(view.sort_column), kind, view.descending)
 
 
@@ -485,6 +500,7 @@ def filter_sort_control(
     first_order: str,
     first_page: Callable[[], None],
     headings: Mapping[str, str] | None = None,
+    id_columns: Collection[str] = (),
 ) -> TableView | None:
     """Draw the filter and sort control of one table, and return what it is set to.
 
@@ -500,7 +516,8 @@ def filter_sort_control(
     Streamlit forgets a widget that a run does not draw, so a table that leaves the screen
     comes back in the order of its file. The control then calls `first_page` too, so the table
     also comes back at its first page (pull request 102). The sort offers no column of dates
-    written day or month first (`sortable_columns`); such a column keeps its filter.
+    written day or month first (`sortable_columns`); such a column keeps its filter. A column
+    named in `id_columns` is a column of names, so it gets "contains" and sorts by its text.
 
     Returns None, and draws nothing, when the dataset's role gets no control
     (`filter_sort_offered`) or the table has no row: the table then stays in the order of its
@@ -515,7 +532,7 @@ def filter_sort_control(
     if f"{key}_sort" not in st.session_state:
         first_page()
     names = dict(headings or {})
-    numbers = number_columns(columns, rows)
+    numbers = number_columns(columns, rows, id_columns=id_columns)
     whole = _whole_number_columns(columns, rows, numbers)
 
     def option_text(option: str) -> str:

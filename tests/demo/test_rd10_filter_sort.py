@@ -783,9 +783,9 @@ def test_rd10_a_table_with_nothing_set_is_drawn_as_its_file_holds_it(own) -> Non
     calls: list[int] = []
     real = tablecontrol.viewed_rows
 
-    def counted(columns, rows, view):
+    def counted(columns, rows, view, **options):
         calls.append(len(rows))
-        return real(columns, rows, view)
+        return real(columns, rows, view, **options)
 
     key = _view_key(own, "rfmt", "customers")
     with _trace_page(own, "rfmt") as (at, patch):
@@ -846,9 +846,7 @@ def test_rd10_an_id_column_the_column_map_names_stays_text() -> None:
     assert set(EXPORT_COLUMNS) <= unnamed, "without the map, every column here reads as numbers"
     numbers = tablecontrol.number_columns(EXPORT_COLUMNS, EXPORT_ROWS, id_columns=EXPORT_IDS)
     assert numbers == {"Quantity"}
-    up = tablecontrol.sorted_rows(
-        EXPORT_COLUMNS, EXPORT_ROWS, "Customer ID", id_columns=EXPORT_IDS
-    )
+    up = tablecontrol.sorted_rows(EXPORT_COLUMNS, EXPORT_ROWS, "Customer ID", id_columns=EXPORT_IDS)
     assert [row[1] for row in up] == [120.0, 13085.0, 9.0], "by the text shown"
     view = tablecontrol.TableView(sort_column="raw Customer ID")
     viewed = tablecontrol.viewed_rows(EXPORT_COLUMNS, EXPORT_ROWS, view, id_columns=EXPORT_IDS)
@@ -912,6 +910,13 @@ def test_rd10_a_trace_table_keeps_the_ids_its_column_map_names_as_text(own) -> N
                 else:
                     assert f"{key}_contains_{place}" in text_keys, column
                     assert f"{key}_from_{place}" not in number_keys, column
+        # A username of digits sorts by its text, so 988 comes after 1045 and 1046.
+        rows_table = EXPORT_TABLES[0]
+        key = _view_key(own, "read", rows_table.name)
+        at.selectbox(key=f"{key}_sort").set_value("Username (Buyer)").run()
+        assert not at.exception
+        shown = _shown(at, rows_table.columns)
+        assert [row[1] for row in shown] == ["1045", "1046", "988"]
 
 
 # ---------------------------------------------------------------------------------------------
