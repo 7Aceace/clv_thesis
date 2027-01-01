@@ -367,6 +367,6 @@ Revised on 1 January 2027, before any initials, with Andre's review of `379a523`
 
 | Member | Initials | Date | Objections (IDs) |
 |---|---|---|---|
-| Ayes | | | |
-| Andre | | | |
+| Ayes | Ayes (proposer, on the text at `f6febd6`) | 1 Jan 2027 | none |
+| Andre | Andre, entered by Ayes (pull request 104, [comment of 1 January 2027](https://github.com/7Aceace/clv_thesis/pull/104#issuecomment-8278837264), on `f6febd6`) | 1 Jan 2027 | none |
 | Ecie | | | |
