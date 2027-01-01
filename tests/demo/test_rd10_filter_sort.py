@@ -36,6 +36,7 @@ from streamlit.testing.v1 import AppTest
 
 from clvpipe.demo import app, local, source, tablecontrol, tracepage
 from clvpipe.trace.model import Table, Trace, Withheld
+from clvpipe.trace.raw import RAW
 from clvpipe.trace.results import FORECAST, FORECAST_COLUMNS
 
 APP = str(Path(source.__file__).with_name("app.py"))
@@ -793,6 +794,124 @@ def test_rd10_a_table_with_nothing_set_is_drawn_as_its_file_holds_it(own) -> Non
         assert calls == [], "nothing set, so no filter or sort runs"
         _set_filter(at, key)
         assert calls, "a filter runs the filter"
+
+
+# ---------------------------------------------------------------------------------------------
+# Andre's comment on 92669dd: the export's own ID columns, as the column map names them
+
+
+# The headers of the `order_id`, `username` and `sku_id` fields of each public column map
+# (`config/column_maps`), copied from the map by hand, and one header of an amount or a
+# quantity, which stays a number column.
+MAP_ID_HEADERS = {
+    "online_retail_ii": ("Invoice", "Customer ID", "StockCode"),
+    "pakistan": ("increment_id", "Customer ID", "sku"),
+    "shopee_order_report": ("Order ID", "Username (Buyer)", "SKU Reference No."),
+}
+MAP_NUMBER_HEADER = {
+    "online_retail_ii": "Quantity",
+    "pakistan": "price",
+    "shopee_order_report": "Deal Price",
+}
+# The columns of `trace hash` that hold the username (`trace/cleaning.py`, `hashed`).
+HASH_NAME_COLUMNS = ("raw_name", "read_as", "normalized")
+
+
+@pytest.mark.parametrize("map_name", sorted(MAP_ID_HEADERS))
+def test_rd10_the_column_map_names_the_id_columns_of_each_export(map_name) -> None:
+    named = tracepage.id_columns(map_name)
+    for header in MAP_ID_HEADERS[map_name]:
+        assert header in named, "the read step shows the export's own header"
+        assert RAW + header in named, "the canonical step shows it after `raw `"
+    assert set(HASH_NAME_COLUMNS) <= named, "the hash step shows the username"
+    number = MAP_NUMBER_HEADER[map_name]
+    assert number not in named
+    assert RAW + number not in named
+
+
+# Made-up cells of an Online Retail II export. The workbook stores Customer ID as a number, so
+# the read step holds 13085.0; the canonical step holds the text the loader read.
+EXPORT_COLUMNS = ("Invoice", "Customer ID", "raw Customer ID", "Quantity")
+EXPORT_ROWS = (
+    ("489434", 13085.0, "13085", 12),
+    ("489435", 9.0, "9", 3),
+    ("489436", 120.0, "120", 48),
+)
+EXPORT_IDS = frozenset({"Invoice", "Customer ID", "raw Customer ID"})
+
+
+def test_rd10_an_id_column_the_column_map_names_stays_text() -> None:
+    """Andre's comment: `Customer ID` of digits is a name, not an amount, as `customer_key` is."""
+    unnamed = tablecontrol.number_columns(EXPORT_COLUMNS, EXPORT_ROWS)
+    assert set(EXPORT_COLUMNS) <= unnamed, "without the map, every column here reads as numbers"
+    numbers = tablecontrol.number_columns(EXPORT_COLUMNS, EXPORT_ROWS, id_columns=EXPORT_IDS)
+    assert numbers == {"Quantity"}
+    up = tablecontrol.sorted_rows(
+        EXPORT_COLUMNS, EXPORT_ROWS, "Customer ID", id_columns=EXPORT_IDS
+    )
+    assert [row[1] for row in up] == [120.0, 13085.0, 9.0], "by the text shown"
+    view = tablecontrol.TableView(sort_column="raw Customer ID")
+    viewed = tablecontrol.viewed_rows(EXPORT_COLUMNS, EXPORT_ROWS, view, id_columns=EXPORT_IDS)
+    assert [row[2] for row in viewed] == ["120", "13085", "9"]
+    by_quantity = tablecontrol.TableView(sort_column="Quantity")
+    viewed = tablecontrol.viewed_rows(
+        EXPORT_COLUMNS, EXPORT_ROWS, by_quantity, id_columns=EXPORT_IDS
+    )
+    assert [row[3] for row in viewed] == [3, 12, 48], "a quantity still sorts by value"
+
+
+# Made-up tables of `trace read`, `trace canonical` and `trace hash` of a Shopee export whose
+# IDs and usernames are digits, with the synthetic run's column map (`shopee_order_report`).
+EXPORT_TABLES = (
+    Table(
+        "rows",
+        ("Order ID", "Username (Buyer)", "SKU Reference No.", "Deal Price"),
+        3,
+        (("2201", "1045", "77", 199.0), ("2202", "988", "78", 15.5), ("2203", "1046", "79", 80.0)),
+    ),
+    Table(
+        "fields",
+        ("raw Order ID", "order_id", "raw Deal Price"),
+        3,
+        (("2201", "2201", 199.0), ("2202", "2202", 15.5), ("2203", "2203", 80.0)),
+    ),
+    Table(
+        "names",
+        ("raw_name", "read_as", "normalized", "customer_key"),
+        3,
+        (
+            ("1045", "1045", "1045", "0a1b2c3d4e5f"),
+            ("988", "988", "988", "1b2c3d4e5f60"),
+            ("1046", "1046", "1046", "2c3d4e5f6071"),
+        ),
+    ),
+)
+# For each made-up table, its columns that hold an amount and get "from" and "to".
+EXPORT_NUMBER_COLUMNS = {"rows": {"Deal Price"}, "fields": {"raw Deal Price"}, "names": set()}
+
+
+def test_rd10_a_trace_table_keeps_the_ids_its_column_map_names_as_text(own) -> None:
+    """On the Data trace page, an ID of digits gets "contains", and an amount "from" and "to"."""
+    trace = replace(
+        read_trace(own.folder / "read.json"),
+        tables=EXPORT_TABLES,
+        withheld=None,
+        notes=("Made up by the test.",),
+    )
+    write_trace(own.folder / "read.json", trace)
+    with _trace_page(own, "read") as (at, _patch):
+        assert not at.exception
+        text_keys = {str(widget.key) for widget in at.text_input}
+        number_keys = {str(widget.key) for widget in at.number_input}
+        for table in EXPORT_TABLES:
+            key = _view_key(own, "read", table.name)
+            for place, column in enumerate(table.columns):
+                if column in EXPORT_NUMBER_COLUMNS[table.name]:
+                    assert f"{key}_from_{place}" in number_keys, column
+                    assert f"{key}_contains_{place}" not in text_keys, column
+                else:
+                    assert f"{key}_contains_{place}" in text_keys, column
+                    assert f"{key}_from_{place}" not in number_keys, column
 
 
 # ---------------------------------------------------------------------------------------------
