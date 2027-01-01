@@ -225,6 +225,7 @@ PAGE_NAMES = {2: "results", 3: "seller", 5: "run", 6: "stage2", 7: "trace"}
 # carries another one, so a section link would rerun it. Just before such a link moves, the
 # script puts back the query Streamlit holds (`cidKnown`); after Streamlit has seen the move
 # (its listener was added first, so it runs first) the address gets the page's name again.
+# A click with Ctrl, Cmd, Shift or Alt moves nothing in this tab, so it leaves the address alone.
 # The listeners are added once per page load, before the address is first changed.
 SCROLL_MARK = "cid-scroll-top"
 # The container of the script. Its name must hold no part that a `[class*=...]` rule of the
@@ -237,6 +238,7 @@ PAGE_SCRIPT = (
     "if (window.cidKnown === undefined) {{ window.cidKnown = location.search;"
     " addEventListener('popstate', () => {{ cidKnown = location.search; cidName(cidQuery); }});"
     " document.addEventListener('click', (event) => {{"
+    " if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;"
     " if (event.target.closest('a[href^=\"#\"]')) cidName(cidKnown); }}, true); }}"
     "window.cidQuery = '{query}';"
     "history.replaceState(history.state, '', location.pathname + '{query}');"
@@ -1747,14 +1749,16 @@ def _step_run() -> None:
     report, _view = _mode_view()
     if report is not None:
         # Drawn in a new slot: a closed trace expander draws nothing, so over the live rows it
-        # would keep what a row left at its place, and show it for a moment when opened.
-        live.empty()
+        # would keep what a row left at its place, and show it for a moment when opened. The live
+        # rows go only after it is drawn: with neither on the page, the page is for a moment no
+        # longer than the window, and the browser takes a reader who scrolled down to the top.
         with finished.container():
             _done_steps(report)
             st.markdown(
                 f'<div class="cid-run-done">{html.escape(done, quote=False)}</div>',
                 unsafe_allow_html=True,
             )
+        live.empty()
         _sample_card(report)
     else:
         st.success(done)

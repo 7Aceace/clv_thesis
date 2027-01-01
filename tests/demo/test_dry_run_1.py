@@ -21,6 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 from streamlit import config as st_config
+from streamlit.delta_generator import DeltaGenerator
 from streamlit.testing.v1 import AppTest
 
 from clvpipe.core import paths, registry
@@ -313,6 +314,33 @@ def test_d7_a_closed_trace_keeps_nothing_of_the_live_rows(tmp_path, monkeypatch,
     assert not any(e.markdown for e in at.expander)
 
 
+def test_d7_the_live_rows_go_after_the_finished_ones_are_drawn(
+    tmp_path, monkeypatch, options
+) -> None:
+    # With neither on the page it is for a moment no longer than the window, and the browser
+    # takes a reader who scrolled down during the run to the top.
+    _folders(monkeypatch, tmp_path)
+    events: list[str] = []
+    openings, empty = tracepage.step_openings, DeltaGenerator.empty
+
+    def drawn(*args, **kwargs):
+        events.append("finished row")
+        return openings(*args, **kwargs)
+
+    def emptied(self, *args, **kwargs):  # a slot's own `empty`; `st.empty` is bound already
+        events.append("live rows emptied")
+        return empty(self, *args, **kwargs)
+
+    monkeypatch.setattr(tracepage, "step_openings", drawn)
+    monkeypatch.setattr(DeltaGenerator, "empty", emptied)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at.button(key="build").click().run()
+    assert not at.exception
+    assert events.count("live rows emptied") == 1
+    assert events.count("finished row") > 1
+    assert events[-1] == "live rows emptied"
+
+
 def test_d12_no_substring_rule_of_the_stylesheet_catches_the_script_slot() -> None:
     parts = re.findall(r'\[class\*="([^"]+)"\]', app.STYLE)
     assert "st-key-page_" in parts
@@ -330,3 +358,10 @@ def test_d3_a_section_link_carries_the_query_streamlit_holds() -> None:
         "addEventListener('popstate', () => { cidKnown = location.search; cidName(cidQuery); });"
         in body
     )
+
+
+def test_d3_a_click_with_a_modifier_key_leaves_the_address_alone() -> None:
+    # Such a click opens the link elsewhere, so no move follows to put the page's name back.
+    body = app.PAGE_SCRIPT.format(step=3, query="?page=results")
+    leave = "if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;"
+    assert body.index("addEventListener('click'") < body.index(leave) < body.index("closest(")

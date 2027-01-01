@@ -205,6 +205,41 @@ def test_ui_21_each_row_opens_its_own_traces(built, own) -> None:
         assert tracepage.RUN_STEPS[rule] == (step,)
 
 
+def test_ui_21_one_click_reads_only_the_open_trace(own) -> None:
+    """Issue 101: the trace files of closed steps are not read, apart from those of the card.
+
+    The card names the rules of an order from the R1 to R5 files (UI-21 (5)), so it may read
+    each of these once; no row draws one while its expander is closed.
+    """
+    loads: list[str] = []
+    draws: list[str] = []
+    load, draw = tracepage.load_trace, tracepage.render_trace
+
+    def loaded(path, *args, **kwargs):
+        loads.append(Path(path).stem)
+        return load(path, *args, **kwargs)
+
+    def drawn(path, *args, **kwargs):
+        draws.append(Path(path).stem)
+        return draw(path, *args, **kwargs)
+
+    with folders(own) as patch, local_server():
+        patch.setattr(tracepage, "load_trace", loaded)
+        patch.setattr(tracepage, "render_trace", drawn)
+        at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+        at.session_state["step"] = 5
+        at.session_state[_open_key(own.run_id, "read")] = True
+        at.run()
+        loads.clear()
+        draws.clear()
+        at.button(key="sample_again").click().run()
+    assert not at.exception
+    assert _labels(at) == _opened(ROW_STEPS)
+    assert set(draws) == {"read"}
+    assert set(loads) <= {"read", *tracepage.CARD_STEPS}
+    assert loads.count("read") == len(draws)
+
+
 def test_ui_21_no_64_character_key_on_the_run_page(built) -> None:
     assert not HEX64.search(built.text)
     assert not HEX64.search(built.rerun_text)
