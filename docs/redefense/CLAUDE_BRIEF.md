@@ -167,7 +167,9 @@ When the spend model did not converge, show "not available" with the recorded re
 Tests: figures equal their table rows; the null-spend case; the label is always present.
 ```
 
-### RD-9 function calls (Andre)
+### ✓ RD-9 function calls (Andre): merged, pull requests 97 and 99
+
+> Changed 30 December: `trace calls-stage2` is cut for the redefense. All three members agreed on pull request 97.
 
 ```text
 Work package RD-9, PLAN Section 3.5. RD-3 and RD-5 are on main. Add src/clvpipe/trace/calls.py.
@@ -181,8 +183,7 @@ Show names and row counts only, never a cell value. Refuse every dataset but syn
 Always remove the profiler in a finally block.
 Issue 92, in the same pull request: add splits.build_splits to the functions of the splits trace in
 trace/features.py (Ayes agrees), and check the other Stage 1 steps for the same gap. The splits trace is
-written again after it. Before calls-stage2, measure how much slower
-"stage2 fit" becomes and show me the figure; do not build it until I answer.
+written again after it. calls-stage2 is cut for the redefense: do not build it.
 Tests: the ledger equals that of a normal run; r1 to r4 appear in order inside apply_rules;
 each rule's input equals the input before it minus the rows removed; no cell value in the
 output; the profiler is off after an error; the temporary folders are gone; every function the pipeline
