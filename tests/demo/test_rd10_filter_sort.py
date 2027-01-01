@@ -944,6 +944,16 @@ def test_rd10_a_bound_typed_as_shown_keeps_a_value_on_the_half() -> None:
     assert [row[0] for row in full] == ["1b2c3d4e5f60"], "a trace table compares the full value"
 
 
+def test_rd10_a_bound_typed_as_shown_keeps_a_small_value_on_the_half() -> None:
+    """The float 0.0002 less half a unit is a hair above 0.00015, so the bound needs its slack."""
+    columns = ("customer", "t_x")
+    rows = (("0a1b2c3d4e5f", 0.00015), ("1b2c3d4e5f60", 0.00125))
+    for typed, expected in ((0.0002, "0a1b2c3d4e5f"), (0.0012, "1b2c3d4e5f60")):
+        bound = (tablecontrol.ColumnFilter("t_x", low=typed, high=typed),)
+        kept = tablecontrol.filtered_rows(columns, rows, bound, places=app.SHOWN_PLACES)
+        assert [row[0] for row in kept] == [expected], typed
+
+
 @pytest.fixture(scope="module")
 def cent_seller(seller, tmp_path_factory) -> SimpleNamespace:
     """The made-up seller extract with the first reporting customer's spend set to 125.00125."""
