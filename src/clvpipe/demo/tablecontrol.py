@@ -8,8 +8,10 @@ file holds it, which for a customer table is hash order. The table itself stays 
 so the control adds no download.
 
 A column sorts by value when every value is a number, or is text written as a plain number
-(as a CSV export holds an amount), unless the column holds IDs or keys, as its name or the
-dataset's column map says (`tracepage.id_columns`). Month names sort in
+(as a CSV export holds an amount), unless the column holds IDs: the hash prefix, the IDs the
+dataset's column map names (`tracepage.id_columns`), or text in a column named `_id` or
+`_key`. A column named `_id` or `_key` whose every value is a number, such as `occasion_id`,
+is a running number and sorts by value. Month names sort in
 calendar order. A date written year first sorts as its text; a date written day or month
 first gets no sort, since the text alone does not say which comes first (pull request 102).
 A results page may pass the places its table shows, so that a bound typed as the page shows a
@@ -178,16 +180,28 @@ def _number_value(cell: Cell) -> int | float | None:
     return int(text)
 
 
-def _is_name_column(column: str, id_columns: Collection[str] = ()) -> bool:
-    """Whether a column holds names, such as an order ID, a key or a hash prefix.
+def _is_known_id(column: str, id_columns: Collection[str] = ()) -> bool:
+    """Whether a column is known to hold IDs: the hash prefix, or one of `id_columns`.
 
-    Its digits name a row and are no amount. `id_columns` are the columns the page knows to
-    hold IDs, such as the export's own headers that the dataset's column map reads as an ID
-    (`tracepage.id_columns`), `Customer ID` among them.
+    `id_columns` are the columns the page knows to hold IDs, such as the export's own headers
+    that the dataset's column map reads as an ID (`tracepage.id_columns`), `Customer ID` among
+    them. Their digits name a row and are no amount, however the export stores them.
 
     Basis: Andre's review of pull request 102, point 2, and his comment on `92669dd`.
     """
-    return column in NAME_COLUMNS or column.endswith(NAME_SUFFIXES) or column in id_columns
+    return column in NAME_COLUMNS or column in id_columns
+
+
+def _has_id_name(column: str) -> bool:
+    """Whether a column's name ends in `_id` or `_key`, as an order ID, a key or a count does.
+
+    Such a column holds IDs when its values are text, as `order_id` and `customer_key` are, and
+    a running number when every value is a number, as `occasion_id` and `fit_id` are.
+
+    Basis: Andre's review of pull request 102, point 2; Andre's and Ayes's comments on
+    `3332c90`.
+    """
+    return column.endswith(NAME_SUFFIXES)
 
 
 def _is_month(cell: Cell) -> bool:
@@ -241,21 +255,29 @@ def number_columns(
 ) -> frozenset[str]:
     """The columns that hold numbers, which filter by a range and sort by value.
 
-    A column holds numbers when every value it holds is a number or text written as a plain
-    number, as a CSV export gives it, and it is no column of names (`_is_name_column`, with
-    `id_columns`). Missing cells are left out. Every other column filters by the text it
-    shows and sorts by that text. A column of true or false is a text column.
+    A column known to hold IDs (`_is_known_id`, with `id_columns`) never holds numbers. A
+    column named `_id` or `_key` (`_has_id_name`) holds numbers when every value it holds is a
+    number, as a running number such as `occasion_id` is. Any other column holds numbers when
+    every value is a number or text written as a plain number, as a CSV export gives it.
+    Missing cells are left out. Every other column filters by the text it shows and sorts by
+    that text. A column of true or false is a text column.
 
     Basis: UI-24 point 1; Andre's and Ayes's reviews of pull request 102; Andre's comment on
-    `92669dd`.
+    `92669dd`; Andre's and Ayes's comments on `3332c90`.
     """
     found = set()
     for position, column in enumerate(columns):
-        # An ID names a row, whether the export stores it as a number or as text, so a column of
-        # names is never a number column.
-        if _is_name_column(column, id_columns):
+        # An ID the page knows names a row, whether the export stores it as a number or as
+        # text, so it is never a number column.
+        if _is_known_id(column, id_columns):
             continue
-        if _every_value(rows, position, _is_number_like):
+        # A name ending in `_id` or `_key` is a running number when the trace writes numbers,
+        # and an ID when it writes text, so only real numbers make it a number column there.
+        if _has_id_name(column):
+            holds_numbers = _every_value(rows, position, _is_number)
+        else:
+            holds_numbers = _every_value(rows, position, _is_number_like)
+        if holds_numbers:
             found.add(column)
     return frozenset(found)
 
