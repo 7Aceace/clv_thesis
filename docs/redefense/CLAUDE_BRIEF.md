@@ -167,7 +167,7 @@ When the spend model did not converge, show "not available" with the recorded re
 Tests: figures equal their table rows; the null-spend case; the label is always present.
 ```
 
-### RD-9 function calls (Andre)
+### ✓ RD-9 function calls (Andre): merged, pull requests 97 and 99
 
 > Changed 30 December: `trace calls-stage2` is cut for the redefense. All three members agreed on pull request 97.
 
