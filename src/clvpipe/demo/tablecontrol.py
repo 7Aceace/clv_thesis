@@ -58,6 +58,8 @@ SORTED_BY = "Sorted by {column}, {direction}; rows with no value last."
 IN_ORDER = "In {order}."
 CUT_LINE = "Filtered and sorted over the first {held:,} of {total:,} rows only"
 NUMBER_FORMAT = "%.4f"  # four places, as the Stage 2 pages write a figure
+# Far below half a unit of any place shown, and far above the error of a float typed as a bound.
+FLOAT_SLACK = 1e-9
 # Text written as a plain number, as a CSV export gives an amount or a quantity: "999.0000".
 PLAIN_NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
 # A date written day or month first, with or without a time: "7/1/2016", "1-5-2018 13:05".
@@ -311,11 +313,15 @@ def _passes(cell: Cell, column_filter: ColumnFilter, places: int | None = None) 
     """Whether one cell passes every part of its column's filter that is set.
 
     "contains" ignores case and reads the cell as the page shows it; "from" and "to" include
-    their bound. With `places`, a number is compared as the page shows it, rounded to that
-    many places, so a bound typed as shown keeps its row. A cell with no value passes no part
-    that is set, so a filter on spend never keeps a customer whose spend is missing.
+    their bound. With `places`, each bound is widened by half a unit of the last place shown,
+    so a bound typed as the page shows a number keeps its row however the page rounds a value
+    that lies on the half: 125.00125 is shown as 125.0013, and "from" and "to" 125.0013 keep
+    it. A value on the half also passes the bound on its other side, 125.0012. A cell with no
+    value passes no part that is set, so a filter on spend never keeps a customer whose spend
+    is missing.
 
-    Basis: UI-24 points 1 and 4; Ayes's review of pull request 102, point 1.
+    Basis: UI-24 points 1 and 4; Ayes's review of pull request 102, point 1, and his comment on
+    `3332c90`.
     """
     if column_filter.contains:
         if is_missing(cell):
@@ -326,11 +332,15 @@ def _passes(cell: Cell, column_filter: ColumnFilter, places: int | None = None) 
         value = _number_value(cell)
         if value is None:
             return False
+        # Python's round and the page can round a value on the half apart, since the float
+        # 125.00125 is stored as 125.0012499..., so the bounds are widened and the value is not
+        # rounded.
+        half = 0.0
         if places is not None:
-            value = round(value, places)
-        if column_filter.low is not None and value < column_filter.low:
+            half = 0.5 * 10**-places + FLOAT_SLACK
+        if column_filter.low is not None and value < column_filter.low - half:
             return False
-        if column_filter.high is not None and value > column_filter.high:
+        if column_filter.high is not None and value > column_filter.high + half:
             return False
     return True
 

@@ -985,9 +985,7 @@ RUNNING_ROWS = (
 
 def test_rd10_a_running_number_named_id_sorts_by_value() -> None:
     """Ayes's point 2 and Andre's comment: `occasion_id` and `fit_id` of integers are numbers."""
-    numbers = tablecontrol.number_columns(
-        RUNNING_COLUMNS, RUNNING_ROWS, id_columns={"Customer ID"}
-    )
+    numbers = tablecontrol.number_columns(RUNNING_COLUMNS, RUNNING_ROWS, id_columns={"Customer ID"})
     assert numbers == {"occasion_id", "fit_id"}, "text IDs, the prefix and map IDs stay text"
     up = tablecontrol.sorted_rows(RUNNING_COLUMNS, RUNNING_ROWS, "occasion_id")
     assert [row[0] for row in up] == [1, 2, 10]
