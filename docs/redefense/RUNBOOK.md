@@ -253,7 +253,7 @@ python -m clvpipe stage1 report --dataset synthetic   # ledger, counts, splits
 
 ## 5. Stage 2: what each step makes
 
-Expected output with seed 11, run on `c172101`.
+Expected output with seed 11, run on `c172101`. The Seasonality row was run later, on `638a3bc`. The pipeline code of the two commits is the same.
 
 | Step | Makes | Expected | Command |
 |---|---|---|---|

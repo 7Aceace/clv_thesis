@@ -2718,7 +2718,7 @@ def _restored_step() -> int | None:
     start opens on the upload page (UI-11); of these pages only the seller results, which
     that page links to, comes back.
 
-    Basis: UI-11; UI-18.
+    Basis: UI-25; UI-11; UI-18.
     """
     named = st.query_params.get(PAGE_PARAM)
     step = next((step for step, name in PAGE_NAMES.items() if name == named), None)
@@ -2732,6 +2732,8 @@ def _page_query(step: int) -> str:
 
     An upload page needs what its session holds, so it is not named; the seller results draw
     from their extract file, so they are.
+
+    Basis: UI-25.
     """
     name = PAGE_NAMES.get(step)
     if name is None or (_mode() == "upload" and step != 3):

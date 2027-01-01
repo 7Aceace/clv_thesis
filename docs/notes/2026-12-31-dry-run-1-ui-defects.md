@@ -1,0 +1,66 @@
+# 2026-12-31 First dry run: fixes of the viewer and trace defects
+
+Stage: demo (shows Stage 1)   Driver: Ayes   Reviewer: Ecie and Andre   Branch: `fix/dry-run-1-ui-defects`   PR: 104   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
+
+Status: **built**, from `main` at `638a3bc`. It fixes nine defects of Ecie's first dry run (UI side, 30 December 2026) and closes issue 101. It does not merge before UI-25 is Closed (`docs/stages/demo/DECISIONS.md`, Section 17).
+
+PLAN row 20 asks for one pull request per defect. The nine share this one, given the time before the lock (Ecie agrees, pull request 104, comment of 1 January 2027).
+
+## What changed
+
+| Defect | Change | Decision |
+|---|---|---|
+| D1: a build in a frozen folder replaced the export, then refused | A build, a public upload and a seller upload are refused before the export is replaced (`source.refuse_frozen`) | UI-23 (11), Closed |
+| D2: a frozen folder showed only step 1 | Step 1 shows "Open the newest run" on a frozen synthetic folder with a succeeded run | UI-22, recorded in Section 14 |
+| D3: a refresh went back to step 1 | The address names the open page (`?page=`) | UI-25, **Proposed** |
+| D5, D6: runbook | Row 6 loses `--dataset synthetic`; the seed 11 seasonality numbers are filled in, with the commit they come from | none needed |
+| D7: a greyed page on the way back to the run page | A trace file is read and drawn only while its step is open (issue 101); the synthetic sample is kept in the session | UI-21 (3) and UI-13 as they read |
+| D10, D11: log lines above a trace | The `trace` commands hold back INFO lines; warnings and errors still show | SD-126 as it reads |
+| D12: the results report opened half way down | A new page opens at its top | UI-25 (4), **Proposed** |
+
+Not changed: D4 (Ecie's retest puts the hang on a browser profile, not on the viewer), D8 (Ecie retests the file clicks), D9 (the libraries load once) and D13 (a question for the group). The INFO lines of the `stage1` and `stage2` commands stay, because that code is closed.
+
+## Two defects found in the review, fixed in `121ba4d`
+
+1. **The run page jumped to the top when a run ended.** `_step_run` emptied the live rows before it drew the finished ones. The page was then no longer than the window for a moment, and the browser moved a reader who had scrolled down to the top. The finished rows are now drawn first. In Chromium, with a window 700 pixels high, the scroll went from 425 to 0 on `75282f6`; it stays at 425 on `main` and on `121ba4d`.
+2. **Ctrl+click or Shift+click on a section link took `?page=` out of the address,** so a refresh opened step 1. Such a click moves nothing in the tab, so no event put the name back. The script now leaves the address alone when Ctrl, Cmd, Shift or Alt is held. Ctrl and Shift were tried in Chromium; Cmd and Alt were not.
+
+## Why the four count tests of issue 101 pass now
+
+The attempt on pull request 98 failed four tests of `test_ui_21_run_page_counts.py`, because a live rule row stayed inside a closed, empty expander. The finished rows now have a slot of their own, apart from the live rows, so no live row is left at the place of an expander. The two trace tests open the expanders that they read, as issue 101 proposes.
+
+## Files
+
+| File | Change |
+|---|---|
+| `src/clvpipe/demo/source.py` | New: `refuse_frozen`, `frozen_with_run`, `export_state`; `build_and_run` refuses a frozen folder before it builds |
+| `src/clvpipe/demo/public.py`, `local.py` | The uploads refuse a frozen folder before the file is replaced |
+| `src/clvpipe/demo/app.py` | The link of D2, the page names and the script of D3 and D12, the kept sample, and the slot of the finished rows |
+| `src/clvpipe/demo/tracepage.py` | `step_openings` draws an open step only |
+| `src/clvpipe/trace/commands.py` | `_quiet` holds back the INFO lines of `QUIET_LOGGERS` |
+| `tests/demo/test_dry_run_1.py` | New |
+| `tests/demo/test_ui_21_run_page_traces.py` | Opens the expanders it reads; one new test for issue 101 |
+| `docs/redefense/RUNBOOK.md` | Row 6 of Section 2 and the seasonality row of Section 5 |
+| `docs/stages/demo/DECISIONS.md` | UI-25, Sections 2.7 and 17, and the first row of Section 14 |
+| `docs/stages/demo/HANDOVER.md`, `BACKEND_FRONTEND_MAP.md` | The rows of the files above |
+
+No file under `src/clvpipe/core`, `stage1` to `stage4` or `config` changes, and no package is added. The `backend-lock-4` diff of the closed paths is empty.
+
+## Tests and checks
+
+- On `121ba4d`, `tests/demo` and `tests/trace` give 1058 passed and 5 skipped, and the CI run passes. `ruff format --check .`, `ruff check .` and `lint-imports` (7 kept) pass.
+- The three tests added in `121ba4d` were each run without the code they check, and each failed.
+- The seed 11 seasonality numbers of Section 5 of the runbook match a second run, from the export to `stage2 seasonality`.
+- In Chromium, on a folder frozen by a real `stage2 freeze`: a build is refused and the seven export files keep their SHA-256; the D2 link opens the run page; a refresh keeps the run and results pages; `?page=stage2` opens the results report.
+- Synthetic data and the public CDNOW sample only. No real public or seller file was uploaded into a frozen folder; the tests use stand-in files there.
+
+## Known limits
+
+- Back or a refresh during a build can still leave the run failed. Press neither while a run goes on.
+- A frozen folder with a leftover journal shows the D2 link only after one refused build.
+- After a refused public upload, that public run cannot be shown again (also on `main`).
+- A sample kept in the session is checked against the recorded hash when it is read, not on each redraw. A change of an export file's name, time or size reads and checks it again.
+
+## Left for others
+
+RD-8 (Andre) takes the runbook lines on the private window (D4), on Back and F5 during a build, on the `trace` commands for viewer 2 before the day, and on the expected INFO lines of `stage1` and `stage2`.
