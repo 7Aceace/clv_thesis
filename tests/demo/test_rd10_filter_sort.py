@@ -920,6 +920,100 @@ def test_rd10_a_trace_table_keeps_the_ids_its_column_map_names_as_text(own) -> N
 
 
 # ---------------------------------------------------------------------------------------------
+# Ayes's comment on 3332c90: a bound typed as shown, and running numbers named `_id`
+
+
+# Made-up average repeat spends around 125.00125, which is stored as 125.0012499... and shown
+# as 125.0013 by the page.
+CENT_COLUMNS = ("customer", "m_x_amt")
+CENT_ROWS = (
+    ("0a1b2c3d4e5f", 125.00125),
+    ("1b2c3d4e5f60", 125.0013),
+    ("2c3d4e5f6071", 125.0012),
+    ("3d4e5f607182", 125.0014),
+)
+
+
+def test_rd10_a_bound_typed_as_shown_keeps_a_value_on_the_half() -> None:
+    """Ayes's point 1: from and to typed as 125.0013 keep 125.00125, which the page shows so."""
+    typed = (tablecontrol.ColumnFilter("m_x_amt", low=125.0013, high=125.0013),)
+    kept = tablecontrol.filtered_rows(CENT_COLUMNS, CENT_ROWS, typed, places=app.SHOWN_PLACES)
+    assert [row[0] for row in kept] == ["0a1b2c3d4e5f", "1b2c3d4e5f60"]
+    full = tablecontrol.filtered_rows(CENT_COLUMNS, CENT_ROWS, typed)
+    assert [row[0] for row in full] == ["1b2c3d4e5f60"], "a trace table compares the full value"
+
+
+@pytest.fixture(scope="module")
+def cent_seller(seller, tmp_path_factory) -> SimpleNamespace:
+    """The made-up seller extract with the first reporting customer's spend set to 125.00125."""
+    base = tmp_path_factory.mktemp("rd_10_cent_seller")
+    extract = json.loads(json.dumps(seller.extract))
+    first = _reporting_rows(SimpleNamespace(extract=extract))[0]
+    first["m_x_amt"] = 125.00125
+    (base / "demo" / "extracts").mkdir(parents=True)
+    text = json.dumps(extract, sort_keys=True, indent=1)
+    written = base / "demo" / "extracts" / f"{extract['dataset_id']}.json"
+    written.write_text(text, encoding="utf-8")
+    return SimpleNamespace(
+        demo=base / "demo", secrets=base / "secrets", extract=extract, changed=first["customer"]
+    )
+
+
+def test_rd10_an_m_x_bound_typed_as_the_results_page_shows_it_keeps_the_row(cent_seller) -> None:
+    """Ayes's point 1: the page shows 125.0013, so "from" and "to" typed so keep that row."""
+    rows = _reporting_rows(cent_seller)
+    near = [row for row in rows if row["m_x_amt"] is not None and 125 <= row["m_x_amt"] < 126]
+    assert [row["customer"] for row in near] == [cent_seller.changed], "one spend near 125"
+    key = _seller_view_key(cent_seller)
+    with _seller_page(cent_seller) as (at, _patch):
+        at.number_input(key=f"{key}_from_5").set_value(125.0013).run()
+        at.number_input(key=f"{key}_to_5").set_value(125.0013).run()
+        assert not at.exception
+        assert _shown_prefixes(at) == [cent_seller.changed]
+        assert f"Showing 1 of {len(rows):,} rows." in screen_text(at)
+
+
+# Made-up cells: two running numbers named `_id`, an order ID and a hash prefix of digits, and
+# an ID that the column map names, stored as a number.
+RUNNING_COLUMNS = ("occasion_id", "fit_id", "order_id", "customer", "Customer ID")
+RUNNING_ROWS = (
+    (1, 2, "100045", 7, 13085.0),
+    (10, 1, "99", 12, 9.0),
+    (2, 10, "100046", 3, 120.0),
+)
+
+
+def test_rd10_a_running_number_named_id_sorts_by_value() -> None:
+    """Ayes's point 2 and Andre's comment: `occasion_id` and `fit_id` of integers are numbers."""
+    numbers = tablecontrol.number_columns(
+        RUNNING_COLUMNS, RUNNING_ROWS, id_columns={"Customer ID"}
+    )
+    assert numbers == {"occasion_id", "fit_id"}, "text IDs, the prefix and map IDs stay text"
+    up = tablecontrol.sorted_rows(RUNNING_COLUMNS, RUNNING_ROWS, "occasion_id")
+    assert [row[0] for row in up] == [1, 2, 10]
+    view = tablecontrol.TableView(sort_column="fit_id", descending=True)
+    viewed = tablecontrol.viewed_rows(RUNNING_COLUMNS, RUNNING_ROWS, view)
+    assert [row[1] for row in viewed] == [10, 2, 1]
+
+
+def test_rd10_occasion_id_sorts_by_value_on_the_page(own) -> None:
+    """Ayes's point 2: on the synthetic run, `occasion_id` gets a range and sorts 1, 2, 3."""
+    trace = read_trace(own.folder / "occasions.json")
+    table = next(t for t in trace.tables if "occasion_id" in t.columns)
+    place = table.columns.index("occasion_id")
+    values = sorted(row[place] for row in table.rows)
+    assert all(isinstance(value, int) for value in values), "the trace holds integers"
+    key = _view_key(own, "occasions", table.name)
+    with _trace_page(own, "occasions") as (at, _patch):
+        assert not at.exception
+        assert f"{key}_from_{place}" in {str(widget.key) for widget in at.number_input}
+        at.selectbox(key=f"{key}_sort").set_value("occasion_id").run()
+        assert not at.exception
+        shown = [row[place] for row in _shown(at, table.columns)]
+        assert shown == [str(value) for value in values[: tracepage.TRACE_PAGE_ROWS]]
+
+
+# ---------------------------------------------------------------------------------------------
 # A seller table (role local)
 
 
