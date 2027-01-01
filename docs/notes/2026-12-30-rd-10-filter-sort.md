@@ -87,7 +87,7 @@ These lines were true when written and are now behind `main`. They are listed fo
 
 - `docs/redefense/PANEL_COMMENTS.md`, line 38, the PC-10 row: "The sellers' tables wait for D8" and "No. The tables are fixed in hash order (UI-10)". D8 is decided (UI-24), and the tables now filter and sort.
 - `docs/redefense/PANEL_COMMENTS.md`, line 75, the recommendation for D8: sellers sort on every column except the amounts. UI-24 allows the amounts, as Section 16 of the demo `DECISIONS.md` says.
-- `docs/redefense/PLAN.md`, line 322, the D8 row: "In review (90)". Pull request 90 is merged and UI-24 is Closed. Lines 45 and 106 of the same file still list pull request 90 as in review.
+- `docs/redefense/PLAN.md`, line 326 (line 322 before `main` gained #103), the D8 row: "In review (90)". Pull request 90 is merged and UI-24 is Closed. Lines 45 and 106 of the same file still list pull request 90 as in review.
 
 ## Tests and checks
 
@@ -168,6 +168,7 @@ All runs are in WSL, in the `clv-thesis` environment, with `PYTHONPATH` set to t
 - Full run after the reviews, on `418de72` with the documents of the next commit in the tree: `ruff format --check .` (275 files already formatted), `ruff check .` (All checks passed), `lint-imports` (7 contracts kept, 0 broken) and `pytest -q -m "not local_data"`: 2152 passed, 42 warnings, all of them from the Stage 2 fit and gate tests.
 - Full run after Andre's comment, on `ee61f69` with the documents of the next commit in the tree: `ruff format --check .` (275 files already formatted), `ruff check .` (All checks passed), `lint-imports` (7 contracts kept, 0 broken) and `pytest -q -m "not local_data"`: 2157 passed, 42 warnings, all of them from the Stage 2 fit and gate tests.
 - Full run after Ayes's comment on `3332c90`, on `c3fc47f` with the documents of the next commit in the tree: `ruff format --check .` (275 files already formatted), `ruff check .` (All checks passed), `lint-imports` (7 contracts kept, 0 broken) and `pytest -q -m "not local_data"`: 2162 passed, 42 warnings, all of them from the Stage 2 fit and gate tests.
+- `main` at `f7d7621` (#103, three files under `docs/redefense/` only) was merged in at `9eb0ea6`, with no conflict. No test reads those files, so after the merge `ruff format --check .` (275 files already formatted), `ruff check .` (All checks passed), `lint-imports` (7 contracts kept, 0 broken) and `tests/demo/test_rd10_filter_sort.py` (63 passed) were run. #103 moved the D8 row of `PLAN.md` from line 322 to line 326, and the list of out-of-date lines above says so.
 - `git diff --stat backend-lock-4 -- src/clvpipe/__init__.py src/clvpipe/core src/clvpipe/stage1 src/clvpipe/stage2 src/clvpipe/stage3 src/clvpipe/stage4 config environment.yml conda-lock.yml` prints nothing. `backend-lock-4` is the newest backend tag, on this clone and on `origin`.
 - No command was run with `--dataset ato` or `--dataset joenel`. The seller tests use the synthetic run's extract with its role set to `local`, and made-up rows.
 
