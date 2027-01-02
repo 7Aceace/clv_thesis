@@ -85,14 +85,14 @@ Times are from a cloud machine. Each member writes down the times of their own l
 
 ### Times per laptop
 
-First dry run, seed 11, in seconds. Andre's run was on 30 December, on `0470514`, in Ubuntu (WSL 2).
+First dry run, seed 11, in seconds. Both runs were on 30 December: Ecie's on `11c7994`, Andre's on `0470514` in Ubuntu (WSL 2). Ecie did not time the other rows.
 
 | Steps | Ayes | Ecie | Andre |
 |---|---|---|---|
 | 1 and 2, CDNOW run and gate | | | 36 |
-| 8, fit | | | 1,126 (19 min) |
-| 12, seasonality | | | 3,402 (57 min) |
-| 13, deploy | | | 917 (15 min) |
+| 8, fit | | 442 (7 min 22 s) | 1,126 (19 min) |
+| 12, seasonality | | 1,131 (19 min) | 3,402 (57 min) |
+| 13, deploy | | 374 (6 min 14 s) | 917 (15 min) |
 | **1 to 14 together** | | | **5,509 (92 min)** |
 | 15 and 15b, the 15 Stage 1 traces | | | 48 |
 | 15c and 15d, the 7 Stage 2 traces | | | 29 |
@@ -145,7 +145,7 @@ Both were started together on 22 December with the code of pull request 67, and 
 - **Do not build on port 8502.** Its folder is frozen, so the build is refused and nothing is written. Use "Open the newest run" on its first page to see its finished Stage 1 run.
 - **Run the `trace` commands in the data folder before the day,** if port 8502 should show them. A step without a trace file reads "No trace file of this run".
 - **Do not press Back or F5 during a build.** The run can be left failed.
-- **Open the viewer in a private window.** A browser extension can make an Excel download hang.
+- **Open the viewer in a private window.** Something in a normal browser profile, an extension or a setting, can make an Excel download hang. If the download of a trace file still hangs, open the file from `reports/trace/<run ID>/` in the folder of that viewer.
 
 ## 4. Stage 1: what changes at each step
 
@@ -425,10 +425,10 @@ The two copy commands and the first page were tried on 23 December with syntheti
 
 | Check | Ayes | Ecie | Andre |
 |---|---|---|---|
-| Clean clone on the tag, `git status --short` prints nothing | | | Not yet: 5 Jan from a clean clone, 6 Jan on the tag |
-| Steps 1 to 14 finish with exit code 0 | | | Yes, 30 Dec |
-| Every count in Section 4 matches | | | Yes, 30 Dec |
-| Every `trace` step shows the same numbers in terminal, Excel and UI | | | 30 Dec: yes for `export`, `read`, `canonical`, `hash` and `r1` to `r5`. The others on 3 Jan |
-| Fit time on this laptop | | | 1,126 s (19 min) |
-| Seasonality time on this laptop | | | 3,402 s (57 min) |
-| Works with the network off | | | Yes, 30 Dec |
+| Clean clone on the tag, `git status --short` prints nothing | | Not yet: `main` `11c7994`, clean, no tag yet | Not yet: 5 Jan from a clean clone, 6 Jan on the tag |
+| Steps 1 to 14 finish with exit code 0 | | Yes, 30 Dec, apart from row 6 as written then (D5, fixed in #104) | Yes, 30 Dec |
+| Every count in Section 4 matches | | Yes, 30 Dec | Yes, 30 Dec |
+| Every `trace` step shows the same numbers in terminal, Excel and UI | | Stage 1: yes. Stage 2: terminal and Excel; the Stage 2 trace in the UI waits for RD-6c | 30 Dec: yes for `export`, `read`, `canonical`, `hash` and `r1` to `r5`. On 3 Jan: the other Stage 1 steps, and Stage 2 in terminal and Excel; the Stage 2 trace in the UI waits for RD-6c |
+| Fit time on this laptop | | 442 s (7 min 22 s) | 1,126 s (19 min) |
+| Seasonality time on this laptop | | 1,131 s (19 min) | 3,402 s (57 min) |
+| Works with the network off | | Yes. Excel downloads need a private window (D4, checked 1 Jan in #104) | Yes, 30 Dec |
