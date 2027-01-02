@@ -259,7 +259,7 @@ Tests: the order follows previous_step and next_step; a missing step; each "from
 equals the file; the page renders with no calls file.
 ```
 
-### Speed fix of the "Data trace" page, issues 93 and 94 (Ecie)
+### ✓ Speed fix of the "Data trace" page, issues 93 and 94 (Ecie): merged, pull request 98
 
 > New on 29 December. It merges after RD-6b and before RD-10. The branch and the commits keep the ID RD-6b.
 
@@ -288,7 +288,7 @@ reads "not run yet"; a trace folder that cannot be read shows no path (trace_pat
 follows a row that ends at a gap; the tests of UI-19 and RD-6b that click the index still pass.
 ```
 
-### RD-10 filter and sort (Ecie)
+### ✓ RD-10 filter and sort (Ecie): merged, pull request 102
 
 > Changed 29 December: RD-10 comes before RD-6c, and a seller table follows UI-24, amounts included. The text before kept a seller table from being sorted by an amount.
 
@@ -318,6 +318,8 @@ Closed, and never a download.
 
 ### RD-6c "Data trace" page, Stage 2 (Ecie)
 
+> Changed 2 January: RD-10 and the fixes of the first dry run (104) are on `main`. Start from `main` at `3ae5bb0` or later. The filter and sort control is in `demo/tablecontrol.py`. 104 also changed `demo/tracepage.py` (a step row draws its trace only while it is open) and `trace/commands.py` (INFO lines are held back).
+>
 > Changed 29 December: RD-6c comes after RD-10, builds `validate` and `deploy` only, and UI-19 says what a seller shows.
 
 ```text

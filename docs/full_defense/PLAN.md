@@ -140,7 +140,7 @@ A pull request merges only when everything in its row is true. Its branch may st
 
 **Start these now, because other people answer them:**
 
-1. The three seller questions of Section 3. They hold up S4.3, S4.4 and S4.6. Ayes, Thu 24 Dec.
+1. The three seller questions of Section 3. They hold up S4.3, S4.4 and S4.6. ✓ Asked by Ayes (reported 30 December). The answers are still to be written down.
 2. The sellers' permission (F3). It holds up every seller run. ✓ Confirmed by Ayes on 27 December.
 3. The recorded runs of Sat 26 Dec go up to `stage2 deploy` for `online_retail_ii`, `pakistan`, `ato` and `joenel`. They hold up the real data of S3.1. Ayes and Andre. ✓ Reported done by Andre on 26 December and by Ayes on 27 December.
 4. The D3 decisions, F6, F7 and F8. They hold up S3.1. All, Wed 30 Dec.
@@ -239,7 +239,7 @@ A number is a pull request, in merge order. Its row is the day it is done, and "
 
 | Day | What | Who |
 |---|---|---|
-| Wed 23 and Thu 24 Dec | F1 and F2; tell the adviser both dates; send the sellers the three questions | Ayes; all initial |
+| Wed 23 and Thu 24 Dec | F1 and F2; ✓ tell the adviser the dates; ✓ send the sellers the three questions | Ayes; all initial |
 | Sat 26 Dec | F3 | Ayes |
 | Sat 26 to Wed 30 Dec | F5 for D3, F6, F7 and F8, in one documents pull request. Claude drafts F-0 (26), S3.1 (27), S3.2 (28) and S3.3 (29) on branches, on synthetic data only | All; nobody reviews code yet |
 | Thu 31 Dec to Fri 8 Jan | Nothing. The redefense has every hour | |
