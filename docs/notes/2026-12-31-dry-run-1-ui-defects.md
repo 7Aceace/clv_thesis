@@ -35,6 +35,13 @@ The run page now gets its name only once its run has succeeded and is on the pag
 
 **A click right after a build lost the page name.** The finished rows can be clicked while the sample below them is still being read. The click starts the script again, and that redraw did not name the page, so a later refresh opened step 1. In Chromium the rows could be clicked 639 ms before the name was written. The session now remembers that the name is due (`NAME_DUE`), and the redraw writes it. A build that failed or was interrupted sets nothing, so the page stays without a name. UI-25 reads as before. One test covers the click, and it fails on `851fa66`.
 
+## Two test gaps from Ecie's review of `afb4031` (1 January 2027)
+
+1. No test failed without the line that clears `NAME_DUE` when a new run starts. A new test covers it: a run succeeds, the reader leaves the page before it is named, and a later build fails. Without the line, the page of the failed build gets the name.
+2. In the test of a refresh during a build, the last check always held, because the new session had no address. The refresh now sends the address that the page wrote during the build, so it opens the run page, and the test fails, when the page is named too early.
+
+Only the tests change. Each was run without the code it checks, and each failed; the 40 tests of `test_dry_run_1.py` pass.
+
 ## Why the four count tests of issue 101 pass now
 
 The attempt on pull request 98 failed four tests of `test_ui_21_run_page_counts.py`, because a live rule row stayed inside a closed, empty expander. The finished rows now have a slot of their own, apart from the live rows, so no live row is left at the place of an expander. The two trace tests open the expanders that they read, as issue 101 proposes.

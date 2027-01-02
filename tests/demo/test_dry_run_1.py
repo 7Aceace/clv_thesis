@@ -18,6 +18,7 @@ from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import parse_qsl
 
 import pytest
 import streamlit as st
@@ -404,9 +405,13 @@ def test_d3_a_refresh_during_a_build_opens_step_1(tmp_path, monkeypatch, options
     at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
     at.button(key="build").click().run()
     assert not at.exception
-    assert during == [""]
-    again = AppTest.from_file(APP, default_timeout=TIMEOUT).run()  # the address names no page
+    (address,) = during
+    again = AppTest.from_file(APP, default_timeout=TIMEOUT)
+    for name, value in parse_qsl(address.removeprefix("?")):  # the refresh sends what was written
+        again.query_params[name] = value
+    again.run()
     assert again.session_state["step"] == 1
+    assert address == ""
 
 
 def test_d3_the_run_page_is_named_once_its_run_has_succeeded(
@@ -458,4 +463,39 @@ def test_d3_a_failed_build_does_not_name_the_run_page(tmp_path, monkeypatch, opt
     (body,) = [e.proto.body for e in at.get("html") if "<script>" in e.proto.body]
     assert _named(body) == ""
     at.run()  # drawn again, the page shows the run before, still without a name
+    assert not [e for e in at.get("html") if "?page=run" in e.proto.body]
+
+
+def test_d3_a_failed_build_is_not_named_for_the_run_before_it(
+    tmp_path, monkeypatch, options
+) -> None:
+    # The reader leaves the run page after its run has succeeded and before it is named, and a
+    # later build fails: the name that was due must not go to the page of the failed build
+    # (Ecie, pull request 104, 1 January 2027).
+    _folders(monkeypatch, tmp_path)
+    real = source.sample_rows
+    leaves = ["back to step 1"]
+
+    def reading(pick):
+        sample = real(pick)
+        if leaves:
+            leaves.pop()
+            st.session_state["step"] = 1  # what "Back to step 1" does
+            st.rerun()
+        return sample
+
+    def refuse(*_args, **_kwargs):
+        raise source.DemoRefused("made up by the test")
+
+    monkeypatch.setattr(source, "sample_rows", reading)
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at.button(key="build").click().run()
+    assert not at.exception
+    assert at.session_state["step"] == 1
+    assert app.NAME_DUE in at.session_state  # the run succeeded and its page was never named
+    monkeypatch.setattr(source, "build_and_run", refuse)
+    at.button(key="build").click().run()
+    assert not at.exception
+    at.run()  # drawn again, the page shows the run before, still without a name
+    assert at.session_state["step"] == 5
     assert not [e for e in at.get("html") if "?page=run" in e.proto.body]
