@@ -42,6 +42,10 @@ The run page now gets its name only once its run has succeeded and is on the pag
 
 Only the tests change. Each was run without the code it checks, and each failed; the 40 tests of `test_dry_run_1.py` pass.
 
+## `main` merged in with RD-10 (2 January 2027)
+
+Pull request 102 (RD-10, UI-24) merged first, so this branch takes `main` in (`54df8ca`). `DECISIONS.md` and `BACKEND_FRONTEND_MAP.md` keep both sides; no text of UI-24 or UI-25 changes. On the run page, the filter and sort control of RD-10 stands inside a step row, so it is drawn only while that row is open. A row that is closed and opened again shows its table in the order of its file, as RD-10 says for a table that left the screen. The RD-10 note lists issue 101 as open; this pull request closes it. Twelve related test files of `tests/demo` give 340 passed on the merge, and the three lint checks pass.
+
 ## Why the four count tests of issue 101 pass now
 
 The attempt on pull request 98 failed four tests of `test_ui_21_run_page_counts.py`, because a live rule row stayed inside a closed, empty expander. The finished rows now have a slot of their own, apart from the live rows, so no live row is left at the place of an expander. The two trace tests open the expanders that they read, as issue 101 proposes.

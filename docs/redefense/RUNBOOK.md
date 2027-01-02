@@ -1,6 +1,6 @@
 # Demo runbook: every step, in the terminal and in the UI
 
-Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. `trace export`, `read`, `canonical`, `hash` and `r1` to `r5` are on `main`. The commands marked **to build** are the `trace` commands of `PLAN.md`; they do not work until those packages merge.
+Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. Every `trace` command of Section 2 is on `main`.
 
 Three rules for the day:
 
@@ -77,12 +77,11 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 12 | `python -m clvpipe stage2 seasonality --dataset synthetic` | **about 12 min** (seed 7) | **Before** | exists |
 | 13 | `python -m clvpipe stage2 deploy --dataset synthetic` | **about 4 min** | **Before** | exists |
 | 14 | `python -m clvpipe stage2 deploy-report --dataset synthetic` | 1 s | Before | exists |
-| 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1, on its branch |
+| 15 | `python -m clvpipe trace r1 --dataset synthetic` | 1.7 s | Live | RD-1 |
 | 15b | `python -m clvpipe trace <step> --dataset synthetic`: `export`, `read`, `canonical`, `hash`, `r2` to `r5`, `occasions`, `splits`, `sealed`, `peak`, `rfmt`, `journey` | seconds each | Live | RD-2 and RD-3 |
 | 15c | `python -m clvpipe trace gate --dataset cdnow`, then `trace fit`, `validate` and `freeze` with `--dataset synthetic` | not timed yet | Live | RD-4, pull request 85 |
 | 15d | `python -m clvpipe trace report --dataset synthetic`, then `trace seasonality` and `trace deploy` | about 2 s each (seed 7) | Live | RD-5 |
 | 15e | `python -m clvpipe trace calls-stage1 --dataset synthetic` | about 10 s, 28 s the first time (seed 11, Ubuntu on Andre's laptop) | Live, right after step 4 | RD-9 |
-| 16 | `python -m clvpipe trace <step> --dataset synthetic`, every other step | seconds, by the prototype | Live, all steps | **to build** |
 
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
 
@@ -241,7 +240,7 @@ Online Retail II and Pakistan have no peak window, because no complete calendar 
 | PC-3, check the synthetic export | Open `public/synthetic/raw/fixtures/manifest.json` in the data folder. Seed 11: 1,116 orders, 887 rows in the first file and 910 in the second, 1,797 together, the number that Stage 1 reads | `trace export` |
 | PC-4 and PC-11, the peak window | `stage1 report` names the window, `11-12` | `trace peak`: the orders per month and the chart (`PANEL_COMMENTS.md`, Section 3) |
 
-### Until the other `trace` steps exist
+### Without the `trace` commands
 
 These show the same facts today, with counts and no removed rows:
 
@@ -330,6 +329,12 @@ Stage 1 runs live in the UI (seed 11, port 8501), because the panel asked to see
 | 8 | Results of the real datasets from the recorded runs: Online Retail II and Pakistan, then `ato` and `joenel` (Section 8) | Ecie, on the custodian laptop | seller |
 
 **`trace calls-stage1` comes after part 1 because it needs a finished run.** Make the terminal at least 111 columns wide, because a narrower one leaves out the last columns. It runs Stage 1 again in a temporary folder, checks that the result equals the newest run, and writes `calls_stage1.json` and `calls_stage1.xlsx` into the trace folder of that run. A new run has a new folder, so run the command again after every new Stage 1 run. If it stops with exit code 4, it has written nothing: run it once more, and if it stops again, run `stage1 run` and then the command.
+
+> Changed 30 December: `trace calls-stage2` is cut for the redefense. All three members agreed on pull request 97.
+
+**Prepare this answer,** for the question why Stage 1 has the function calls and Stage 2 does not: "PC-12 asked to see the data change through the five preprocessing steps, so Stage 1 also lists its data functions in the order they ran. Each Stage 2 step has its own trace with its tables and the functions behind it. We tested recording on the Stage 2 fit, and the total time stayed about the same, so speed was not the reason. We did not build it because the comment did not ask for it, and our rules allow the temporary recorded run for Stage 1 only. The pipeline's own report, seasonality and deploy steps also read the sealed holdout, which the trace may not open."
+
+If the panel asks for figures: `stage2 fit` took 1,240 s plain and 1,241 s recorded, one run each, both at the same time on Andre's laptop with seed 11 (`docs/notes/2026-12-29-rd-9-function-calls.md`). The two long fits hide the cost: the four short ones went from about 27 s to about 61 s. The 5 minutes in Section 2 is the time on a cloud machine. The rule on the temporary recorded run is SD-126, point 7.
 
 If the UI stops, continue in the terminal. If the terminal stops, open the Excel files of the last run in `reports/trace/`.
 
