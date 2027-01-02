@@ -1,6 +1,6 @@
 # Redefense plan: 8 January 2027
 
-Status: **Proposed**, 22 December 2026, on `main` since 23 December (pull request 70). Checked against GitHub on Saturday 2 January, 11:45; Section 2.1 holds the state. **✓ marks what is done:** merged on `main`, or Closed in its record. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened on 23 December, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of Ecie's review with its answer.
+Status: **Proposed**, 22 December 2026, on `main` since 23 December (pull request 70). Checked against GitHub on Saturday 2 January, 13:40; Section 2.1 holds the state. **✓ marks what is done:** merged on `main`, or Closed in its record. It becomes the plan once Ayes, Ecie and Andre initial Section 8. The seller results (D3) were widened on 23 December, at Ayes's request. Each changed section carries a note, and Section 9 lists every finding of Ecie's review with its answer.
 
 | Read this | For |
 |---|---|
@@ -23,9 +23,9 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 
 ## 2. Where the project stands
 
-- `main` is at `54df8ca` (2 January, 11:33), with RD-0 to RD-5, RD-6a, RD-6b, RD-9 and RD-10. Its pipeline is still that of `backend-lock-4` (`c27d35c`), and the check of Section 7 prints nothing. Stage 1 and Stage 2 (S2.1 to S2.6) are complete on it.
+- `main` is at `3ae5bb0` (2 January, 12:24), with RD-0 to RD-5, RD-6a, RD-6b, RD-9, RD-10 and the fixes of the first dry run. Its pipeline is still that of `backend-lock-4` (`c27d35c`), and the check of Section 7 prints nothing. Stage 1 and Stage 2 (S2.1 to S2.6) are complete on it.
 - **The trace on `main` runs from the export to the forecast without a gap:** `trace export`, `read`, `canonical`, `hash`, `r1` to `r5` (pull requests 72 and 76), `occasions`, `splits`, `sealed`, `peak`, `rfmt`, `journey` (84), `gate`, `fit`, `validate` and `freeze` (85), `report`, `seasonality` and `deploy` (89), in the terminal and in Excel. `trace calls-stage1` lists the function calls of Stage 1 in the order they ran (97, 99). Every `trace` command of the redefense is built.
-- **The viewer is on `main`** (pull requests 36, 67, 78, 86, 91, 98 and 102). It covers Stage 1, the CDNOW gate and the recorded Stage 2 results. While Stage 1 runs, it shows the hashing step and "removed X of Y" for each rule. After a synthetic run, nine steps open on the run page, from the export to R5, with the Excel button. The "Data trace" page shows the whole path of Stage 1 on one screen. Every customer table has a filter and a sort.
+- **The viewer is on `main`** (pull requests 36, 67, 78, 86, 91, 98, 102 and 104). It covers Stage 1, the CDNOW gate and the recorded Stage 2 results. While Stage 1 runs, it shows the hashing step and "removed X of Y" for each rule. After a synthetic run, nine steps open on the run page, from the export to R5, with the Excel button. The "Data trace" page shows the whole path of Stage 1 on one screen. Every customer table has a filter and a sort.
 - The rules R1 to R5 already run and record their counts in `cleaning_ledger`. The terminal, Excel and the viewer now show the rows of each rule, on synthetic data. For a seller, the viewer shows counts only.
 - `stage2 validate`, `report`, `deploy` and `deploy-report` print a run ID or a status, not the figures. The figures sit in the database and in the report files.
 - By the group's own audit (`docs/stages/demo/BACKEND_FRONTEND_MAP.md`), the viewer covers 2 of 12 commands fully, 2 partly and 8 not at all. The count is from before pull request 67. Pull request 86 lists the new pages in that file and leaves the count as it was.
@@ -34,7 +34,7 @@ The hard lock for UI and backend, Stage 1 and Stage 2, is Wednesday 6 January 20
 
 So the pipeline is built. What is missing is the evidence layer, which shows each step.
 
-### 2.1 Progress on Saturday 2 January, 11:45
+### 2.1 Progress on Saturday 2 January, 13:40
 
 **11 of the 17 rows of Section 5 are merged:** RD-0 to RD-5, both parts of RD-6a, RD-6b, RD-9 and RD-10. RD-9 merged three days early, and RD-10 on time, before noon today. Left: RD-6c, RD-6d, RD-7, RD-8, RD-11 and RD-12.
 
@@ -42,7 +42,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 
 | Pull request | Author | Reviewer | State on 2 January | Next step |
 |---|---|---|---|---|
-| **104** nine defects of the first dry run | Ayes | **Ecie and Andre** | CI is green on `cd1ddda`. UI-25 is Closed on the branch, with all three sets of initials. 102 merged first, so the branch now has a text conflict in `DECISIONS.md` and `BACKEND_FRONTEND_MAP.md`. Both reviews are comments, and GitHub counts no approval yet | Ayes merges `main` in and keeps both sides. Ecie or Andre submits an approval as a review. Merge 12 hours after the new link in the group chat (UI-22, point 4), so late tonight at the earliest |
+| ✓ **104** nine defects of the first dry run | Ayes | Andre; Ecie checked it in comments | **Merged** on 2 January, 12:24, `3ae5bb0`. Andre approved `8946e6c` | Done |
 | **68** degenerate starts | Andre | None asked yet | A draft until after 8 January (D7) | None before the lock |
 | ✓ **102** RD-10, filter and sort | Ecie | Ayes and Andre | **Merged** on 2 January, 11:33, `54df8ca` | Done |
 | ✓ **103** `trace calls-stage2` is cut | Ayes | Ecie | **Merged** on 1 January, 22:55, `f7d7621` | Done |
@@ -56,7 +56,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 |---|---|---|
 | ✓ `trace calls-stage2` is cut for the redefense | No comment of the panel asks for it, and SD-126 point 7 allows the temporary recorded run for Stage 1 only. `RUNBOOK.md`, Section 6, has the answer for the panel | All three, on 97. On `main` (103) |
 | ✓ A date written day or month first gets no sort | A deviation from UI-24 point 1, for one kind of column. It keeps its "contains" filter | Ayes and Andre agreed on Ecie's proposal. On `main` (102) |
-| ✓ UI-25, the address names the open page | A refresh keeps the page, and a new page opens at its top. During a build the address names no page | Closed on 1 January by all three. It reaches `main` with 104 |
+| ✓ UI-25, the address names the open page | A refresh keeps the page, and a new page opens at its top. During a build the address names no page | Closed on 1 January by all three. On `main` (104) |
 | ✓ One pull request for nine dry-run defects | Row 20 of Section 7 asks for one each. They share 104, given the time before the lock | Ecie agreed on 104 |
 | ✓ D9, the sellers' totals and peak chart in the document | The signed NDAs cover them. Checked by Ayes on 30 December | Section 26.2 of the Stage 1 `DECISIONS.md` |
 
@@ -64,7 +64,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 
 | Defects | State |
 |---|---|
-| D1 to D3, D5 to D7, D10 to D12 | Fixed in 104. D7 closes issue 101 |
+| D1 to D3, D5 to D7, D10 to D12 | ✓ Fixed on `main` (104). Issue 101, for D7, is closed |
 | D4 a page that hangs, D8 the file clicks | Ecie tests them again. D4 points to a browser profile and not to the viewer |
 | D9 the first start is slow | No change: the libraries load once |
 | D13 | A question for the group, still open |
@@ -72,12 +72,12 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 **The order of the viewer work, from 29 December.** Ecie proposed RD-6c before RD-10. Ayes answered with RD-10 first, and Ecie confirmed that order on 29 December. All of these change `demo/tracepage.py`, so each starts from `main` after the one before it is merged:
 
 1. ✓ **RD-6b** (91), merged on 29 December.
-2. ✓ **The speed fix** (98), merged on 30 December, one small pull request for issues 93 and 94. 93: the page keeps the links and counts of each trace file in memory, not its tables, and one click draws the page once. 94: the path row leaves out a step that the trace refuses for the dataset. Ayes's point 2 on 86, closed steps, is not in it. It is issue 101, and 104 fixes it. Every click on a filter draws the page again, so the fix comes before RD-10.
+2. ✓ **The speed fix** (98), merged on 30 December, one small pull request for issues 93 and 94. 93: the page keeps the links and counts of each trace file in memory, not its tables, and one click draws the page once. 94: the path row leaves out a step that the trace refuses for the dataset. Ayes's point 2 on 86, closed steps, is not in it. ✓ It was issue 101, fixed in 104. Every click on a filter draws the page again, so the fix comes before RD-10.
 3. ✓ **RD-10**, filter and sort (102), merged on 2 January. The control is in the function that draws every trace table, so the tables of RD-6c get it too.
 4. **RD-6c, next:** `validate` and `deploy` only on Saturday 2 January, with a seller's customer rows of `rfmt`. They hold the spend and CLV that PC-10 asks for, and RD-6d draws the same two files. The other Stage 2 steps come after RD-7, if time is left.
 5. **RD-6d**, then **RD-7**.
 
-104 and RD-6c both change `demo/tracepage.py`. RD-6c may start now: whichever merges second brings `main` in and runs the related tests again.
+✓ 104 is on `main`. It changes `demo/tracepage.py` and `trace/commands.py`, as RD-6c does, so RD-6c starts from `main` at `3ae5bb0` or later.
 
 **Until Ayes has timed the speed fix, nobody opens the "Data trace" page on Online Retail II.** Its Stage 1 traces are about 105 MB, and before the fix the path row alone took 17 to 21 s for each draw (Ayes, 91). Ecie timed the fix on made-up files of the same size. **Ayes times it on the real ones today,** Saturday 2 January, and then adds a line to the runbook. The terminal and Excel are not affected.
 
@@ -116,6 +116,7 @@ So the pipeline is built. What is missing is the evidence layer, which shows eac
 | ✓ **98** the speed fix | Merged on 30 December, 22:14, `638a3bc`. Issues 93 and 94 are closed |
 | ✓ **103** `trace calls-stage2` is cut | Merged on 1 January, 22:55, `f7d7621` |
 | ✓ **102** RD-10, filter and sort | Merged on 2 January, 11:33, `54df8ca` |
+| ✓ **104** nine defects of the first dry run | Merged on 2 January, 12:24, `3ae5bb0`. Issue 101 is closed |
 | ✓ The first dry run, UI side | Done by Ecie on 30 December. 13 defects, nine of them fixed in 104 |
 | ✓ The first dry run, terminal side | Done by Ayes, and sent in the group chat. Confirmed by Ayes on 2 January |
 | ✓ The adviser knows the new date and the results per customer, and was asked about the UREC part (PC-5) | Reported by Ayes on 30 December |
@@ -472,7 +473,7 @@ RD-2 to RD-5 touch different files, so they can run in parallel after RD-1. Each
 
 ## 6. Schedule
 
-> Changed 2 January, 11:45: RD-9, the speed fix and RD-10 are merged, and the fixes of the first dry run are in review (104).
+> Changed 2 January, 13:40: RD-9, the speed fix, RD-10 and the fixes of the first dry run (104) are merged.
 >
 > Changed 30 December, 10:10: 95, 91, 90 and 96 are merged, 97 and 98 are in review, and the email of the snippets moves to 5 January. Changed 29 December, 12:40: Ecie confirms the order. The speed fix covers issues 93 and 94, and RD-6c is `validate` and `deploy` only on Saturday. Changed the same day, 11:10: RD-10 comes before RD-6c, after a small speed fix, and RD-5 is merged (89). Section 2.1 has the reasons. Changed 28 December, 20:00: 84, 75, 87, 80, 86 and 88 are merged. Changed 27 December, 11:20: 84 merges before 86, Section 25.8 is Closed, and the promises made on pull request 80 have their dates below. Changed the same day, 10:25: the recorded runs of `ato` and `joenel` are done, 85 (RD-4) is merged, a day early, and UI-23 is Closed. A ✓ marks a finished day or task. RD-2 and RD-6a part 1 are merged early, so Ayes starts RD-3 and Ecie starts RD-6a part 2 on Saturday. UI-23 has its dates of 3 and 4 January. Changed 23 December: Wednesday to Monday. RD-6d takes Sunday 3 January, and RD-7 moves to Monday 4 January. RD-10 to RD-12 are added for the panel's comments.
 
@@ -490,7 +491,7 @@ No work: Thursday 24 December evening, all of Friday 25 December, Thursday 31 De
 | ✓ **Tue 29** | ✓ 90 and 95 merged. ✓ 91 checked. ✓ 96 approved and merged. ✓ 97 checked, with three points | ✓ RD-6b on `main` (91). ✓ D8 to D10 initialled. ✓ 95 approved and merged. ✓ 96 checked. ✓ The speed fix built (98) | ✓ 91 and 90 approved and merged. ✓ 96 merged. ✓ RD-9 built (97), with issue 92 | ✓ 91, 90, 95 and 96 merged. RD-9 and the speed fix are in review, both early |
 | ✓ **Wed 30, light** | ✓ 97 and 98 approved and merged. ✓ D9 checked with the NDAs. ✓ First dry run, terminal, sent in the group chat | ✓ The speed fix merged (98). ✓ First dry run, UI: 13 defects. ✓ RD-10 started | ✓ RD-9 merged (97). ✓ 98 reviewed. **No record yet:** the timings | ✓ 97 and 98 merged. ✓ One list of defects. **Left:** D3.1 to D3.11 and F6 to F8 |
 | ✓ Thu 31, Fri 1 Jan | Off. ✓ 99 merged. ✓ Nine dry-run defects fixed (104). ✓ `trace calls-stage2` cut (103) | Off. ✓ RD-10 built (102). ✓ 103 merged. ✓ 104 checked | Off. ✓ 99 built. ✓ 102 approved. ✓ 104 checked | ✓ UI-25 Closed |
-| **Sat 2 Jan, today** | ✓ RD-10 approved. **Left:** `main` into 104; time the "Data trace" page on the real Online Retail II traces; UREC papers, letters and conversations in the appendix | ✓ RD-10 merged at 11:33. **Left:** RD-6c, `validate` and `deploy` only; approve 104 | **Left:** review RD-6c (Ecie's); approve 104 (Ayes's); Stage 2 run for the demo folder; peak chart, monthly table, slides and snippets in the document | RD-6c merged for `validate` and `deploy`. 104 merged tonight or Sunday morning. The document holds every PC item but PC-5 |
+| **Sat 2 Jan, today** | ✓ RD-10 approved. ✓ 104 merged at 12:24. **Left:** time the "Data trace" page on the real Online Retail II traces; UREC papers, letters and conversations in the appendix | ✓ RD-10 merged at 11:33. **Left:** RD-6c, `validate` and `deploy` only | ✓ 104 approved. **Left:** review RD-6c (Ecie's); Stage 2 run for the demo folder; peak chart, monthly table, slides and snippets in the document | ✓ 104 merged. **Left:** RD-6c merged for `validate` and `deploy`. The document holds every PC item but PC-5 |
 | **Sun 3** | Review RD-6d; second dry run | RD-6d merged; second dry run; if Section 25.7 is Closed, open the sellers' pull request of UI-23 | Second dry run; draft RD-8 | **Every page exists.** Runbook passes on all three laptops |
 | **Mon 4** | Review RD-7; seller pages tried by hand on the custodian laptop, on the recorded runs; if Section 25.7 is Closed, the protocol review of UI-23 and then its test, by 18:00 | RD-7 merged; last UI fixes; no new page | Last fixes; review | **18:00: last feature merged. What is unfinished is cut** |
 | **Tue 5** | Third dry run from a clean clone; bug fixes only; PC-5 fixed; **email the snippets to the panel (PC-14)** | Same; deck screenshots | Same; final timings | RD-8 merged; `main` is green |
@@ -521,7 +522,7 @@ Recorded on 27 December, from the answers to Ecie and Andre. 80 is on `main` sin
 | ✓ Tue 29 Dec | RD-6b (91), **merged** | The whole path on one screen. The calls fill in from `trace calls-stage1` (97) | Done, a day early |
 | ✓ Wed 30 Dec | Speed fix (98), **merged** | The same page, faster on large files, and only the steps that a dataset has | Done |
 | ✓ Sat 2 Jan | RD-10 (102), **merged** | Filter and sort on every customer table | Done, before noon |
-| Sun 3 Jan, morning | Fixes of the first dry run (104) | A refresh keeps the page, a frozen folder opens its newest run, and a new page opens at its top | `main` in the branch, one approval, and 12 hours after the link |
+| ✓ Sat 2 Jan | Fixes of the first dry run (104), **merged** | A refresh keeps the page, a frozen folder opens its newest run, and a new page opens at its top | Done |
 | Sat 2 Jan | RD-6c | The Stage 2 steps `validate` and `deploy`, with spend and CLV | Nothing. It can start now |
 | Sun 3 Jan | RD-6d | The sellers' results, Stage 1 and Stage 2 | `validate` and `deploy` of RD-6c |
 | Mon 4 Jan | RD-7 | Pages in the order of the demo, seed 11 | RD-6d |
@@ -532,7 +533,7 @@ From Saturday 26 December there are 9 working days before the lock, the light We
 
 ## 7. Merge sequence
 
-> Changed 2 January, 11:45: 97, 98, 99, 103 and 102 are merged. 104 is row 20a.
+> Changed 2 January, 13:40: 97, 98, 99, 103, 102 and 104 are merged. 104 is row 20a.
 >
 > Changed 30 December, 10:10: 95, 91, 90 and 96 are merged. RD-9 is 97 and the speed fix is 98. Changed 29 December, 11:10: 89 is merged. RD-10 (row 16b) moves before RD-6c (row 18), and the speed fix (row 16a) is new. Changed 28 December, 20:00: 84, 75, 87, 80, 86 and 88 are merged. Changed 27 December, 11:20: the order left is 84, then 86. 85 is merged and 83 is closed. The table names the author and the reviewer of every pull request. ✓ marks a finished row, and there the reviewer is the member who approved it.
 
@@ -566,10 +567,10 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | ✓ 16a | **#98** Speed fix of the "Data trace" page, issues 93 and 94 | Ecie | Ayes and Andre | **Merged** on 30 December, 22:14, `638a3bc` | Done |
 | ✓ 16b | **#102** RD-10 filter and sort (PC-10) | Ecie | Ayes and Andre | **Merged** on 2 January, 11:33, `54df8ca` | Done |
 | ✓ 17 | **#97** RD-9 function calls of Stage 1, and its last tests in **#99** | Andre | Ayes | **Merged** on 30 December, 19:29, `0470514`, and 31 December, 13:20, `a260903` | Done |
-| 18 | **RD-6c** Data trace page, Stage 2 | Ecie | **Andre** | Nothing left: 15 and 16b are merged | **Next**: Sat 2 Jan |
+| 18 | **RD-6c** Data trace page, Stage 2 | Ecie | **Andre** | Nothing left: 15, 16b and 20a are merged | **Next**: Sat 2 Jan |
 | 18a | **RD-6d** seller results | Ecie | **Ayes** | 18, at least `validate` and `deploy` | Sun 3 Jan |
 | 19 | **RD-7** demo seed and page order | Ecie | **Ayes** | 18a | Mon 4 Jan |
-| 20a | **#104** nine defects of the first dry run | Ayes | **Ecie and Andre** | `main` in the branch; one approval as a review; 12 hours after the link (UI-22) | **Next**: tonight or Sun 3 Jan |
+| ✓ 20a | **#104** nine defects of the first dry run | Ayes | Andre | **Merged** on 2 January, 12:24, `3ae5bb0` | Done |
 | 20 | Other defect fixes, one pull request each | Who fixes it | Another member | A dry run that found them | Mon 4, 18:00 |
 | 21 | **RD-8** final runbook | Andre | **Ecie** | 20 | Tue 5 |
 | 22 | Tag `redefense-lock` | Andre | All three check | CI green; the check below | **Wed 6, 12:00** |
@@ -583,9 +584,9 @@ Rules (GitFlow v2): branch from fresh `main`; update by merging `main`, never re
 | ✓ | **#96** `trace fit` names its gate run | Andre | Ayes and Ecie | **Merged** on 29 December, 16:22, `11c7994` | Done |
 | | **#68** degenerate starts | Andre | None asked yet | Stays a draft until after 8 January (D7) |  |
 
-- **Why this order.** From RD-1 on, each package needs the one named in its row. Rows 16 to 19 without RD-9 all change `demo/tracepage.py`, so they merge one at a time. RD-10 goes before RD-6c, because it is never cut and RD-6c may be. RD-9 changes `src/clvpipe/trace/` only, so it runs beside them. Three pull requests change `trace/commands.py`: the speed fix, RD-9 and RD-6c. The speed fix also changes `trace/cleaning.py` and `trace/features.py`, as RD-9 does for issue 92, on other lines: Ayes merged 97 and 98 in a trial with no conflict. Each one that merges after another brings `main` in first.
+- **Why this order.** From RD-1 on, each package needs the one named in its row. Rows 16 to 19 without RD-9 all change `demo/tracepage.py`, so they merge one at a time. RD-10 goes before RD-6c, because it is never cut and RD-6c may be. RD-9 changes `src/clvpipe/trace/` only, so it runs beside them. Four pull requests change `trace/commands.py`: the speed fix, RD-9, 104 and RD-6c. Only RD-6c is left. The speed fix also changes `trace/cleaning.py` and `trace/features.py`, as RD-9 does for issue 92, on other lines: Ayes merged 97 and 98 in a trial with no conflict. Each one that merges after another brings `main` in first.
 - **The two earlier conflicts are solved:** 71 with 62, and 63 with 70. Ecie kept both sides, in number order.
-- **`main` in the open branches.** 104 needs `main` after 102: both sides of two documents stay. 68 waits until after 8 January.
+- **`main` in the open branches.** 68 waits until after 8 January.
 - **59 merged before 69.** SC-1 lets nothing merge until 69 is on `main`, so it was a departure. All three accept it, and the text of 69 records it.
 - **Never delete `feature/demo-ui`.** The demo records cite commits that exist only there, `f73f46f` among them (Andre, pull request 36).
 - **67 is merged,** so the steps for its conflict with 36 are no longer needed and are taken out of this section.

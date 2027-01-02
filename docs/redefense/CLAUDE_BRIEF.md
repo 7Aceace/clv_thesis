@@ -318,7 +318,7 @@ Closed, and never a download.
 
 ### RD-6c "Data trace" page, Stage 2 (Ecie)
 
-> Changed 2 January: RD-10 is on `main`, and its control is in `demo/tablecontrol.py`. Pull request 104 also changes `demo/tracepage.py`: if it merges first, bring `main` in.
+> Changed 2 January: RD-10 and the fixes of the first dry run (104) are on `main`. Start from `main` at `3ae5bb0` or later. The filter and sort control is in `demo/tablecontrol.py`. 104 also changed `demo/tracepage.py` (a step row draws its trace only while it is open) and `trace/commands.py` (INFO lines are held back).
 >
 > Changed 29 December: RD-6c comes after RD-10, builds `validate` and `deploy` only, and UI-19 says what a seller shows.
 
