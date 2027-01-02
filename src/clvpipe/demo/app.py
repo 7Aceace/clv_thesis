@@ -2676,11 +2676,13 @@ def _step_trace() -> None:
 
     The dataset is the session's: `synthetic` after a build, the uploaded dataset after an
     upload; there is no choice. Every file is drawn by `tracepage.render_trace`, the code that
-    draws the opened steps of the Pipeline run page; a seller dataset shows counts only. There
-    is no button that writes a trace. An error, such as a main file that is locked or is no
+    draws the opened steps of the Pipeline run page. The files of `validate` and `deploy` are
+    those of the Stage 2 run each trace shows (RD-6c). A seller dataset shows the tables of
+    `tracepage.LOCAL_TABLES` and counts only for every other step. There is no button that
+    writes a trace or runs a step. An error, such as a main file that is locked or is no
     database, shows its type only, as on the run page.
 
-    Basis: UI-5; UI-19; UI-21 (3); SD-126; SD-127 point 8.
+    Basis: UI-5; UI-18; UI-19; UI-21 (3); SD-126; SD-127 point 8.
     """
 
     def back() -> None:

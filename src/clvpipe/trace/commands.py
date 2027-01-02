@@ -55,6 +55,7 @@ _STAGE2: dict[str, tuple[str, Callable[[DatasetConfig, Path | None], Trace]]] = 
     "deploy": ("show the unvalidated deployment forecast (RD-5)", results.deploy),
 }
 STAGE1_STEPS = tuple(_STAGE1)  # in the order of the pipeline, for the viewer
+STAGE2_STEPS = tuple(_STAGE2)  # in the order of the pipeline, for the viewer
 STEPS: dict[str, tuple[str, Callable[..., Trace]]] = {**_STAGE1, **_STAGE2}
 CHARTS: dict[str, Callable[[Trace], bytes | None]] = {"peak": features.peak_chart}
 
@@ -70,6 +71,20 @@ def applicable_stage1_steps(cfg: DatasetConfig, policy: Policy) -> tuple[str, ..
     Basis: SD-126; SD-127; issue 94.
     """
     return tuple(step for step in STAGE1_STEPS if step_applies(step, cfg, policy))
+
+
+def applicable_stage2_steps(cfg: DatasetConfig, policy: Policy) -> tuple[str, ...]:
+    """The steps of `STAGE2_STEPS` that `step_applies` allows for this dataset, in their order.
+
+    `step_applies` allows every Stage 2 step today. The tier refusal stays in
+    `models.require_tier` (SD-82), which reads the tier from the main file, so a dataset of a
+    tier that Stage 2 does not fit, such as `cdnow` or `orii_bench`, still lists the model steps
+    and the trace refuses each with its own message. The viewer's path row takes its Stage 2
+    steps from here.
+
+    Basis: SD-82; SD-126; SD-127; issue 94; UI-19.
+    """
+    return tuple(step for step in STAGE2_STEPS if step_applies(step, cfg, policy))
 
 
 def run_step(

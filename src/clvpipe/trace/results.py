@@ -161,11 +161,7 @@ def deploy(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     T2.26; SD-126; SD-127; UI-10.
     """
     with closing(db.open_main(cfg, readonly=True)) as conn:
-        tier = models.require_tier(conn, cfg)
-        short = tier == "short"
-        _after_freeze(conn, cfg, ("report", "deploy") if short else ("deploy",))
-        todo = ("report", "deploy") if short and _short_choice(conn) is None else ("deploy",)
-        run = _succeeded(conn, cfg, "deploy", todo)
+        run = deploy_run(conn, cfg)
         found = deploy_report._read_deploy(conn, cfg)
         horizons = deploy_report.horizon_rows(found.forecast)
         features = models.read_frame(
@@ -218,6 +214,22 @@ def deploy(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
 
 
 # Which run is shown
+
+
+def deploy_run(conn: sqlite3.Connection, cfg: DatasetConfig) -> models.Run:
+    """Return the run that `trace deploy` shows, or refuse as it does.
+
+    It is the newest deploy run that succeeded, as `stage2 deploy-report` picks it, once the
+    dataset is frozen. A short-tier dataset also needs its reporting run, which makes its
+    choice. The viewer finds the folder of the trace file by this run, so the two never name
+    different runs.
+
+    Basis: 3.2.11; T7; H-23; rule 1 of the deploy-report decision; UI-19.
+    """
+    short = models.require_tier(conn, cfg) == "short"
+    _after_freeze(conn, cfg, ("report", "deploy") if short else ("deploy",))
+    todo = ("report", "deploy") if short and _short_choice(conn) is None else ("deploy",)
+    return _succeeded(conn, cfg, "deploy", todo)
 
 
 def _after_freeze(

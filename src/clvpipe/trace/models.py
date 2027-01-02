@@ -207,11 +207,11 @@ def validate(cfg: DatasetConfig, config_dir: Path | None = None) -> Trace:
     Basis: 3.2.6; Stage 2 SPEC 4.4; Table 3.12 (`validation_metric`); H-23; SD-126; SD-127; UI-19.
     """
     with closing(db.open_main(cfg, readonly=True)) as conn:
+        run = validate_run(conn, cfg)
         if require_tier(conn, cfg) == "short":
-            return _no_selection(conn, cfg)
+            return _no_selection(cfg, run)
         frozen = read_freeze(conn)
         fitted = _fit_run(conn, cfg, frozen, then=("validate",))
-        run = _metric_run(conn, cfg, frozen, fitted)
         metrics = score_rows(conn, run, fitted, "selection")
         classification = class_rows(conn, run, "selection")
         tables = [
@@ -383,6 +383,24 @@ def _metric_run(
     if frozen is not None:
         return read_run(conn, str(frozen.evidence["metric_run_id"]))
     return newest_run(conn, cfg, "validate", fitted.place, "the newest fits", then)
+
+
+def validate_run(conn: sqlite3.Connection, cfg: DatasetConfig) -> Run:
+    """Return the run that `trace validate` shows, or refuse as it does.
+
+    After the freeze it is the validate run that the freeze names. Before it, it is the newest
+    validate run, which must have succeeded and follow the newest fits. A short-tier dataset has
+    no validate run, so its note shows the Stage 1 run that made the reporting split. The viewer
+    finds the folder of the trace file by this run, so the two never name different runs.
+
+    Basis: T5; T7; 3.2.5; H-23; decision 2 of S2.3b; UI-19.
+    """
+    if require_tier(conn, cfg) == "short":
+        (run_id,) = conn.execute("SELECT run_id FROM split WHERE split_id = 'reporting'").fetchone()
+        return read_run(conn, run_id)
+    frozen = read_freeze(conn)
+    fitted = _fit_run(conn, cfg, frozen, then=("validate",))
+    return _metric_run(conn, cfg, frozen, fitted)
 
 
 def newest_run(
@@ -680,17 +698,18 @@ def _scores_digest(conn: sqlite3.Connection, run: Run) -> str:
     )
 
 
-def _no_selection(conn: sqlite3.Connection, cfg: DatasetConfig) -> Trace:
+def _no_selection(cfg: DatasetConfig, run: Run) -> Trace:
     """Return the note that stands for `validate` on a short-tier dataset.
+
+    `run` is the Stage 1 run that made the reporting split (`validate_run`).
 
     Basis: 3.2.5; Stage 2 SPEC 4.4; D2.10; H-23.
     """
-    (run_id,) = conn.execute("SELECT run_id FROM split WHERE split_id = 'reporting'").fetchone()
     return make_trace(
         cfg,
         "validate",
         "Validate: this dataset has no selection split",
-        read_run(conn, run_id),
+        run,
         functions=(),
         basis="Section 3.2.5; Stage 2 SPEC 4.4; H-23",
         chain=("fit", "freeze"),

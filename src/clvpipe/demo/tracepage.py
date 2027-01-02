@@ -3,16 +3,21 @@
 A trace file is drawn from the file alone (`render_trace`): what it shows is read with
 `clvpipe.trace.model.Trace.from_json`, and no code here knows a step. A new trace step therefore
 appears on both pages as soon as its file exists. Only a file of the newest succeeded Stage 1 run
-of the dataset shown is drawn; any other file is refused with its reason (UI-19).
+of the dataset shown is drawn; any other file is refused with its reason (UI-19). The Data trace
+page also draws the Stage 2 steps of `STAGE2_RUNS`, `validate` and `deploy`: each file of the
+Stage 2 run that the trace itself shows, found by the same function the trace calls
+(`stage2_run_id`), in that run's folder (RD-6c).
 
 The viewer writes trace files in one case only: after a `synthetic` run that it has just made
 and that succeeded, once the run's log lines are no longer listened to, it calls
 `clvpipe.trace.commands.run_step` for each Stage 1 step, with the source loaded once
 (`write_run_traces`; SD-126 point 7). For any other dataset it reads what the terminal wrote.
 
-A seller dataset (role `local`) opens to its counts only: no table, no Excel button and no other
-download (SD-127 point 8). Every table is drawn with `st.table`, which offers no download, so the
-Excel button is the only one.
+A seller dataset (role `local`) gets no Excel button and no other download (SD-127 point 8). The
+Pipeline run page shows its counts only. The Data trace page also shows the tables that
+`LOCAL_TABLES` lists, by step and table name (UI-19), and counts only for every other step.
+Every table is drawn with `st.table`, which offers no download, so the Excel button is the only
+one.
 
 Every table is drawn by `_table`, with the filter and sort control of `tablecontrol` above it
 (UI-24; PC-10). The control works on every row the file holds before they are cut into pages,
@@ -26,10 +31,11 @@ Nothing here computes a count.
 The path row of the Data trace page keeps the links and counts of each file in memory, never its
 tables, and reads a file again only when it changed (`links_and_counts`). A button sets what it
 opens before the page is drawn again, so one click draws the page once (issue 93). The row lists
-only the Stage 1 steps that apply to the dataset, by `commands.applicable_stage1_steps` and the
-policy of the dataset's main file (`dataset_policy`; issue 94).
+only the steps that apply to the dataset, by `commands.applicable_stage1_steps`, then
+`commands.applicable_stage2_steps` for the Stage 2 steps the page draws, and the policy of the
+dataset's main file (`dataset_policy`; issue 94).
 
-Basis: UI-19; UI-21 (3) to (6); UI-24; SD-126; SD-127 point 8; docs/redefense/PLAN.md
+Basis: UI-18; UI-19; UI-21 (3) to (6); UI-24; SD-126; SD-127 point 8; docs/redefense/PLAN.md
 Section 3.6.
 """
 
@@ -39,7 +45,7 @@ import functools
 import html
 import re
 import sqlite3
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -55,7 +61,7 @@ from clvpipe.demo import source as demo_source
 from clvpipe.demo.progress import RULES
 from clvpipe.demo.source import DemoRefused
 from clvpipe.stage1 import canonical
-from clvpipe.trace import commands, policy
+from clvpipe.trace import commands, models, policy, results
 from clvpipe.trace import source as trace_source
 from clvpipe.trace.model import Count, Table, Trace, TraceFormatError
 from clvpipe.trace.policy import REMOVED, Policy
@@ -122,6 +128,25 @@ REFUSED = "refused"
 PATH_TITLE = "The steps of this run, linked by the step before and after that each file names"
 PATH_APART = "Off the main path"
 PATH_NOT_RUN = "Not run yet, and named by no file"
+NO_COUNTS = "This file holds no counts: the step removes no rows."
+TERMINAL_LINE = "The same trace in the terminal: {command}"
+# The tables that the Data trace page shows of a seller dataset (role `local`), by step and
+# table name (UI-19; SD-127). Every other step of a seller dataset shows its counts only,
+# `peak` included. `validate` writes its forecast only after the freeze (`models.validate`).
+LOCAL_TABLES: dict[str, frozenset[str]] = {
+    "rfmt": frozenset({"customers"}),
+    "validate": frozenset({"metrics", "classification", "forecast"}),
+    "deploy": frozenset({results.FORECAST, results.TOTALS}),
+}
+# The Stage 2 steps the page draws, each with the function that finds the run its trace shows,
+# the same one the trace uses. `gate`, `fit`, `freeze`, `report` and `seasonality` come in a
+# later pull request (docs/redefense/PLAN.md Section 3.6, RD-6c).
+STAGE2_RUNS: dict[str, Callable[[sqlite3.Connection, DatasetConfig], models.Run]] = {
+    "validate": models.validate_run,
+    "deploy": results.deploy_run,
+}
+# The words that stay beside the name of each table of a step while it is open (SD-126 point 6).
+TABLE_LABELS = {"deploy": results.LABEL}
 
 
 class TraceFileRefused(Exception):
@@ -306,6 +331,60 @@ def trace_files(cfg: DatasetConfig, run_id: str) -> list[Path]:
     )
 
 
+def stage2_steps(cfg: DatasetConfig, decided: Policy) -> tuple[str, ...]:
+    """The Stage 2 steps the page draws for `cfg`, in the order of the pipeline.
+
+    They are the steps of `commands.applicable_stage2_steps` that have a run in `STAGE2_RUNS`.
+    `decided` is the policy of the dataset's main file (`dataset_policy`).
+
+    Basis: UI-19; issue 94; docs/redefense/PLAN.md Section 3.6 (RD-6c).
+    """
+    return tuple(s for s in commands.applicable_stage2_steps(cfg, decided) if s in STAGE2_RUNS)
+
+
+def stage2_run_id(cfg: DatasetConfig, step: str) -> str:
+    """The ID of the Stage 2 run that the trace of `step` shows, found as the trace finds it.
+
+    The main file is opened read-only and the run is found by the function of `STAGE2_RUNS`,
+    which `trace validate` and `trace deploy` call too, so the page and the terminal never name
+    different runs. When the trace would refuse, for example because the step has not run, the
+    refusal is raised as `TraceFileRefused` with the trace's own message, which names the
+    commands to run.
+
+    Basis: UI-18; UI-19; 3.2.11; docs/redefense/PLAN.md Section 3.6 (RD-6c).
+    """
+    with closing(db.connect(paths.main_path(cfg), readonly=True)) as conn:
+        try:
+            return STAGE2_RUNS[step](conn, cfg).run_id
+        except ClvError as exc:
+            raise TraceFileRefused(exc.message) from exc
+
+
+def step_file(cfg: DatasetConfig, run_id: str, step: str) -> tuple[Path, str]:
+    """Where the page reads the trace file of `step`, and the run that the file must show.
+
+    `run_id` is the newest succeeded Stage 1 run. A step that is not in `STAGE2_RUNS` is read
+    from that run's folder. A step of `STAGE2_RUNS` is read from the folder of its own Stage 2
+    run (`stage2_run_id`), where `run_step` writes it, unless the Stage 1 run's folder holds a
+    file of that step. Raises `TraceFileRefused` when there is no Stage 2 run to show, and
+    `OSError` when a folder cannot be read.
+
+    Basis: UI-19; SD-126; `trace/commands.py` (`run_step`); docs/redefense/RUNBOOK.md
+    Section 7.
+    """
+    stage1_file = trace_folder(cfg, run_id) / f"{step}.json"
+    if step not in STAGE2_RUNS:
+        return stage1_file, run_id
+    # The Stage 1 folder comes first. The note that stands for `validate` on a short-tier
+    # dataset shows the Stage 1 run that made the reporting split, so `run_step` writes it in
+    # that run's folder (RUNBOOK Section 7). A file put there, as the RD-10 tests put a deploy
+    # file, is drawn as it was before RD-6c.
+    if stage1_file.is_file():
+        return stage1_file, run_id
+    shown_run = stage2_run_id(cfg, step)
+    return trace_folder(cfg, shown_run) / f"{step}.json", shown_run
+
+
 def load_trace(path: Path, cfg: DatasetConfig, run_id: str) -> Trace:
     """Read one trace file, or refuse it with the reason the page shows.
 
@@ -432,26 +511,45 @@ def id_columns(map_name: str | None) -> frozenset[str]:
 
 
 def render_trace(
-    path: Path, cfg: DatasetConfig, run_id: str, *, key: str, links: bool = False
+    path: Path,
+    cfg: DatasetConfig,
+    run_id: str,
+    *,
+    key: str,
+    links: bool = False,
+    seller_tables: bool = False,
 ) -> Trace | None:
     """Draw one trace file from the file alone, or say why it is refused.
 
     The title, the basis, the pipeline functions, the run shown, the exact command, the step
     before and after (buttons that open their files when `links` is set and the file is
-    there), the counts with the match against the recorded run, then the tables a page at a
-    time with the removed rows coloured, the note on withheld rows, the notes and the Excel
-    button. For a seller dataset only the counts and the note on withheld rows are drawn.
-    Every text from the file is escaped before it reaches the page. Returns the file drawn, or
-    None when it is refused, so the caller does not read it a second time.
+    there), the counts with the match against the recorded run, or a line that the file holds
+    none, then the tables a page at a time with the removed rows coloured, the note on withheld
+    rows, the notes and the Excel button. A table of a step in `TABLE_LABELS` carries its label
+    in its heading. Every text from the file is escaped before it reaches the page. Returns the
+    file drawn, or None when it is refused, so the caller does not read it a second time.
 
-    Basis: UI-19; UI-21 (3); SD-126 points 3 to 5; SD-127 point 8.
+    A seller dataset (role `local`) gets no Excel button and no other download. It shows only
+    the counts and the note on withheld rows, unless `seller_tables` is set: the Data trace
+    page sets it, and then the tables that `LOCAL_TABLES` lists for the step are drawn too,
+    with the notes. The Pipeline run page leaves it unset, so it shows counts only.
+
+    Basis: UI-19; UI-21 (3); SD-126 points 3 to 6; SD-127 point 8.
     """
     try:
         trace = load_trace(path, cfg, run_id)
     except TraceFileRefused as exc:
         st.error(exc.reason)
         return None
-    counts_only = cfg.role == LOCAL_ROLE
+    if cfg.role != LOCAL_ROLE:
+        tables, notes = trace.tables, trace.notes
+    elif seller_tables and trace.step in LOCAL_TABLES:
+        # Only the listed tables are drawn; any other table the file holds stays unseen.
+        listed = LOCAL_TABLES[trace.step]
+        tables = tuple(t for t in trace.tables if t.name in listed)
+        notes = trace.notes
+    else:
+        tables, notes = (), ()
     _line(trace.title, "cid-trace-title")
     _line(f"Basis: {trace.basis}")
     _line(f"Functions: {', '.join(trace.functions)}")
@@ -463,12 +561,16 @@ def render_trace(
     _line("The same trace in the terminal:")
     st.code(trace.command, language="bash")
     _neighbours(trace, path, key, links=links)
-    st.table(counts_frame(trace), hide_index=True, border="horizontal")
-    if not counts_only:
+    # A Stage 2 step removes no rows, so its file holds no counts (`models.make_trace`).
+    if trace.counts:
+        st.table(counts_frame(trace), hide_index=True, border="horizontal")
+    else:
+        _line(NO_COUNTS)
+    if tables:
         withheld = trace.withheld.rows if trace.withheld is not None else {}
         # The IDs of the dataset's column map stay text in every table of the file.
         names = id_columns(cfg.column_map)
-        for table in trace.tables:
+        for table in tables:
             _table(
                 table,
                 f"{key}_{table.name}",
@@ -476,15 +578,16 @@ def render_trace(
                 role=cfg.role,
                 withheld_rows=withheld.get(table.name, 0),
                 id_columns=names,
+                label=TABLE_LABELS.get(trace.step),
             )
     if trace.withheld is not None:
         cutoff = f" ({trace.withheld.cutoff})" if trace.withheld.cutoff else ""
         rows = ", ".join(f"{name} {n:,}" for name, n in trace.withheld.rows.items())
         _line(f"{trace.withheld.reason}{cutoff}. Rows not shown: {rows or 'none'}.")
-    if counts_only:
-        return trace
-    for note in trace.notes:
+    for note in notes:
         _line(note)
+    if cfg.role == LOCAL_ROLE:  # no Excel button and no other download (SD-127 point 8)
+        return trace
     xlsx = excel_file(path)
     if xlsx is None:
         _line(NO_EXCEL)
@@ -546,8 +649,13 @@ def _table(
     role: str,
     withheld_rows: int = 0,
     id_columns: frozenset[str] = frozenset(),
+    label: str | None = None,
 ) -> None:
     """One table a page at a time, with "Previous" and "Next"; removed rows coloured.
+
+    `label`, when given, stands in brackets after the table's name in its heading, so a deploy
+    table reads "unvalidated deployment forecast" for as long as it is open, also after a sort
+    or a filter (SD-126 point 6).
 
     Above the table is the filter and sort control (`tablecontrol.filter_sort_control`), which
     every trace table gets, and a seller table (role `local`) only when `tablecontrol` says so.
@@ -564,7 +672,7 @@ def _table(
     new run opens at its first page and in the order of its file. A table shown again after it
     left the screen also opens at its first page in the order of its file (pull request 102).
 
-    Basis: UI-19; UI-24; PC-10; SD-127 point 8.
+    Basis: UI-19; UI-24; PC-10; SD-126 point 6; SD-127 point 8.
     """
     state = f"t_{key}_{run_id}_page"
     # The heading names the rows shown, which are known only once the control is read, so its
@@ -603,8 +711,9 @@ def _table(
         if len(frame)
         else "no row shown"
     )
+    name = table.name if label is None else f"{table.name} ({label})"
     with heading:
-        _line(f"{table.name}: {shown}, {table.rows_total:,} rows in all", "cid-trace-table")
+        _line(f"{name}: {shown}, {table.rows_total:,} rows in all", "cid-trace-table")
     if REMOVED in frame.columns:
         st.table(
             frame.style.apply(removed_marks, axis=None).hide(axis="index"), border="horizontal"
@@ -936,13 +1045,16 @@ def trace_path(cfg: DatasetConfig, run_id: str, steps: Sequence[str] | None = No
     """The path view of run `run_id`: the links and counts of each file of `steps`, ordered.
 
     Without `steps`, the steps are the Stage 1 steps that apply to the dataset
-    (`commands.applicable_stage1_steps`), by the policy of its main file (`dataset_policy`),
-    so a step the trace refuses for the dataset is not listed. With no main file every Stage 1
-    step is listed. Each file is read through `links_and_counts`, so a file that has not
-    changed since the last draw is not read again. A file that `load_trace` refuses gives no
-    links, only its reason. A folder that cannot be read is refused with `FOLDER_UNREADABLE`.
+    (`commands.applicable_stage1_steps`), then the Stage 2 steps the page draws
+    (`stage2_steps`), by the policy of its main file (`dataset_policy`), so a step the trace
+    refuses for the dataset is not listed. With no main file every Stage 1 step is listed, and
+    no Stage 2 step. Each file is found by `step_file`: a Stage 2 file in the folder of the
+    Stage 2 run it shows. A Stage 2 step with no run to show reads "not run yet". Each file is
+    read through `links_and_counts`, so a file that has not changed since the last draw is not
+    read again. A file that `load_trace` refuses gives no links, only its reason. A folder that
+    cannot be read is refused with `FOLDER_UNREADABLE`.
 
-    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b); UI-19; issues 93 and 94.
+    Basis: docs/redefense/PLAN.md Section 3.6 (RD-6b, RD-6c); UI-19; issues 93 and 94.
     """
     if steps is None:
         decided = dataset_policy(cfg)
@@ -950,21 +1062,25 @@ def trace_path(cfg: DatasetConfig, run_id: str, steps: Sequence[str] | None = No
         if decided is None:
             steps = commands.STAGE1_STEPS
         else:
-            steps = commands.applicable_stage1_steps(cfg, decided)
-    folder = trace_folder(cfg, run_id)
+            steps = (
+                *commands.applicable_stage1_steps(cfg, decided),
+                *stage2_steps(cfg, decided),
+            )
     traces: dict[str, LinksAndCounts | None] = {}
     refused: dict[str, str] = {}
     for step in steps:
-        path = folder / f"{step}.json"
+        traces[step] = None
         try:
+            path, shown_run = step_file(cfg, run_id, step)
             there = path.is_file()
         except OSError as exc:  # its path is never shown
             raise TraceFileRefused(FOLDER_UNREADABLE) from exc
-        traces[step] = None
+        except TraceFileRefused:  # no Stage 2 run to show yet: the index gives the reason
+            continue
         if not there:
             continue
         try:
-            traces[step] = links_and_counts(path, cfg, run_id)
+            traces[step] = links_and_counts(path, cfg, shown_run)
         except TraceFileRefused as exc:
             refused[step] = exc.reason
     return path_order(traces, steps, refused=refused)
@@ -1127,8 +1243,14 @@ def data_trace_page(cfg: DatasetConfig) -> None:
     that writes a trace (UI-19): the files are those the viewer wrote after the run, or the
     terminal.
 
-    Basis: UI-19; SD-126 point 7; docs/redefense/PLAN.md Section 3.6 (RD-6b); issue 93;
-    Andre's review of pull request 98, point 4.
+    After the Stage 1 files the index lists the Stage 2 steps of `stage2_steps`, each read
+    from the folder of the Stage 2 run it shows (`step_file`). A Stage 2 step with no run to
+    show, or no file, gets no button: the index shows why, and the trace command to run in the
+    terminal, as text (UI-18). A Stage 2 step has no calls section. A seller dataset shows the
+    tables of `LOCAL_TABLES` here, and counts only for every other step.
+
+    Basis: UI-18; UI-19; SD-126 point 7; SD-127 point 8; docs/redefense/PLAN.md Section 3.6
+    (RD-6b, RD-6c); issue 93; Andre's review of pull request 98, point 4.
     """
     try:
         run_id = newest_run_id(cfg)
@@ -1153,6 +1275,26 @@ def data_trace_page(cfg: DatasetConfig) -> None:
     except TraceFileRefused as exc:
         st.error(exc.reason)
     names = [p.stem for p in files]
+    # The Stage 2 steps the page draws, each from the folder of its own Stage 2 run. A step with
+    # no run or no file gets no button: its reason and its command are shown as text instead.
+    decided = dataset_policy(cfg)
+    stage2 = () if decided is None else stage2_steps(cfg, decided)
+    not_shown: dict[str, str] = {}
+    for step in stage2:
+        if step in names:  # a file in the Stage 1 run's folder, which `step_file` reads first
+            continue
+        try:
+            there = step_file(cfg, run_id, step)[0].is_file()
+        except OSError:  # its path is never shown
+            not_shown[step] = FOLDER_UNREADABLE
+            continue
+        except TraceFileRefused as exc:
+            not_shown[step] = exc.reason
+            continue
+        if there:
+            names.append(step)
+        else:
+            not_shown[step] = NO_FILE
     current = st.session_state.get(OPEN_KEY)
     chosen_for_this_run = st.session_state.get(OPEN_RUN_KEY) == run_id
     # A file chosen for this run that is gone by the click stays chosen, so `render_trace`
@@ -1170,12 +1312,25 @@ def data_trace_page(cfg: DatasetConfig) -> None:
                 on_click=_open_file,
                 args=(name, run_id),
             )
+        # Stage 2 runs in the terminal, so the page gives the command and no run button (UI-18).
+        for step, reason in not_shown.items():
+            _line(f"{step}: {reason}")
+            _line(TERMINAL_LINE.format(command=_command(cfg, step)))
     with shown:
+        try:
+            path, shown_run = step_file(cfg, run_id, current)
+        except OSError:  # its path is never shown
+            st.error(FOLDER_UNREADABLE)
+            return
+        except TraceFileRefused as exc:
+            st.error(exc.reason)
+            return
         opened = render_trace(
-            trace_folder(cfg, run_id) / f"{current}.json", cfg, run_id, key=f"page_{current}",
-            links=True,
-        )  # fmt: skip
-        _calls_section(cfg, run_id, opened)
+            path, cfg, shown_run, key=f"page_{current}", links=True, seller_tables=True
+        )
+        # `trace calls-stage2` is cut for the redefense (RD-9), so a Stage 2 step has no calls.
+        if current not in commands.STAGE2_STEPS:
+            _calls_section(cfg, run_id, opened)
 
 
 def _reason(exc: Exception) -> str:
