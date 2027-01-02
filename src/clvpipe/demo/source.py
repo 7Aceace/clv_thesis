@@ -26,10 +26,12 @@ Basis: FX-1 option b, conditions 5 and 8 as amended; UI-3 to UI-8; UI-10 to UI-1
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import os
 import random
+import sqlite3
 import sys
 from collections.abc import Callable
 from contextlib import closing
@@ -40,7 +42,7 @@ from types import ModuleType
 
 from clvpipe.core import config, db, hashing, paths
 from clvpipe.core.config import DatasetConfig
-from clvpipe.core.errors import GateRefused
+from clvpipe.core.errors import GateRefused, StageFrozenError
 from clvpipe.stage1 import formats, pipeline
 from clvpipe.stage2 import gate
 
@@ -285,6 +287,18 @@ def gate_rows() -> tuple[str, list[dict[str, object]]] | None:
             (accepted.run_id,),
         ).fetchall()
     return accepted.run_id, [dict(zip(GATE_COLUMNS, row, strict=True)) for row in rows]
+
+
+def export_state() -> tuple[tuple[str, int, int], ...]:
+    """The name, change time and size of each file of the synthetic export folder.
+
+    Cheap to read, so the page can tell that a sample it kept is of the export as it is.
+
+    Basis: UI-13; SD-113.
+    """
+    raw = paths.data_dir() / "public" / DATASET_ID / "raw"
+    files = sorted(p for p in raw.glob("*") if p.is_file())
+    return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in files)
 
 
 def sample_rows(pick: int, size: int = SAMPLE_SIZE) -> Sample | None:
@@ -542,6 +556,55 @@ def _builder() -> ModuleType:
     return module
 
 
+def refuse_frozen(cfg: DatasetConfig) -> None:
+    """Refuse a build or an upload into a frozen folder, before the export is replaced.
+
+    Stage 1 refuses a frozen dataset too, but only after the caller has written the export, so
+    the export the recorded run read would be gone. A main file that exists is first opened
+    once for writing, so that a leftover journal is rolled back, as Stage 1 does. It refuses
+    when the file is then frozen, or still cannot be opened and read. A missing main file is
+    not opened; an empty one, or one with no schema, does not refuse, because Stage 1 repairs
+    or replaces it. A local dataset's caller has passed the custodian guard.
+
+    Basis: UI-23 (11); UI-3; UI-11; UI-15; SD-128; 3.2.5.
+    """
+    main = paths.main_path(cfg)
+    if not main.exists():
+        return
+    try:
+        with contextlib.suppress(sqlite3.DatabaseError):  # the read below decides
+            db.connect(main, readonly=False).close()
+        with closing(db.connect(main, readonly=True)) as conn:
+            frozen = db.has_freeze(conn)
+    except sqlite3.DatabaseError as exc:
+        raise DemoRefused(
+            f"The main file of {cfg.dataset_id} cannot be opened and read, so its export is not"
+            " replaced."
+        ) from exc
+    if frozen:
+        raise StageFrozenError(cfg.dataset_id)
+
+
+def frozen_with_run() -> bool:
+    """Whether the synthetic folder is frozen and holds a run the viewer can show.
+
+    Such a folder refuses a build, so its newest run can be opened only without one. Every
+    error reads as no: the page then stays as it is, and the run page or the build says why.
+
+    Basis: UI-5; UI-23 (11); 3.2.5.
+    """
+    try:
+        main = paths.main_path(dataset_config(DATASET_ID))
+        if not main.is_file():
+            return False
+        with closing(db.connect(main, readonly=True)) as conn:
+            if not db.has_freeze(conn):
+                return False
+        return newest_report() is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def build_and_run(
     seed: int = DEFAULT_BUILD_SEED, on_built: Callable[[], None] | None = None
 ) -> pipeline.RunOutcome:
@@ -552,7 +615,8 @@ def build_and_run(
 
     Before anything is written, the export folder may hold only the builder's own `FILES` (two
     workbooks and `fixtures/`); any other file, such as a seller export copied there by hand,
-    refuses the build, because the synthetic role skips the custodian guard. Two seeds are at
+    refuses the build, because the synthetic role skips the custodian guard; and a frozen
+    folder refuses (`refuse_frozen`). Two seeds are at
     work. `seed`, the "Builder seed" of step 1 (`DEFAULT_BUILD_SEED` unless changed there),
     decides only what the builder writes; no `run` row records it, because the run row is
     written by `core.registry`, which the demo does not change. The run itself uses the
@@ -577,6 +641,7 @@ def build_and_run(
                 f"The synthetic export folder holds {len(foreign)} file(s) the builder did not"
                 " write. Empty public/synthetic/raw/ and build again."
             )
+    refuse_frozen(cfg)
     builder.build(seed, raw)
     if on_built is not None:
         on_built()

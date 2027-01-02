@@ -10,8 +10,10 @@ and never the raw export, so a new one is an entry in `_STAGE2`.
 from __future__ import annotations
 
 import argparse
+import logging
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
@@ -23,6 +25,9 @@ from clvpipe.trace.model import Trace
 from clvpipe.trace.policy import Policy, step_applies
 
 MIN_WIDTH = 80
+# The loggers whose INFO lines would stand above a trace: the Stage 1 code that a trace
+# replays, the loader of the trace, and the two libraries that log when a model is imported.
+QUIET_LOGGERS = ("clvpipe.stage1", "clvpipe.trace", "pytensor", "arviz")
 _STAGE1: dict[str, tuple[str, Callable[[source.Source], Trace]]] = {
     "export": ("show what the synthetic export plants and what is read (RD-2)", cleaning.export),
     "read": ("show the rows of the export as its files hold them (RD-2)", cleaning.read),
@@ -119,10 +124,31 @@ def _width() -> int:
     return max(MIN_WIDTH, shutil.get_terminal_size((120, 24)).columns)
 
 
+@contextmanager
+def _quiet() -> Iterator[None]:
+    """Hold back the INFO lines of `QUIET_LOGGERS`; warnings and errors still show.
+
+    A trace command prints a trace for a reader, and these lines stood above it. The levels
+    are put back afterwards, so nothing else in the process loses a line.
+
+    Basis: SD-126.
+    """
+    loggers = [logging.getLogger(name) for name in QUIET_LOGGERS]
+    before = [logger.level for logger in loggers]
+    for logger in loggers:
+        logger.setLevel(logging.WARNING)
+    try:
+        yield
+    finally:
+        for logger, level in zip(loggers, before, strict=True):
+            logger.setLevel(level)
+
+
 def _command(step: str) -> Callable[[argparse.Namespace], int]:
     def run(args: argparse.Namespace) -> int:
         cfg = config.load_dataset_config(args.dataset, args.config_dir)
-        trace, files = run_step(cfg, step, config_dir=args.config_dir, seed=args.seed)
+        with _quiet():
+            trace, files = run_step(cfg, step, config_dir=args.config_dir, seed=args.seed)
         print(writers.terminal_text(trace, _width()))
         _print_files(files)
         return 0
@@ -136,7 +162,8 @@ def _calls_stage1(args: argparse.Namespace) -> int:
     Basis: 3.2.11; SD-126.
     """
     cfg = config.load_dataset_config(args.dataset, args.config_dir)
-    trace, files = calls.run_calls(cfg, config_dir=args.config_dir)
+    with _quiet():
+        trace, files = calls.run_calls(cfg, config_dir=args.config_dir)
     print(calls.terminal_text(trace, _width()))
     _print_files(files)
     return 0

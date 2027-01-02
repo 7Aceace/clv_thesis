@@ -709,7 +709,8 @@ def step_openings(
     write it and the terminal wrote it since. A step with no file shows the reason the viewer
     did not write it and its terminal command, or else reads `NO_FILE`. Whether each expander
     is open is kept in the session under a key of the run and step, so it stays open when the
-    page is drawn again in another place.
+    page is drawn again in another place. A file is read and drawn only while its expander is
+    open.
 
     Basis: UI-21 (3) and (4); UI-19.
     """
@@ -730,10 +731,14 @@ def step_openings(
                 _line(NOT_WRITTEN.format(step=step, reason=reason), "cid-trace-failed")
                 st.code(_command(cfg, step), language="bash")
             continue
-        with st.expander(
+        opening = st.expander(
             OPEN_LABEL.format(step=step), key=f"trace_open_{run_id}_{step}", on_change="rerun"
-        ):
-            render_trace(path, cfg, run_id, key=f"run_{step}")
+        )
+        # A closed one is not read or drawn: every redraw of the page would read and draw
+        # each file, which took seconds and left the page before greyed on the screen.
+        if opening.open:
+            with opening:
+                render_trace(path, cfg, run_id, key=f"run_{step}")
 
 
 def removed_by(
