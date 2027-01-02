@@ -28,6 +28,20 @@ Entered by Ayes on 23 December 2026, from the panel's list. The words in the sec
 
 The owners and dates are proposed. "Works today" was run on synthetic data, seed 11, on 23 December.
 
+**State on 2 January, 13:45: 3 of 15 are done** (PC-2, PC-3 and PC-12). The program part of most others is ready. What is left is mostly work in the manuscript, which lives outside the repository, so GitHub cannot show its progress. Each owner reports it.
+
+| Still open | Why | What closes it | Owner | Due |
+|---|---|---|---|---|
+| PC-10 | The filter and sort are on `main`, but the viewer has no table of the predicted spend and CLV per customer yet | RD-6c merges, with `validate` and `deploy` | Ecie | Sat 2 Jan |
+| PC-4, PC-11 | `trace peak` makes the chart and the monthly table. They are not reported as placed in the manuscript | Both stand in the document, with a page number | Andre | Sat 2 Jan |
+| PC-13 | All the code is on `main`. The snippets are not reported as placed in the manuscript | The code stands in the document as text | Andre | Sat 2 Jan |
+| PC-6 | Andre has yet to confirm which version of the slides was shown on 17 December | The slides stand in the appendix, with no row about one customer | Andre | Sat 2 Jan |
+| PC-8 | The UREC papers and the letters to the owners are not reported as collected. A letter also needs the seller's written yes (SD-129) | The papers and the letters stand in the appendix | Ayes | Sat 2 Jan |
+| PC-1, PC-9 | The NDAs cover the conversations (Ayes), but SD-129 also asks for each seller's own written yes, and none is recorded | One message from each seller, then the screenshots with personal details covered | Ayes | Sat 2 Jan |
+| PC-5 | The comment does not say what is wrong with UREC. The adviser is asked, and no answer is recorded | The adviser's answer, then the correction | Ayes | Tue 5 Jan |
+| PC-14 | Nothing blocks it. The group moved the email to 5 January | The email is sent | Ayes | Tue 5 Jan |
+| PC-7, PC-15 | The package is made from the locked version, which does not exist before the tag | RD-12 after the tag. The panel checks the program on 8 January | Andre | Wed 6 Jan |
+
 | ID | Answer | Works today | Package | Owner | Done by |
 |---|---|---|---|---|---|
 | ✓ PC-12 | R1 to R5, each with the rows before, removed and after, in the terminal, in Excel and in the viewer | ✓ Terminal and Excel: `trace r1` to `r5`. ✓ Viewer: the count of each rule, and the rows of each step on synthetic data, on `main` since 28 December (86). ✓ The whole path on one screen (91). A seller shows counts only | RD-1, RD-2, RD-6a, RD-6b | Ayes, Ecie | Mon 28 Dec |
@@ -35,7 +49,7 @@ The owners and dates are proposed. "Works today" was run on synthetic data, seed
 | ✓ PC-3 | `trace export`: what the builder says it planted beside what Stage 1 read | The builder writes `raw/fixtures/manifest.json`: seed, dates, 1,116 orders, 887 and 910 rows, and every planted case. Stage 1 reads the same 1,797 rows. ✓ `trace export` compares the two, on `main` since 24 December | RD-2 | Ayes | Sun 27 Dec |
 | PC-4 | `trace peak` also writes the chart: orders per month, with the peak pair marked. The chart goes into the documentation | ✓ `trace peak` and its chart are on `main` since 27 December (84). Left: the document | RD-3, RD-11 | Ayes, Andre | Tue 29 Dec; in the document Sat 2 Jan |
 | PC-11 | `trace peak`: orders per month of each year, and the average of each pair of months. Section 3 shows the table | The numbers can be recomputed from the main file, and equal the averages that Stage 1 recorded. ✓ `trace peak` prints them, on `main` since 27 December (84). Left: the document | RD-3, RD-11 | Ayes, Andre | Tue 29 Dec; in the document Sat 2 Jan |
-| ✓ PC-10 | Filter and sort controls on the customer tables, the Gamma-Gamma columns (`m_x_amt`, spend, CLV) included. The sellers' tables get them too (UI-24, Closed on 29 December) | ✓ On `main` since 2 January (102): a filter for each column and a sort by one column, on every customer table. The forecast, spend and CLV per customer get it with RD-6c | RD-10 | Ecie | Sat 2 Jan; sellers Sun 3 Jan |
+| PC-10 | Filter and sort controls on the customer tables, the Gamma-Gamma columns (`m_x_amt`, spend, CLV) included. The sellers' tables get them too (UI-24, Closed on 29 December) | ✓ On `main` since 2 January (102): a filter for each column and a sort by one column, on every customer table, `m_x_amt` included. Left: the predicted spend and CLV per customer, which reach the viewer with RD-6c | RD-10 | Ecie | Sat 2 Jan; sellers Sun 3 Jan |
 | PC-7 | The panel checks the program at the redefense, by the runbook, and on its own with the package of PC-15 | In part | RD-8, RD-12 | Andre | Wed 6 Jan |
 | PC-15 | A package of the locked version: the code, the runbook, the synthetic export and the Stage 1 and Stage 2 reports of the synthetic and public data. No seller data. Stage 3 and Stage 4 follow for the 100 percent defense | No | RD-12, D10 | Andre | Wed 6 Jan, after the tag |
 | PC-14 | One email to the panel with the code shown on 17 December, and the file and commit of each piece | All of it is on `main`, the viewer included | RD-11 | Ayes | **Tue 5 Jan**, moved from 28 December |
