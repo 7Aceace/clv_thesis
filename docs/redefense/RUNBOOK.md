@@ -1,6 +1,6 @@
 # Demo runbook: every step, in the terminal and in the UI
 
-Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. Every `trace` command of Section 2 is on `main`.
+Status: **Draft**, 22 December 2026, changed on 23 December 2026: Sections 2, 3, 4 and 6 after Ecie's UI review, and Section 8 for the seller results. Changed on 2 January 2027: Sections 2, 3 and 9 after the first dry run. The commands marked **exists** were run on `main` (`c172101`) on 22 December, on synthetic data. Every `trace` command of Section 2 is on `main`.
 
 Three rules for the day:
 
@@ -83,6 +83,23 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 15d | `python -m clvpipe trace report --dataset synthetic`, then `trace seasonality` and `trace deploy` | about 2 s each (seed 7) | Live | RD-5 |
 | 15e | `python -m clvpipe trace calls-stage1 --dataset synthetic` | about 10 s, 28 s the first time (seed 11, Ubuntu on Andre's laptop) | Live, right after step 4 | RD-9 |
 
+### Times per laptop
+
+First dry run, seed 11, in seconds. Both runs were on 30 December: Ecie's on `11c7994`, Andre's on `0470514` in Ubuntu (WSL 2). Ecie did not time the other rows.
+
+| Steps | Ayes | Ecie | Andre |
+|---|---|---|---|
+| 1 and 2, CDNOW run and gate | | | 36 |
+| 8, fit | | 442 (7 min 22 s) | 1,126 (19 min) |
+| 12, seasonality | | 1,131 (19 min) | 3,402 (57 min) |
+| 13, deploy | | 374 (6 min 14 s) | 917 (15 min) |
+| **1 to 14 together** | | | **5,509 (92 min)** |
+| 15 and 15b, the 15 Stage 1 traces | | | 48 |
+| 15c and 15d, the 7 Stage 2 traces | | | 29 |
+| 15e, `trace calls-stage1` | | | 9 |
+
+**INFO lines are expected** above the output of the `stage1` and `stage2` commands. They are not errors. The `trace` commands do not print them.
+
 **Step 11b makes the file of the "Stage 2 results" page.** Run it in the terminal of `~/clv-redefense-data`, after the live folder exists. The command refuses to write into the folder it reads from, so the target is the live folder, and the page opens in the viewer on port 8501. Its figures come from the run in the data folder. Say so on the day.
 
 **After step 10 the dataset is frozen,** and `stage1 run` on it refuses by design. To run Stage 1 live and still show finished Stage 2 results, prepare two folders:
@@ -116,11 +133,19 @@ export CLV_DATA_DIR=~/clv-redefense-data CLV_SECRETS_DIR=~/clv-redefense-secrets
 python -m clvpipe.demo --server.port=8502
 ```
 
-Both were started together on 22 December with the code of pull request 67, and each opened its first page on its own folder. The first dry run checks both through a whole demo, because the buttons were not tried.
+Both were started together on 22 December with the code of pull request 67, and each opened its first page on its own folder.
 
 **Type 11 in the "Builder seed" box** before each build, until RD-7 changes the default. The box starts at 7, and the numbers below are for 11.
 
 **Each build in the UI is a new Stage 1 run with a new run ID.** Run the terminal `trace` commands after it, in a terminal with the same two `export` lines as that viewer. They then show the run the panel has just watched. An earlier trace file no longer counts.
+
+**Before and during the demo:**
+
+- **Port 8502 has no Stage 2 results page.** The Stage 2 copy is in the live folder, so show that page on port 8501.
+- **Do not build on port 8502.** Its folder is frozen, so the build is refused and nothing is written. Use "Open the newest run" on its first page to see its finished Stage 1 run.
+- **Run the `trace` commands in the data folder before the day,** if port 8502 should show them. A step without a trace file reads "No trace file of this run".
+- **Do not press Back or F5 during a build.** The run can be left failed.
+- **Open the viewer in a private window.** Something in a normal browser profile, an extension or a setting, can make an Excel download hang. If the download of a trace file still hangs, open the file from `reports/trace/<run ID>/` in the folder of that viewer.
 
 ## 4. Stage 1: what changes at each step
 
@@ -400,10 +425,10 @@ The two copy commands and the first page were tried on 23 December with syntheti
 
 | Check | Ayes | Ecie | Andre |
 |---|---|---|---|
-| Clean clone on the tag, `git status --short` prints nothing | | | |
-| Steps 1 to 14 finish with exit code 0 | | | |
-| Every count in Section 4 matches | | | |
-| Every `trace` step shows the same numbers in terminal, Excel and UI | | | |
-| Fit time on this laptop | | | |
-| Seasonality time on this laptop | | | |
-| Works with the network off | | | |
+| Clean clone on the tag, `git status --short` prints nothing | | Not yet: `main` `11c7994`, clean, no tag yet | Not yet: 5 Jan from a clean clone, 6 Jan on the tag |
+| Steps 1 to 14 finish with exit code 0 | | Yes, 30 Dec, apart from row 6 as written then (D5, fixed in #104) | Yes, 30 Dec |
+| Every count in Section 4 matches | | Yes, 30 Dec | Yes, 30 Dec |
+| Every `trace` step shows the same numbers in terminal, Excel and UI | | Stage 1: yes. Stage 2: terminal and Excel; the Stage 2 trace in the UI waits for RD-6c | 30 Dec: yes for `export`, `read`, `canonical`, `hash` and `r1` to `r5`. On 3 Jan: the other Stage 1 steps, and Stage 2 in terminal and Excel; the Stage 2 trace in the UI waits for RD-6c |
+| Fit time on this laptop | | 442 s (7 min 22 s) | 1,126 s (19 min) |
+| Seasonality time on this laptop | | 1,131 s (19 min) | 3,402 s (57 min) |
+| Works with the network off | | Yes. Excel downloads need a private window (D4, checked 1 Jan in #104) | Yes, 30 Dec |
