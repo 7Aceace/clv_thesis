@@ -2,7 +2,7 @@
 
 Stage: demo (shows Stage 1)   Driver: Ayes   Reviewer: Ecie and Andre   Branch: `fix/dry-run-1-ui-defects`   PR: 104   Tag: none (redefense lock `redefense-lock`, Wed 6 January 2027, 12:00)
 
-Status: **built**, from `main` at `638a3bc`. It fixes nine defects of Ecie's first dry run (UI side, 30 December 2026) and closes issue 101. It does not merge before UI-25 is Closed (`docs/stages/demo/DECISIONS.md`, Section 17).
+Status: **built**, from `main` at `638a3bc`. It fixes nine defects of Ecie's first dry run (UI side, 30 December 2026) and closes issue 101. UI-25 is Closed since 1 January 2027 (`docs/stages/demo/DECISIONS.md`, Section 17).
 
 PLAN row 20 asks for one pull request per defect. The nine share this one, given the time before the lock (Ecie agrees, pull request 104, comment of 1 January 2027).
 
@@ -11,12 +11,12 @@ PLAN row 20 asks for one pull request per defect. The nine share this one, given
 | Defect | Change | Decision |
 |---|---|---|
 | D1: a build in a frozen folder replaced the export, then refused | A build, a public upload and a seller upload are refused before the export is replaced (`source.refuse_frozen`) | UI-23 (11), Closed |
-| D2: a frozen folder showed only step 1 | Step 1 shows "Open the newest run" on a frozen synthetic folder with a succeeded run | UI-22, recorded in Section 14 |
-| D3: a refresh went back to step 1 | The address names the open page (`?page=`) | UI-25, **Proposed** |
+| D2: a frozen folder showed only step 1 | Step 1 shows "Open the newest run" on a frozen synthetic folder with a succeeded run | UI-22, recorded in Section 14: raised by Ecie in the group chat on 30 December 2026, 17:04; it adds to "One button" of UI-3 |
+| D3: a refresh went back to step 1 | The address names the open page (`?page=`) | UI-25, Closed |
 | D5, D6: runbook | Row 6 loses `--dataset synthetic`; the seed 11 seasonality numbers are filled in, with the commit they come from | none needed |
 | D7: a greyed page on the way back to the run page | A step row reads and draws its trace file only while it is open (issue 101), though the before-and-after card still reads the R1 to R5 files when its sample holds a removed order (UI-21 (5)); the synthetic sample is kept in the session | UI-21 (3) and UI-13 as they read |
 | D10, D11: log lines above a trace | The `trace` commands hold back INFO lines; warnings and errors still show | SD-126 as it reads |
-| D12: the results report opened half way down | A new page opens at its top | UI-25 (4), **Proposed** |
+| D12: the results report opened half way down | A new page opens at its top | UI-25 (4), Closed |
 
 Not changed: D4 (Ecie's retest puts the hang on a browser profile, not on the viewer), D8 (Ecie retests the file clicks), D9 (the libraries load once) and D13 (a question for the group). The INFO lines of the `stage1` and `stage2` commands stay, because that code is closed.
 
