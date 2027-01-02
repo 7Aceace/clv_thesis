@@ -137,10 +137,11 @@ def ingest_public(
 
     In order, before anything is written: the demo folders (UI-4); the dataset must be one of
     `PUBLIC_DATASETS` with a public role; exactly one file; its name must be the config's; its
-    bytes must have the pinned SHA-256. A refusal names the expected file and the first 12
-    characters of both hashes. Then the file is written whole and renamed into place, and
-    `stage1.pipeline.run` loads it and writes the main file, the sealed file and the report in
-    the demo folder. Only `stage1.splits` writes the sealed file, and the viewer never opens it.
+    bytes must have the pinned SHA-256; the folder must not be frozen (UI-23 (11)). A refusal of
+    the file names the expected one and the first 12 characters of both hashes. Then the file is
+    written whole and renamed into place, and `stage1.pipeline.run` loads it and writes the main
+    file, the sealed file and the report in the demo folder. Only `stage1.splits` writes the
+    sealed file, and the viewer never opens it.
 
     Basis: UI-15; UI-4; UI-7; UI-8; 3.2.11; 3.3.3.
     """
@@ -160,6 +161,7 @@ def ingest_public(
             f"This is not the published {expected}: its SHA-256 starts {digest[:HASH_SHOWN]},"
             f" the config pins {spec.sha256[:HASH_SHOWN]}."
         )
+    source.refuse_frozen(cfg)
     target = paths.data_dir() / spec.path
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(f".{target.name}.partial")

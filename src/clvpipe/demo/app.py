@@ -4,7 +4,11 @@ Every page has a dark top bar that names the app and labels it "Demo viewer", th
 on the synthetic and upload pages, a step bar (Ingest file, Run pipeline, Results report); system
 fonts only. Step 1, "Ingestion", holds only the build card, a plain card since it takes no file, and
 shows nothing as done; its one button is "Build synthetic dataset" (UI-3), with no results
-button. "Build synthetic dataset" opens step 2, "Pipeline run", which builds the export and runs
+button. A frozen folder refuses a build before its export is replaced (UI-23 (11)), so there a
+text link, "Open the newest run", opens the run page of the newest succeeded run. The address
+names the open page, so a refresh keeps it (`_restored_step` and `_page_query` give the
+exceptions), and a new page opens at its top.
+"Build synthetic dataset" opens step 2, "Pipeline run", which builds the export and runs
 Stage 1 there: each of six steps is marked running, done or failed when the pipeline logs that it
 ended (`progress`), each shown running for at least 5 seconds while the pipeline waits (UI-14),
 with no simulation, in rows that keep their size when the numbers appear after the run, read
@@ -210,6 +214,46 @@ TRACE_TEXT = (
 )
 OPEN_TRACE = "Open data trace"
 BACK_TO_RUN = "\u2190 Back to Pipeline run"
+NEWEST_LABEL = "Open the newest run"
+# The pages that a refresh brings back, by the name the address carries: each draws from files.
+PAGE_PARAM = "page"
+PAGE_NAMES = {2: "results", 3: "seller", 5: "run", 6: "stage2", 7: "trace"}
+# The script of a new page. Only the step number, an int, and a query made of `PAGE_NAMES` go
+# in, so the text is fixed and it runs again on another page. It names the page with
+# `replaceState`: a write to `st.query_params` adds a history entry instead, and the Back
+# button then reruns the script, which stops a build half way and leaves its run failed.
+# Streamlit keeps the query it was loaded with and reruns the script when a "#" address
+# carries another one, so a section link would rerun it. Just before such a link moves, the
+# script puts back the query Streamlit holds (`cidKnown`); after Streamlit has seen the move
+# (its listener was added first, so it runs first) the address gets the page's name again.
+# A click with Ctrl, Cmd, Shift or Alt moves nothing in this tab, so it leaves the address alone.
+# The listeners are added once per page load, before the address is first changed.
+SCROLL_MARK = "cid-scroll-top"
+# The container of the script. Its name must hold no part that a `[class*=...]` rule of the
+# stylesheet matches: as "page_script" it took the page rule and 16 px of room.
+SCRIPT_SLOT = "cid_script_slot"
+PAGE_SCRIPT = (
+    f"<script>{{{{ /* {SCROLL_MARK} {{step}} */"  # a block: it runs again, so no global const
+    "const cidName = (query) => history.replaceState("
+    "history.state, '', location.pathname + query + location.hash);"
+    "if (window.cidKnown === undefined) {{ window.cidKnown = location.search;"
+    " addEventListener('popstate', () => {{ cidKnown = location.search; cidName(cidQuery); }});"
+    " document.addEventListener('click', (event) => {{"
+    " if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;"
+    " if (event.target.closest('a[href^=\"#\"]')) cidName(cidKnown); }}, true); }}"
+    "window.cidQuery = '{query}';"
+    "history.replaceState(history.state, '', location.pathname + '{query}');"
+    "document.querySelector('[data-testid=\"stMain\"]')?.scrollTo(0, 0); }}</script>"
+)
+# The script that names the run page once its run has succeeded. It moves nothing: a reader may
+# have scrolled down while the run went on.
+NAME_MARK = "cid-name-page"
+NAME_DUE = "name_due"  # the session key set from a run's success until its page is named
+NAME_SCRIPT = (
+    f"<script>{{{{ /* {NAME_MARK} */ window.cidQuery = '{{query}}';"
+    "history.replaceState(history.state, '', location.pathname + '{query}' + location.hash);"
+    " }}</script>"
+)
 TRACE_WRITING = "Writing the trace file of each Stage 1 step of this run."
 # The fill of a marked tile or table cell, a light tint of the banner's orange, and the marked
 # column's heading in the banner's orange (asked by Ecie on 15 Dec 2026).
@@ -871,6 +915,8 @@ div.stButton > button[kind="tertiary"] {{min-height: 0; padding: 4px 0; backgrou
 div.stButton > button[kind="tertiary"]:hover {{color: {BUTTON_HOVER};
   text-decoration: underline;}}
 .st-key-switch {{align-items: flex-end;}}
+[data-testid="stLayoutWrapper"]:has(> .st-key-{SCRIPT_SLOT}) {{position: absolute; width: 0;
+  height: 0; overflow: hidden;}}
 div.stButton > button[kind="tertiary"]:disabled,
 div.stButton > button[kind="tertiary"]:disabled:hover {{background: none; border: 0;
   color: #94a3b8; text-decoration: none; cursor: not-allowed;}}
@@ -1467,7 +1513,7 @@ def _sample_card(report: dict[str, object]) -> None:
     with st.container(key="sample"):
         _card_title(SAMPLE_TITLE, SAMPLE_TEXT if dataset is None else SAMPLE_TEXT_PUBLIC)
         try:
-            sample = _sample(dataset, pick)
+            sample = _sample(dataset, pick, str(report["run"]["run_id"]))  # type: ignore[index]
         except Exception as exc:  # noqa: BLE001
             st.error(_refusal(exc))
             return
@@ -1549,16 +1595,28 @@ def _card_rows(
     return rows
 
 
-def _sample(dataset: str | None, pick: int) -> source.Sample | None:
-    """The synthetic sample, read each time, or a public one, kept for its dataset and pick."""
+def _sample(dataset: str | None, pick: int, run_id: str) -> source.Sample | None:
+    """The sample of the newest run, kept in the session so a redraw does not read it again.
+
+    Reading it opens the export, which took seconds on each redraw and left the page before
+    greyed on the screen. A public sample is kept for its dataset and pick, and a new run
+    drops it. A synthetic one is kept for its pick, its run and the state of the export
+    files, so a rebuilt or changed export is read and checked again.
+
+    Basis: UI-13; UI-16; SD-113.
+    """
+    key: tuple[object, ...] = (dataset, pick)
     if dataset is None:
-        return source.sample_rows(pick)
+        key = (dataset, pick, run_id, source.export_state())
     kept = st.session_state.get("sample_kept")
-    if kept is not None and kept[0] == (dataset, pick):
+    if kept is not None and kept[0] == key:
         return kept[1]
-    with st.spinner(SAMPLE_READING):
-        sample = public.sample_rows(dataset, pick)
-    st.session_state["sample_kept"] = ((dataset, pick), sample)
+    if dataset is None:
+        sample = source.sample_rows(pick)
+    else:
+        with st.spinner(SAMPLE_READING):
+            sample = public.sample_rows(dataset, pick)
+    st.session_state["sample_kept"] = (key, sample)
     return sample
 
 
@@ -1590,7 +1648,7 @@ def _run_actions(*, can_open: bool) -> None:
             st.rerun()
 
 
-def _step_run() -> None:
+def _step_run(name_page: Callable[[], None]) -> None:
     """Step 2, Pipeline run: build or take the upload, run Stage 1, tick each step as it ends.
 
     Step 1 leaves its pending work in the session: the seed of a synthetic build, or the dataset
@@ -1605,9 +1663,13 @@ def _step_run() -> None:
     Opened without pending work, the page shows the steps of the newest succeeded run of the
     mode, or says there is none. After a succeeded synthetic run, and once the `listening`
     block has closed, the trace file of each Stage 1 step is written (`_write_traces`), and each
-    row opens the trace files of the run (UI-21 (3)).
+    row opens the trace files of the run (UI-21 (3)). `name_page` writes the page's name into
+    the address; it is called only when a run made here has succeeded and the page shows it, so
+    a refresh before that never brings back an older run in its place. A click while the
+    finished page is still being drawn starts the script again, without pending work; `NAME_DUE`
+    stays in the session until then, so that redraw names the page.
 
-    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; UI-21 (2) and (3); SD-126 point 7; 3.3.5.
+    Basis: UI-3; UI-5; UI-8; UI-11; UI-12; UI-21 (2) and (3); UI-25 (3); SD-126 point 7; 3.3.5.
     """
     banner, lead = _page_banner()
     slot = _chrome(banner, lead=lead)
@@ -1629,19 +1691,22 @@ def _step_run() -> None:
                     st.session_state.get("uploaded") if _mode() == "upload" else None
                 ) or source.DATASET_ID
                 _card_title(RUN_CARD_TITLE, RUN_DONE_TEXT.format(dataset=html.escape(str(shown))))
-                # The rows sit where the live run drew them: in one slot, then two empty ones.
-                # Laid out otherwise, the first rerun after a run (opening a trace) matched the
-                # new rows to the old slots, and the greyed page showed the traces side by side
-                # until the rerun ended (Ecie, 27 Dec 2026).
+                # The rows sit where the end of the live run drew them: an empty slot, the rows,
+                # an empty slot. Laid out otherwise, the first rerun after a run (opening a
+                # trace) matched the new rows to the old slots, and the greyed page showed the
+                # traces side by side until the rerun ended (Ecie, 27 Dec 2026).
+                st.empty()
                 with st.empty().container():
                     _done_steps(report)
-                for _ in range(2):
-                    st.empty()
+                st.empty()
             _sample_card(report)
         _run_actions(can_open=report is not None)
+        if report is not None:
+            _name_when_due(name_page)
         return
     _head(slot, STEP_RUN, RUN_PAGE_TITLE, ("done", "current", "todo"), back=_back_wait)
     st.session_state.pop("sample_kept", None)  # a new run: its rows are read again (UI-16)
+    st.session_state.pop(NAME_DUE, None)
     # A build and an upload both start here, so a new run locks Stage 2 again until "Proceed
     # to Stage 2" is pressed on its results (UI-18).
     st.session_state["stage2_open"] = False
@@ -1654,9 +1719,10 @@ def _step_run() -> None:
         live = st.empty()
         # Streamlit keeps the elements of the page before, greyed, until this run writes over
         # them; the upload card's Start sat in the slots below the steps for the whole run. Two
-        # empty slots write over them at once (asked by Ecie on 16 Dec 2026).
-        for _ in range(2):
-            st.empty()
+        # empty slots write over them at once (asked by Ecie on 16 Dec 2026). The first of them
+        # takes the finished rows.
+        finished = st.empty()
+        st.empty()
 
     failure: tuple[str, str] | None = None
 
@@ -1694,6 +1760,7 @@ def _step_run() -> None:
         _head(slot, STEP_RUN, RUN_PAGE_TITLE, states, back=_back_run)
         _run_actions(can_open=False)
         return
+    st.session_state[NAME_DUE] = True
     progress.end(len(PROGRESS_STEPS) - 1)  # the post-run checks, held like every step
     show()
     if not upload:  # the listening block has closed: the trace replays no line onto the page
@@ -1702,12 +1769,17 @@ def _step_run() -> None:
     done = f"Stage 1 run {outcome.run_id} of {name} {outcome.status}."
     report, _view = _mode_view()
     if report is not None:
-        with live.container():
+        # Drawn in a new slot: a closed trace expander draws nothing, so over the live rows it
+        # would keep what a row left at its place, and show it for a moment when opened. The live
+        # rows go only after it is drawn: with neither on the page, the page is for a moment no
+        # longer than the window, and the browser takes a reader who scrolled down to the top.
+        with finished.container():
             _done_steps(report)
             st.markdown(
                 f'<div class="cid-run-done">{html.escape(done, quote=False)}</div>',
                 unsafe_allow_html=True,
             )
+        live.empty()
         _sample_card(report)
     else:
         st.success(done)
@@ -1719,6 +1791,18 @@ def _step_run() -> None:
         back=_back_run,
     )
     _run_actions(can_open=report is not None)
+    if report is not None:
+        _name_when_due(name_page)
+
+
+def _name_when_due(name_page: Callable[[], None]) -> None:
+    """Name the run page once, after a run made in this session has succeeded.
+
+    Basis: UI-25 (3).
+    """
+    if NAME_DUE in st.session_state:
+        name_page()
+        del st.session_state[NAME_DUE]
 
 
 def _newest_report() -> dict[str, object] | None:
@@ -1736,6 +1820,7 @@ def _step_build() -> None:
     """
 
     def links() -> None:
+        _newest_run_button()
         _upload_button()
         _seller_button("seller_from_build")
 
@@ -1779,6 +1864,20 @@ def _has_stage2() -> bool:
         return _stage2_dataset() in stage2view.copy_names()
     except Exception:  # noqa: BLE001
         return False
+
+
+def _newest_run_button() -> None:
+    """Open the newest run of a frozen folder, which refuses a build.
+
+    The run page draws it from the files of the run, and its buttons open the results report
+    and the data trace. A folder that is not frozen shows no such link: step 1 there builds.
+
+    Basis: UI-23 (11); UI-5.
+    """
+    if source.frozen_with_run() and st.button(NEWEST_LABEL, key="open_newest", type="tertiary"):
+        st.session_state["mode"] = "synthetic"
+        st.session_state["step"] = 5
+        st.rerun()
 
 
 def _upload_button() -> None:
@@ -2723,6 +2822,42 @@ def _step_upload() -> None:
         st.rerun()
 
 
+def _restored_step() -> int | None:
+    """The page a new session opens for the name in the address; None for any other name.
+
+    A new session is a refresh or a typed address, and the two cannot be told apart, so it
+    opens no more than a button could. Stage 2 is locked until "Proceed to Stage 2" is
+    pressed (UI-18), so its name opens the results page, which has that button. A custodian
+    start opens on the upload page (UI-11); of these pages only the seller results, which
+    that page links to, comes back.
+
+    Basis: UI-25; UI-11; UI-18.
+    """
+    named = st.query_params.get(PAGE_PARAM)
+    step = next((step for step, name in PAGE_NAMES.items() if name == named), None)
+    if step is not None and _is_custodian() and step != 3:
+        return None
+    return 2 if step == 6 else step
+
+
+def _page_query(step: int) -> str:
+    """The query that names the open page in the address, so a refresh brings it back.
+
+    An upload page needs what its session holds, so it is not named; the seller results draw
+    from their extract file, so they are. The run page is not named while it has work to do: a
+    refresh then starts a session that knows nothing of the run, and the page would show the
+    run before it as if it were the new one. `_step_run` has it named once the run succeeded.
+
+    Basis: UI-25.
+    """
+    name = PAGE_NAMES.get(step)
+    if name is None or (_mode() == "upload" and step != 3):
+        return ""
+    if step == 5 and "pending" in st.session_state:
+        return ""
+    return f"?{PAGE_PARAM}={name}"
+
+
 def main() -> None:
     st.set_page_config(page_title=f"{APP_NAME} · demo viewer", layout="wide")
     if not _server_is_local():
@@ -2738,10 +2873,13 @@ def main() -> None:
         st.error(_refusal(exc))
         st.stop()
     if "step" not in st.session_state:
-        # A custodian start opens on the upload page; any other start on the synthetic step 1
-        # (UI-11; FX-1 condition 8 as amended).
-        st.session_state["step"] = 4 if _is_custodian() else 1
+        # A refresh brings back the page named in the address. Else a custodian start opens on
+        # the upload page, any other start on the synthetic step 1 (UI-11; FX-1 condition 8 as
+        # amended).
+        st.session_state["step"] = _restored_step() or (4 if _is_custodian() else 1)
     step = st.session_state["step"]
+    with st.container(key=SCRIPT_SLOT):  # takes no room on the page (STYLE)
+        script = st.empty()  # always drawn, so the page below keeps its place
     # The customer table opens at its first rows each time its page opens, as on `main`, where
     # its page number was a widget that Streamlit drops with its page (Ayes, pull request 67,
     # third review, 24 December 2026).
@@ -2749,21 +2887,31 @@ def main() -> None:
         for key in [k for k in st.session_state if str(k).startswith("customer_page_")]:
             del st.session_state[key]
         st.session_state["shown_step"] = step
+        # A new page opens at its top: Streamlit keeps the scroll of the page before, and the
+        # results report opened half way down after the long run page. Written before the page
+        # is drawn, so a run that is being watched is not scrolled again when it ends.
+        body = PAGE_SCRIPT.format(step=int(step), query=_page_query(step))
+        script.html(body, unsafe_allow_javascript=True)
+
     # One container per page: when the page changes, the new page's container replaces the old
     # one whole, so no card of the page before lingers, greyed, while the new one draws
     # (Streamlit keeps a run's elements until the next run writes over them; 15 Dec 2026).
+    def name_page() -> None:
+        body = NAME_SCRIPT.format(query=_page_query(step))
+        script.html(body, unsafe_allow_javascript=True)
+
     with st.container(key=f"page_{step}"):
-        _page(step)
+        _page(step, name_page)
 
 
-def _page(step: int) -> None:
-    """Draw the page of `step`."""
+def _page(step: int, name_page: Callable[[], None]) -> None:
+    """Draw the page of `step`; `name_page` is for the run page (`_step_run`)."""
     if step == 7:
         _step_trace()
     elif step == 6:
         _step_stage2()
     elif step == 5:
-        _step_run()
+        _step_run(name_page)
     elif step == 4:
         _step_upload()
     elif step == 3:

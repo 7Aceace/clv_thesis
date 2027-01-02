@@ -358,12 +358,13 @@ def ingest_upload(
     demo folders (UI-4); the dataset must be `ato` or `joenel` with role local; the custodian
     guard, which asks for the dataset ID in the terminal that started the viewer and holds for
     that dataset until the viewer stops; the file names; the dates in the names must cover the
-    declared range (UI-12), a check of the names, not of the rows. Only then is anything
-    written: the export files of an earlier upload in the raw folder are removed, the new files
-    are written owner-only, and `stage1.pipeline.run` loads them, hashes every buyer with the
-    demo folder's own key and writes the main file, the sealed file and the report there. Only
-    `stage1.splits` writes the sealed file, and the viewer never opens it (UI-7). The real data
-    folder, the real key and the recorded runs are never opened.
+    declared range (UI-12), a check of the names, not of the rows; and the folder must not be
+    frozen (UI-23 (11)). Only then is anything written: the export files of an earlier upload in
+    the raw folder are removed, the new files are written owner-only, and `stage1.pipeline.run`
+    loads them, hashes every buyer with the demo folder's own key and writes the main file, the
+    sealed file and the report there. Only `stage1.splits` writes the sealed file, and the viewer
+    never opens it (UI-7). The real data folder, the real key and the recorded runs are never
+    opened.
 
     Basis: UI-11; UI-12; UI-7; SD-118; SD-14; SD-41; D1.4; 3.2.1; 3.2.12 (keyed hash); 3.3.3.
     """
@@ -381,6 +382,7 @@ def ingest_upload(
         raise DemoRefused("Two uploaded files have the same name.")
     raw = _raw_folder(cfg)
     check_upload_coverage(cfg, names)
+    source.refuse_frozen(cfg)  # before the earlier upload is removed (SD-128)
     raw.mkdir(mode=0o700, parents=True, exist_ok=True)
     for old in raw.iterdir():
         if old.is_file() and old.suffix.lower() in UPLOAD_SUFFIXES:

@@ -67,7 +67,7 @@ Times are from a cloud machine. Each member writes down the times of their own l
 | 3 | `python -m clvpipe stage1 intake --dataset synthetic` | 1 s | Live | exists |
 | 4 | `python -m clvpipe stage1 run --dataset synthetic` | 4 to 7 s | Live | exists |
 | 5 | `python -m clvpipe stage1 check --dataset synthetic` | seconds | Live | exists |
-| 6 | `python -m clvpipe stage1 crosscheck --dataset synthetic` | seconds | Live | exists |
+| 6 | `python -m clvpipe stage1 crosscheck` (it checks every public dataset and takes no `--dataset`) | seconds | Live | exists |
 | 7 | `python -m clvpipe stage1 report --dataset synthetic` | seconds | Live | exists |
 | 8 | `python -m clvpipe stage2 fit --dataset synthetic` | **about 5 min** | **Before** | exists |
 | 9 | `python -m clvpipe stage2 validate --dataset synthetic` | 3 s | Before | exists |
@@ -252,7 +252,7 @@ python -m clvpipe stage1 report --dataset synthetic   # ledger, counts, splits
 
 ## 5. Stage 2: what each step makes
 
-Expected output with seed 11, run on `c172101`.
+Expected output with seed 11, run on `c172101`. The Seasonality row was run later, on `638a3bc`. The pipeline code of the two commits is the same.
 
 | Step | Makes | Expected | Command |
 |---|---|---|---|
@@ -262,7 +262,7 @@ Expected output with seed 11, run on `c172101`.
 | Validate | Forecast against actual, 2023 | MAE: Pareto/NBD 1.9563, BG/NBD 2.0302, persistence 1.2797 | `trace validate` |
 | Freeze | One model, written once | `pareto_nbd`, the lowest MAE of 2 converged models | `trace freeze` |
 | Report | Forecast against the sealed 2024 data | MAE: Pareto/NBD 1.2331, persistence 1.0000 | `trace report` |
-| Seasonality | Actual and expected per month of the peak season | With seed 7: November 2024 has 46 actual and 16.43 expected (ratio 2.800), December 52 and 15.94 (ratio 3.262). The run with seed 11 was not finished when this was written; the first dry run fills it in | `trace seasonality` |
+| Seasonality | Actual and expected per month of the peak season | Adversarial split: November 2024 has 55 actual and 17.94 expected (ratio 3.066, gap 2.606), December 50 and 17.64 (ratio 2.834, gap 2.374). Reporting split, all months: 142 actual and 308.91 expected (ratio 0.460). Run on `638a3bc`, 31 December | `trace seasonality` |
 | Deploy | Forecast for 30 days, 90 days, 12 months, spend and CLV | 258 customers. Expected purchases: 28.1 in 30 days, 82.4 in 90 days, 302.1 in 12 months. Spend and CLV for 203 customers; 12-month CLV total PHP 275,466.19 at 7.0549% a year | `trace deploy` |
 
 | Model | Selection fit | Reporting fit |
