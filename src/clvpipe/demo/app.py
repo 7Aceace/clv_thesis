@@ -77,6 +77,7 @@ SD-126; Figure 3.8 (layout only); 3.3.3.
 
 from __future__ import annotations
 
+import functools
 import html
 import os
 import random
@@ -87,7 +88,7 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from clvpipe.core.errors import ClvError
-from clvpipe.demo import figures, local, public, source, stage2view, tracepage
+from clvpipe.demo import figures, local, public, source, stage2view, tablecontrol, tracepage
 from clvpipe.demo.progress import R4_RULE, Progress, listening, report_counts
 from clvpipe.demo.progress import RULES as RULE_NAMES
 from clvpipe.demo.progress import STEPS as PROGRESS_STEPS
@@ -415,6 +416,9 @@ NO_EXTRACT = (
 )
 # The most customer rows drawn at once: `st.table` writes every row into the page (UI-10).
 CUSTOMER_PAGE_ROWS = 10
+PREFIX_ORDER = "hash-prefix order"  # the order the customer table opens in (UI-10; UI-24)
+NO_CUSTOMER_PASSES = "No customer of this split passes the filter."
+SHOWN_PLACES = 4  # the decimal places `st.table` shows a float with, on the customer table
 
 CUSTOMER_HEADINGS = {
     "customer": "customer (hash prefix)",
@@ -1862,7 +1866,9 @@ def _table(
     The column names are shown through `heading`, except in a `raw` table, which keeps the
     uploaded file's own names.
 
-    `st.table` is static, so nobody can re-sort it (UI-10). `column` is a column marked in the
+    `st.table` is static, so its own headings sort nothing (UI-10); the customer tables are
+    filtered and sorted before they reach it, by the control of `tablecontrol` (UI-24; PC-10),
+    and the rows are drawn in the order given. `column` is a column marked in the
     banner's orange; `best` holds, per column, the rows whose value is marked as the best
     (asked by Ecie on 15 Dec 2026); `rows` are rows marked whole (16 Dec 2026). The marks are
     colours only; no value changes.
@@ -2207,18 +2213,54 @@ def customer_page(frame: pd.DataFrame, page: int) -> pd.DataFrame:
     return frame.iloc[start : start + CUSTOMER_PAGE_ROWS]
 
 
+def _set_customer_page(key: str, page: int) -> None:
+    """Show page `page` of the customer table. A button or the filter and sort control runs it
+    before the page is drawn again, so one click draws the page once (pull request 98).
+
+    Basis: UI-10; UI-24.
+    """
+    st.session_state[key] = page
+
+
+def _split_rows(extract: dict[str, object], split: str) -> list[tuple[object, ...]]:
+    """The customers of one split as plain rows, in the columns of `CUSTOMER_HEADINGS`.
+
+    The rows are read from the extract as it holds them, not from a pandas frame, so each cell
+    keeps the value the JSON file gives it and the filter and sort control sees a number as a
+    number. They are put in hash-prefix order, the order the table opens in.
+
+    Basis: UI-10; UI-24 point 2.
+    """
+    columns = tuple(CUSTOMER_HEADINGS)
+    rows = []
+    for customer in extract["customers"]:  # type: ignore[attr-defined]
+        if customer["split_id"] == split:
+            rows.append(tuple(customer[column] for column in columns))
+    return tablecontrol.sorted_rows(columns, rows, "customer")
+
+
 def _customer_table(extract: dict[str, object]) -> None:
-    """Show the customers of the chosen split by hash prefix, `CUSTOMER_PAGE_ROWS` at a time.
+    """Show the customers of the chosen split, `CUSTOMER_PAGE_ROWS` at a time, with the filter
+    and sort control above them.
 
-    `st.table` is static, so nobody can re-sort the rows by spend and bring the largest buyers
-    to the top; the rows stay in hash-prefix order. It draws every row it is given as page
-    text, and 40,377 rows of a Pakistan upload froze the browser tab on 14 December 2026, so
-    the rows are shown a page at a time. Since 15 Dec 2026 (asked by Ecie) a page is 10 rows,
-    stepped through with "Previous" and "Next" at the right, the customer count of each split
-    is a marked tile at the right of the title, and the split is a choice only when the
-    extract holds more than one. Weeks are days divided by 7 (`stage1/features.py`).
+    The table opens in hash-prefix order. The filter and sort control of `tablecontrol`
+    (UI-24; PC-10) filters each column and sorts by one, up or down, over every row of the
+    split, and only then are the rows cut into pages. A seller extract (role `local`) gets the
+    control only when `tablecontrol.filter_sort_offered` says so; with no control its rows stay
+    in hash-prefix order. `st.table` stays static and offers no download (SD-127 point 8). It
+    draws every row it is given as page text, and 40,377 rows of a Pakistan upload froze the
+    browser tab on 14 December 2026, so the rows are shown a page at a time. Since 15 Dec 2026
+    (asked by Ecie) a page is 10 rows, stepped through with "Previous" and "Next" at the right,
+    the customer count of each split is a marked tile at the right of the title, and the split
+    is a choice only when the extract holds more than one. "Previous", "Next" and every change
+    of the control set the page before the page is drawn again, so a click draws the page once,
+    and a change of the control returns the table to its first page. The page is kept per
+    dataset, run and split, and a table shown again after it left the screen opens at page 1 in
+    hash-prefix order. A range filter compares a figure as the table shows it, to
+    `SHOWN_PLACES` places (pull request 102). Weeks are days divided by 7
+    (`stage1/features.py`).
 
-    Basis: UI-10; UI-11; UI-15; SD-117.
+    Basis: UI-10; UI-11; UI-15; UI-24; PC-10; SD-117; SD-127 point 8.
     """
     customers = pd.DataFrame(extract["customers"], columns=list(CUSTOMER_HEADINGS))
     with st.container(key="customers"):
@@ -2230,7 +2272,7 @@ def _customer_table(extract: dict[str, object]) -> None:
                 "Customers",
                 CUSTOMERS_TEXT,
                 f"source: customer_calib of run {extract['run_id']}; weeks are 7-day periods;"
-                f" spend in {extract['currency']}; rows in hash-prefix order,"
+                f" spend in {extract['currency']}; rows open in hash-prefix order,"
                 f" {CUSTOMER_PAGE_ROWS} to a page",
             )
         if counts.empty:
@@ -2245,14 +2287,48 @@ def _customer_table(extract: dict[str, object]) -> None:
         names = sorted(counts.index)
         # A choice only when there is one to make: a short tier has its reporting split only.
         split = names[0] if len(names) == 1 else st.selectbox("Split", names, key="seller_split")
-        shown = (
-            customers[customers["split_id"] == split]
-            .sort_values("customer", kind="stable")
-            .reset_index(drop=True)
-            .rename(columns=CUSTOMER_HEADINGS)
+        columns = tuple(CUSTOMER_HEADINGS)
+        split_rows = _split_rows(extract, split)
+        # The page is kept per dataset, run and split, so another extract opens at its first
+        # page, as its control opens in hash-prefix order (pull request 102).
+        key = f"customer_page_{extract['dataset_id']}_{extract['run_id']}_{split}"
+        # The control and the view line name each column as the table heads it.
+        shown_names = {}
+        for column, words in CUSTOMER_HEADINGS.items():
+            shown_names[column] = heading(words)
+        # The control is keyed by the dataset and run, so another extract opens in hash-prefix
+        # order; a change of it goes back to page 1, before the page is drawn again.
+        view = tablecontrol.filter_sort_control(
+            columns,
+            split_rows,
+            key=f"cust_view_{extract['dataset_id']}_{extract['run_id']}_{split}",
+            role=str(extract["role"]),
+            first_order=PREFIX_ORDER,
+            first_page=functools.partial(_set_customer_page, key, 1),
+            headings=shown_names,
         )
+        kept = split_rows
+        if view is not None:
+            # With nothing set the rows are the split's own, so they are not filtered or sorted
+            # again (Ayes's review of pull request 102, point 4).
+            if view.is_set:
+                # A bound is compared as the table shows a figure, to SHOWN_PLACES places, so a
+                # bound typed from the page keeps its row (Ayes's review, point 1).
+                kept = tablecontrol.viewed_rows(columns, split_rows, view, places=SHOWN_PLACES)
+            st.caption(
+                tablecontrol.view_line(
+                    view,
+                    len(kept),
+                    len(split_rows),
+                    first_order=PREFIX_ORDER,
+                    headings=shown_names,
+                )
+            )
+        if not kept:
+            st.info(NO_CUSTOMER_PASSES)
+            return
+        shown = pd.DataFrame(kept, columns=list(columns)).rename(columns=CUSTOMER_HEADINGS)
         pages = max(1, -(-len(shown) // CUSTOMER_PAGE_ROWS))
-        key = f"customer_page_{split}"
         page = min(max(int(st.session_state.get(key, 1)), 1), pages)
         rows = customer_page(shown, page)
         first = (page - 1) * CUSTOMER_PAGE_ROWS + 1
@@ -2260,16 +2336,24 @@ def _customer_table(extract: dict[str, object]) -> None:
             _gap, words, prev, nxt = st.columns([5, 2.4, 1, 1], vertical_alignment="center")
             words.caption(f"Rows {first:,} to {first + len(rows) - 1:,} of {len(shown):,}")
             if pages > 1:
-                if prev.button(
-                    "\u2039 Previous", key=f"cust_prev_{split}", type="tertiary", disabled=page <= 1
-                ):
-                    st.session_state[key] = page - 1
-                    st.rerun()
-                if nxt.button(
-                    "Next \u203a", key=f"cust_next_{split}", type="tertiary", disabled=page >= pages
-                ):
-                    st.session_state[key] = page + 1
-                    st.rerun()
+                # Each button sets the page before the page is drawn again, so a click draws it
+                # once and needs no st.rerun() (pull request 98).
+                prev.button(
+                    "\u2039 Previous",
+                    key=f"cust_prev_{split}",
+                    type="tertiary",
+                    disabled=page <= 1,
+                    on_click=_set_customer_page,
+                    args=(key, page - 1),
+                )
+                nxt.button(
+                    "Next \u203a",
+                    key=f"cust_next_{split}",
+                    type="tertiary",
+                    disabled=page >= pages,
+                    on_click=_set_customer_page,
+                    args=(key, page + 1),
+                )
         _table(rows)
 
 

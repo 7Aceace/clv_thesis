@@ -176,7 +176,12 @@ def split(source: Source) -> Trace:
         source,
         "splits",
         "Splits: the windows, and the rows kept for fitting and sealed for the test",
-        functions=("splits.plan_windows", "splits.peak_window", "splits.adversarial_plan"),
+        functions=(
+            "splits.build_splits",
+            "splits.plan_windows",
+            "splits.peak_window",
+            "splits.adversarial_plan",
+        ),
         basis="Section 3.2.5; Table 3.7",
         chain=("occasions", "rfmt"),
         digests=_digests(divided),
@@ -448,7 +453,7 @@ def journey(source: Source) -> Trace:
 
     Basis: Section 3.2.1.2; Section 3.2.3; Section 3.2.5; SD-126; docs/redefense/PLAN.md 3.2.
     """
-    if source.policy.kind == "counts_only":
+    if not policy.step_applies("journey", source.cfg, source.policy):
         raise TraceRefused(
             f"trace journey shows rows of the export; {source.cfg.dataset_id} gives counts only."
         )

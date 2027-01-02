@@ -167,7 +167,9 @@ When the spend model did not converge, show "not available" with the recorded re
 Tests: figures equal their table rows; the null-spend case; the label is always present.
 ```
 
-### RD-9 function calls (Andre)
+### ✓ RD-9 function calls (Andre): merged, pull requests 97 and 99
+
+> Changed 30 December: `trace calls-stage2` is cut for the redefense. All three members agreed on pull request 97.
 
 ```text
 Work package RD-9, PLAN Section 3.5. RD-3 and RD-5 are on main. Add src/clvpipe/trace/calls.py.
@@ -181,8 +183,7 @@ Show names and row counts only, never a cell value. Refuse every dataset but syn
 Always remove the profiler in a finally block.
 Issue 92, in the same pull request: add splits.build_splits to the functions of the splits trace in
 trace/features.py (Ayes agrees), and check the other Stage 1 steps for the same gap. The splits trace is
-written again after it. Before calls-stage2, measure how much slower
-"stage2 fit" becomes and show me the figure; do not build it until I answer.
+written again after it. calls-stage2 is cut for the redefense: do not build it.
 Tests: the ledger equals that of a normal run; r1 to r4 appear in order inside apply_rules;
 each rule's input equals the input before it minus the rows removed; no cell value in the
 output; the profiler is off after an error; the temporary folders are gone; every function the pipeline
@@ -258,7 +259,7 @@ Tests: the order follows previous_step and next_step; a missing step; each "from
 equals the file; the page renders with no calls file.
 ```
 
-### Speed fix of the "Data trace" page, issues 93 and 94 (Ecie)
+### ✓ Speed fix of the "Data trace" page, issues 93 and 94 (Ecie): merged, pull request 98
 
 > New on 29 December. It merges after RD-6b and before RD-10. The branch and the commits keep the ID RD-6b.
 
@@ -287,7 +288,7 @@ reads "not run yet"; a trace folder that cannot be read shows no path (trace_pat
 follows a row that ends at a gap; the tests of UI-19 and RD-6b that click the index still pass.
 ```
 
-### RD-10 filter and sort (Ecie)
+### ✓ RD-10 filter and sort (Ecie): merged, pull request 102
 
 > Changed 29 December: RD-10 comes before RD-6c, and a seller table follows UI-24, amounts included. The text before kept a seller table from being sorted by an amount.
 
@@ -317,6 +318,8 @@ Closed, and never a download.
 
 ### RD-6c "Data trace" page, Stage 2 (Ecie)
 
+> Changed 2 January: RD-10 is on `main`, and its control is in `demo/tablecontrol.py`. Pull request 104 also changes `demo/tracepage.py`: if it merges first, bring `main` in.
+>
 > Changed 29 December: RD-6c comes after RD-10, builds `validate` and `deploy` only, and UI-19 says what a seller shows.
 
 ```text

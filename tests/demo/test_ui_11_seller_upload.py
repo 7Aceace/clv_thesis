@@ -376,7 +376,7 @@ def test_ui_11_results_after_an_upload_show_the_hashed_customers(uploaded) -> No
     assert "No valid gate pass" not in "\n".join(str(i.value) for i in at.info)
     tables = [t.value for t in at.table if CUSTOMER_COLUMN in t.value.columns]
     assert len(tables) == 1
-    assert not at.dataframe  # a static table only, so nobody can re-sort it by spend
+    assert not at.dataframe  # a static table only, which offers no download (UI-24; SD-127)
     shown = list(tables[0][CUSTOMER_COLUMN])
     assert shown == sorted(shown)
     text = tables[0].to_string()

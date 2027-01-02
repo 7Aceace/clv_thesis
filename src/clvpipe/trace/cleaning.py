@@ -259,7 +259,7 @@ def export(source: Source) -> Trace:
 
     Basis: Stage 1 SPEC Section 8; SD-126; PANEL_COMMENTS.md (PC-3).
     """
-    if source.cfg.role != "synthetic":
+    if not policy.step_applies("export", source.cfg, source.policy):
         raise TraceRefused("trace export is for synthetic data: only that export has a manifest.")
     _require_start(source)
     raw = read_raw(source)
@@ -309,7 +309,11 @@ def read(source: Source) -> Trace:
         source,
         "read",
         "Read: the rows of the export, before any change",
-        functions=("formats.read_export",),
+        functions=(
+            f"loaders.{source.cfg.loader}.load",
+            "loaders.intake",
+            "formats.read_export",
+        ),
         basis="Table 3.3; Table 3.4",
         chain=("export" if source.cfg.role == "synthetic" else None, "canonical"),
         digests=(frame_digest(raw.frame), frame_digest(kept)),
@@ -538,7 +542,7 @@ def r5(source: Source) -> Trace:
     SD-127.
     """
     rule, cfg = "R5_outside_months", source.cfg
-    if not cfg.r5:
+    if not policy.step_applies("r5", cfg, source.policy):
         raise TraceRefused(f"{cfg.dataset_id} has no rule R5, so there is nothing to show.")
     replay(source)  # the counts of R1 to R3 must agree before R5 is shown
     cleaned = clean_orders(source)
@@ -562,7 +566,12 @@ def r5(source: Source) -> Trace:
         source,
         "r5",
         "R5: remove rows outside the complete months",
-        functions=("months.coverage", "months.complete_months", "clean.apply_r5"),
+        functions=(
+            "months.observed_dates",
+            "months.coverage",
+            "months.complete_months",
+            "clean.apply_r5",
+        ),
         basis="Section 3.2.3; Section 3.2.5; Table 3.1 (R5)",
         chain=("r4", "occasions"),
         digests=(frame_digest(step.before), frame_digest(after)),
