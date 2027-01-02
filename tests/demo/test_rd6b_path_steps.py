@@ -138,7 +138,8 @@ def test_rd6b_a_public_run_lists_no_export(own) -> None:
     path = _path_of(own, public.cfg)
     assert "export" not in _shown_steps(path)
     assert [[p.step for p in segment] for segment in path.main] == [list(MAIN[1:])]
-    assert path.not_run == ()
+    # no Stage 2 run yet: the two Stage 2 steps the page draws read "not run yet" (RD-6c)
+    assert path.not_run == ("validate", "deploy")
     assert "journey" in {p.step for p in path.apart}  # a public run with a reporting split
 
 
@@ -148,7 +149,8 @@ def test_rd6b_a_role_local_run_lists_no_export_and_no_journey(own) -> None:
     shown = _shown_steps(path)
     assert "export" not in shown and "journey" not in shown
     assert [[p.step for p in segment] for segment in path.main] == [list(MAIN[1:])]
-    assert path.not_run == ()
+    # no Stage 2 run yet: the two Stage 2 steps the page draws read "not run yet" (RD-6c)
+    assert path.not_run == ("validate", "deploy")
 
 
 @pytest.mark.parametrize("split", [True, False], ids=["a reporting split", "no reporting split"])
